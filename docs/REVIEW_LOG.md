@@ -11,11 +11,11 @@
 
 | ID | Scope | Observation | Status | Required evidence |
 |---|---|---|---|---|
-| R-001 | Proof package / final wide | The inspected proof still shows lighthouse and whales, but the pressure-lock/bathysphere entrance is not clearly readable in the composition. | OPEN | New final-shot contact sheet and 50%-scale stills showing door separation, capsule and cable. |
+| R-001 | Proof package / final wide | The inspected proof still shows lighthouse and whales, but the pressure-lock/bathysphere entrance is not clearly readable. Closing-shot lighthouse scale and position have since been increased in source; no new rendered evidence is available yet. | OPEN | New final-shot contact sheet and 50%-scale stills showing door separation, capsule and cable. |
 | R-002 | Delivery | Previously inspected artifact was a nine-still proof package, with `frames_verified: 0`; it is not evidence of a completed master. | OPEN | 1,080-frame master, decode report, frame-hash manifest and matching independent stills. |
 | R-003 | Lighthouse | Procedural tower has stepped tiers and a narrow winged guardian, but its monumentality/readability in the final composition needs review. | OPEN | Establishing, lantern close and final-wide comparison at delivery size. |
 | R-004 | Audio / reveal sync | Procedural pressure motor and lock/cable cues exist in `score.py`; synchronization to visible door and cable motion is not yet independently signed off. | OPEN | Cue-to-frame sync sheet and full stereo playback review. |
-| R-005 | Consistency documentation | Storyboard, visual bible and asset provenance register added in this revision. | IN REVIEW | Compare every shot and asset against these documents during the next full render. |
+| R-005 | Consistency documentation | Storyboard, visual bible and asset provenance register added and linked from README. | IN REVIEW | Compare every shot and asset against these documents during the next full render. |
 
 ## Required render acceptance gates
 
