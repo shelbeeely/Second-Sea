@@ -22,11 +22,11 @@ void Plate::shaft(bool front){
     });
 }
 void Plate::island(){
-    if(c.size<=0||c.shot==1||c.shot==4)return;
+    if(c.size<=0||c.shot==1||c.shot==2||c.shot==4)return;
     float k=c.size;
     auto A=[&](float x,float y){return c.lamp+P{x*k,y*k};};
     V basalt=rgb(0x091725);
-    float par=c.drift*.038f;
+    float par=c.drift*.005f;
     auto slope=[&](float x){
         x+=par;
         return 252.f+127*powf(clamp((abs(x)-100)/375),1.24f)
@@ -67,20 +67,35 @@ void Plate::island(){
             float f=field.f(u*2.31f,y*1.9f),g=field.n(u*.082f,y*.035f);
             float rough=field.f(x*14,y*16);
             float n=field.n(u*.082f+.06f,y*.035f)-g;
-            float l=clamp(.21f+1.98f*n+.55f*f+.88f*rough+.057f*edge);
+            float l=clamp(.25f+3.17f*n+.71f*f+.63f*rough+.045f*edge);
             V tint=mix(rgb(0x060e1a),rgb(0x263b48),l);
-            tint+=rgb(0x829ca2)*(ss(.5f,.96f,l)*.09f);
+            tint+=rgb(0x829ca2)*(ss(.49f,.97f,l)*.052f);
             tint+=fire*(.034f*bell((x+122)/41)*ss(310,245,y)*(.59f+g));
             pix(i,j)=tint;
         }
     }
-    for(int j=0;j<580;j++){
-        float u=r(-534,534),y=r(354,376);
-        if(y<slope(u))continue;
-        float z=r(.15f,1);
-        P pos=A(u,y+3*sinf(c.t*2+u*.04f));
-        line(pos,pos+P{z*17*k,0},k*r(.65f,2.6f),rgb(0xa4c3c9),z*.41f);
+    // Swash on the foot of the basalt. Break the edge with overlapping
+    // outcrops and turbulent foam, with highlights on sunward facets.
+    for(int j=0;j<134;j++){
+        float x=r(-448,445),y=r(352,371),rx=r(3,22),ry=r(2,13);
+        float n=r();
+        if(slope(x)>y)continue;
+        P o=A(x,y);
+        disc(o,rx*k,ry*k,rgb(0x091622)*(.64f+.74f*n));
+        bez(A(x-rx,y),A(x-rx*.77f,y-ry),A(x-.31f*rx,y-ry),A(x+.26f*rx,y-ry*.93f),
+            k*.97f,rgb(0x658390),n*.67f,false,.06f,6);
     }
+    P a=A(-517,335),b=A(517,393);
+    box(a.x,a.y,b.x,b.y,[&](V& p,float xx,float yy){
+        float x=(xx-c.lamp.x)/k,y=(yy-c.lamp.y)/k;
+        float s=field.f(x*.81f+c.t*15,y*5.4f-c.t*23);
+        float n=field.f(x*5.6f+c.t*47,y*18.1f+c.t*23);
+        float crest=y-368-8*field.f(x*2,c.t*19)-4*sinf(.049f*x+2.5f*c.t);
+        float e=bell((crest+3*s)/4.9f)*ss(516,312,abs(x));
+        float foam=ss(-.34f,.77f,s+.65f*n);
+        p=mix(p,rgb(0xa6cbd6),clamp(e*foam*.69f));
+        p+=rgb(0x7095a8)*(bell((crest-7)/2.3f)*ss(.14f,.55f,n)*ss(513,365,abs(x))*.55f);
+    });
 }
 void Plate::beacon(){
     if(c.size<=0||c.shot==2)return;
@@ -135,7 +150,7 @@ void Plate::beacon(){
     rim(-9,-73,-9,-70,3,iron);
     // Bronze frame with inset bull's-eye Fresnel panels. Radius in each
     // rotating panel controls the sawtooth of the prismatic annuli.
-    float amp=c.power,facing=sq(cosf(c.turn)),pulse=amp*(.63f+.63f*facing);
+    float amp=c.power*(c.shot==1?.74f:1.f),facing=sq(cosf(c.turn)),pulse=amp*(.63f+.63f*facing);
     float spin=c.t*.296f+.287f;
     box(o.x-26*k,o.y-24*k,o.x+26*k,o.y+22*k,[&](V& p,float x,float y){
         float X=(x-o.x)/k,Y=(y-o.y)/k;
@@ -154,18 +169,22 @@ void Plate::beacon(){
             float axis=bell(u*.19f)*bell(Y*.164f);
             float window=bell((a-.47f*sinf(c.turn))*.98f);
             float glassEdge=ss(.9f,1,abs(X)/22);
-            float caustic=.07f+.32f*facet*facet+1.4f*shine+.46f*bell((facet-.9f)*27);
+            float caustic=.051f+.27f*facet*facet+1.63f*shine+.57f*bell((facet-.91f)*34);
+            float stria=ss(.05f,.16f,facet)*ss(1,.91f,facet);
+            caustic*=.49f+.61f*stria;
             caustic*=.14f+1.3f*sq(cosf(r*.46f-Y*.13f+a*2.2f))+.25f*n;
             if(r<3.12f)caustic=2.72f*bell(r*.39f)+.16f;
             float spec=bell((u+.34f*Y-5)*2.8f)+.75f*bell((u-.35f*Y+4)*4);
             V warmth=mix(V{1,.192f,.023f},V{1,.71f,.33f},clamp(axis+.35f*window));
-            glass=warmth*(pulse*(.075f+caustic*(.1f+.89f*axis+.17f*spec)+1.08f*axis)*window*(1-.78f*glassEdge));
+            glass=warmth*(pulse*(.033f+caustic*(.18f+1.13f*axis+.33f*spec)+.66f*axis)*window*(1-.78f*glassEdge));
             glass+=rgb(0x81bace)*(.18f*shine+.026f*spec);
             if(abs(u)>11.62f||abs(Y)>19.5f){
                 float glint=bell((abs(u)-11.74f)*19);
                 glass=iron+fire*(pulse*(.032f+.34f*glint));
             }
         }
+        float dirt=.62f*field.f(X*19,Y*4.1f)+.42f*field.f(X*72,Y*48);
+        glass*=.91f+.29f*dirt;
         float vertical=bell((X+16.5f)*2)+.4f*bell((X-13.2f)*3);
         p=glass*(.86f+.19f*n+.088f*f)+edge*(.28f*vertical);
     });
@@ -198,11 +217,21 @@ void Plate::beacon(){
         bez(L(-41,a),L(-22,a+4),L(22,a+4),L(41,a),k*(i?.77f:1.43f),iron);
         bez(L(-41,a-.66f),L(-22,a+3.34f),L(22,a+3.34f),L(41,a-.66f),k*.29f,edge,.77f);
     }
+    if(c.shot==1){
+        for(int h:{-1,1}){
+            for(int i=0;i<12;i++){
+                float y=-25+i*4.62f,x=h*27;
+                disc(L(x,y),.528f*k,.53f*k,iron);
+                disc(L(x-.077f,y-.12f),.346f*k,.33f*k,nickel,.55f);
+                rim(x-.14f,y-.09f,x+.065f,y+.11f,.127f,iron);
+            }
+        }
+    }
     for(int j=0;j<20;j++){
         float x=-39+j*4;
         disc(L(x,45),.54f*k,.54f*k,nickel,.9f);
     }
-    float brightness=amp*(.48f+1.98f*facing);
+    float brightness=amp*(.48f+1.98f*facing)*(c.shot==1?.41f:1.f);
     glow(o,k*91,k*78,fire*(brightness*.21f));
     glow(o,k*235,k*151,fire*(.046f*brightness));
     glow(o,k*190,k*3.2f,fire*(brightness*.17f));

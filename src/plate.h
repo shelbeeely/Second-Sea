@@ -29,6 +29,9 @@ struct Plate : Canvas {
     void whale(Whale w,int index);
     void water();
     void spray();
+    void mist();
+    void stacks();
+    void runoff(Whale w,int index);
     void rain();
     void buoy();
     void glass();

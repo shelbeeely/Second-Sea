@@ -1,3 +1,4 @@
+#include "rocks.h"
 #include "type.h"
 #include "weather.h"
 #include "cetacean.h"
@@ -11,13 +12,18 @@
 void Plate::draw(unsigned char* buf){
     sky();
     land();
-    for(size_t i=0;i<c.whales.size();i++)whale(c.whales[i],i);
+    for(size_t i=0;i<c.whales.size();i++){
+        runoff(c.whales[i],i);
+        whale(c.whales[i],i);
+    }
     shaft(false);
     beacon();
     island();
     shaft(true);
     water();
+    mist();
     if(c.shot!=2&&c.base()>c.horizon)island();
+    stacks();
     buoy();
     spray();
     rain();
@@ -32,7 +38,7 @@ int main(int argc,char** argv){
         Cut c(f);
         printf("{\"frame\":%d,\"seconds\":%.6f,\"shot\":\"%s\",\"local\":%.6f,"
                "\"horizon\":%.3f,\"lamp_xy\":[%.3f,%.3f],\"power\":%.4f,\"rain\":%.4f,"
-               "\"whales\":[",f,c.t,Cut::names[c.shot],c.local,c.horizon,c.lamp.x,c.lamp.y,c.power,c.rain);
+               "\"tower_scale\":%.4f,\"rotation\":%.5f,\"call\":%.5f,\"reply\":%.5f,\"moon_xy\":[%.3f,%.3f],\"moon_radius\":%.3f,\"mist_clearance\":%.4f,\"fade\":%.4f,\"whales\":[",f,c.t,Cut::names[c.shot],c.local,c.horizon,c.lamp.x,c.lamp.y,c.power,c.rain,c.size,c.turn,c.flash,c.answer,c.moon.x,c.moon.y,c.radius,c.clear,c.fade());
         for(size_t i=0;i<c.whales.size();i++){
             Whale a=c.whales[i];
             printf("%s{\"nose\":[%.3f,%.3f],\"length\":%.3f,\"pitch\":%.5f,\"phase\":%.5f}",i?",":"",a.nose.x,a.nose.y,a.length,a.pitch,a.phase);

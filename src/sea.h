@@ -55,9 +55,20 @@ void Plate::water(){
         out+=fire*(bell((x-c.lamp.x)/(31+.16f*v))*glitter*facing*c.power*.078f);
         if(c.radius>0)
             out+=rgb(0xffedd2)*(.44f*glitter*bell((rx-c.moon.x)/104)*bell((ry-c.moon.y)/201));
+        if(c.shot==2){
+            // The source is outside this macro shot. Its mirror image still
+            // intersects the rippling water, behind the rising blue light.
+            float vfield=field.f(1.18f*X*41,54*Z+c.t*28);
+            V high=rgb(0x4f718c)*(.63f+.34f*vfield+.87f*q.z+.31f*ripple);
+            out=mix(out,high,.4f*ss(0,1,nv*2.44f));
+            float angle=.98f*gap/(58+.116f*v);
+            float reflection=bell(angle)*bell(incident/234);
+            out+=fire*(reflection*(.33f+2*sq(glitter))*(1+.43f*vfield)*c.power);
+            out+=rgb(0x577689)*(.041f*clamp(vfield+.45f));
+        }
         float curl=ss(.097f,.214f,-nz+height*.061f+ripple*.095f);
         out+=rgb(0x78aab9)*(curl*curl*(.20f+glitter*.32f)*mask);
-        float mist=ss(137,0,v)*(.95f+.05f*ripple);
+        float mist=ss(134,0,v)*(.88f+.06f*ripple);
         out=mix(out,rgb(0x5f8194)*(.39f-.151f*c.clear),mist);
         if(c.foam>0){
             float center=c.shot==2?692+37*c.local:525+220*c.u;
@@ -65,6 +76,17 @@ void Plate::water(){
             float dist=abs((v-(c.shot==2?330+117*c.u:72))*(.0075f/c.seaZoom));
             float light=bell(edge*.41f)*bell(dist)*(1.1f+1.28f*ripple+height*.95f);
             out+=ice*(max(0.f,light)*(.094f+glitter*.47f)*c.foam*(1-.44f*d));
+            if(c.shot==3){
+                // Long gravity wave and a trailing, broken whitecap.
+                float e=ss(.01f,.22f,c.u)*ss(1.18f,.62f,c.u);
+                float dx=x-(540-132*c.u),dy=(v-37)*5.35f;
+                float radius=sqrtf(dx*dx+dy*dy)+height*27+19*ripple;
+                float gap=radius-(88+788*c.u);
+                float ridge=bell(gap/18)+.48f*bell((gap+100)/10);
+                float foam=ss(-.33f,.64f,ripple+.26f*glitter+.38f*height);
+                out*=1-.69f*e*bell((gap+48)/49);
+                out+=rgb(0x8ecee3)*(e*ridge*foam*.87f);
+            }
         }
     });
 }
@@ -93,6 +115,7 @@ void Plate::buoy(){
     };
     beam(-.38f,.61f,.77f,.12f,rust);beam(-.26f,.77f,.78f,.28f,rgb(0x220f16));
     beam(-.10f,.8f,.78f,.09f,dark);beam(-.46f,.36f,.42f,.12f,steel);
+    beam(-.03f,.78f,.65f,.16f,rgb(0x121a24));
     beam(-.91f,.42f,.40f,.065f,steel);beam(-1.83f,.32f,.32f,.12f,rust);
     beam(-2.04f,.127f,.13f,.22f,steel);
     P tip=B(0,-1.36f),tongue=tip+rot({0,.47f*k},q[3]);

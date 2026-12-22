@@ -42,7 +42,7 @@ struct Cut {
             turn=-.81f+1.05f*u;power=.24f+flash*1.56f;
             break;
         case 2:
-            horizon=103-147*u;skyX=64*u;skyY=-220*u;
+            horizon=-13-87*u;skyX=64*u;skyY=-160*u;
             lamp={1460+116*u,horizon-404-32*u}; size=1.35f+.08f*u;
             seaZoom=1.82f+.42f*u;drift=-120*u;
             power=1.25f-.9f*u;turn=-.13f+u*.96f;
@@ -64,20 +64,22 @@ struct Cut {
                   4140.f+670*u,-.103f+.215f*u,p,.45f+answer*.8f});
             break;
         case 5:
-            horizon=875-180*u;skyX=118*u;skyY=-135*u;
-            lamp={1470-573*u,458-24*u};size=1.48f-.67f*u;
-            moon={1636-122*u,347-100*u};radius=192-64*u;
-            drift=592*u;turn=-1.14f+2.3f*u;power=.84f;
-            whales.push_back({{1720+1140*u,198-21*u+38*sinf(u*TAU)},2060-440*u,-.055f+.13f*cosf(5*u),p,.65f});
-            whales.push_back({{49+851*u,563-36*u+24*cosf(5*u)},564-135*u,-.28f+.22f*u,p*1.32f+.9f,1.05f});
-            break;
+            {
+            float pan=1-powf(1-u,1.65f);
+            horizon=875-217*pan;skyX=148*pan;skyY=-152*pan;
+            lamp={1510-947*pan,496-44*pan};size=1.43f-.779f*pan;
+            moon={1695-150*pan,339-98*pan};radius=190-54*pan;
+            drift=905*pan;turn=-1.13f+2.21f*u;power=.73f;
+            whales.push_back({{1675+235*u,213-27*u+29*sinf(u*TAU)},2010-827*pan,-.042f+.085f*cosf(5*u),p,.65f});
+            whales.push_back({{-44+1047*u,661-192*ss(.19f,1.17f,u)+19*cosf(5*u)},480-153*pan,-.30f+.23f*u,p*1.32f+.9f,1.05f});
+            break;}
         case 6:
-            horizon=629-48*u;skyX=41*u;skyY=-40*u;
-            lamp={424-15*u,412+9*u};size=.7f-.17f*u;
-            moon={1480-36*u,246-24*u};radius=165-25*u;drift=40*u;
-            power=.74f+flash*2.55f;turn=1.48f-.42f*sinf(u*5);beam=-.145f+.058f*cosf(5*u);
-            whales.push_back({{1230+535*u,277-92*u+15*cosf(TAU*u)},640-215*u,-.13f+.14f*cosf(6*u),p,.58f});
-            whales.push_back({{784+565*u,454-97*u+15*sinf(7*u)},207-45*u,-.265f+.21f*cosf(6*u+1),p*1.32f+.9f,.94f});
+            horizon=621-39*u;skyX=41*u;skyY=-40*u;
+            lamp={396-27*u,436+1*u};size=.584f-.113f*u;
+            moon={1586-96*u,249-29*u};radius=137+4*u;drift=40*u;
+            power=.57f+flash*1.36f;turn=1.48f-.42f*sinf(u*5);beam=-.145f+.058f*cosf(5*u);
+            whales.push_back({{1570+286*u,239-63*u+16*cosf(TAU*u)},774-309*u,-.13f+.14f*cosf(6*u),p,.58f});
+            whales.push_back({{851+361*u,456-68*u+15*sinf(7*u)},221-56*u,-.265f+.21f*cosf(6*u+1),p*1.32f+.9f,.94f});
             break;
         }
     }

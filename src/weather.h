@@ -113,3 +113,18 @@ void Plate::glass(){
         });
     }
 }
+
+void Plate::mist(){
+    if(c.shot==2||c.horizon>HEIGHT+200)return;
+    float h=c.horizon;
+    box(0,h-143,WIDTH,h+93,[&](V& p,float x,float y){
+        float d=y-h;
+        float u=x+c.drift*.7f+c.t*19.f;
+        float lift=field.f(u*.31f,y*1.34f+c.t*5);
+        float puff=field.f(u*.83f+lift*24,y*3.21f);
+        float fog=ss(80,0,abs(d+lift*21))*(.79f+.47f*puff)+.23f*ss(139,0,abs(d));
+        V tint=mix(rgb(0x51798b),rgb(0x37566c),c.clear);
+        float near=ss(49*c.size,23*c.size,abs(x-c.lamp.x))*ss(279*c.size,236*c.size,y-c.lamp.y);
+        p=mix(p,tint,clamp(fog*(.82f-.69f*near)));
+    });
+}

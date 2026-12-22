@@ -46,6 +46,7 @@ void Plate::sky(){
         out=mix(out,mist*(.46f+.31f*scatter),fog*.60f);
         out*=clamp(1+f*.18f+g*.21f,.54f,1.45f);
         if(c.shot==1)out*=.21f;
+        if(c.shot==0||c.shot==3)out*=.77f+.32f*bell((v-725)/400);
     });
     if(weather>.3f){
         RNG r{5611};
@@ -96,8 +97,8 @@ void Plate::land(){
         ink*=.51f-.16f*c.clear;
         float par=.24f*(i+1),offset=c.drift*par+227*i+810;
         vector<P> ridge;
-        for(int k=-2;k<=WIDTH+2;k+=2){
-            float x=k+offset;
+        for(int j=-2;j<=WIDTH+4;j+=2){
+            float x=j+2*floorf(offset*.5f),k=x-offset;
             float side=ss(775.f-100*i,0,k)+ss(1450.f+70*i,2050,k);
             float folds=field.f(x*.24f,323.f+169*i)+.24f*field.f(x*1.21f,217.f+119*i);
             float rough=field.f(x*1.83f,111.f*i);
@@ -105,13 +106,25 @@ void Plate::land(){
             if(i==0)high+=65+30*sinf(.009f*x);
             if(i==3)high+=33*side;
             float y=horizon-max(0.f,high)+i*4;
-            ridge.push_back({float(k),y});
+            ridge.push_back({k,y});
             if(i>=2&&high>12&&rnd(uint32_t(x))>.56f){
-                tree({float(k),y+3},(i*6-6)*(.44f+rnd(uint32_t(x+6108))),ink,uint32_t(x*2));
+                tree({k,y+3},(i*6-6)*(.44f+rnd(uint32_t(x+6108))),ink,uint32_t(x*2));
             }
         }
         ridge.push_back({WIDTH+2.f,horizon+24});ridge.push_back({-2,horizon+24});
         poly(ridge,ink,.91f);
+        // A second, fainter set of eroded ridges inside the silhouette.
+        // Thin slopes retain a cool sky reflection while the gullies darken.
+        for(size_t j=1;j<ridge.size()-2;j++){
+            float a=ridge[j].x,b=ridge[j].y;
+            if(b>=horizon)continue;
+            box(a,b,a+1.9f,horizon,[&](V& q,float x,float y){
+                if(x<a||x>=a+2||y<b)return;
+                float r=field.f((x+offset+.38f*y)*1.43f,(y+i*500)*.56f);
+                float fine=field.f((x+offset)*6.3f,y*2.76f);
+                q*=1+(.34f*r+.23f*fine)*ss(horizon,b,y);
+            });
+        }
         box(0,horizon-182,WIDTH,horizon+14,[&](V& p,float x,float y){
             float f=field.f((x+offset+c.wind)*.39f,y*1.83f+241*i);
             float v=ss(172,0,horizon-y)*clamp(.58f+f*.84f);
