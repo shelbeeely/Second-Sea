@@ -12,9 +12,9 @@ void Plate::architecture(){
     auto face=[&](float x0,float y0,float x1,float y1,V col,float alpha=1.f){
         poly({L(x0,y0),L(x1,y0),L(x1,y1),L(x0,y1)},col,alpha);
     };
-    const V basalt=rgb(0x101d28),shadow=rgb(0x07111a);
+    const V shadow=rgb(0x07111a);
     const V limestone=rgb(0x59666d),litStone=rgb(0x849399);
-    const V bronze=rgb(0x654a35),gold=rgb(0x9a7650),patina=rgb(0x3b625f);
+    const V bronze=rgb(0x654a35),gold=rgb(0x9a7650);
     const V glass=rgb(0x172c39),windowLight=rgb(0xe8a66b);
 
     // A broad, battered plinth anchors the tower to the island. The tier
@@ -150,6 +150,7 @@ void Plate::crown(){
     // a long tapered support returning to the tower crown. Preserve that
     // distinctive proportion rather than the generic spread-wing pose.
     const V bronzeDark=rgb(0x30271f),bronzeMid=rgb(0x82613f);
+    const V bronze=rgb(0x654a35),gold=rgb(0x9a7650);
     for(int side:{-1,1}){
         // Tall blade-like wing: the tip rises almost vertically, then sweeps
         // out to a faceted shoulder beside the lens.
