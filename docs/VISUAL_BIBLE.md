@@ -1,6 +1,6 @@
 # The Second Sea — Visual Design Bible
 
-**Status:** Production specification, revision 1  
+**Status:** Continuity reference, revision 1; subordinate to [Creative Direction V2](CREATIVE_DIRECTION_V2.md)  
 **Format target:** 45 s · 1,080 frames · 24 fps · 1920 × 816 (2.353:1)  
 **Setting:** Atlantic headland / concealed Rapture access, BioShock-universe fan film  
 **Authority:** This document governs new shots and revisions. If a render conflicts with it, record the deviation in the shot review log and correct the render or explicitly approve the deviation.
@@ -110,19 +110,13 @@ Warm light is scarce and meaningful. Keep the Fresnel beam warm against the cold
 
 No gratuitous handheld shake. Motion blur must not destroy the eye, fluke tips, guardian or lock doors. Match camera direction and subject travel at every cut.
 
-## 10. Typography and graphics
+## 10. Typography and graphics — revision-1 continuity notes
 
-The title is drawn procedurally. Keep it restrained, geometric and period-appropriate. Use warm ivory/brass rather than bright white. No faux game HUD, subtitles or decorative labels over the reveal. Title timing must leave the final architecture readable.
+The procedural lettering is a legacy placeholder, not an approved final treatment. Follow [Creative Direction V2](CREATIVE_DIRECTION_V2.md) for real licensed typefaces, font-engine integration, title composition, tests and provenance. Lettering must not obscure the guardian, optic, whale eye or bathysphere.
 
-## 11. Sound identity
+## 11. Sound identity — revision-1 motif continuity
 
-All sound is procedural and deterministic; no sampled recordings or AI-generated audio assets.
-- Lighthouse: three-note signal motif (A4, D5, E5).
-- Whale answer: same contour one octave lower (A3, D4, E4).
-- Farewell: return of the lighthouse motif.
-- Atlantic: layered wind/surf, rain, spray and low water pressure.
-- Rapture: low pressure-motor glide, bowed low pedal, descending mechanical answer, pressure-lock impacts and cable ratchet.
-- Sound must support—not explain—the final image. The motor/lock sounds should begin with visible mechanical action, not precede it by a large unexplained interval.
+The call/answer motif remains useful continuity: lighthouse A4–D5–E5 and whale A3–D4–E4. The existing bowed/piano arrangement and chord progression are not locked. Follow [Creative Direction V2](CREATIVE_DIRECTION_V2.md) for the replacement composition, orchestration, synthesis, cueing and acceptance. No copyrighted game score or unlicensed recordings.
 
 ## 12. Continuity checklist
 
