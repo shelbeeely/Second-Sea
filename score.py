@@ -145,6 +145,31 @@ def render(cache, output):
     voice(23.46, 4.68, [169,214,220,287,294,293,310,330,297,198], .118, .12)
     voice(29.01, 3.65, [228,372,445,439,366,330,361], .062, -.51)
     voice(33.68, 4.1, [117,144,147,147,111,87], .085, .36)
+
+    # The final reveal has its own mechanical descent signature: a low
+    # pressure-motor glide, a three-note downward brass/piano answer and
+    # discrete cable-lock impacts. Every oscillator and noise source is seeded.
+    bowed(39.72, 4.25, 31, .92, -.08, True)
+    bowed(40.02, 3.65, 38, .63, .31, False)
+    for at, key, amp in [(40.32, 57, .48), (41.07, 53, .39), (42.18, 50, .52)]:
+        piano(at, key, amp, metallic=(key == 50))
+
+    t = clock(4.7)
+    glide = 78 - 39*smooth(t/4.7)
+    phase = TAU*np.cumsum(glide)/SR
+    motor = .72*np.sin(phase) + .24*np.sin(phase*2.013+.4) + .11*np.sin(phase*3.97)
+    motor *= smooth(t/.34)*smooth((4.7-t)/.55)
+    motor += .075*noise(len(t), 74, 480)*smooth(t/.12)*smooth((4.7-t)/.5)
+    place("Bathysphere pressure motor", 40.05, motor, .19, -.12, .66)
+
+    for at, strength in [(40.18,.9),(40.91,.57),(41.68,.73),(42.47,.49),(43.22,.34)]:
+        t = clock(1.18)
+        body = np.sin(TAU*(92*t-17*t*t))*np.exp(-5.8*t)
+        ring = np.sin(TAU*617*t)*np.exp(-8.4*t)
+        clank = (body*.78+ring*.34+noise(len(t),390,3100)*.12)*smooth(t/.002)
+        place("Pressure lock and cable ratchet", at, clank, .11*strength,
+              -.38 if int(at*10)%2 else .38, .48)
+
     # The bell is struck at peak excursions of Bullet's independent clapper.
     motion = np.fromfile(cache/"buoy.bin", "<f4").reshape(144,4)
     distance = np.abs(motion[:, 3]-motion[:, 2])
