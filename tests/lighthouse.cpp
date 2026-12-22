@@ -7,6 +7,8 @@
 int main(){
     Plate first(41,320,"build/cache");
     Plate second(41,320,"build/cache");
+    first.crown();
+    second.crown();
     first.architecture();
     second.architecture();
     size_t lit=0;
