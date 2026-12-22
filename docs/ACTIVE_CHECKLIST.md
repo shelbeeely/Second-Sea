@@ -1,27 +1,56 @@
 # Active Production Checklist
 
 **Branch:** `main`  
-**Project state:** V2 creative redevelopment; a new full cut awaits review. No final master is approved.  
+**Project state:** The 45-second trailer remains in V2 creative redevelopment; a separate approximately five-minute narrative short is in story development. No final master is approved.  
 **Rule:** Keep this checklist current in the same commit as meaningful production changes. A checked item needs a verifiable artifact or human approval; code existing by itself is not proof.
 
-This is the live execution checklist. The [Creative Direction V2](CREATIVE_DIRECTION_V2.md) defines the target; [Logo Inspiration](LOGO_INSPIRATION.md) records the poster reference and design guardrails; the [Production Status](PRODUCTION_STATUS.md) is the concise status summary; the [Review Log](REVIEW_LOG.md) records evidence and decisions.
+This is the live execution checklist. [Creative Direction V2](CREATIVE_DIRECTION_V2.md) defines the target for the existing trailer; [Robotics Bible](ROBOTICS_BIBLE.md) and [Five-Minute Short Film Brief](SHORT_FILM_BRIEF.md) govern the wider setting and planned narrative short. [Logo Inspiration](LOGO_INSPIRATION.md) records the poster reference and design guardrails; [Production Status](PRODUCTION_STATUS.md) is the concise status summary; [Review Log](REVIEW_LOG.md) records evidence and decisions.
 
 ## 1. Creative and production foundation
 
-- [x] Establish Rapture-era creative direction and acceptance criteria.
-- [x] Align the production documents with the V2 direction.
+- [x] Establish Rapture-era creative direction and acceptance criteria for the 45-second trailer.
+- [x] Align the trailer production documents with the V2 direction.
 - [x] Preserve the previous master as a comparison baseline.
 - [ ] Complete a fresh end-to-end repository audit against the V2 brief.
 - [ ] Resolve every documentation/code mismatch found in that audit.
+- [x] Separate the existing 45-second trailer from the planned five-minute narrative short in project documentation.
+- [x] Establish the initial robotics bible and siphonophore-inspired biomechanical Big Daddy concept.
 
-## 2. Logo and key art
+## 2. Five-minute narrative short
+
+- [ ] Approve the one-paragraph synopsis.
+- [ ] Choose the human viewpoint character and settlement.
+- [ ] Choose the foreground robot cast (maximum three primary designs).
+- [ ] Lock the central conflict and emotional resolution.
+- [ ] Lock the role and reveal of MRI-BD-08-B PHYSALIA.
+- [ ] Produce a timed 5:00 beat sheet (approximately 7,200 frames at 24 fps).
+- [ ] Create storyboard and animatic for the five-minute short.
+- [ ] Define which trailer assets/environments can be reused and what must be built separately.
+- [ ] Create a separate render, audio, review and delivery plan for the short.
+
+## 3. Robotics worldbuilding and design
+
+- [x] Establish McClendon Robotics Industries as the independent pre-collapse robotics origin.
+- [x] Establish MAIA as genuinely conscious, adaptive and individually instantiated.
+- [x] Establish central manufacturing plus distributed workshops.
+- [x] Establish mechanical and biomechanical Big Daddy branches.
+- [x] Establish the initial siphonophore-inspired PHYSALIA concept.
+- [x] Establish family codes, model designations and initial catalog.
+- [ ] Define MAIA's discovery/origin and McClendon's fate.
+- [ ] Define pre-collapse production scale and which models reached mass production.
+- [ ] Design the mechanical Big Daddy silhouettes and shared chassis language.
+- [ ] Design the PHYSALIA colony/chassis interface and zooid visual language.
+- [ ] Decide the consciousness relationship between MAIA and the living colony.
+- [ ] Develop factory floor plan, workshop types and production history in visual form.
+
+## 4. Trailer logo and key art
 
 - [ ] Develop original *BioShock: Second Sea* logo concepts from the [logo inspiration brief](LOGO_INSPIRATION.md).
 - [ ] Create Rapture-specific title plaque and typography; do not copy the reference poster's lettering or marks.
 - [ ] Develop poster/key-art composition centred on the lighthouse and mother/calf.
 - [ ] Approve scalable logo variants (transparent, one-colour, stacked and small-size).
 
-## 3. Typography
+## 5. Trailer typography
 
 - [x] Research candidate Art Deco / Streamline Moderne typefaces.
 - [x] Verify the exact font license permits the intended use and redistribution.
@@ -31,7 +60,7 @@ This is the live execution checklist. The [Creative Direction V2](CREATIVE_DIREC
 - [ ] Produce title proofs at delivery size and review spacing, hierarchy, legibility and safe areas.
 - [x] Verify required glyph coverage and that no system-font fallback occurs.
 
-## 4. Score and sound design
+## 6. Trailer score and sound design
 
 - [x] Replace the legacy harmonic progression with the V2 composition prototype.
 - [x] Introduce the first muted-brass / tuned-metal and low-string / bowed-brass patches.
@@ -44,7 +73,7 @@ This is the live execution checklist. The [Creative Direction V2](CREATIVE_DIREC
 - [ ] Listen on headphones and ordinary speakers; record review notes and revisions.
 - [ ] Approve the final mix only after the listening review.
 
-## 5. Picture and sequence
+## 7. Trailer picture and sequence
 
 - [x] Render representative proof frames for all seven shots at delivery aspect ratio.
 - [ ] Review lighthouse silhouette, Fresnel lens, materials, weather and lighting.
@@ -54,7 +83,7 @@ This is the live execution checklist. The [Creative Direction V2](CREATIVE_DIREC
 - [ ] Correct defects and regenerate the affected proofs.
 - [ ] Complete a full-sequence human review; record findings in the Review Log.
 
-## 6. Technical verification and delivery
+## 8. Trailer technical verification and delivery
 
 - [ ] Run the complete automated test suite on the current `main`.
 - [ ] Generate a fresh proof package and inspect its images, audio and cue data.
@@ -63,15 +92,25 @@ This is the live execution checklist. The [Creative Direction V2](CREATIVE_DIREC
 - [ ] Verify frame hashes, audio/video synchronization, archive contents and checksums.
 - [ ] Render a new full master only after creative proof gates pass.
 - [ ] Watch and listen to the complete master; document final approval.
-- [ ] Archive the approved master, review materials, tool versions and checksums.
+- [ ] Archive the approved trailer, review materials, tool versions and checksums.
 
-## 7. Release gate
+## 9. Release gate — 45-second trailer
 
 - [ ] Typography is licensed, integrated, deterministic and approved.
 - [ ] All seven shots pass human visual review.
 - [ ] Score and sound design pass A/B and listening review.
 - [ ] Automated technical verification passes on the exact release commit.
-- [ ] Final master and delivery package are independently inspected.
-- [ ] Review Log records who/what approved the creative and technical release gates.
+- [ ] Final trailer master and delivery package are independently inspected.
+- [ ] Review Log records creative and technical release approval.
 
-**Do not call the project complete until every release-gate item above is checked.** A successful CI run or render is technical evidence, not creative approval.
+**Do not call the trailer complete until every release-gate item above is checked.** A successful CI run or render is technical evidence, not creative approval.
+
+## 10. Five-minute short release gate
+
+- [ ] Story synopsis, character choices and ending are approved.
+- [ ] Timed beat sheet and animatic total approximately 5:00.
+- [ ] Robotics designs and continuity are checked against the Robotics Bible.
+- [ ] Picture and sound receive separate human review.
+- [ ] Final five-minute master is independently inspected and archived.
+
+The trailer and narrative short are separate deliverables and require separate acceptance.
