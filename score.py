@@ -16,35 +16,39 @@ N = SR * DURATION
 TAU = 2 * np.pi
 BEAT = .75
 # Start, bass, string voicing, gain. 80 bpm, four beats to a bar.
+# V2 harmonic arc: open fifths and suspended colour at the headland,
+# denser minor/major ambiguity through the breach, then a chromatic
+# submerged-city turn at the reveal. This replaces the legacy progression.
 CHORDS = [
-    (0, 38, (45, 52, 57, 65), .32),
-    (6, 34, (41, 53, 57, 62), .40),
-    (10.5, 36, (43, 50, 55, 64), .45),
-    (13.5, 33, (45, 52, 58, 61), .47),
-    (15, 26, (45, 53, 57, 64, 69), .89),
-    (18, 34, (41, 50, 57, 60, 65), .84),
-    (21, 29, (41, 48, 55, 57, 64), .70),
-    (24, 36, (43, 50, 55, 62, 64), .51),
-    (27, 38, (45, 52, 57, 65, 69), .67),
-    (30, 31, (43, 50, 57, 58, 65), .89),
-    (33, 34, (41, 50, 53, 60, 69), .96),
-    (36, 29, (41, 48, 55, 57, 64), .76),
-    (39, 36, (43, 48, 52, 55, 62), .60),
-    (40.5, 38, (45, 50, 57, 64, 66), .44)
+    (0, 33, (45, 52, 59), .24),
+    (4.5, 40, (47, 54, 57), .27),
+    (6, 33, (45, 52, 59, 64), .34),
+    (10.5, 38, (46, 53, 58), .32),
+    (13.5, 34, (41, 48, 55, 62), .43),
+    (15, 29, (41, 48, 56, 60, 65), .70),
+    (18, 36, (43, 50, 55, 59, 64), .77),
+    (21, 31, (43, 50, 56, 60, 65), .62),
+    (24, 34, (41, 48, 55, 60), .46),
+    (27, 38, (46, 53, 58, 62), .57),
+    (30, 29, (41, 48, 55, 58, 64), .73),
+    (33, 36, (43, 50, 55, 59, 65), .79),
+    (36, 31, (41, 48, 54, 58, 64), .62),
+    (39, 26, (38, 45, 52, 56, 62), .82),
+    (42, 33, (40, 47, 54, 59, 64), .42)
 ]
 CALL = [(6.75, 69), (7.5, 74), (9, 76)]
 REPLY = [(24, 57), (24.75, 62), (26.25, 64)]
 RETURN = [(37.5, 69), (38.25, 74), (39.75, 76)]
+# V2 counterline: fewer, longer phrases with a lower, more elegiac
+# register; the signal motif remains separate and recognizable.
 MELODY = [
-    (1.5, 62, .36), (3, 69, .36), (4.125, 64, .25), (5.25, 53, .28),
-    (10.5, 55, .5), (11.25, 62, .33), (12.75, 72, .42), (13.5, 69, .46),
-    (14.25, 64, .46), (15, 62, .9), (15.75, 69, .48), (16.5, 74, .74),
-    (17.625, 76, .47), (18, 77, .89), (18.75, 74, .48), (19.5, 69, .42),
-    (21, 72, .66), (21.75, 67, .46), (22.5, 64, .43), (23.25, 60, .24),
-    (27.75, 69, .38), (28.5, 74, .78), (29.25, 76, .53), (30, 77, .72),
-    (31.125, 81, .69), (32.25, 79, .48), (33, 77, .62), (33.75, 74, .48),
-    (34.5, 72, .55), (35.25, 69, .55), (36, 67, .63), (36.375, 60, .42),
-    (36.75, 65, .49), (40.5, 62, .67), (41.25, 69, .36), (42, 78, .32)
+    (1.5, 57, .28), (3.75, 64, .24), (5.25, 59, .20),
+    (10.5, 53, .34), (12, 60, .27), (13.5, 62, .34),
+    (15.75, 60, .62), (17.25, 67, .55), (19.5, 65, .46),
+    (21, 62, .42), (22.5, 59, .34),
+    (27.75, 58, .36), (29.25, 65, .48), (31.5, 69, .57),
+    (33, 67, .53), (34.5, 64, .45), (36, 60, .43),
+    (40.5, 56, .62), (42, 59, .48), (43.5, 64, .28)
 ]
 
 
@@ -89,33 +93,48 @@ def render(cache, output):
         return y / max(1.e-9, y.std())
 
     def piano(at, key, amp, metallic=False):
+        # V2 struck-muted-brass / tuned-metal patch. A short breathy onset,
+        # inharmonic partials and a warm resonant body replace the old felt-piano.
         f = hz(key)
-        t = clock(5.4)
+        t = clock(3.9)
         sound = np.zeros_like(t)
-        for i, strength in enumerate([1, .39, .22, .103, .058, .044, .021, .009], 1):
-            ratio = [1, 2.007, 2.77, 4.12, 5.4, 6.71, 8.33, 11.3][i-1] if metallic else i*(1+.00032*i*i)
-            phase = TAU*t*f*ratio
-            damper = np.exp(-t*(.76+.21*i+.00036*f))
-            sound += strength*damper*(np.sin(phase)+.42*np.sin(phase*1.0016+.1))
-        sound *= smooth(t/.008)*smooth((5.4-t)/.5)
-        sound[:6000] += .029*noise(6000, 550, 3200)*np.exp(-55*t[:6000])*smooth(t[:6000]/.002)
-        place("Signal" if metallic else "Felt keys", at, sound, .089*amp,
-              .32*np.sin(key*1.32), .55 if metallic else .38, key)
+        ratios = [1, 2.01, 3.92, 5.43, 7.08, 8.91, 11.2, 13.7]
+        strengths = [1, .34, .25, .16, .105, .072, .045, .024]
+        for ratio, strength in zip(ratios, strengths):
+            detune = 1 + .0018*np.sin(TAU*.31*t + ratio)
+            phase = TAU*np.cumsum(f*ratio*detune)/SR
+            decay = np.exp(-t*(1.05 + .11*ratio + .00022*f))
+            partial = np.sin(phase + .12*np.sin(TAU*3.1*t))
+            sound += strength*decay*partial
+        attack = smooth(t/.018)
+        body = .78 + .22*np.exp(-t*2.8)
+        sound *= attack * smooth((3.9-t)/.62) * body
+        breath = noise(len(t), 700, 5200)*np.exp(-t*34)*smooth(t/.003)
+        sound += .035*breath
+        place("Beacon brass" if metallic else "Muted brass / tuned metal",
+              at, sound, .073*amp, .32*np.sin(key*1.32),
+              .68 if metallic else .52, key)
 
     def bowed(at, duration, key, level, pan, bass):
-        t = clock(duration+2.94)
-        env = smooth(t/1.76)*smooth((duration+2.94-t)/1.79)
-        wav = np.zeros_like(t)
+        # V2 low-string / bowed-metal ensemble: independent slow beating voices,
+        # filtered bow friction and a formant-rich upper partial structure.
+        length = duration + 3.2
+        t = clock(length)
+        env = smooth(t/1.35)*smooth((length-t)/1.72)
         drift = rng.uniform(0, TAU)
-        vibrato = .0025*np.sin(TAU*t*4.78+drift)+.004*np.sin(TAU*t*.42+drift)
-        phase = np.cumsum((1+vibrato)*TAU*hz(key)/SR)
-        for j, ratio in enumerate([1, .9956, 1.0053]):
-            theta = phase*ratio + j*1.14
-            for h in range(1, 7):
-                wav += np.sin(theta*h+1.25*h)*(.47/h**1.49)
-        wav *= (.84+.16*np.sin(TAU*.32*t+drift))
-        place("Pedal" if bass else "Bowed harmonics", at-.95, env*wav,
-              level*(.173 if bass else .08), pan, .15 if bass else .43, key)
+        vibrato = .003*np.sin(TAU*t*4.4+drift)+.0018*np.sin(TAU*t*.37+drift)
+        base = np.cumsum((1+vibrato)*TAU*hz(key)/SR)
+        wav = np.zeros_like(t)
+        voices = [(.997, -0.7), (1.0, 0.0), (1.004, 0.9)]
+        for voice_ratio, offset in voices:
+            phase = base*voice_ratio + offset
+            for h, weight in enumerate([1,.52,.31,.20,.13,.085,.052,.03],1):
+                wav += weight*np.sin(phase*h + .18*np.sin(TAU*.19*t+h))
+        bow = noise(len(t), 180, 2600)*(.018 if bass else .032)
+        wav = (wav + bow) * (.90 + .10*np.sin(TAU*.23*t+drift))
+        place("Submerged low strings" if bass else "Bowed brass ensemble",
+              at-.82, env*wav, level*(.105 if bass else .047),
+              pan, .36 if bass else .62, key)
 
     for k, (at, bass, voicing, amp) in enumerate(CHORDS):
         length = CHORDS[k+1][0]-at if k+1 < len(CHORDS) else 3.6

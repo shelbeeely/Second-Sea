@@ -1,6 +1,7 @@
 # The Second Sea — Storyboard and Shot Specification
 
 **Cut:** 45 seconds / 1,080 frames / 24 fps  
+**Creative authority:** [Creative Direction V2](CREATIVE_DIRECTION_V2.md). This storyboard is a timing/continuity baseline, not creative sign-off.  
 **Frame ranges:** zero-based, end-exclusive. Timecodes below use frame ÷ 24.  
 **Story rule:** The lighthouse remains the anchor. The final reveal is the payoff, not a new setting.
 
@@ -112,3 +113,8 @@
 ## Known proof-pass limitation
 
 The previously inspected proof package contained nine stills, not a verified 1,080-frame master. Its late wide frame showed the lighthouse and whales but did not make the pressure-lock/bathysphere entrance legible. Treat the final reveal as **not visually approved** until a new full shot pass satisfies the critical acceptance gate above.
+
+
+## V2 review status
+
+The existing frame ranges and seven-shot progression are retained for the first V2 iteration. The current title treatment and score are legacy placeholders, not approved final assets. New title proofs, score A/B excerpts and human review are required before sign-off. See docs/CREATIVE_DIRECTION_V2.md.

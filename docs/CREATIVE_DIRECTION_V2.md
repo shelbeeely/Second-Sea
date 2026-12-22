@@ -1,0 +1,119 @@
+# The Second Sea — Creative Direction V2
+
+**Status:** active development brief; supersedes conflicting creative restrictions in revision-1 documents.  
+**Branch:** `creative-direction-v2`  
+**Target cut:** preserve the 45 s / 1,080 frame / 24 fps story structure unless a reviewed animatic proves a timing change is necessary.
+
+## 1. Creative mandate
+
+The current master is a technical baseline, not an approved creative final. The next pass must make the film feel like a short, authored piece of BioShock-era cinema rather than a procedural graphics demo. Do not call a render final because it compiles, decodes, or passes checksum validation. Creative acceptance requires side-by-side visual and audio review against this brief.
+
+**North star:** a lonely, monumental Art Deco beacon calls across a violent Atlantic; a mother whale answers with her calf; the lighthouse is revealed as a concealed, functioning threshold into Rapture. The emotional exchange remains the heart of the film. The reveal should feel inevitable, mysterious and physically credible—not like a game HUD or action-trailer sting.
+
+## 2. Franchise language and boundary
+
+- Primary reference is **BioShock 1 / BioShock 2 Rapture**, not Columbia.
+- Draw from 1930s–1950s Art Deco, Streamline Moderne, underwater industrial engineering, period maritime hardware, aged brass, oxidized bronze, dark iron, smoked glass, limestone and warm incandescent light.
+- Use the BioShock fonts reference as a research index, not as proof that any one typeface is the official game logo font. Typography should evoke the era without copying the BioShock wordmark, logos, UI, exact signage or protected game artwork.
+- No recognizable game characters, plot exposition, logos or game UI without separate approval.
+- This remains an unofficial fan work; do not imply endorsement by 2K, Irrational Games or Take-Two.
+
+## 3. Typography system — replace the hand-drawn alphabet
+
+The current custom line/Bezier alphabet in `src/type.h` is a placeholder and is not acceptable as the final title treatment.
+
+### Direction
+- Title: bespoke typesetting using a real, licensed Art Deco display typeface. Explore Plaza/Broadway-like geometric display styles and a restrained tall Deco alternative; do not assume a typeface is licensed or available merely because it appears in a fan wiki.
+- Supporting text / credits: highly legible period-appropriate serif or humanist sans, never another novelty display face.
+- Title colour: warm ivory / aged champagne brass, not pure white or saturated gold.
+- Treatment: careful tracking, optical kerning, restrained extrusion/engraving or fine inline detail only where it survives final resolution. No bevel-heavy gaming effects, neon, HUD frames or gratuitous ornaments.
+- Composition: preserve the final architecture, guardian, whale eye and bathysphere lock. The title must not cover story-critical silhouettes. Test the title at native 1920x816 and 50% scale.
+
+### Implementation and rights
+- Use a real font engine (prefer FreeType) in the C++ renderer, or a deterministic offline rasterization stage with pinned versions. Do not rely on fonts installed on the runner.
+- Vendor only font files whose license explicitly permits the intended redistribution/use. Store the font, license text, source URL, version and SHA-256 in `assets/fonts/README.md` and `docs/ASSET_REGISTER.md`.
+- If a desired commercial font cannot be licensed, choose a genuinely licensed alternative with similar geometry. Do not silently substitute a system font.
+- Add glyph coverage tests for every character used in title/credits and deterministic render tests. The old vector alphabet may remain only as a temporary fallback and must be removed from the final render path.
+
+## 4. Soundtrack — new composition, not another mix
+
+The existing `score.py` is an earlier procedural sketch. Its bowed-harmonic chord bed, felt-key/piano synthesis, melody and current chord progression are not protected creative decisions. They must not simply be normalized, re-EQ'd, or given more Foley and called a new score.
+
+### Musical identity
+Create a new, original score with a clear dramatic arc and a distinct Rapture-era palette:
+- **Surface world:** sparse, intimate, fragile. Wind, low ocean pressure and a distant maritime signal leave real negative space.
+- **The call:** the lighthouse's three-note identity is clear, deliberate and acoustically distant. Preserve its recognizable contour (A4–D5–E5) unless a later motif study documents a better reason to change it.
+- **The answer:** the whale answers the same contour in a lower register (A3–D4–E4), but with a breath-like, vocal and non-mechanical timbre.
+- **Breach / recognition:** the score grows through orchestration and harmony, not simply increased volume. The whale should remain emotionally legible; avoid horror stingers.
+- **Mother and calf:** reduce density and allow the two voices to have distinct registers and phrases. The calf is not a duplicate of the mother.
+- **Rapture reveal:** introduce a new harmonic world and unmistakable musical transformation. Use original synthesized/algorithmic timbres suggesting bowed metal, muted brass, low strings, mechanical resonance, distant phonograph coloration and submerged room acoustics. The reveal must feel awe-filled, mournful and slightly uncanny—not a generic bass drop or action hit.
+- **Farewell:** bring back the lighthouse/whale motif with changed harmony and orchestration so the ending resolves emotionally while leaving the hidden city mysterious.
+
+### Composition requirements
+- Write a new section map, harmonic plan, motif variations, instrumentation plan and cue sheet before implementing the new renderer.
+- Recompose the chord progression, supporting melody, voicings, rhythmic density and instrument synthesis. Keep the call/answer motif as a story device, not as an excuse to preserve the old arrangement.
+- Replace or substantially redesign the current bowed/piano patch families. Build distinct original patches (e.g. muted brass/reed, bowed metal, low string ensemble, breath/vocal whale formants, pressure resonance and mechanical percussion).
+- Foley must be synchronized to visible action. Environmental beds must have depth, movement and perspective rather than constant broadband noise.
+- Use only original deterministic synthesis and procedural sound design unless separately licensed recordings are explicitly approved. No copyrighted BioShock score samples, ripped game audio or AI-generated audio assets.
+- Keep a stereo 48 kHz master, headroom, documented loudness/true-peak targets and a separate unprocessed mix for review. Do not optimize loudness before the composition works.
+
+### Audio acceptance
+A new score is not accepted because its waveform/hash differs. Provide:
+1. Old/new A/B excerpts for the same time ranges.
+2. A cue sheet linked to exact frame/time ranges.
+3. Instrument/patch and motif documentation.
+4. Technical checks (duration, sample rate, channels, clipping, loudness, true peak).
+5. Human listening review on headphones and ordinary speakers.
+6. Explicit confirmation that the new arrangement is perceptibly distinct from the old score.
+
+## 5. Picture and art direction
+
+Retain the story and shot grammar while raising the authored quality:
+- Lighthouse must read as a monumental, multi-storey Art Deco structure, not a generic cylindrical lighthouse. Preserve the winged guardian, stepped tiers, Fresnel lens and coherent scale.
+- Materials need deliberate hierarchy: damp limestone, aged brass, oxidized bronze, blackened iron, smoked glass and weathered surfaces. Avoid uniform procedural noise that makes every surface look alike.
+- The Atlantic should have layered depth, directional weather, readable wave scale, restrained specular response and motivated reflections.
+- Whale anatomy and motion must prioritize silhouette, mass, momentum and believable mother/calf relationship. Avoid visible mesh seams, intersections and robotic synchrony.
+- Rapture entrance needs physically readable door thickness, guide rails, capsule volume, porthole, lamps and cable. It should be discovered through lighting and movement, not merely exposed as a flat graphic.
+- Use restrained cinematic contrast, controlled warm/cool separation, consistent grain and highlight roll-off. No overdone bloom or teal/orange cliché.
+- Camera movement should feel intentional and continuous; no camera movement exists only to show off procedural detail.
+
+## 6. Story and runtime
+
+Preserve the existing seven beats and frame ranges for the first creative iteration:
+1. Headland (0–143)
+2. The call (144–251)
+3. Undertow (252–359)
+4. Breach (360–539)
+5. Iris (540–683)
+6. Transit (684–863)
+7. The second sea (864–1079)
+
+Do not change timings just to fit the old score. If the new composition needs a different phrase length, propose a timing adjustment with an animatic and update every frame-based cue, physics bake range, storyboard and test together.
+
+## 7. Production workflow and review gates
+
+1. **Research / rights:** choose typefaces and verify licenses; inventory supplied reference assets and provenance.
+2. **Creative preproduction:** typography specimen, score section map and motif sketches, revised storyboard notes, final-shot composition study.
+3. **Proof pass:** render representative stills and short audio excerpts; compare old/new. No full master yet.
+4. **Implementation:** integrate typography and new score, update code and tests, keep all renders deterministic.
+5. **Shot review:** review all seven shots at delivery resolution; specifically inspect established regression frames and every cut boundary.
+6. **Audio review:** review isolated score, Foley, ambience and final mix on headphones and speakers.
+7. **Master:** only after creative gates pass, run full render, decode, frame hashes, checksum package and human sign-off.
+
+## 8. Definition of done
+
+A new master is approved only when all are true:
+- [ ] Real licensed font files are pinned, packaged and rendered by the production path.
+- [ ] Title/credits have been reviewed at 100% and 50% scale.
+- [ ] The score is a substantially new composition and timbral design, not a re-export or mix revision.
+- [ ] Old/new audio A/B evidence and a cue sheet are included.
+- [ ] The lighthouse, guardian, whale/calf and Rapture lock satisfy the Visual Bible.
+- [ ] All seven shots and cut transitions receive human visual review.
+- [ ] Audio receives human listening review on two playback contexts.
+- [ ] Tests, deterministic render checks, decode, timing and hashes pass.
+- [ ] Asset and font provenance/licensing is documented.
+- [ ] Production status distinguishes technical pass from creative approval.
+
+## 9. Explicit non-goals
+
+Do not add more effects merely to make the film busier. Do not add a logo, game HUD, subtitles, extra exposition, recognizable characters, copied game assets, or copyrighted soundtrack material. Do not claim creative completion from technical checks alone.

@@ -8,6 +8,8 @@ The picture, lettering, music and sound effects are all authored in code. This i
 
 ## Production design documents
 
+- [Creative Direction V2](docs/CREATIVE_DIRECTION_V2.md) — active creative authority for Rapture aesthetic, real licensed typography, new score, picture quality and creative acceptance.
+
 The following documents are the continuity and approval authority for this cut:
 
 - [Visual Design Bible](docs/VISUAL_BIBLE.md) — lighthouse silhouette, guardian, materials, palette, cetacean design, camera grammar, lighting and sound identity.
@@ -16,7 +18,7 @@ The following documents are the continuity and approval authority for this cut:
 - [Review Log and Acceptance Gates](docs/REVIEW_LOG.md) — observed defects, required evidence and delivery sign-off.
 - [Production Status](docs/PRODUCTION_STATUS.md) — what exists, what remains open and the definition of done.
 
-When code and documentation disagree, update the documents and code together. Do not mark a feature complete based on source code alone; verify it in a rendered frame range at delivery size.
+Creative Direction V2 is the active authority for creative decisions. Revision-1 documents remain continuity references where they do not conflict. When code and documentation disagree, update documents and code together. Do not mark a feature complete based on source code alone; verify it in a rendered frame range at delivery size.
 
 ## Render in GitHub Actions
 

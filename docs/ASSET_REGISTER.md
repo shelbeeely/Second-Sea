@@ -11,6 +11,10 @@
 | REF-02 | User-supplied whale/cetacean model references | Body proportions, pectoral/fluke anatomy and eye close-up | Reference-led; confirm exact filename/path | Runtime whale is swept procedural geometry in `src/cetacean.h`, not an imported mesh unless separately documented. |
 | REF-03 | Soundscape Studio Abyssal Deco Synth webpage supplied by user | Sound-design reference only | Not an integrated dependency | Translate broad ideas (distant phonograph, hull groans, sonar/brass resonance, current/cabin hum, flooded-space drips and long atrium reverb) into deterministic original synthesis. Do not copy code or samples without license review. |
 
+## V2 typography candidates
+
+No font is currently approved or integrated. The BioShock fan-wiki page is a research lead only. Each candidate requires verified file availability, license terms, redistribution rights, glyph coverage and visual-fit review. Record exact font/foundry/version/source/license/file path/SHA-256 before use. Do not infer redistribution rights from a fan-wiki mention. See docs/CREATIVE_DIRECTION_V2.md.
+
 ## Procedural production assets
 
 | ID | Asset | Source | Output | Determinism / constraints |
