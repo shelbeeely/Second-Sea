@@ -7,7 +7,21 @@
 - **PASS:** evidence recorded for the stated scope.
 - **BLOCKED:** cannot verify with current artifact/tooling.
 
-## Final master review
+## V2 redevelopment review
+
+Run #22 is a historical technical baseline only, not creative approval for typography, score or final film.
+
+| ID | Scope | Required evidence | Status |
+|---|---|---|---|
+| V2-001 | Creative authority | V2 brief committed and linked from README | PASS |
+| V2-002 | Font selection/licensing | Specimens, license files, source/version/hash and glyph coverage | OPEN |
+| V2-003 | Font renderer | Deterministic render path and native/50% title proof | OPEN |
+| V2-004 | New score | New composition map, new patch families, cue sheet and old/new A/B | OPEN |
+| V2-005 | Picture review | Seven-shot native-resolution review against V2 | OPEN |
+| V2-006 | Audio review | Headphone and speaker listening review | OPEN |
+| V2-007 | New master | All V2 creative gates approved before technical master | BLOCKED |
+
+## Historical Run #22 technical review (not creative sign-off)
 
 | ID | Scope | Observation / evidence | Status |
 |---|---|---|---|
