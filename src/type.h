@@ -73,6 +73,9 @@ void Plate::lettering(){
             x+=w*cap+space;
         }
     };
-    text("THE",483,93,24,16+track*.24f,0);
-    text("SECOND SEA",483,146,73,24+track,.16f);
+    // Keep the end title clear of the lighthouse and guardian. The open
+    // lower third is dark water in the final composition, so the lettering
+    // reads as a deliberate end card instead of crossing the tower silhouette.
+    text("THE",960,604,22,14+track*.24f,0);
+    text("SECOND SEA",960,644,68,21+track,.16f);
 }
