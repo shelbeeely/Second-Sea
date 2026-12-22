@@ -56,7 +56,9 @@ def bake():
         for name in expected:
             (CACHE/name).unlink(missing_ok=True)
 
-    def solve(script):
+    def solve(script, after=None):
+        if after:
+            after.result()
         if stale:
             run(BLENDER, "-b", "-t", JOBS, "--factory-startup", "--python-exit-code", 1,
                 "-P", script, "--", CACHE)
@@ -76,8 +78,9 @@ def bake():
 
     with ThreadPoolExecutor(max_workers=8) as pool:
         built = pool.submit(run, "make", "-s", RENDERER)
-        solved = {script: pool.submit(solve, script) for script in scripts}
-        steps = [built, *solved.values(), pool.submit(clouds, built), pool.submit(score, solved["buoy.py"])]
+        sea, spray = pool.submit(solve, "physics.py"), pool.submit(solve, "splash.py")
+        buoy = pool.submit(solve, "buoy.py", sea)       # it floats on the finished sea
+        steps = [built, sea, spray, buoy, pool.submit(clouds, built), pool.submit(score, buoy)]
         for step in steps:
             step.result()
     if not all((CACHE/f).stat().st_size for f in expected):
