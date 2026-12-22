@@ -1,0 +1,70 @@
+# Active Production Checklist
+
+**Branch:** `main`  
+**Project state:** V2 creative redevelopment; no final master is approved.  
+**Rule:** Keep this checklist current in the same commit as meaningful production changes. A checked item needs a verifiable artifact or human approval; code existing by itself is not proof.
+
+This is the live execution checklist. The [Creative Direction V2](CREATIVE_DIRECTION_V2.md) defines the target; the [Production Status](PRODUCTION_STATUS.md) is the concise status summary; the [Review Log](REVIEW_LOG.md) records evidence and decisions.
+
+## 1. Creative and production foundation
+
+- [x] Establish Rapture-era creative direction and acceptance criteria.
+- [x] Align the production documents with the V2 direction.
+- [x] Preserve the previous master as a comparison baseline.
+- [ ] Complete a fresh end-to-end repository audit against the V2 brief.
+- [ ] Resolve every documentation/code mismatch found in that audit.
+
+## 2. Typography
+
+- [ ] Research candidate Art Deco / Streamline Moderne typefaces.
+- [ ] Verify the exact font license permits the intended use and redistribution.
+- [ ] Select and pin the font file, source, version, license text and SHA-256.
+- [ ] Add deterministic font rendering (FreeType or an equivalent pinned offline path).
+- [ ] Replace the legacy stroke/Bezier title in the production render path.
+- [ ] Produce title proofs at delivery size and review spacing, hierarchy, legibility and safe areas.
+- [ ] Verify required glyph coverage and that no system-font fallback occurs.
+
+## 3. Score and sound design
+
+- [x] Replace the legacy harmonic progression with the V2 composition prototype.
+- [x] Introduce the first muted-brass / tuned-metal and low-string / bowed-brass patches.
+- [ ] Build distinct mother-whale and calf vocal timbres and envelopes.
+- [ ] Design environmental ocean, storm, lighthouse mechanism and Rapture transit-lock sound with spatial perspective and motion.
+- [ ] Cue and orchestrate the full score against all seven shots.
+- [ ] Render stereo WAV and machine-readable cue/event data.
+- [ ] Compare old and new score on identical picture ranges.
+- [ ] Inspect waveform, spectrum, clipping, loudness and transitions.
+- [ ] Listen on headphones and ordinary speakers; record review notes and revisions.
+- [ ] Approve the final mix only after the listening review.
+
+## 4. Picture and sequence
+
+- [ ] Render representative proof frames for all seven shots at delivery aspect ratio.
+- [ ] Review lighthouse silhouette, Fresnel lens, materials, weather and lighting.
+- [ ] Review whale anatomy, motion, water interaction and mother/calf readability.
+- [ ] Review camera continuity, shot transitions, scale and visual hierarchy.
+- [ ] Review the bathysphere / Rapture transit entrance reveal for physical readability.
+- [ ] Correct defects and regenerate the affected proofs.
+- [ ] Complete a full-sequence human review; record findings in the Review Log.
+
+## 5. Technical verification and delivery
+
+- [ ] Run the complete automated test suite on the current `main`.
+- [ ] Generate a fresh proof package and inspect its images, audio and cue data.
+- [ ] Confirm the movie decodes to exactly 1,080 frames at 24 fps.
+- [ ] Confirm 1920 × 816 delivery dimensions and stereo 48 kHz audio.
+- [ ] Verify frame hashes, audio/video synchronization, archive contents and checksums.
+- [ ] Render a new full master only after creative proof gates pass.
+- [ ] Watch and listen to the complete master; document final approval.
+- [ ] Archive the approved master, review materials, tool versions and checksums.
+
+## 6. Release gate
+
+- [ ] Typography is licensed, integrated, deterministic and approved.
+- [ ] All seven shots pass human visual review.
+- [ ] Score and sound design pass A/B and listening review.
+- [ ] Automated technical verification passes on the exact release commit.
+- [ ] Final master and delivery package are independently inspected.
+- [ ] Review Log records who/what approved the creative and technical release gates.
+
+**Do not call the project complete until every release-gate item above is checked.** A successful CI run or render is technical evidence, not creative approval.
