@@ -22,7 +22,7 @@ The optic turns one panel per beat, and a panel faces the lens exactly on each n
 4. `src/sea.h` marches a view ray against the simulated wave height field, reflects the frame already drawn and adds whitecaps and foam.
 5. `src/abyss.h` draws everything seen from under water: the round window of sky overhead, the murk around the city, shafts, plankton, a shoal and the water line that crosses the lens.
 6. `src/cetacean.h` bends a sculpted body along a moving spine, poses it in three dimensions and rasterises it with a depth buffer. The close shot adds a lid, an iris and a curved reflection of the city.
-7. `src/type.h` reads glyph outlines from the pinned font file and fills them. `src/optics.h` adds bloom, vignette, a highlight shoulder, grain and fades. FFmpeg downsamples, hashes each RGB frame and encodes BT.709 H.264 with stereo AAC.
+7. `src/sign.h` casts the owner's logo as metal and `src/title.h` hauls it out of the water. `src/optics.h` adds bloom, vignette, a highlight shoulder, grain and fades. FFmpeg downsamples, hashes each RGB frame and encodes BT.709 H.264 with stereo AAC.
 
 ## What makes it fast
 
@@ -60,4 +60,4 @@ Three scripts start Blender with factory settings and export little-endian float
 
 ## Checks
 
-`make test` covers staging, timing, determinism, exposure steps, the two-colour split, the title reveal and hold, the casting, lift and framing of the title sign, every shot at small sizes, the solvers, the font hash, loudness, muxing, the split into parts, and the fast arithmetic and ray tracing against their simple versions. The measurements for the current master, and everything not yet verified, are in the [review log](docs/REVIEW_LOG.md).
+`make test` covers staging, timing, determinism, exposure steps, the two-colour split, the title reveal and hold, the casting, lift and framing of the title sign, every shot at small sizes, the solvers, loudness, muxing, the split into parts, and the fast arithmetic and ray tracing against their simple versions. The measurements for the current master, and everything not yet verified, are in the [review log](docs/REVIEW_LOG.md).

@@ -8,7 +8,7 @@
 
 | Workstream | Technical | Creative approval |
 |---|---|---|
-| Typeface | PASS — Federo, SIL OFL 1.1, pinned by SHA-256, no fallback | OPEN |
+| Typeface | None on screen | — |
 | Title | PASS — the owner's logo, cast, hauled up and held, tested | OPEN |
 | Score and sound | PASS — duration, loudness, peak, cue times | OPEN — nobody has listened to it |
 | Picture, all seven shots | PASS — staging, exposure, determinism | OPEN |

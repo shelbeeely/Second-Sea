@@ -6,7 +6,7 @@ A lighthouse calls into an Atlantic storm, and a humpback answers. The camera fo
 
 Every frame is computed by the source in this repository. A small C++ program on the CPU ray traces the lighthouse and the city, rasterises the whales, marches the sea and the murk, and writes raw pixels to FFmpeg. NumPy and SciPy synthesise the music and sound. Blender supplies simulation data only: waves, rain, spray and a buoy. It never renders a picture.
 
-A language model helped write the source. The build uses no image, video, speech or music generation model, and reads no footage, textures, samples or recordings. The title is the project owner's own logo, drawn by the renderer from its outlines and formulas ([record](docs/ASSET_REGISTER.md)). The build bundles one third-party asset, the typeface [Federo](assets/fonts/README.md) under the SIL Open Font License. After dependencies are installed, rendering works offline.
+A language model helped write the source. The build uses no image, video, speech or music generation model, and reads no footage, textures, samples or recordings. The title is the project owner's own logo, drawn by the renderer from its outlines and formulas ([record](docs/ASSET_REGISTER.md)). The build bundles no third-party assets. After dependencies are installed, rendering works offline.
 
 This is an unofficial fan film set in the BioShock universe. It is not endorsed by 2K, Irrational Games or Take-Two, and it uses none of their logos, artwork, music or game files.
 

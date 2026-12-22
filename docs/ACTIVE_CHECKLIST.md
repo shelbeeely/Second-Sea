@@ -25,10 +25,12 @@ This is the live execution checklist. The [Creative Direction V2](CREATIVE_DIREC
 
 ## 3. Typography
 
+No typeface is on screen now: the title is the owner's logo, and the line under it was removed at the owner's request. The finished items below describe the font it used.
+
 - [x] Research candidate Art Deco / Streamline Moderne typefaces.
 - [x] Verify the exact font license permits the intended use and redistribution.
 - [x] Select and pin the font file, source, version, license text and SHA-256.
-- [x] Add deterministic font rendering. `src/type.h` reads the pinned file's outlines directly.
+- [x] Add deterministic font rendering. Removed again with the line it set.
 - [x] Replace the legacy stroke/Bezier title in the production render path.
 - [ ] Produce title proofs at delivery size and review spacing, hierarchy, legibility and safe areas.
 - [x] Verify required glyph coverage and that no system-font fallback occurs.

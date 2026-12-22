@@ -1,6 +1,5 @@
 #pragma once
 #include "sign.h"
-#include "type.h"
 // The owner's sign, hauled out of the second sea in the last shot. Heights here
 // are in the sign's units, measured from the water it comes out of.
 struct Hoist {
@@ -294,30 +293,4 @@ void Plate::hoist(){
             p=mix(p,V{.085f,.125f,.140f}*(1+.8f*bell((x-c.moon.x)/200))+p*.25f,a);
         });
     }
-}
-
-// What the film has to say for itself, in the water under the sign.
-void Plate::lettering(){
-    if(c.shot!=6||c.t<41.8f)return;
-    const float cx=Hoist::X,base=446;
-    vector<float> mask(size_t(w)*h);
-    Line note("AN UNOFFICIAL FAN FILM",{cx+4,base},22,9.4f);note.fill(mask,w,h,s,.92f);
-    vector<V> soft(img.size());
-    for(size_t i=0;i<soft.size();i++)soft[i]={mask[i],mask[i],mask[i]};
-    Pyramid blur;blur.build(soft,w,h,s,7);
-    const float half=note.width*.5f,pass=(c.t-41.85f)/.60f;
-    box(cx-half-120,base-90,cx+half+120,base+70,[&](V& p,float x,float y){
-        // Light crosses the line once, from the tower side, and leaves it lit.
-        const float lace=net({x*.0105f+c.t*.06f,y*.0165f-c.t*.05f}),d=pass*1.75f-.75f*(x-cx+half)/(2*half)+.06f*field.n(x*.012f,y*.02f+c.t);
-        const float on=ss(0,.42f,d);if(on<=0)return;
-        // The letters stop swaying as the light calms.
-        float stir=ss(1.0f,.25f,d);
-        P q={x+stir*3*field.n(x*.031f+c.t*1.3f,y*.05f),y+stir*4*field.n(x*.027f+9,y*.045f-c.t*1.1f)};
-        float m=blur.tap(0,q.x,q.y).x,halo=blur.at(q.x,q.y,24).x,wide=blur.at(q.x,q.y,70).x;
-        p*=1-.66f*on*clamp(halo*2.4f+wide*2.0f);
-        V gold=V{1.0f,.80f,.52f}*(.90f+.24f*net({x*.0085f+c.t*.05f,y*.013f}));
-        const float cold=ss(1.05f,.20f,d);gold=mix(gold,V{.62f,.92f,1.0f}*(.7f+1.1f*lace),cold);
-        p=mix(p,gold*(1+.9f*cold*on),clamp(m)*on);
-        p+=mix(V{.60f,.36f,.13f},V{.20f,.42f,.48f},cold)*(on*(.045f*halo+.035f*wide));
-    });
 }

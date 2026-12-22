@@ -106,7 +106,7 @@ The owner supplied a finished logo and asked for it to be integrated into the re
 | 6 | Reflection was brown smudges | Rebuilt from the letters themselves, cut by the same waves as the moon's path. It shows brass clearly and verdigris only faintly | Partly |
 | 7 | Barnacles smeared along the sides | Sides have their own plain corroded metal | Done |
 | 8 | A faint watermark under water | A solid dark shape from frame 924, trailing silt, gaining colour as it climbs | Done |
-| 9 | Small line lit in fragments, too early | One pass from left to right as the title settles, half the glow | Done |
+| 9 | Small line lit in fragments, too early | One pass from left to right as the title settles, half the glow. The owner then had the line removed | Done |
 | 10 | Moon collided with the second S | Moon raised clear of the letters. Tested | Done |
 | 11 | Word cut in two during the breach | The part below is magnified and wavers. Moved 20 pixels left. The split is kept, as the shot is a split-level view | Partly |
 | 12 | Nothing moved in the hold | A slight swell, the lamp, and one last drop. The lantern goes out last | Done |
@@ -117,7 +117,7 @@ Found afterwards: a fixed speck of froth right of the A, caused by a distance sh
 
 | Check | Result |
 |---|---|
-| Tests | 18 Python tests and all four C++ tests pass |
+| Tests | 18 Python tests and all four C++ tests pass. 16 remain since the line under the title and its font, with their two tests, were removed |
 | Pictures | Frames 864–1079 rendered again at master size. Ten frames from all seven shots, rendered alone, match the reference hashes |
 | Motion | No jump between neighbouring frames in the shot except at the optic flash at 954 |
 | Sound | −16.0 LUFS integrated, −1.5 dBTP peak, measured on the MP4. Nothing before 39 s changed audibly. Nobody has listened to it |

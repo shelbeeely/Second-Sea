@@ -122,8 +122,7 @@ def describe(n):
         "Breach": [*whale, "splash.py", *tower, "src/sea.h", "src/weather.h"],
         "Iris": [*whale, "src/abyss.h"],
         "Descent": [*city, *whale],
-        "The second sea": [*tower, *city, *whale, "src/sea.h", "src/title.h", "src/sign.h", "src/type.h",
-                           "assets/fonts/Federo-Regular.ttf"]
+        "The second sea": [*tower, *city, *whale, "src/sea.h", "src/title.h", "src/sign.h"]
     }
     state["sources"] = ["src/cut.h", "src/main.cpp", "src/sky.h", "src/volume.h",
                         "physics.py", "src/optics.h", "score.py", *maps[state["shot"]]]

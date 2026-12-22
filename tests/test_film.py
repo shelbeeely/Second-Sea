@@ -1,5 +1,4 @@
 """Tests run after the solver bake. No network services or GPU required."""
-import hashlib
 import json
 import os
 from pathlib import Path
@@ -82,16 +81,15 @@ class Edit(unittest.TestCase):
         self.assertGreater(city[..., 1].mean(), 3*city[..., 0].mean())
 
     def test_title_is_revealed_and_held(self):
-        # Brass in the sky and ivory under water; nothing else in either box is warm.
+        # Brass in the sky; nothing else in the box is warm.
         # The lamp crosses the letters at 1008-1014, so the hold is measured after it.
         ids = [940, 1020, 1056]
         frames = render_raw(ids, 3).astype(float)
-        for rows, columns, floor in ((slice(33, 68), slice(190, 446), .15), (slice(104, 113), slice(246, 390), .12)):
-            box = frames[:, rows, columns]
-            ink = ((box[..., 0] > 95) & (box[..., 0] > box[..., 2]+15)).mean(axis=(1, 2))
-            self.assertLess(ink[0], .01)
-            self.assertGreater(ink[1], floor)
-            self.assertAlmostEqual(ink[1], ink[2], delta=.03)
+        box = frames[:, 33:68, 190:446]
+        ink = ((box[..., 0] > 95) & (box[..., 0] > box[..., 2]+15)).mean(axis=(1, 2))
+        self.assertLess(ink[0], .01)
+        self.assertGreater(ink[1], .15)
+        self.assertAlmostEqual(ink[1], ink[2], delta=.03)
 
     def test_timeline(self):
         states = [json.loads(row) for row in sp.check_output(
@@ -124,23 +122,6 @@ class Edit(unittest.TestCase):
             self.assertEqual(list(hashes), list(range(film.FRAMES)))
             self.assertEqual(hashes[0], hashes[1079])
             self.assertGreater(len(set(hashes.values())), 1065)
-
-
-class Assets(unittest.TestCase):
-    def test_title_face_is_pinned(self):
-        folder = Path("assets/fonts")
-        digest = hashlib.sha256((folder/"Federo-Regular.ttf").read_bytes()).hexdigest()
-        self.assertEqual(digest, "5284628c38309ec5046a6bf231e038eaf84c46df03602690607af56cac2b9bc7")
-        self.assertIn(digest, (folder/"README.md").read_text())
-        self.assertIn("SIL OPEN FONT LICENSE Version 1.1", (folder/"OFL.txt").read_text())
-
-    def test_missing_font_is_an_error(self):
-        # No silent substitution: away from the repository the title must fail.
-        with tempfile.TemporaryDirectory() as temp:
-            run = sp.run([film.RENDERER.resolve(), film.CACHE.resolve(), "320", "1015"],
-                         cwd=temp, stdout=sp.DEVNULL, stderr=sp.PIPE, text=True)
-        self.assertNotEqual(run.returncode, 0)
-        self.assertIn("Federo", run.stderr)
 
 
 class Solvers(unittest.TestCase):

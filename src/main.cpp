@@ -31,7 +31,7 @@ void Plate::draw(unsigned char* buf){
         open();birds();shaft(true);glare();
         skyline();drowned();
         shoal({1500-60*c.local,c.line+330},74,90,81,V{.03f,.20f,.13f},-1);
-        hoist();lettering();
+        hoist();
         for(const Whale& a:c.whales)whale(a);
         curtain();snow(800,.75f);meniscus();break;
     }

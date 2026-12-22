@@ -126,7 +126,7 @@ No gratuitous handheld shake. Motion blur must not destroy the eye, fluke tips, 
 
 ## 10. Typography and graphics — revision-1 continuity notes
 
-The title is the owner's logo, a brass and verdigris sign hauled out of the sea in the last shot. The line under it is set in Federo, a licensed typeface pinned by hash. The staging still needs the owner's approval. Follow [Creative Direction V2](CREATIVE_DIRECTION_V2.md) for real licensed typefaces, font-engine integration, title composition, tests and provenance. Lettering must not obscure the guardian, optic, whale eye or bathysphere.
+The title is the owner's logo, a brass and verdigris sign hauled out of the sea in the last shot. Nothing else is written on screen. The staging still needs the owner's approval. Follow [Creative Direction V2](CREATIVE_DIRECTION_V2.md) for real licensed typefaces, font-engine integration, title composition, tests and provenance. Lettering must not obscure the guardian, optic, whale eye or bathysphere.
 
 ## 11. Sound identity — revision-1 motif continuity
 

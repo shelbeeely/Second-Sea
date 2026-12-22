@@ -20,12 +20,12 @@ The current master is a technical baseline, not an approved creative final. The 
 
 ## 3. Typography system — replace the hand-drawn alphabet
 
-**Implemented, awaiting approval.** The custom alphabet has been removed. The title is now the owner's own logo, a cast brass and verdigris sign (`src/sign.h`). It replaces the typeset title that the direction below asked for, at the owner's request. `src/type.h` sets the line under it with outlines read from a pinned copy of Federo (SIL OFL 1.1). See [the font record](../assets/fonts/README.md).
+**Implemented, awaiting approval.** The custom alphabet has been removed. The title is now the owner's own logo, a cast brass and verdigris sign (`src/sign.h`). It replaces the typeset title that the direction below asked for, at the owner's request. The owner later asked for the line under it, "An unofficial fan film", to be removed. No typeface is on screen now, so the font and its reader are gone from the build. The direction below applies if type returns, for example in credits.
 
 ### Direction
 - Title: bespoke typesetting using a real, licensed Art Deco display typeface. Explore Plaza/Broadway-like geometric display styles and a restrained tall Deco alternative; do not assume a typeface is licensed or available merely because it appears in a fan wiki.
 - Supporting text / credits: highly legible period-appropriate serif or humanist sans, never another novelty display face.
-- Colour of the line under the title: warm ivory / aged champagne brass, not pure white or saturated gold.
+- Title colour: warm ivory / aged champagne brass, not pure white or saturated gold.
 - Treatment: careful tracking, optical kerning, restrained extrusion/engraving or fine inline detail only where it survives final resolution. No bevel-heavy gaming effects, neon, HUD frames or gratuitous ornaments.
 - Composition: preserve the final architecture, guardian, whale eye and bathysphere lock. The title must not cover story-critical silhouettes. Test the title at native 1920x816 and 50% scale.
 
@@ -105,7 +105,7 @@ Do not change timings just to fit the old score. If the new composition needs a 
 ## 8. Definition of done
 
 A new master is approved only when all are true:
-- [x] Real licensed font files are pinned, packaged and rendered by the production path.
+- [x] Any font on screen is real, licensed and pinned. There is none at present: the title is the owner's logo.
 - [ ] Title/credits have been reviewed at 100% and 50% scale.
 - [ ] The score is a substantially new composition and timbral design, not a re-export or mix revision.
 - [ ] Old/new audio A/B evidence and a cue sheet are included.
