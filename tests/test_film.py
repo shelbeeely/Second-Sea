@@ -108,6 +108,8 @@ class Solvers(unittest.TestCase):
         self.assertTrue(np.max(np.abs(data[-100:])) < .005)
         events = json.loads((film.BUILD/"score.json").read_text())
         self.assertTrue(any(e["source"] == "Buoy bell" for e in events))
+        self.assertTrue(any(e["source"] == "Bathysphere pressure motor" for e in events))
+        self.assertGreaterEqual(sum(e["source"] == "Pressure lock and cable ratchet" for e in events), 5)
 
     def test_h264_aac_clip(self):
         with tempfile.TemporaryDirectory() as temp:
