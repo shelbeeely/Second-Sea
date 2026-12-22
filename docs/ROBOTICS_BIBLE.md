@@ -321,9 +321,31 @@ The film's fictional organism should be an engineered, Rapture-adapted siphonoph
 **Status:** Pre-collapse prototype; post-collapse survival and reconstruction status unknown  
 **Biological basis:** Engineered siphonophore colony inspired by *Physalia physalis*.
 
-The Physalia chassis retains a recognizable Big Daddy industrial silhouette, but its internal architecture and appendages are unlike a conventional mechanical Bouncer or Rosie.
+The Physalia chassis retains a recognizable Big Daddy industrial silhouette, but its internal architecture and appendages are unlike a conventional mechanical Bouncer or Rosie. PHYSALIA is not a disposable prototype or background creature: it is a core character in the *Second Sea* story and the planned five-minute short.
 
 A protected colony chamber occupies the torso. A reinforced dorsal housing protects the colony's central stem and buoyancy-related structures. Long, flexible biological and mechanical tendrils deploy from protected ports and can be retracted or armored when not in use.
+
+### Panoramic Carmagnolle helmet
+
+**Primary visual signature:** A hemispherical, 360-degree optical helmet inspired by the multi-viewport diving suit developed by the Carmagnolle brothers in 1882.
+
+The Carmagnolle reference is its ring of many small, individual glass viewports—not a direct reproduction of the historical helmet. PHYSALIA's design expands that principle into a half-globe or domed crown of optical ports: dozens of separate circular glass eyes arranged in dense, overlapping rows around the entire upper hemisphere.
+
+Design requirements:
+
+- The optical dome wraps continuously around the front, sides and rear, giving PHYSALIA near-360-degree horizontal awareness without needing to rotate its head.
+- The array forms a hemispherical crown rather than a flat ring of portholes. Its silhouette should read as a half globe of eyes.
+- Each viewport is an individual pressure-sealed glass unit with its own retaining collar, gasket, fasteners and optical assembly. Avoid one seamless modern visor.
+- Individual lenses can track, iris, dim, brighten or change focus independently. Some can remain fixed on distant regions while others follow nearby movement.
+- The lower helmet transitions into a thick armored neck and shoulder collar; the eye array remains the dominant upper silhouette.
+- Original MRI manufacture uses heavy brass or dark bronze rings, thick optical glass, machined housings, engraved serial marks and visible mechanical adjustment hardware.
+- Survivor repairs are visibly local and imperfect: replacement lenses with slightly different tint, mismatched retaining rings, hand-machined brackets, patched seals and workshop marks.
+
+The result should feel like an 1880s deep-sea diving concept re-engineered by Rapture's most ambitious robotics laboratory: ornate, industrial, oppressive and mechanically credible. It should not resemble a modern astronaut helmet, a smooth motorcycle visor or a cluster of camera lenses glued onto a head.
+
+**Optical behaviour:** The eyes should not all move in synchronized unison. Independent tracking creates the impression of a distributed sensory system. A few lenses may rotate toward a sound or movement while others continue observing the environment. In a quiet scene, the array can slowly scan with subtle, asynchronous movements. This makes PHYSALIA readable as a conscious character before it speaks or acts.
+
+**Production continuity:** The panoramic helmet is a defining PHYSALIA feature and must remain consistent across concept art, modeling, animation, lighting and final renders.
 
 ### Functional zooid analogues
 
