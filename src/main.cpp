@@ -33,17 +33,22 @@ void Plate::draw(unsigned char* buf){
 }
 int main(int argc,char** argv){
     if(argc==3&&!strcmp(argv[1],"--clouds")){cloud.bake(argv[2]);return 0;}
-    if(argc==3&&!strcmp(argv[1],"--inspect")){
-        int f=atoi(argv[2]);if(f<0||f>=COUNT)return 2;
-        Cut c(f);
-        printf("{\"frame\":%d,\"seconds\":%.6f,\"shot\":\"%s\",\"local\":%.6f,"
-               "\"horizon\":%.3f,\"lamp_xy\":[%.3f,%.3f],\"power\":%.4f,\"rain\":%.4f,"
-               "\"tower_scale\":%.4f,\"rotation\":%.5f,\"call\":%.5f,\"reply\":%.5f,\"moon_xy\":[%.3f,%.3f],\"moon_radius\":%.3f,\"mist_clearance\":%.4f,\"fade\":%.4f,\"whales\":[",f,c.t,Cut::names[c.shot],c.local,c.horizon,c.lamp.x,c.lamp.y,c.power,c.rain,c.size,c.turn,c.flash,c.answer,c.moon.x,c.moon.y,c.radius,c.clear,c.fade());
-        for(size_t i=0;i<c.whales.size();i++){
-            Whale a=c.whales[i];
-            printf("%s{\"nose\":[%.3f,%.3f],\"length\":%.3f,\"pitch\":%.5f,\"phase\":%.5f}",i?",":"",a.nose.x,a.nose.y,a.length,a.pitch,a.phase);
+    bool all=argc==2&&!strcmp(argv[1],"--timeline");
+    if(all||(argc==3&&!strcmp(argv[1],"--inspect"))){
+        int start=all?0:atoi(argv[2]);
+        if(start<0||start>=COUNT)return 2;
+        for(int f=start;f<(all?COUNT:start+1);++f){
+            Cut c(f);
+            printf("{\"frame\":%d,\"seconds\":%.6f,\"shot\":\"%s\",\"local\":%.6f,"
+                   "\"horizon\":%.3f,\"lamp_xy\":[%.3f,%.3f],\"power\":%.4f,\"rain\":%.4f,"
+                   "\"tower_scale\":%.4f,\"rotation\":%.5f,\"call\":%.5f,\"reply\":%.5f,\"moon_xy\":[%.3f,%.3f],\"moon_radius\":%.3f,\"mist_clearance\":%.4f,\"fade\":%.4f,\"whales\":[",f,c.t,Cut::names[c.shot],c.local,c.horizon,c.lamp.x,c.lamp.y,c.power,c.rain,c.size,c.turn,c.flash,c.answer,c.moon.x,c.moon.y,c.radius,c.clear,c.fade());
+            for(size_t i=0;i<c.whales.size();i++){
+                Whale a=c.whales[i];
+                printf("%s{\"nose\":[%.3f,%.3f],\"length\":%.3f,\"pitch\":%.5f,\"phase\":%.5f}",i?",":"",a.nose.x,a.nose.y,a.length,a.pitch,a.phase);
+            }
+            printf("]}\n");
         }
-        printf("]}\n");return 0;
+        return 0;
     }
     if(argc<4){fprintf(stderr,"Usage: renderer CACHE WIDTH FRAME [FRAME ...]\n");return 2;}
     int w=atoi(argv[2]),h=w*HEIGHT/WIDTH,frames=argc-3;

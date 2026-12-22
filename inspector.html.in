@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Second Sea · Frame inspector</title>
+<style>
+:root{color-scheme:dark;--ink:#e4edf0;--line:#263943;--muted:#92a9b2;--sky:#7edee5;--gold:#f1ca89}
+*{box-sizing:border-box}body{margin:0 auto;background:#090f14;color:var(--ink);font:15px system-ui,sans-serif;max-width:1900px;padding:0 clamp(14px,3vw,55px)}
+header,.row,.tools{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{padding:24px 0;border-bottom:1px solid var(--line)}
+h1{font:400 clamp(18px,2vw,27px) Georgia,serif;letter-spacing:.11em;margin:0;color:#fff0d3}
+small,.label{font:11px ui-monospace,monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+main{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(360px,1fr);gap:2.6vw;padding:24px 0}
+button,.choose,select,input[type=number]{border:1px solid #38505c;border-radius:6px;color:var(--ink);background:#132029;font:13px system-ui;padding:9px 12px;cursor:pointer}
+button:hover,select:hover,.choose:hover,.choose:focus-within{border-color:var(--sky)}
+#play{color:#0a171b;background:var(--sky);min-width:72px;font-weight:650}
+video{width:100%;display:block;aspect-ratio:40/17;background:black;object-fit:contain}
+#stage{position:relative;display:grid;place-items:center;overflow:hidden;border:1px solid var(--line);border-radius:7px;background:#121e29}
+#empty{position:absolute;text-align:center;max-width:360px;line-height:1.8;background:#0e1821;padding:20px 24px;border-radius:10px}
+#pick{position:absolute;width:1px;height:1px;overflow:hidden;opacity:0}
+#time{font:15px ui-monospace,monospace;color:var(--gold);letter-spacing:.06em}
+#scrub{width:100%;accent-color:var(--sky);margin:18px 0 10px;cursor:ew-resize}
+.tools{justify-content:flex-start;gap:6px}#idx{width:78px;font:14px ui-monospace,monospace}
+#shotbar{display:flex;gap:3px;margin:0 0 17px}#shotbar button{padding:6px 0;font:11px monospace;border-radius:2px}
+#shotbar .current{background:#2e545e;color:#cefcff;border-color:#528390}
+#shot{font-size:22px;font-weight:500}#scene{padding:23px 0 17px;border-bottom:1px solid var(--line)}
+#params{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:17px 0}
+#params b{display:block;font:18px ui-monospace,monospace;padding-top:6px}
+meter{width:100%;height:8px;display:block;margin-top:7px;accent-color:var(--sky)}
+p{color:var(--muted);line-height:1.6}#notes{font:13px/1.8 ui-monospace,monospace;color:var(--gold);margin:8px 0;min-height:46px}
+aside{min-width:0;background:#0e1820;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+nav{padding:10px;border-bottom:1px solid var(--line);display:flex;gap:4px;flex-wrap:wrap}
+nav button{background:transparent;border:1px solid transparent;color:var(--muted)}
+nav button.active{color:var(--sky);background:#1b303a}
+#source{margin:12px;max-width:calc(100% - 24px);font:13px ui-monospace,monospace}
+pre{margin:0;height:clamp(365px,64vh,960px);padding:11px 0 28px;overflow:auto;tab-size:4;font:12.5px/1.7 ui-monospace,monospace;color:#cbdbde;scrollbar-color:#354955 transparent}
+pre span{display:block;min-width:max-content;padding-right:16px}
+pre i{user-select:none;color:#5f7c88;display:inline-block;width:48px;font-style:normal;text-align:right;padding-right:16px}
+pre .highlight{color:#ffe6ae;background:#362d21}pre .comment{color:#83a5ab}
+#instructions{font-size:13px}#hash{color:#8ca8b2;overflow-wrap:anywhere;display:block;font-size:11px;margin-top:8px}
+@media(max-width:950px){main{grid-template-columns:1fr;gap:17px}pre{height:49vh}#time{font-size:13px}header{padding:14px 0}#empty{padding:10px;max-width:88%;font-size:13px}h1{font-size:17px}#params{grid-template-columns:repeat(2,1fr)}}
+</style>
+<header><div><h1>THE SECOND SEA</h1><small>Frame inspector &nbsp; / &nbsp; 24 fps</small></div>
+<label class="choose">Open local MP4<input type="file" accept="video/mp4" id="pick"></label></header>
+<main><section>
+<div id="stage"><video id="film" playsinline preload="metadata"></video>
+<div id="empty">Open the finished MP4 to see the picture. You can explore the timeline and source without loading a video.</div></div>
+<input type="range" aria-label="Frame" id="scrub" min="0" max="1079" value="0">
+<div id="shotbar" aria-label="Shots"></div>
+<div class="row"><div class="tools">
+<button id="play" disabled>Play</button><button id="back" title="Previous frame" aria-label="Previous frame">−1</button>
+<button id="next" title="Next frame" aria-label="Next frame">+1</button>
+<label>Frame <input id="idx" type="number" min="0" max="1079" value="0"></label></div><output id="time"></output></div>
+<div id="scene" class="row"><div id="shot"></div><small id="count"></small></div>
+<div id="params"></div>
+<div class="label">Active sound cues</div><div id="notes"></div>
+<p id="instructions">Use the arrow keys to step, Shift with an arrow to move a second, or Space to play. The player seeks to the middle of each frame. The source renderer gives the exact uncompressed pixels.</p>
+<small>Reference RGB · SHA-256</small><code id="hash"></code>
+</section>
+<aside><nav><button data-panel="source" class="active">Source</button><button data-panel="state">Scene state</button><button data-panel="events">Sound events</button></nav>
+<select id="source" aria-label="Source file"></select><pre id="code" tabindex="0"></pre></aside></main>
+<script>
+'use strict';
+const data=/*BUNDLE*/null;
+const by=id=>document.getElementById(id), video=by('film'), chooser=by('source'), code=by('code');
+const shots=data.frames.filter(f=>f.local===0);
+let current=-1, part=-1, panel='source', ready=false, url='';
+const pad=n=>String(n).padStart(2,'0');
+const files=['src/cut.h','src/main.cpp','src/sky.h','src/beacon.h','src/sea.h','src/cetacean.h','src/weather.h','src/optics.h','src/type.h','physics.py','buoy.py','splash.py','score.py'];
+for(const name of new Set([...files,...Object.keys(data.sources)]))chooser.add(new Option(name,name));
+const active=n=>data.events.filter(e=>e.start<(n+1)/24&&e.end>n/24);
+function showCode(){
+ const src=chooser.value;
+ const content=panel==='source'?data.sources[src]:JSON.stringify(panel==='state'?data.frames[current]:active(current),null,2);
+ const target=src==='src/cut.h'?'case '+part+':':'';
+ const prev=code.scrollTop, left=code.scrollLeft;
+ const frag=document.createDocumentFragment();let mark;
+ content.split('\n').forEach((line,i)=>{
+   const row=document.createElement('span'),num=document.createElement('i');
+   num.textContent=i+1;row.append(num,document.createTextNode(line||' '));
+   if(panel==='source'&&target&&line.includes(target)){row.className='highlight';mark=row}
+   if(/^\s*(\/\/|# )/.test(line))row.className='comment';
+   frag.append(row);
+ });
+ code.replaceChildren(frag);
+ code.scrollTop=mark?Math.max(0,mark.offsetTop-code.firstElementChild.offsetTop-54):panel==='source'?0:prev;
+ code.scrollLeft=panel==='source'?0:left;
+}
+function update(n){
+ n=Math.max(0,Math.min(1079,Math.round(Number(n)||0)));
+ if(current===n)return;
+ current=n;
+ const f=data.frames[n], index=shots.findIndex(s=>s.shot===f.shot);
+ const changed=part!==index;part=index;
+ by('idx').value=n;by('scrub').value=n;
+ by('time').textContent='00:00:'+pad(Math.floor(n/24))+':'+pad(n%24);
+ by('shot').textContent=pad(index+1)+'  /  '+f.shot;
+ by('count').textContent='Frame '+n+' / 1079';
+ by('hash').textContent=data.hashes[n]||'No reference loaded';
+ [...by('shotbar').children].forEach((b,j)=>b.classList.toggle('current',j===index));
+ by('params').replaceChildren();
+ for(const [label,v] of [['Rain',f.rain],['Call',f.call],['Reply',f.reply],['Exposure',f.fade]]){
+   const d=document.createElement('div'),m=document.createElement('meter'),text=document.createElement('b'),caption=document.createElement('small');
+   caption.textContent=label;text.textContent=v.toFixed(2);m.value=v;d.append(caption,text,m);by('params').append(d);
+ }
+ by('notes').textContent=[...new Set(active(n).map(e=>e.source+(e.midi?' · '+e.midi:'')))].join('   /   ')||'Ambience and reverb';
+ if(changed||panel!=='source')showCode();
+}
+function seek(n){
+ video.pause();update(n);
+ if(ready)video.currentTime=(current+.5)/24;
+}
+function toggle(){if(!ready)return;if(video.paused){if(current===1079)seek(0);video.play().catch(()=>{})}else video.pause()}
+shots.forEach((s,i)=>{
+ const b=document.createElement('button');b.textContent=pad(i+1);b.title=s.shot;
+ b.style.flexGrow=(shots[i+1]?.frame||1080)-s.frame;
+ b.onclick=()=>seek(s.frame);by('shotbar').append(b);
+});
+by('back').onclick=()=>seek(current-1);by('next').onclick=()=>seek(current+1);
+by('idx').onchange=e=>seek(e.target.value);by('idx').onkeydown=e=>{if(e.key==='Enter'){seek(e.target.value);e.target.blur()}};by('scrub').oninput=e=>seek(e.target.value);
+by('play').onclick=toggle;video.onclick=toggle;chooser.onchange=showCode;
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+ panel=b.dataset.panel;chooser.hidden=panel!=='source';
+ document.querySelectorAll('nav button').forEach(c=>c.classList.toggle('active',c===b));showCode();
+});
+video.onloadedmetadata=()=>{
+ if(Math.abs(video.duration-45)>.12){by('empty').hidden=false;by('empty').textContent='Choose the full 45-second cut to keep the timeline synchronized.';return}
+ ready=true;by('empty').hidden=true;by('play').disabled=false;seek(current);
+};
+video.onerror=()=>{ready=false;by('empty').hidden=false;by('play').disabled=true};
+by('pick').onchange=e=>{
+ const file=e.target.files[0];if(!file)return;
+ if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(file);ready=false;video.src=url;
+};
+video.onplay=()=>{by('play').textContent='Pause'};
+video.onpause=()=>{by('play').textContent='Play'};
+if(video.requestVideoFrameCallback){
+ function callback(_,info){if(!video.paused)update(Math.round(info.mediaTime*24));video.requestVideoFrameCallback(callback)}
+ video.requestVideoFrameCallback(callback);
+}else video.ontimeupdate=()=>{if(!video.paused)update(Math.floor(video.currentTime*24))};
+document.addEventListener('keydown',e=>{
+ if(e.target.matches('input,select,button,textarea'))return;
+ if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();seek(current+(e.shiftKey?24:1)*(e.key==='ArrowLeft'?-1:1))}
+ if(e.code==='Space'){e.preventDefault();toggle()}
+});
+update(0);video.src='The-Second-Sea.mp4';
+</script>
+</html>

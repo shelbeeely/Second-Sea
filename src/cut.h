@@ -1,7 +1,7 @@
 #pragma once
 #include "core.h"
 // All clocks are absolute. Rendering a cut backwards or on a different worker
-// cannot change its state. The edit is quantized to 36-frame beats.
+// cannot change its state. The edit is quantized to 18-frame beats.
 struct Whale {
     P nose;
     float length, pitch, phase, light;

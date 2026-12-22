@@ -1,0 +1,178 @@
+"""Shot review, solver bake, frame inspection and delivery. Run from the repo root."""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import subprocess as sp
+import sys
+
+ROOT = Path(__file__).resolve().parent
+os.chdir(ROOT)
+BUILD = Path("build")
+CACHE = BUILD / "cache"
+RENDERER = BUILD / "renderer"
+FPS, FRAMES = 24, 1080
+BLENDER = os.environ.get("BLENDER", "blender")
+JOBS = max(1, int(os.environ.get("JOBS", min(7, os.cpu_count() or 1))))
+os.environ.update(OMP_NUM_THREADS=str(JOBS), OPENBLAS_NUM_THREADS="1")
+
+
+def run(*args, **kwargs):
+    return sp.run([str(v) for v in args], check=True, **kwargs)
+
+
+def bake():
+    CACHE.mkdir(parents=True, exist_ok=True)
+    run("make", "-s", RENDERER)
+    version = sp.check_output([BLENDER, "-v"]).splitlines()[0]
+    scripts = ["physics.py", "buoy.py", "splash.py"]
+    fingerprint = hashlib.sha256(version+b"".join(Path(p).read_bytes() for p in scripts)).hexdigest()
+    stamp = CACHE / "solver.id"
+    expected = ([f"sea{i:04d}.bin" for i in range(FRAMES) if not 144 <= i < 252 and not 540 <= i < 684]
+                + [f"rain{i:03d}.bin" for i in range(288)]
+                + [f"foam{i:03d}.bin" for i in range(9,161)] + ["buoy.bin"])
+    if not stamp.exists() or stamp.read_text() != fingerprint or not all(
+            (CACHE/name).is_file() and (CACHE/name).stat().st_size > 0 for name in expected):
+        # Only remove generated solver outputs in this project's ignored cache.
+        for name in expected:
+            (CACHE/name).unlink(missing_ok=True)
+        for script in scripts:
+            run(BLENDER, "-b", "-t", JOBS, "--factory-startup", "--python-exit-code", 1,
+                "-P", script, "--", CACHE)
+        if not all((CACHE/f).stat().st_size for f in expected):
+            raise RuntimeError("Incomplete solver bake")
+        stamp.write_text(fingerprint)
+    sky = CACHE / "sky.bin"
+    if not sky.is_file() or sky.stat().st_size != 2432*1280*12 or any(
+            f.stat().st_mtime > sky.stat().st_mtime for f in map(Path, ("src/core.h", "src/volume.h"))):
+        run(RENDERER, "--clouds", sky)
+    audio = BUILD / "score.wav"
+    if not audio.exists() or not audio.with_suffix(".json").exists() or any(
+            p.stat().st_mtime > audio.stat().st_mtime for p in [Path("score.py"), CACHE/"buoy.bin"]):
+        run(sys.executable, "score.py")
+
+
+def checked_index(value):
+    n = int(value)
+    if not 0 <= n < FRAMES:
+        raise argparse.ArgumentTypeError("Choose frame 0 through 1079")
+    return n
+
+
+def describe(n):
+    state = json.loads(sp.check_output([RENDERER, "--inspect", str(n)]))
+    start = n * 48000 // FPS
+    state["audio_samples"] = [start, start + 48000 // FPS]
+    cues = BUILD / "score.json"
+    if cues.exists():
+        state["active_events"] = [e for e in json.loads(cues.read_text())
+                                  if e["start"] < (n+1)/FPS and e["end"] > n/FPS]
+    # The timeline is authored once, in C++. This lookup only points to
+    # functions and data that explain how to review a particular output frame.
+    maps = {
+        "Headland": ["buoy.py", "src/rocks.h", "src/beacon.h", "src/sea.h"],
+        "The call": ["src/beacon.h", "src/weather.h"],
+        "Undertow": ["src/sea.h", "src/weather.h"],
+        "Breach": ["src/cetacean.h", "splash.py", "src/weather.h", "src/sea.h"],
+        "Iris": ["src/cetacean.h"],
+        "Transit": ["src/cetacean.h", "src/beacon.h", "src/sea.h"],
+        "The second sea": ["src/cetacean.h", "src/rocks.h", "src/beacon.h", "src/type.h"]
+    }
+    state["sources"] = ["src/cut.h", "src/main.cpp", "src/sky.h", "src/volume.h",
+                        "physics.py", "src/optics.h", "score.py", *maps.get(state["shot"], [])]
+    state["audio_samples_end_exclusive"] = True
+    state["audio_events_available"] = cues.exists()
+    state["reference_rgb_sha256"] = None
+    baseline = Path("review/reference.frames")
+    if baseline.exists():
+        state["reference_rgb_sha256"] = frame_hashes(baseline).get(n)
+    return state
+
+
+def frame_hashes(path):
+    rows = (x.split(",") for x in Path(path).read_text().splitlines()
+            if x.strip() and not x.startswith("#"))
+    return {int(row[2]): row[-1].strip() for row in rows}
+
+
+def width_arg(value):
+    w = int(value)
+    if w < 320 or w > 7680 or w % 160:
+        raise argparse.ArgumentTypeError("Use a multiple of 160 between 320 and 7680")
+    return w
+
+
+def render(first, end, width, internal, out, still=False):
+    """Write directly to the encoder. Never stage a sequence of input images."""
+    out.parent.mkdir(parents=True, exist_ok=True)
+    size = f"{internal}x{internal*816//1920}"
+    resize = f"scale={width}:{width*816//1920}:flags=lanczos+accurate_rnd,format=rgb24"
+    command = ["ffmpeg", "-nostdin", "-v", "error", "-y", "-f", "rawvideo",
+               "-pix_fmt", "rgb24", "-s", size, "-framerate", str(FPS), "-i", "pipe:0"]
+    if still:
+        command += ["-vf", resize, "-frames:v", "1", "-threads", "1", "-update", "1", str(out)]
+    else:
+        # Keep sha256 checksums of the reviewed RGB frames *before* the lossy
+        # codec. Trim audio on exact sample boundaries, including arbitrary clips.
+        graph = (f"[0:v]{resize},split=2[scene][checks];"
+                 "[scene]scale=in_range=pc:out_range=tv:out_color_matrix=bt709,format=yuv420p[film];"
+                 f"[1:a]atrim=start_sample={first*2000}:end_sample={end*2000},asetpts=PTS-STARTPTS[a]")
+        command += ["-i", str(BUILD/"score.wav"), "-filter_complex_threads", "2",
+                    "-filter_complex", graph, "-map", "[film]", "-map", "[a]",
+                    "-c:v", "libx264", "-threads", "5", "-crf", "16", "-preset", "medium",
+                    "-maxrate", "14M", "-bufsize", "22M", "-colorspace", "bt709",
+                    "-color_primaries", "bt709", "-color_trc", "bt709", "-c:a", "aac",
+                    "-b:a", "256k", "-movflags", "+faststart", "-metadata", "title=The Second Sea",
+                    str(out), "-map", "[checks]", "-c:v", "rawvideo", "-threads", "1",
+                    "-f", "framehash", "-hash", "sha256", str(out.with_suffix(".frames"))]
+    args = [str(RENDERER), str(CACHE), str(internal)] + [str(i) for i in range(first, end)]
+    with sp.Popen(args, stdout=sp.PIPE) as renderer:
+        try:
+            run(*command, stdin=renderer.stdout)
+        finally:
+            renderer.stdout.close()
+    if renderer.returncode:
+        raise RuntimeError(f"Renderer exited with {renderer.returncode}")
+    print(out)
+
+
+def cli():
+    parser = argparse.ArgumentParser(description=__doc__)
+    sub = parser.add_subparsers(dest="command", required=True)
+    sub.add_parser("bake", help="Build renderer, physical solvers, clouds and stereo audio")
+    inspect = sub.add_parser("inspect", help="Print the state and source map for one frame")
+    inspect.add_argument("frame", type=checked_index)
+    for mode in ("movie", "frame"):
+        job = sub.add_parser(mode)
+        job.add_argument("--width", type=width_arg, default=1920, help="Output width")
+        job.add_argument("--internal", type=width_arg, help="Supersampling width. Defaults to 2560 at 1920")
+        job.add_argument("-o", "--output", type=Path)
+        if mode == "frame":
+            job.add_argument("frame", type=checked_index)
+        else:
+            job.add_argument("--start", type=checked_index, default=0, help="First included frame")
+            job.add_argument("--end", type=int, default=FRAMES, help="First excluded frame")
+    args = parser.parse_args()
+    if args.command == "inspect":
+        run("make", "-s", RENDERER, stdout=sp.DEVNULL)
+        state = describe(args.frame)
+        print(json.dumps(state, indent=2))
+        return
+    if args.command == "bake":
+        bake()
+        return
+    scale = args.internal or (2560 if args.width == 1920 else args.width)
+    still = args.command == "frame"
+    first, end = (args.frame, args.frame+1) if still else (args.start, args.end)
+    if not first < end <= FRAMES:
+        parser.error("Choose an end after the first frame, up to 1080")
+    out = args.output or BUILD / (f"frame-{first:04d}.png" if still else "The-Second-Sea.mp4")
+    if out.suffix.lower() != (".png" if still else ".mp4"):
+        parser.error("Use a .png for a frame or .mp4 for a movie")
+    bake()
+    render(first, end, args.width, scale, out, still)
+
+
+if __name__ == "__main__":
+    cli()

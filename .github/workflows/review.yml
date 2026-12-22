@@ -1,0 +1,41 @@
+name: Film review
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    container: debian:13-slim
+    timeout-minutes: 35
+    env:
+      JOBS: 2
+      DEBIAN_FRONTEND: noninteractive
+    steps:
+      - name: Install CPU render tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends git ca-certificates build-essential blender ffmpeg python3 python3-numpy python3-scipy
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Rebuild simulations and run tests
+        run: make test
+      - name: Render proof frames
+        run: |
+          for frame in 41 183 314 475 595 744 980
+          do
+            python3 film.py frame "$frame" --width 960
+          done
+          python3 inspect_film.py
+      - name: Preserve review files
+        uses: actions/upload-artifact@v4
+        with:
+          name: review-frames
+          path: |
+            build/frame-*.png
+            build/Frame-Inspector.html
+            build/score.json
