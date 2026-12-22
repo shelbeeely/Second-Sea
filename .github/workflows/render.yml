@@ -1,0 +1,85 @@
+name: Render film
+run-name: The Second Sea · ${{ inputs.cut || 'current' }} · ${{ inputs.quality || (github.event_name == 'pull_request' && 'proofs' || 'master') }}
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md']
+  pull_request:
+    paths-ignore: ['**.md']
+  workflow_dispatch:
+    inputs:
+      cut:
+        description: Film version
+        type: choice
+        options: [current, original]
+        default: current
+        required: true
+      quality:
+        description: Output (proofs, 960 × 408, 1920 × 816, or 3840 × 1632)
+        type: choice
+        options: [proofs, preview, master, uhd]
+        default: master
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: second-sea-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}-${{ inputs.cut || 'current' }}-${{ inputs.quality || 'auto' }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
+
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    container: debian:13-slim
+    timeout-minutes: 180
+    env:
+      JOBS: '3'
+      DEBIAN_FRONTEND: noninteractive
+      CUT: ${{ inputs.cut || 'current' }}
+      QUALITY: ${{ inputs.quality || (github.event_name == 'pull_request' && 'proofs' || 'master') }}
+      PYTHONUNBUFFERED: '1'
+    steps:
+      - name: Install Blender, Bullet runtime, FFmpeg and compiler
+        run: |
+          apt-get -o Acquire::Retries=3 update
+          apt-get -o Acquire::Retries=3 install -y --no-install-recommends \
+            ca-certificates git build-essential blender ffmpeg python3 python3-numpy python3-scipy
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Fetch the preserved original when selected
+        if: inputs.cut == 'original'
+        uses: actions/checkout@v6
+        with:
+          ref: original-cut
+          path: original
+          persist-credentials: false
+      - name: Bake simulations, synthesize soundtrack and test
+        run: |
+          if [ "$CUT" = original ]; then
+            cp deliver.py inspect_film.py original/
+            cd original
+          fi
+          make test
+      - name: Render, decode and verify
+        run: |
+          if [ "$CUT" = original ]; then cd original; fi
+          python3 deliver.py "$QUALITY"
+          if [ "$CUT" = original ]; then
+            mkdir -p ../build
+            mv build/delivery ../build/
+          fi
+      - name: Save movie and review materials
+        id: publish
+        uses: actions/upload-artifact@v7
+        with:
+          name: second-sea-${{ env.CUT }}-${{ env.QUALITY }}-${{ github.run_number }}-${{ github.run_attempt }}
+          path: build/delivery/
+          if-no-files-found: error
+          compression-level: 1
+          retention-days: 30
+      - name: Link to this render
+        env:
+          ARTIFACT_URL: ${{ steps.publish.outputs.artifact-url }}
+        run: echo "[Download the render package]($ARTIFACT_URL)" >> "$GITHUB_STEP_SUMMARY"

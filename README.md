@@ -6,6 +6,21 @@ A lighthouse calls into a Pacific storm. An answer comes from above the water.
 
 The picture, lettering, music and sound effects are all authored in code. A language model helped write the source. The build uses no image, video, speech or music generation model. It reads no reference footage, textures, meshes, font files, sample library or recorded sound. After dependencies are installed, rendering works offline on a CPU.
 
+## Render in GitHub Actions
+
+Open [Render film](https://github.com/shelbeeely/Second-Sea/actions/workflows/render.yml), select **Run workflow** on `main`, pick the cut and choose a quality. After the job passes, download its artifact from the run summary and extract the ZIP. Every push to `main` that changes more than Markdown requests a full master. Pull requests run tests and build stills. The workflow has read-only repository access and needs no custom secrets.
+
+| Quality | Output | Internal render |
+| --- | --- | --- |
+| `proofs` | Nine PNGs, source inspector and score | 1280 × 544 |
+| `preview` | Full 45-second film at 960 × 408 | 960 × 408 |
+| `master` | Full 45-second film at 1920 × 816 | 2560 × 1088 |
+| `uhd` | Full 45-second film at 3840 × 1632 | 3840 × 1632 |
+
+Choose `current` to render the selected branch, or `original` to render the [original cut](https://github.com/shelbeeely/Second-Sea/tree/original-cut) with the current packaging tools. Movie packages include the video, a contact sheet, a pre-encode hash for every frame, the source inspector, nine separately rendered PNGs, stereo WAV, cue list, tool versions and checksums. Each movie must decode, contain all 1,080 frames, pass timing checks and match the independent stills before upload. Artifacts expire after 30 days. Save a copy to keep a particular render.
+
+For a matching local package run `make test && python3 deliver.py master`. Substitute any quality from the table. Each success replaces the previous `build/delivery/` package. To check a download, run `sha256sum -c SHA256SUMS` inside its extracted folder.
+
 ## Watch and inspect
 
 The release pairs `The-Second-Sea.mp4` with `Frame-Inspector.html`. Put the two files together, open the HTML in a browser and use **Open local MP4** if automatic loading fails. The inspector also works as a source reader without video. It includes every shot state, the timed score events, the film source and the reference frame fingerprints. The HTML snapshot is for reading. Edit the files in the project to change the film.
@@ -68,10 +83,10 @@ git diff -- src/cut.h src/cetacean.h score.py
 
 Each master render writes a text manifest beside the MP4. It records a SHA-256 digest for each uncompressed 1920 × 816 RGB frame before YUV conversion. The review command reports changed ranges and exits 1 on a difference. Compare full-length renders at the same resolution. Clip manifests count from zero within the clip. An audio-only edit can leave every picture hash unchanged. Use the WAV and cue list to review sound.
 
-The strict check targets the reference toolchain. Floating point, solver implementations, resampling and codecs can change between builds. The portable tests check motion, timing, repeatability, sound and muxing without assuming cross-platform byte equality. The [GitHub workflow](.github/workflows/review.yml) runs them and uploads seven proof frames and the source inspector.
+The strict check targets the reference toolchain. Floating point, solver implementations, resampling and codecs can change between builds. The portable tests check motion, timing, repeatability, sound and muxing without assuming cross-platform byte equality. The [render workflow](.github/workflows/render.yml) runs the portable tests before every render.
 
 ## Version control
 
 Keep the source and reference manifest in Git. The ignored `build/` directory holds generated caches, binaries and exports. Attach the movie to a release for convenient playback. If the distribution includes `The-Second-Sea.bundle`, restore its history with `git clone The-Second-Sea.bundle the-second-sea`. The separate source directory contains the same tracked files.
 
-The build never publishes, accesses an account or uploads the movie.
+Local builds stay on disk. Actions uploads the requested package as a run artifact. Generated media and simulation caches stay out of Git.

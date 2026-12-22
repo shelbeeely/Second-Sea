@@ -6,7 +6,7 @@ import subprocess
 import film
 
 
-def build():
+def build(manifest=None):
     film.run("make", "-s", film.RENDERER)
     lines = subprocess.check_output([film.RENDERER, "--timeline"], text=True).splitlines()
     frames = [json.loads(row) for row in lines]
@@ -18,11 +18,14 @@ def build():
     sources = {str(p): p.read_text() for p in sorted(Path("src").glob("*"))}
     for name in ["score.py", "physics.py", "buoy.py", "splash.py", "film.py"]:
         sources[name] = Path(name).read_text()
-    baseline = Path("review/reference.frames")
+    baseline = manifest or Path("review/reference.frames")
     data = {"frames": frames, "events": events, "sources": sources,
             "hashes": film.frame_hashes(baseline) if baseline.exists() else {}}
     payload = json.dumps(data, ensure_ascii=True, separators=(",", ":")).replace("<", "\\u003c")
-    html = Path("inspector.html.in").read_text().replace("/*BUNDLE*/null", payload)
+    html = Path("inspector.html.in").read_text()
+    if manifest:
+        html = html.replace("Reference RGB", "Rendered RGB")
+    html = html.replace("/*BUNDLE*/null", payload)
     target = film.BUILD / "Frame-Inspector.html"
     target.write_text(html)
     print(target)
