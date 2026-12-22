@@ -29,7 +29,7 @@ Creative Direction V2 is the active authority for creative decisions. Revision-1
 
 Open [Render film](https://github.com/shelbeeely/Second-Sea/actions/workflows/render.yml), select **Run workflow** on `main`, pick the cut and choose a quality. After the job passes, download its artifact from the run summary and extract the ZIP. Every push to `main` that changes more than Markdown requests a full master. Pull requests run tests and build stills. The workflow has read-only repository access and needs no custom secrets.
 
-The work is spread over several machines. One job bakes the physics, clouds and score. Up to eighteen jobs then render a part of the film each, one more draws the nine stills, and another runs the tests. The last job encodes the parts as one film, checks the result and uploads it. It starts only if everything before it passed. Solved physics is kept between runs until a solver script changes. Artifacts named `work-` and `part-` only pass files between the jobs and expire after a day.
+The work is spread over several machines. One job bakes the physics, clouds and score. Up to eighteen jobs then render a part of the film each, one more draws the nine stills, and another runs the tests. The last job encodes the parts as one film, checks the result and uploads it. It starts only if everything before it passed. Solved physics is kept between runs until a solver script changes. A full master takes about six minutes, or about a minute more when the physics has to be solved again. Artifacts named `work-` and `part-` only pass files between the jobs and expire after a day.
 
 | Quality | Output | Internal render |
 |---|---|---|

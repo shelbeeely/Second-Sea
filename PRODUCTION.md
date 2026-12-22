@@ -27,7 +27,7 @@ The optic turns one panel per beat, and a panel faces the lens exactly on each n
 ## What makes it fast
 
 - Noise, exponentials, the murk and the whale's skin are computed eight values at a time with plain compiler vector types in `src/core.h`. Each lane does the same operations in the same order as the simple version, so the result is the same with AVX2, SSE2 or on ARM. `tests/lanes.cpp` checks this.
-- Rays test eight boxes or eight triangles at once. The simple two-way tree is kept as the reference, and the few rays that meet a tie are walked again through it.
+- Rays test eight boxes or eight triangles at once. The simple two-way tree is kept as the reference, and the few rays that meet a tie are walked again through it. The two can still disagree by a pixel or so on the distant lighthouse, where surfaces cross and rounding decides which is nearer.
 - The fine noise lattice is a hash of its position, computed on the spot instead of being fetched from a four-megabyte table.
 - The sea is marched only from the height of its tallest wave down.
 - Each shot builds only the geometry it shows. The city has a million triangles and appears in two shots.

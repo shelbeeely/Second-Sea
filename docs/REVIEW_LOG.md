@@ -46,21 +46,40 @@ An AI coding agent rebuilt the picture and sound, made a full first draft, had a
 
 ### Measurements
 
-Master rendered from source revision `2257a69` with `python3 deliver.py master` on Ubuntu 24.04, GCC 13.3, Blender 4.0.2 and FFmpeg 6.1.1.
+Master rendered from source revision `d3192db` with `python3 deliver.py master` on Ubuntu 24.04, GCC 13.3, Blender 4.0.2 and FFmpeg 6.1.1.
 
 | Check | Result |
 |---|---|
-| Tests | 17 Python tests and both C++ tests pass |
+| Tests | 18 Python tests and all three C++ tests pass |
 | Movie | 1,080 frames, 24 fps, 1920 × 816, H.264 and AAC, both streams 45 s |
 | Independent stills | Nine frames rendered alone match the movie's pre-encode hashes |
 | Loudness | −16.0 LUFS integrated, 8.1 LU range, −1.5 dBTP peak, measured on the MP4 |
 | Picture steps | No jump between neighbouring frames except at cuts and optic flashes |
 | Frame inspector | Opened in Chromium. Seeking lands on the requested frame, no script errors |
-| Render time | 38 minutes on four CPU cores |
-| MP4 SHA-256 | `51b0a0106e26635b3ed7455209944b236ac823ba3fbbe780c4fa96e08d4e076b` |
+| Render time | 5 min 46 s in GitHub Actions, see below |
+| MP4 SHA-256 | `a8549ddf9264387e6cb5c55e39ca8943b56f33b4594fd95894993647d45c5f6f` |
 | WAV SHA-256 | `a528426b524b3f850befd745b1c18fa25ccbc027c826c06791f9398351a9637f` |
 
 `review/reference.frames` holds the frame hashes of this master.
+
+### Faster renderer and shared workflow
+
+| Workflow run | What ran | Trigger to finish |
+|---|---|---|
+| [#25](https://github.com/shelbeeely/Second-Sea/actions/runs/51118972021) | Master, one machine, earlier renderer | 91 min 50 s |
+| [#33](https://github.com/shelbeeely/Second-Sea/actions/runs/51149132340) | Master, 18 parts, new renderer, solved physics reused | 5 min 46 s |
+
+- On the same four cores the new renderer draws 24 full-size frames in 54.7 s. The earlier one took 105.4 s.
+- Runs #28, #31 and #33 split the film differently, on different processors. All 1,080 pre-encode hashes agree.
+- The first version encoded each part on its own. The two frames before a join lost about 2.5 dB. Parts are now lossless and encoded together, and the frames beside the joins at 163 and 485 measure within 0.3 dB of the one-machine film.
+- GitHub's newer Blender and FFmpeg give different hashes from the reference toolchain. 295 of 1,080 frames agree exactly.
+
+The picture changed in two ways against the master of `2257a69`, made from the same bake.
+
+- **City, shots 6 and 7.** 192 triangles in the bell-shaped crowns had coordinates that were not numbers. They are fixed, which changes 306 frames. In proof stills 744 and 980, compared between runs #25 and #28, at most 0.13% of pixels differ, by up to 22 levels of 255.
+- **Lighthouse, shots 1 and 4.** One to three pixels differ in each of 54 frames, by one or two levels in 52 of them and at most six.
+
+Shots 2, 3 and 5 are identical.
 
 ### Open
 
@@ -68,7 +87,7 @@ Master rendered from source revision `2257a69` with `python3 deliver.py master` 
 |---|---|---|
 | T-01 | Listen on headphones and ordinary speakers | OPEN — nobody has listened to it |
 | T-02 | Owner's approval of the picture, title and five deviations in the [Visual Bible](VISUAL_BIBLE.md) | OPEN |
-| T-03 | Render and test in the GitHub workflow with its newer Blender and FFmpeg | OPEN |
+| T-03 | Render and test in the GitHub workflow with its newer Blender and FFmpeg | PASS — run #33 |
 | T-04 | Old and new score compared on the same ranges | OPEN |
 | T-05 | Whale motion is keyframed and could carry more weight | OPEN |
 | T-06 | Beam direction in wide shots is not driven by the optic | OPEN |

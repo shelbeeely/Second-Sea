@@ -14,7 +14,7 @@
 | Picture, all seven shots | PASS — staging, exposure, determinism | OPEN |
 | Deviations from the Visual Bible | Recorded in its section 0 | OPEN |
 | Logo and key art | Not started | OPEN |
-| Render in GitHub Actions | Not run on this cut | — |
+| Render in GitHub Actions | PASS — [run #33](https://github.com/shelbeeely/Second-Sea/actions/runs/51149132340), full master, tests and package | — |
 
 Technical checks show that the film builds and repeats. They do not show that it is good. Approval needs a person to watch all of it and to listen on headphones and ordinary speakers.
 
