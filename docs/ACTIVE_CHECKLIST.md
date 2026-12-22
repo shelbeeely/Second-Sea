@@ -1,6 +1,6 @@
 # Active Production Checklist
 
-**Branch:** `claude/pensive-goodall-tzo92l`, to be merged to `main` by the owner  
+**Branch:** `main`  
 **Project state:** V2 creative redevelopment; a new full cut awaits review. No final master is approved.  
 **Rule:** Keep this checklist current in the same commit as meaningful production changes. A checked item needs a verifiable artifact or human approval; code existing by itself is not proof.
 

@@ -1,7 +1,7 @@
 # Production Status
 
 **Status:** A new full cut exists and passes its technical checks. It has no creative approval.  
-**Branch:** `claude/pensive-goodall-tzo92l`, not yet merged to `main`  
+**Branch:** `main`  
 **Live checklist:** [Active Production Checklist](ACTIVE_CHECKLIST.md)  
 **Creative authority:** [Creative Direction V2](CREATIVE_DIRECTION_V2.md)  
 **Evidence and open items:** [Review Log](REVIEW_LOG.md)
