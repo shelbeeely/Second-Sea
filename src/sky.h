@@ -107,9 +107,8 @@ void Plate::land(){
             if(i==3)high+=33*side;
             float y=horizon-max(0.f,high)+i*4;
             ridge.push_back({k,y});
-            if(i>=2&&high>12&&rnd(uint32_t(x))>.56f){
-                tree({k,y+3},(i*6-6)*(.44f+rnd(uint32_t(x+6108))),ink,uint32_t(x*2));
-            }
+            // Keep the distant ridgelines geological rather than forested;
+            // the lighthouse island is intended to feel isolated and barren.
         }
         ridge.push_back({WIDTH+2.f,horizon+24});ridge.push_back({-2,horizon+24});
         poly(ridge,ink,.91f);
