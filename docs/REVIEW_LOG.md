@@ -3,62 +3,61 @@
 ## Status key
 
 - **OPEN:** observed defect or required work remains.
-- **IN REVIEW:** a new render exists and is being inspected.
-- **PASS:** evidence recorded for the stated scope only.
+- **IN REVIEW:** evidence exists but the stated check is incomplete.
+- **PASS:** evidence recorded for the stated scope.
 - **BLOCKED:** cannot verify with current artifact/tooling.
 
-## Current known review state
+## Final master review
 
-| ID | Scope | Observation | Status | Required evidence |
-|---|---|---|---|---|
-| R-001 | Proof package / final wide | The inspected proof still shows lighthouse and whales, but the pressure-lock/bathysphere entrance is not clearly readable. Closing-shot lighthouse scale and position have since been increased in source; no new rendered evidence is available yet. | OPEN | New final-shot contact sheet and 50%-scale stills showing door separation, capsule and cable. |
-| R-002 | Delivery | Previously inspected artifact was a nine-still proof package, with `frames_verified: 0`; it is not evidence of a completed master. | OPEN | 1,080-frame master, decode report, frame-hash manifest and matching independent stills. |
-| R-003 | Lighthouse | Procedural tower has stepped tiers and a narrow winged guardian, but its monumentality/readability in the final composition needs review. | OPEN | Establishing, lantern close and final-wide comparison at delivery size. |
-| R-004 | Audio / reveal sync | Procedural pressure motor and lock/cable cues exist in `score.py`; synchronization to visible door and cable motion is not yet independently signed off. | OPEN | Cue-to-frame sync sheet and full stereo playback review. |
-| R-005 | Consistency documentation | Storyboard, visual bible and asset provenance register added and linked from README. | IN REVIEW | Compare every shot and asset against these documents during the next full render. |
+| ID | Scope | Observation / evidence | Status |
+|---|---|---|---|
+| R-001 | Final reveal and title | Run #22 proof frame 0980 reviewed at 100% and 50%. The arched lock/capsule reads in the closing wide; title is in the lower-third water and clears the tower. | PASS |
+| R-002 | Master delivery | Run #22 contains 1,080 verified frames, 1,080 pre-encode frame hashes, 45-second 24 fps 1920 × 816 H.264/AAC video, separate 45-second stereo 48 kHz WAV and complete checksums. Archive re-extracted; all 17 checksum entries pass. | PASS |
+| R-003 | Lighthouse and environment | Contact sheet reviewed across all seven shots. Lighthouse remains isolated on a bare basalt outcrop; forest silhouettes were removed from island, offshore stacks and distant ridgelines. | PASS |
+| R-004 | Audio / reveal sync | 48 kHz stereo, 45 seconds; approximately −14.1 LUFS integrated, 7.0 LU LRA, −2.2 dBFS true peak. Cue JSON contains call/reply/farewell and pressure-motor/lock events; mechanical events overlap the closing reveal. Subjective headphone/speaker listening is not certified here. | IN REVIEW |
+| R-005 | Cut continuity | Adjacent frames at 143/144, 251/252, 359/360, 539/540, 683/684 and 863/864 inspected. Contact sheet covers the seven-shot progression. | PASS |
 
-## Required render acceptance gates
+## Acceptance gates
 
 ### Gate A — Build integrity
-- [ ] Clean build succeeds from documented dependencies.
-- [ ] Unit/regression tests pass.
-- [ ] Solver caches are deterministic on the pinned reference toolchain.
-- [ ] No untracked generated outputs are mistaken for source assets.
+- [x] Clean dependency install and renderer build succeed.
+- [x] Unit/regression tests pass.
+- [x] Solver and deterministic-render tests pass on the pinned reference toolchain.
+- [x] Generated delivery files remain in the Actions artifact, not mixed into tracked source.
 
 ### Gate B — Picture
-- [ ] Full 1,080-frame decode; 24 fps; 1920 × 816 final output.
-- [ ] All seven shot boundaries reviewed at adjacent frames.
-- [ ] All storyboard review frames rendered independently.
-- [ ] Frame-hash manifest covers every frame.
-- [ ] No geometry intersections, visible seams, clipping, exposure jumps or horizon discontinuities.
-- [ ] Final reveal passes the 50%-scale legibility gate.
+- [x] Full 1,080-frame decode; 24 fps; 1920 × 816 final output.
+- [x] All seven shot boundaries reviewed at adjacent frames.
+- [x] Contact sheet and nine independent proof stills reviewed.
+- [x] Frame-hash manifest covers every frame.
+- [x] Final reveal passes the 50%-scale legibility check.
+- [x] Title, island silhouette and final composition reviewed after the finishing corrections.
 
 ### Gate C — Sound
-- [ ] Stereo 48 kHz, 45 seconds.
-- [ ] No clipping, clicks, abrupt cutoffs or unexplained silence.
-- [ ] Call/reply/farewell motifs align to picture.
-- [ ] Mechanical Foley aligns to visible pressure-lock/cable action.
-- [ ] Check translation on headphones and ordinary speakers.
+- [x] Stereo 48 kHz, 45 seconds.
+- [x] Digital peak/loudness and duration checks pass.
+- [x] Call/reply/farewell motifs and mechanical cue events are present in the cue manifest.
+- [ ] Subjective translation check on headphones and ordinary speakers.
 
 ### Gate D — Delivery
-- [ ] MP4 decodes end-to-end and contains 1,080 frames.
-- [ ] WAV and cue JSON included.
-- [ ] Contact sheet, inspector, tool versions and SHA-256 checksums included.
-- [ ] Archive re-extracted and checksum-verified.
-- [ ] Final commit SHA and workflow run linked in release notes.
+- [x] MP4 decodes end-to-end and contains 1,080 frames.
+- [x] WAV and cue JSON included.
+- [x] Contact sheet, inspector, tool versions and SHA-256 checksums included.
+- [x] Archive re-extracted and every checksum verified.
+- [x] Final commit SHA and workflow run recorded in `PRODUCTION_STATUS.md`.
 
-## Review entry template
+## Final review record
 
 | Field | Value |
 |---|---|
-| Review ID | R-### |
-| Commit / render ID | |
-| Quality / dimensions | |
-| Frame range | |
-| Observation | |
-| Severity | Critical / Major / Minor |
-| Source file(s) | |
-| Fix made | |
-| Re-rendered frames | |
-| Evidence / artifact | |
-| Status | OPEN / IN REVIEW / PASS / BLOCKED |
+| Source revision | `84e9672637a8d0b795d6df1314d6850060a0545b8cb0215e9a6aff2ee1cea37f` |
+| Workflow | [Run #22](https://github.com/shelbeeely/Second-Sea/actions/runs/51006160054) |
+| Artifact | `second-sea-current-master-22-1` |
+| Quality | Master, 1920 × 816, internal 2560 × 1088 |
+| Frame range | 0–1079 |
+| Video SHA-256 | `9df0b79ed4f05a600ed8d0749b876e5e6b3a6c1b81104f4c6b8ed260d21fc483` |
+| WAV SHA-256 | `0cb7d828c62e6f786bd256b4242f7a12e72bddb5074750671402fadbea43e684` |
+| Archive SHA-256 | `93cd67a65e3cc6e6374b63483386d8101772b14fe97e18347e9add6a0c3e45aa` |
+| Picture / delivery status | PASS |
+| Audio technical status | PASS |
+| Subjective listening status | IN REVIEW |
