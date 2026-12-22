@@ -60,7 +60,7 @@ Master rendered from source revision `d3192db` with `python3 deliver.py master` 
 | MP4 SHA-256 | `a8549ddf9264387e6cb5c55e39ca8943b56f33b4594fd95894993647d45c5f6f` |
 | WAV SHA-256 | `a528426b524b3f850befd745b1c18fa25ccbc027c826c06791f9398351a9637f` |
 
-`review/reference.frames` holds the frame hashes of this master.
+`review/reference.frames` holds the frame hashes of this master. Frames 864–1079 were replaced when the title sign was added, see below.
 
 ### Faster renderer and shared workflow
 
@@ -91,6 +91,36 @@ Shots 2, 3 and 5 are identical.
 | T-04 | Old and new score compared on the same ranges | OPEN |
 | T-05 | Whale motion is keyframed and could carry more weight | OPEN |
 | T-06 | Beam direction in wide shots is not driven by the optic | OPEN |
+
+## Title sign — December 2026
+
+The owner supplied a finished logo and asked for it to be integrated into the render. Its outlines, number tables and material formulas were carried into C++ and staged in the last shot. A second agent with no prior context criticised the first version from frames. A full pass followed. **No person has reviewed the result yet.**
+
+| # | Finding | Response | Status |
+|---|---|---|---|
+| 1 | Lit by a lamp that is not in the scene | The moon now cools and rims it. The only warm light is the lighthouse, whose beam crosses the letters on the title chord and again at 43.5 s | Done |
+| 2 | Dark halo dirtied the sky and the moon | Removed | Done |
+| 3 | Drips were dotted lines | Threads that neck and break into drops, from fewer points, heavy at first and nearly over by 43 s | Done |
+| 4 | Foam had straight edges | Froth follows the metal's real distance, is torn into streaks and joins between letters | Done |
+| 5 | The rise had no weight | The sea heaps up first. The sign drags, surges, swings past its rest and settles. S comes up first | Done |
+| 6 | Reflection was brown smudges | Rebuilt from the letters themselves, cut by the same waves as the moon's path. It shows brass clearly and verdigris only faintly | Partly |
+| 7 | Barnacles smeared along the sides | Sides have their own plain corroded metal | Done |
+| 8 | A faint watermark under water | A solid dark shape from frame 924, trailing silt, gaining colour as it climbs | Done |
+| 9 | Small line lit in fragments, too early | One pass from left to right as the title settles, half the glow | Done |
+| 10 | Moon collided with the second S | Moon raised clear of the letters. Tested | Done |
+| 11 | Word cut in two during the breach | The part below is magnified and wavers. Moved 20 pixels left. The split is kept, as the shot is a split-level view | Partly |
+| 12 | Nothing moved in the hold | A slight swell, the lamp, and one last drop. The lantern goes out last | Done |
+
+Found afterwards: a fixed speck of froth right of the A, caused by a distance shortcut. Fixed.
+
+`tests/sign.cpp` checks that the casting is whole, that both metals are present, that the lift is on time, and that the title hangs clear of the tower, the moon and the frame edge.
+
+| Check | Result |
+|---|---|
+| Tests | 18 Python tests and all four C++ tests pass |
+| Pictures | Frames 864–1079 rendered again at master size. Ten frames from all seven shots, rendered alone, match the reference hashes |
+| Motion | No jump between neighbouring frames in the shot except at the optic flash at 954 |
+| Sound | −16.0 LUFS integrated, −1.6 dBFS sample peak. Nothing before 39 s changed audibly. Nobody has listened to it |
 
 ## Historical Run #22 technical review (not creative sign-off)
 

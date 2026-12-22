@@ -67,7 +67,7 @@ class Edit(unittest.TestCase):
 
     def test_exposure_is_continuous(self):
         # Away from cuts, notes and lightning, no shot may flicker.
-        for first in (100, 300, 440, 672, 800, 1010):
+        for first in (100, 300, 440, 672, 800, 978, 1010):
             frames = render_raw(range(first, first+4), 4).astype(float)
             self.assertLess(abs(np.diff(frames.mean(axis=(1,2,3)))).max(), 1.5, first)
 
@@ -75,19 +75,23 @@ class Edit(unittest.TestCase):
         # Two seas, two colours: steel blue above the line, green below it.
         frame = render_raw([1015], 4)[0].astype(float)
         # The great bell is gold on purpose, so the water is read to its left.
-        sky, city = frame[10:60], frame[150:200, :200]
+        # The sign is brass too, so the sky is read beyond the tower.
+        sky, city = frame[10:60, :130], frame[150:200, :200]
         self.assertGreater(sky[..., 2].mean(), 1.1*sky[..., 1].mean())
         self.assertGreater(city[..., 1].mean(), 1.2*city[..., 2].mean())
         self.assertGreater(city[..., 1].mean(), 3*city[..., 0].mean())
 
     def test_title_is_revealed_and_held(self):
-        # The lettering is warm; nothing else in that box is.
-        def ink(n):
-            box = render_raw([n], 4)[0][110:135, 220:412].astype(float)
-            return float(((box[..., 0] > 110) & (box[..., 0] > box[..., 2]+15)).mean())
-        self.assertLess(ink(940), .01)
-        self.assertGreater(ink(1000), .08)
-        self.assertAlmostEqual(ink(1000), ink(1056), delta=.03)
+        # Brass in the sky and ivory under water; nothing else in either box is warm.
+        # The lamp crosses the letters at 1008-1014, so the hold is measured after it.
+        ids = [940, 1020, 1056]
+        frames = render_raw(ids, 3).astype(float)
+        for rows, columns, floor in ((slice(33, 68), slice(190, 446), .15), (slice(104, 113), slice(246, 390), .12)):
+            box = frames[:, rows, columns]
+            ink = ((box[..., 0] > 95) & (box[..., 0] > box[..., 2]+15)).mean(axis=(1, 2))
+            self.assertLess(ink[0], .01)
+            self.assertGreater(ink[1], floor)
+            self.assertAlmostEqual(ink[1], ink[2], delta=.03)
 
     def test_timeline(self):
         states = [json.loads(row) for row in sp.check_output(

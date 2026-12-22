@@ -12,6 +12,12 @@
 | REF-04 | Vertical motion-poster video supplied by the owner (December 2026) | Mood only: split-level framing, steel-blue sky over a green drowned city, a whale crossing between the two | Not in the repository, not read by the build | Its title plaque, tagline, wordmark, credits and statue are deliberately not reproduced. Creator and rights: **unknown** |
 | REF-03 | Soundscape Studio Abyssal Deco Synth webpage supplied by user | Sound-design reference only | Not an integrated dependency | Translate broad ideas (distant phonograph, hull groans, sonar/brass resonance, current/cabin hum, flooded-space drips and long atrium reverb) into deterministic original synthesis. Do not copy code or samples without license review. |
 
+## Owner-supplied assets in the picture
+
+| ID | Asset | Creator and rights | How it is used | Not in the repository |
+|---|---|---|---|---|
+| OWNER-01 | Second Sea logo, a WebGL page titled "Second Sea, ray-marched", supplied by the owner on 2026-12-22 with the request to integrate it into the render | Supplied by the project owner. Its code says the letter outlines were traced from "the original logo", an image 1,344 pixels wide. Who made that image, and how, is not stated: **unknown, owner to confirm** | `src/sign.h` carries the page's outlines, number tables and material formulas into C++. No page, script or picture is read at build time | The HTML file, 81,269 bytes, SHA-256 `059e0ac87bf206dc1ba3171aa7eb24a083e0e13740819887c55ba48ced65ddcf` |
+
 ## Bundled third-party assets
 
 | ID | Asset | License | Path | Verification |
@@ -33,7 +39,8 @@ This is the only third-party asset in the picture or the sound. Everything else 
 | PROC-07 | Score and sound | `score.py` | Synthesis only |
 | PROC-08 | Pressure lock and bathysphere | `gate()`, `leaf()` and `bathysphere()` in `src/model.h` | Original design |
 | PROC-09 | Drowned city | `metropolis()` in `src/model.h`, light in `src/abyss.h` | Original design: towers built like ranks of organ pipes around a great glass bell. No landmark from the games is reproduced |
-| PROC-10 | Title lettering | `src/type.h` with FONT-01 | No BioShock wordmark, plaque or tagline |
+| PROC-10 | Title sign | `src/sign.h` after OWNER-01. Lift, light and water in `src/title.h` | Reads SECOND SEA only. No BioShock wordmark, plaque or tagline |
+| PROC-11 | Line under the title | `src/type.h` with FONT-01 | Says that the film is unofficial, and has to stay readable |
 
 ## Required metadata for any new reference
 

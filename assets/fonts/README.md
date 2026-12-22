@@ -1,6 +1,6 @@
 # Title typeface
 
-The title is set in **Federo Regular**. It replaces the hand-drawn stroke alphabet used by earlier cuts.
+The line under the title, `AN UNOFFICIAL FAN FILM`, is set in **Federo Regular**. The title itself is the owner's logo, built in `src/sign.h`, and uses no font.
 
 | Field | Record |
 |---|---|
@@ -18,15 +18,15 @@ The OFL allows bundling and redistribution with software, and use in artwork suc
 
 ## How it is used
 
-`src/type.h` reads the outlines, advance widths and kerning pairs directly from the TrueType file and fills them with exact horizontal coverage and eight vertical sub-scanlines. There is no hinting, no system font lookup and no font library to version. The words on screen are `THE`, `SECOND SEA` and `AN UNOFFICIAL FAN FILM`.
+`src/type.h` reads the outlines, advance widths and kerning pairs directly from the TrueType file and fills them with exact horizontal coverage and eight vertical sub-scanlines. There is no hinting, no system font lookup and no font library to version. The only words it sets on screen are `AN UNOFFICIAL FAN FILM`.
 
 There is no fallback. If the file is missing, or a glyph is missing from it, the renderer prints an error and exits.
 
 ## What the tests hold
 
 - `tests/test_film.py` checks the SHA-256 against this record, checks that the license text is present, and checks that the renderer fails when the font cannot be found.
-- `tests/lighthouse.cpp` checks that every character in the title has a glyph, that a character outside the font is reported as missing, and that a line of text is centred and filled.
+- `tests/lighthouse.cpp` checks that every character in the line has a glyph, that a character outside the font is reported as missing, and that a line of text is centred and filled.
 
-## What this title does not use
+## What it does not use
 
-It does not use the BioShock wordmark, the game's logo lettering, or the plaque, tagline or lettering of any reference poster. Choosing this face is a proposal. Final creative approval of the title belongs to the project owner.
+Neither the sign nor this line uses the BioShock wordmark, the game's logo lettering, or the plaque, tagline or lettering of any reference poster. Choosing this face is a proposal. Final creative approval belongs to the project owner.

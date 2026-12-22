@@ -23,7 +23,7 @@ The picture cuts between two worlds, so the sound does too. Each ambience exists
 | 15–22.5 s | Breach | D minor lands. Horns carry the counter-line | Break of the surface at 15.0 s, body slap at 19.5 s on the beat, flukes under at 21.35 s |
 | 22.5–28.5 s | Iris | Nearly silent, then the reply at 24.00, 24.75 and 26.25 s | Two-stroke heartbeat, close water |
 | 28.5–36 s | Descent | F major ninth, climbing to the widest chord in the film | City hum, glass notes for the lights, calf answering high |
-| 36–45 s | The second sea | D major. Farewell at 37.50, 38.25 and 39.75 s. Title chord at 42.0 s | Lock opens at 39.2 s, hoist and motor from 40.4 s |
+| 36–45 s | The second sea | D major. Farewell at 37.50, 38.25 and 39.75 s. Title chord at 42.0 s | Lock opens at 39.2 s, hoist and motor from 40.4 s. The sign is hauled from 39 s, pours from 40.3 s, drips from 41.1 s and takes its weight at 42 s. The last drop lands at 43.77 s |
 
 ## Voices
 

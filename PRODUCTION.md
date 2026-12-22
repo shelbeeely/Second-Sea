@@ -43,6 +43,7 @@ All parts of one film must come from the same bake. Blender's ocean differs in t
 - Light under water is an analytic field marched in eleven steps. It does not cast true shadows.
 - The lighthouse beam in the wide shots is art-directed. It is not linked to the angle of the traced optic.
 - The sky and the lens blur behind the guardian are layered plates.
+- The owner's logo page solves the water on its letters step by step. Here every frame has to stand alone, so the running film, the drips and the spray are worked out from the clock instead. They look alike but do not follow the same drops.
 
 ## What the library solvers do
 
@@ -59,4 +60,4 @@ Three scripts start Blender with factory settings and export little-endian float
 
 ## Checks
 
-`make test` covers staging, timing, determinism, exposure steps, the two-colour split, the title reveal and hold, every shot at small sizes, the solvers, the font hash, loudness, muxing, the split into parts, and the fast arithmetic and ray tracing against their simple versions. The measurements for the current master, and everything not yet verified, are in the [review log](docs/REVIEW_LOG.md).
+`make test` covers staging, timing, determinism, exposure steps, the two-colour split, the title reveal and hold, the casting, lift and framing of the title sign, every shot at small sizes, the solvers, the font hash, loudness, muxing, the split into parts, and the fast arithmetic and ray tracing against their simple versions. The measurements for the current master, and everything not yet verified, are in the [review log](docs/REVIEW_LOG.md).

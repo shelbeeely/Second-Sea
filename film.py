@@ -93,7 +93,7 @@ def bake():
 # what it draws.
 COST = ((0, .74), (143, .74), (144, 3.1), (163, 2.9), (202, 1.85), (251, 1.05), (252, .8), (359, .8),
         (360, 1.24), (539, 1.24), (540, .6), (683, .75), (684, 1.35), (863, 1.25), (864, .5),
-        (903, 1.0), (922, 1.65), (1079, 1.9))
+        (903, 1.0), (922, 1.5), (946, 1.6), (960, 2.0), (1079, 2.1))
 
 
 def checked_index(value):
@@ -122,7 +122,7 @@ def describe(n):
         "Breach": [*whale, "splash.py", *tower, "src/sea.h", "src/weather.h"],
         "Iris": [*whale, "src/abyss.h"],
         "Descent": [*city, *whale],
-        "The second sea": [*tower, *city, *whale, "src/sea.h", "src/type.h",
+        "The second sea": [*tower, *city, *whale, "src/sea.h", "src/title.h", "src/sign.h", "src/type.h",
                            "assets/fonts/Federo-Regular.ttf"]
     }
     state["sources"] = ["src/cut.h", "src/main.cpp", "src/sky.h", "src/volume.h",

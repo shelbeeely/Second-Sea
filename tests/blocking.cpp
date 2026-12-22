@@ -33,8 +33,8 @@ void attitude(){
     assert(Cut(930).whales[0].yaw-Cut(995).whales[0].yaw>.2f);               // and away
 }
 // The horizon sits above the lens waterline and both whales are under the line.
-// The mother is clear of the title two seconds before the fade begins, and the
-// calf never swims through a word.
+// The mother is clear of the line of type two seconds before the fade begins,
+// and the calf never swims through a word.
 void tableau(){
     for(int f=990;f<COUNT;f++){
         Cut cut(f);
@@ -43,7 +43,7 @@ void tableau(){
     }
     for(int f=1000;f<1059;f++){
         Cut held(f);assert(held.fade()==1);
-        assert(held.whales[0].nose.x-held.whales[0].length*.96f>1262+385);
+        assert(held.whales[0].nose.x-held.whales[0].length*.96f>1266+385);
     }
     for(int f=955;f<COUNT;f++)assert(Cut(f).whales[1].nose.y-.2f*Cut(f).whales[1].length>600);
     assert(Cut(COUNT-1).fade()==0&&Cut(0).fade()==0);

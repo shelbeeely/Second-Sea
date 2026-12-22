@@ -30,7 +30,7 @@ The lighthouse is the protagonist's visual anchor. The storm makes it vulnerable
 - This is an unofficial fan film in the BioShock universe, not an official game cinematic.
 - Preserve the project's original story/emotional core: lighthouse, storm, mother whale, calf, call-and-response and farewell.
 - The Rapture connection is the film's reinterpretation: the lighthouse is also the concealed surface entrance and bathysphere transit lock.
-- Do not add recognizable game characters, plot exposition, logos or game UI unless separately approved.
+- Do not add recognizable game characters, plot exposition, logos or game UI unless separately approved. The project's own logo is approved for the title by the owner's request of 2026-12-22.
 - Rapture should be suggested through architecture, materials, mechanical logic and sound—not a lore dump.
 
 ## 3. Composition and screen grammar
@@ -126,7 +126,7 @@ No gratuitous handheld shake. Motion blur must not destroy the eye, fluke tips, 
 
 ## 10. Typography and graphics — revision-1 continuity notes
 
-The title is set in Federo, a licensed typeface pinned by hash. The drawn alphabet is gone. The title treatment still needs the owner's approval. Follow [Creative Direction V2](CREATIVE_DIRECTION_V2.md) for real licensed typefaces, font-engine integration, title composition, tests and provenance. Lettering must not obscure the guardian, optic, whale eye or bathysphere.
+The title is the owner's logo, a brass and verdigris sign hauled out of the sea in the last shot. The line under it is set in Federo, a licensed typeface pinned by hash. The staging still needs the owner's approval. Follow [Creative Direction V2](CREATIVE_DIRECTION_V2.md) for real licensed typefaces, font-engine integration, title composition, tests and provenance. Lettering must not obscure the guardian, optic, whale eye or bathysphere.
 
 ## 11. Sound identity — revision-1 motif continuity
 

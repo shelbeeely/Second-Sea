@@ -218,6 +218,8 @@ void Plate::shoal(P at,float size,int count,uint32_t seed,V tint,float heading){
 
 float Plate::lap(float x)const{
     float swell=ocean.ready()?ocean.height({x*.22f+cam.eye.x,c.t*9},3)*.9f:0;
+    // The sign lets go of the sea, and the ring reaches the lens.
+    const float kick=c.t-40.72f-abs(x-1246)/5200;if(kick>0)swell+=7*expf(-2.6f*kick)*sinf(8.5f*kick);
     return c.line+swell+4.5f*sinf(x*.0052f+c.t*1.35f)+2.2f*sinf(x*.0131f-c.t*2.1f);
 }
 

@@ -211,6 +211,7 @@ struct Plate : Canvas {
     void meniscus();
     V capsule()const;               // bathysphere hoist point in the last shot
     float lap(float x)const;       // lens waterline in the split shot
+    void hoist();                  // the sign, and the water coming off it
     void lettering();
     void focus(P at,float sharp,float soft,float blur);
     void print(unsigned char* buf);

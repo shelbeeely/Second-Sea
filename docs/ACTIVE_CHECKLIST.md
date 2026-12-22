@@ -16,8 +16,10 @@ This is the live execution checklist. The [Creative Direction V2](CREATIVE_DIREC
 
 ## 2. Logo and key art
 
-- [ ] Develop original *BioShock: Second Sea* logo concepts from the [logo inspiration brief](LOGO_INSPIRATION.md).
-- [ ] Create Rapture-specific title plaque and typography; do not copy the reference poster's lettering or marks.
+- [x] Choose the logo. The owner supplied it on 2026-12-22 ([OWNER-01](ASSET_REGISTER.md)).
+- [x] Build it into the last shot from its own outlines and formulas (`src/sign.h`, `src/title.h`, `tests/sign.cpp`).
+- [ ] Owner confirms where the image that the outlines were traced from came from.
+- [ ] Owner approves how the sign is staged.
 - [ ] Develop poster/key-art composition centred on the lighthouse and mother/calf.
 - [ ] Approve scalable logo variants (transparent, one-colour, stacked and small-size).
 

@@ -66,11 +66,12 @@ Shots 01, 06 and 07 were restaged after the owner supplied a split-level referen
   2. 868–950: The lens sinks. The water line climbs to divide the frame, city below.
   3. 900, 918, 954: The light repeats its three notes.
   4. 941–975: The lock under the tower opens.
-  5. 950–998: She crosses the title area and is gone behind the near tower. The letters settle out of moonlight in her wake.
-  6. 970–1079: The bathysphere is let down on its cable. The calf crosses the great bell.
-  7. 1000–1058: Title held at full strength with nothing in front of it. Fade to black.
+  5. 924–965: The sign rises in front of the great bell, first as a black shape. She crosses it and leaves behind the near tower.
+  6. 956–1008: The sea heaps up over it. It breaks the surface at 966–970, S first, drags, then tears free with its feet clear at 986. It swings past its rest and settles on the title chord at 42 s, the moon over the space between its two words. The lamp crosses the letters on that chord.
+  7. 970–1079: The bathysphere is let down on its cable. The calf crosses the great bell.
+  8. 1008–1058: Title held with nothing in front of it. The line under it lights at 1004–1014. The drips thin out to one last heavy drop, which lands at 1050. Fade to black, the lantern last.
 - **Acceptance gate:** At 50% scale the late frames must still show the lighthouse, the open lock, the lit bathysphere and its cable.
-- **Review frames:** 864, 900, 930, 948, 962, 1000, 1015, 1040, 1058.
+- **Review frames:** 864, 900, 930, 948, 962, 970, 985, 1000, 1015, 1040, 1058.
 
 ## Storyboard review protocol
 

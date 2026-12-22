@@ -120,8 +120,8 @@ struct Cut {
             size=.565f+.10f*(1-k);lens=1500;yaw=-.20f+.03f*u;
             lamp={610-8*u,horizon-52*(size/.565f)-(316-52)*size};
             skyX=41*u;skyY=lift*.35f;
-            moon={1480-30*u,128+lift*.55f};radius=50;
-            power=.62f+flash*1.7f;turn=2.15f-1.30f*u;beam=-.05f+.02f*cosf(5*u);
+            moon={1460-30*u,76+lift*.55f};radius=46;
+            power=.62f+flash*1.7f+.55f*bell((t-42)/.13f)+.30f*bell((t-43.5f)/.13f);turn=2.15f-1.30f*u;beam=-.05f+.02f*cosf(5*u);
             city=ss(36.8f,39.3f,t);gate=ss(39.2f,40.6f,t);drop=ss(40.4f,45.6f,t);
             town.F=1500;town.eye={40,735,1750};town.center={960,330+lift*1.42f};
             // She turns away and is gone behind the near rank by 41.6 s, which

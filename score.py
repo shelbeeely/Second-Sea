@@ -368,6 +368,41 @@ def render(cache, output):
         t = clock(length)
         place("Swell", at, noise(len(t), lo, hi) * (t / length) ** 2.6 * smooth((length - t) / .03), level, 0, .35)
 
+    # The sign comes out of the second sea. Its top breaks the surface at 40.3 s
+    # and its feet at 41.1 s; what it lifted falls back, then drips. The draws
+    # are its own, so every other cue keeps the numbers it had.
+    own = np.random.default_rng(4104)
+
+    def spill(length, lo, hi):
+        y = band(own.normal(size=clock(length).size), lo, hi)
+        return y / y.std()
+
+    def wander(length, rate):
+        y = low(own.normal(size=clock(length).size), rate)
+        return y / y.std()
+
+    t = clock(3.0)
+    haul = smooth(t / 1.1) * smooth((2.35 - t) / 1.0)
+    place("Sign hauled up", 39.0, (wander(3.0, 70) + spill(3.0, 60, 210) * .5) * haul, .046, .16, .25, None, .8)
+    t = clock(4.4)
+    pour = smooth(t / .55) * (np.exp(-sq(np.maximum(t - .85, 0) / .62)) + .10 * np.exp(-np.maximum(t - .85, 0) * 1.1))
+    for side in (-.30, .62):
+        wash = .62 + .38 * np.abs(wander(4.4, 7))
+        place("Water off the sign", 40.22, (spill(4.4, 260, 1700) * .60 + spill(4.4, 1500, 7600) * .42) * pour * wash, .088, side, .22)
+    t = clock(2.2)
+    place("Water off the sign", 41.0, spill(2.2, 60, 340) * smooth(t / .03) * np.exp(-t * 3.4), .105, .18, .30)
+    for _ in range(150):
+        late = own.random()
+        t, f = clock(.07), own.uniform(900, 3400)
+        drip = np.sin(TAU * (f * t + 5200 * t * t)) * np.exp(-t * own.uniform(60, 130)) * smooth(t / .0015)
+        place("Sign dripping", 41.15 + 2.3 * late ** 2.2, drip, .026 * (.25 + own.random() ** 2) * (1 - .55 * late), own.uniform(-.35, .75), .25)
+    t = clock(.5)                                      # the last heavy drop, and the ring it leaves
+    plink = np.sin(TAU * (620 * t + 900 * t * t)) * np.exp(-t * 17) + .35 * np.sin(TAU * 1730 * t) * np.exp(-t * 46)
+    place("Sign dripping", 43.77, plink * smooth(t / .002), .034, .38, .45)
+    t = clock(2.6)                                     # iron taking its own weight, under the title chord
+    groan = sum(a * np.sin(TAU * f * t * (1 - .012 * t)) * np.exp(-d * t) for f, a, d in ((87.3, 1, 1.9), (146.8, .6, 2.3), (221.5, .34, 3.1), (394, .13, 4.4)))
+    place("Sign hauled up", 41.96, groan * smooth(t / .006), .052, .16, .5)
+
     # The lock opens at 39.2 s and the bathysphere is paid out from 40.4 s.
     for at, strength in [(39.22, 1.), (39.80, .55), (40.42, .72), (41.0, .85), (41.92, .42), (42.72, .30)]:
         t = clock(1.5)
