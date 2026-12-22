@@ -53,13 +53,13 @@ The repair leads to a dormant McClendon facility or workshop. The characters dis
 
 A mechanical Big Daddy—preferably an Atlas or Bouncer silhouette—wakes or emerges. It should be introduced through scale, sound and purposeful action rather than a long explanation.
 
-### 2:35–3:50 — The living colony
+### 2:35–3:50 — Meet PHYSALIA
 
-A sealed experimental bay reveals the biomechanical program: MRI-BD-08-B **PHYSALIA**, a Big Daddy chassis integrated with an engineered siphonophore colony.
+PHYSALIA, designation MRI-BD-08-B, is a core character—not a monster-of-the-week reveal or disposable spectacle. The audience should encounter it as an individual with presence, memory and intent.
 
-Its trailing zooid structures move with coordinated, distributed purpose. The audience should recognize the logic of one colony made from specialized, interdependent units. The machine is not a generic monster. Its behavior should suggest that it has been waiting, protecting something, or maintaining an old task.
+Its signature Carmagnolle-inspired helmet is a hemispherical crown of individual glass viewports: a half globe of eyes providing near-360-degree awareness. The lenses track independently, giving PHYSALIA an unmistakable and subtly unsettling way of looking at the world.
 
-The short should reveal only enough to make the audience curious. The full biology belongs in the production bible and future stories.
+Its trailing zooid structures move with coordinated, distributed purpose. The audience should recognize one colony made from specialized, interdependent units. The scene should communicate character through movement, attention and choice rather than a biology lecture.
 
 ### 3:50–4:40 — A choice
 
@@ -92,7 +92,7 @@ A final image may echo the trailer's split waterline or lighthouse signal.
 | Human viewpoint | One survivor / repair worker | Gives the audience a grounded need |
 | Small robot | MRI-LS-02 Inspector or MRI-MR-01 Tinker | Intimate scale; establishes machine agency |
 | Heavy robot | MRI-BD-04 Atlas or MRI-BD-01 Bouncer | Scale, protection and industrial power |
-| Biomechanical reveal | MRI-BD-08-B Physalia | Uncanny expression of the living-machine frontier |
+| Core robot character | MRI-BD-08-B PHYSALIA | A conscious biomechanical Big Daddy; central character, not a disposable reveal |
 
 The exact cast remains open. The short may use fewer characters.
 
