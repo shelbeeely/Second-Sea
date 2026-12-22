@@ -4,7 +4,7 @@
 **Project state:** V2 creative redevelopment; no final master is approved.  
 **Rule:** Keep this checklist current in the same commit as meaningful production changes. A checked item needs a verifiable artifact or human approval; code existing by itself is not proof.
 
-This is the live execution checklist. The [Creative Direction V2](CREATIVE_DIRECTION_V2.md) defines the target; the [Production Status](PRODUCTION_STATUS.md) is the concise status summary; the [Review Log](REVIEW_LOG.md) records evidence and decisions.
+This is the live execution checklist. The [Creative Direction V2](CREATIVE_DIRECTION_V2.md) defines the target; [Logo Inspiration](LOGO_INSPIRATION.md) records the poster reference and design guardrails; the [Production Status](PRODUCTION_STATUS.md) is the concise status summary; the [Review Log](REVIEW_LOG.md) records evidence and decisions.
 
 ## 1. Creative and production foundation
 
@@ -14,7 +14,14 @@ This is the live execution checklist. The [Creative Direction V2](CREATIVE_DIREC
 - [ ] Complete a fresh end-to-end repository audit against the V2 brief.
 - [ ] Resolve every documentation/code mismatch found in that audit.
 
-## 2. Typography
+## 2. Logo and key art
+
+- [ ] Develop original *BioShock: Second Sea* logo concepts from the [logo inspiration brief](LOGO_INSPIRATION.md).
+- [ ] Create Rapture-specific title plaque and typography; do not copy the reference poster's lettering or marks.
+- [ ] Develop poster/key-art composition centred on the lighthouse and mother/calf.
+- [ ] Approve scalable logo variants (transparent, one-colour, stacked and small-size).
+
+## 3. Typography
 
 - [ ] Research candidate Art Deco / Streamline Moderne typefaces.
 - [ ] Verify the exact font license permits the intended use and redistribution.
@@ -24,7 +31,7 @@ This is the live execution checklist. The [Creative Direction V2](CREATIVE_DIREC
 - [ ] Produce title proofs at delivery size and review spacing, hierarchy, legibility and safe areas.
 - [ ] Verify required glyph coverage and that no system-font fallback occurs.
 
-## 3. Score and sound design
+## 4. Score and sound design
 
 - [x] Replace the legacy harmonic progression with the V2 composition prototype.
 - [x] Introduce the first muted-brass / tuned-metal and low-string / bowed-brass patches.
@@ -37,7 +44,7 @@ This is the live execution checklist. The [Creative Direction V2](CREATIVE_DIREC
 - [ ] Listen on headphones and ordinary speakers; record review notes and revisions.
 - [ ] Approve the final mix only after the listening review.
 
-## 4. Picture and sequence
+## 5. Picture and sequence
 
 - [ ] Render representative proof frames for all seven shots at delivery aspect ratio.
 - [ ] Review lighthouse silhouette, Fresnel lens, materials, weather and lighting.
@@ -47,7 +54,7 @@ This is the live execution checklist. The [Creative Direction V2](CREATIVE_DIREC
 - [ ] Correct defects and regenerate the affected proofs.
 - [ ] Complete a full-sequence human review; record findings in the Review Log.
 
-## 5. Technical verification and delivery
+## 6. Technical verification and delivery
 
 - [ ] Run the complete automated test suite on the current `main`.
 - [ ] Generate a fresh proof package and inspect its images, audio and cue data.
@@ -58,7 +65,7 @@ This is the live execution checklist. The [Creative Direction V2](CREATIVE_DIREC
 - [ ] Watch and listen to the complete master; document final approval.
 - [ ] Archive the approved master, review materials, tool versions and checksums.
 
-## 6. Release gate
+## 7. Release gate
 
 - [ ] Typography is licensed, integrated, deterministic and approved.
 - [ ] All seven shots pass human visual review.
