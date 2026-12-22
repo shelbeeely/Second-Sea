@@ -8,7 +8,9 @@ The picture, lettering, music and sound effects are all authored in code. This i
 
 ## Production design documents
 
+- [Active Production Checklist](docs/ACTIVE_CHECKLIST.md) — live task-by-task checklist on `main`; update it as work is completed.
 - [Creative Direction V2](docs/CREATIVE_DIRECTION_V2.md) — active creative authority for Rapture aesthetic, real licensed typography, new score, picture quality and creative acceptance.
+- [Production Status](docs/PRODUCTION_STATUS.md) — concise current state, blockers and release readiness.
 
 The following documents are the continuity and approval authority for this cut:
 
@@ -16,7 +18,6 @@ The following documents are the continuity and approval authority for this cut:
 - [Storyboard and Shot Specification](docs/STORYBOARD.md) — seven timed shots, frame ranges, dramatic purpose, camera/action/sound notes and required review frames.
 - [Asset and Reference Register](docs/ASSET_REGISTER.md) — provenance and distinction between supplied references and procedural runtime assets.
 - [Review Log and Acceptance Gates](docs/REVIEW_LOG.md) — observed defects, required evidence and delivery sign-off.
-- [Production Status](docs/PRODUCTION_STATUS.md) — what exists, what remains open and the definition of done.
 
 Creative Direction V2 is the active authority for creative decisions. Revision-1 documents remain continuity references where they do not conflict. When code and documentation disagree, update documents and code together. Do not mark a feature complete based on source code alone; verify it in a rendered frame range at delivery size.
 
@@ -25,7 +26,7 @@ Creative Direction V2 is the active authority for creative decisions. Revision-1
 Open [Render film](https://github.com/shelbeeely/Second-Sea/actions/workflows/render.yml), select **Run workflow** on `main`, pick the cut and choose a quality. After the job passes, download its artifact from the run summary and extract the ZIP. Every push to `main` that changes more than Markdown requests a full master. Pull requests run tests and build stills. The workflow has read-only repository access and needs no custom secrets.
 
 | Quality | Output | Internal render |
-| --- | --- | --- |
+|---|---|---|
 | `proofs` | Nine PNGs, source inspector and score | 1280 × 544 |
 | `preview` | Full 45-second film at 960 × 408 | 960 × 408 |
 | `master` | Full 45-second film at 1920 × 816 | 2560 × 1088 |
@@ -74,7 +75,7 @@ The frame command writes `build/frame-0475.png`. Frame indices start at zero. Th
 ## Read the film
 
 | Frames | Shot | Start here |
-| --- | --- | --- |
+|---|---|---|
 | 0–143 | Headland | [Buoy pivots and clapper](buoy.py), [coastal stacks](src/rocks.h) |
 | 144–251 | The call | [Fresnel lens](src/beacon.h), [wet glass](src/weather.h) |
 | 252–359 | Undertow | [Ocean reflection](src/sea.h), [wave and rain caches](physics.py) |
