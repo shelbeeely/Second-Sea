@@ -11,6 +11,7 @@
 - Fresnel beacon, storm, ocean, buoy, mother whale and calf.
 - Procedural stereo score with lighthouse call, whale reply, farewell motif and bathysphere pressure-motor / lock Foley.
 - Code for an arched pressure lock, retracting split doors, guide rails, porthole-fronted capsule, warning lamps and descending cable.
+- Closing-shot camera state revised to enlarge and reposition the lighthouse/gateway for a more legible final composition; this revision still requires rendered validation.
 - Tests covering shot timing, repeatability, solver outputs, score structure and clip encoding.
 - Production notes in `PRODUCTION.md`.
 
@@ -23,7 +24,7 @@ The source implementation of a mechanism is not proof that it reads on screen. T
 ## Remaining production sequence
 
 1. Compare the exact supplied lighthouse and cetacean reference assets with the procedural runtime approximations; record filenames and proportion notes in `ASSET_REGISTER.md`.
-2. Recompose / scale / light the final lighthouse and gateway so tower, guardian, lock doors, bathysphere and cable all read in one wide shot.
+2. Render and inspect the revised closing-shot composition; adjust architecture scale, contrast and timing until tower, guardian, lock doors, bathysphere and cable all read in one wide shot.
 3. Render the final shot as a frame-range proof; inspect the entire shot, not only its endpoint.
 4. Synchronize pressure motor, door impacts and cable ratchet to visible motion; review the full stereo mix.
 5. Run the clean full-resolution master render.
