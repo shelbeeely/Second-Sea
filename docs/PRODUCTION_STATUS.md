@@ -1,40 +1,39 @@
 # Production Status
 
-**Status:** final master rendered and technically verified  
-**Branch:** `main`  
-**Source revision:** `84e9672637a8d0b795d6df1314d6850060a0545b8cb0215e9a6aff2ee1cea37f`  
-**Master workflow:** [Run #22](https://github.com/shelbeeely/Second-Sea/actions/runs/51006160054)  
-**Artifact:** `second-sea-current-master-22-1` (artifact ID `17525851386`; expires 2027-01-21)
+**Status:** V2 creative redevelopment in progress — no creatively approved final master.  
+**Branch:** creative-direction-v2  
+**Baseline:** previous 45-second / 1,080-frame master retained for comparison only.  
+**Creative authority:** [Creative Direction V2](CREATIVE_DIRECTION_V2.md)
 
-## Accepted master
+## Technical baseline versus creative approval
 
-- 45 seconds, 1,080 frames, 24 fps, 1920 × 816 H.264 with stereo AAC.
-- Rendered internally at 2560 × 1088 with Blender 4.3.2 and FFmpeg 7.1.6.
-- `Render.json` reports `frames_verified: 1080`; the pre-encode SHA-256 manifest contains all 1,080 frames.
-- The full workflow passed: clean dependency install, `make test`, render, full decode/verification, artifact packaging and upload.
-- Separate original stereo WAV: 48 kHz, 16-bit PCM, two channels, 45 seconds.
-- The score measures approximately −14.1 LUFS integrated, 7.0 LU loudness range and −2.2 dBFS true peak.
-- The final title sits in the lower-third water area and no longer crosses the lighthouse.
-- The island and distant ridgelines use bare basalt silhouettes rather than forest/tree silhouettes.
-- The final bathysphere lock is visible in the closing wide at 50% viewing scale.
-- The seven-shot contact sheet and adjacent-frame cut checks were reviewed.
+The previous master passed automated build, render, decode, timing, frame-hash and archive-integrity checks. Those checks establish technical reproducibility only. They do not establish that the soundtrack, typography, visual language or film meets the creative goal. The previous score and custom drawn lettering are legacy placeholders under V2 and are not approved final work.
 
-## Delivery contents
+## Implementation baseline
 
-The master artifact contains 17 files: the MP4, separate WAV, cue JSON, contact sheet, HTML frame inspector, 1,080-frame hash manifest, render/tool manifest, nine independently rendered PNG proofs and SHA-256 checksums.
+- C++ procedural plate renderer and deterministic frame-based cut logic.
+- Blender-based simulation/cache generation and FFmpeg delivery pipeline.
+- Python procedural stereo score generator in score.py.
+- Custom stroke/Bezier title alphabet in src/type.h (legacy; replace in production path).
+- Seven-shot storyboard and regression frame suite.
 
-The downloaded archive was re-extracted locally and every entry in `SHA256SUMS` passed verification.
+## V2 work plan
 
-| File | SHA-256 |
-|---|---|
-| `The-Second-Sea.mp4` | `9df0b79ed4f05a600ed8d0749b876e5e6b3a6c1b81104f4c6b8ed260d21fc483` |
-| `score.wav` | `0cb7d828c62e6f786bd256b4242f7a12e72bddb5074750671402fadbea43e684` |
-| Master ZIP | `93cd67a65e3cc6e6374b63483386d8101772b14fe97e18347e9add6a0c3e45aa` |
+| Workstream | Required outcome | Status |
+|---|---|---|
+| Creative brief | One authoritative Rapture-era direction | PASS — committed |
+| Documentation alignment | README, Visual Bible, Storyboard, asset register and gates agree | PASS — first alignment pass |
+| Font selection/licensing | Real font, verified license, pinned binary and hash | OPEN |
+| Font implementation | Deterministic font renderer and title proof | OPEN |
+| New score composition | New harmonic plan, section map, motif development and orchestration | OPEN |
+| New score implementation | New patches, ambience, Foley and cue sheet | IN PROGRESS — design/prototype required |
+| Proof review | Title specimens, representative frames and old/new audio A/B | OPEN |
+| New master | Full render and human sign-off after creative gates | BLOCKED |
 
-## Final human QC note
+## Historical Run #22
 
-Automated audio integrity, duration, loudness and peak checks pass. A subjective listening pass on headphones and ordinary speakers is still recommended before public distribution; that cannot be certified by the automated render pipeline.
+Run #22 is a historical technical baseline. Its checksums, metadata and artifact remain useful for regression comparisons, but its title and score are not accepted as the V2 creative result. Do not mark V2 complete based on another successful automated render.
 
 ## Definition of done
 
-The production render, picture verification, technical audio checks, frame manifest, final-reveal legibility review and checksum-verified delivery package are complete. The accepted source revision and workflow run are recorded above.
+Use the checklist in docs/CREATIVE_DIRECTION_V2.md. Creative acceptance requires human review of typography, all seven shots, score A/B excerpts and final mix on headphones and ordinary speakers. Keep technical and creative status separate.
