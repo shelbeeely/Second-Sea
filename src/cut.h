@@ -75,7 +75,11 @@ struct Cut {
             break;}
         case 6:
             horizon=621-39*u;skyX=41*u;skyY=-40*u;
-            lamp={396-27*u,436+1*u};size=.584f-.113f*u;
+            // Keep the lighthouse monumental in the closing master. The
+            // gateway is a story beat, not a detail that should disappear
+            // at delivery scale; the larger plate also gives the lock room
+            // to read as an engineered entrance at half-size.
+            lamp={500-18*u,60+2*u};size=1.50f-.08f*u;
             moon={1586-96*u,249-29*u};radius=137+4*u;drift=40*u;
             power=.57f+flash*1.36f;turn=1.48f-.42f*sinf(u*5);beam=-.145f+.058f*cosf(5*u);
             whales.push_back({{1570+286*u,239-63*u+16*cosf(TAU*u)},774-309*u,-.13f+.14f*cosf(6*u),p,.58f});
