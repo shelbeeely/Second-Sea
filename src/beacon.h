@@ -32,12 +32,11 @@ void Plate::island(){
         return 252.f+127*powf(clamp((abs(x)-100)/375),1.24f)
             +21*field.f(x*1.65f,129)+11*field.f(x*6,122)+6*field.n(x*.29f,203);
     };
+    // Keep the beacon on a stark, wind-scoured basalt outcrop. The former
+    // conifer canopy read as a forested island and fought the isolated
+    // Art Deco silhouette in the wide shots; retain the RNG below for rock
+    // and shoreline breakup only.
     RNG r{8422};
-    for(int i=0;i<134;i++){
-        float x=r(-382,413),h=r(12,102)*(.23f+.77f*ss(31,200,abs(x)));
-        if(x<-182&&x>-67)continue;
-        tree(A(x,slope(x)+11),h*k,basalt*r(.78f,1.52f),142+i*171);
-    }
     // Rough coastal basalt. Vertical fissures use a sheared rock coordinate.
     for(int i=0;i<w;i++){
         float x=((i+.5f)*px-c.lamp.x)/k;
