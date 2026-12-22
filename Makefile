@@ -17,6 +17,8 @@ preview:
 test: bake
 	$(CXX) $(CXXFLAGS) -Isrc tests/blocking.cpp -o build/blocking
 	build/blocking
+	$(CXX) $(CXXFLAGS) -Isrc tests/lighthouse.cpp -o build/lighthouse
+	build/lighthouse
 	python3 -m unittest discover -s tests -v
 
 verify:

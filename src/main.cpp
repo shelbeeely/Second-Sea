@@ -3,6 +3,7 @@
 #include "weather.h"
 #include "cetacean.h"
 #include "beacon.h"
+#include "architecture.h"
 #include "sea.h"
 #include "sky.h"
 #include "optics.h"
@@ -17,8 +18,10 @@ void Plate::draw(unsigned char* buf){
         whale(c.whales[i],i);
     }
     shaft(false);
+    crown();
     beacon();
     island();
+    architecture();
     shaft(true);
     water();
     mist();

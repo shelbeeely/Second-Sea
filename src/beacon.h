@@ -38,23 +38,6 @@ void Plate::island(){
         if(x<-182&&x>-67)continue;
         tree(A(x,slope(x)+11),h*k,basalt*r(.78f,1.52f),142+i*171);
     }
-    auto cottage=[&](float x,float y,float a){
-        auto Q=[&](float b,float h){return A(x+a*b,y+a*h);};
-        poly({Q(-47,0),Q(42,0),Q(42,53),Q(-47,53)},rgb(0x22313b));
-        poly({Q(-51,0),Q(-25,-24),Q(27,-24),Q(47,1)},rgb(0x0a1924));
-        poly({Q(-47,0),Q(-24,-21),Q(0,0),Q(0,49),Q(-47,49)},rgb(0x384451));
-        line(Q(-51,1),Q(-24,-24),k*3.2f,basalt);
-        line(Q(-24,-24),Q(48,-1),k*1.8f,dark,.4f);
-        line(Q(17,-14),Q(17,-34),k*7,basalt);
-        for(float u:{-32.f,-17.f,10.f,26.f}){
-            line(Q(u,10),Q(u,22),k*8*a,dark);
-            line(Q(u,12),Q(u,20),k*5*a,fire*(1.6f+r()));
-            line(Q(u-3,15),Q(u+3,15),k,basalt);
-            glow(Q(u,16),24*k,24*k,fire*.17f);
-        }
-    };
-    cottage(-116,221,.98f);
-    cottage(83,231,.67f);
     // Rough coastal basalt. Vertical fissures use a sheared rock coordinate.
     for(int i=0;i<w;i++){
         float x=((i+.5f)*px-c.lamp.x)/k;
