@@ -4,7 +4,19 @@ A lighthouse calls into an Atlantic storm. An answer comes from above the water.
 
 **45 seconds · 1,080 frames · 1920 × 816 · 24 fps · stereo 48 kHz**
 
-The picture, lettering, music and sound effects are all authored in code. This is an unofficial, original-story BioShock-universe fan-film concept; the lighthouse, mother whale and calf remain the emotional centre, while the final shot reveals the concealed Rapture transit lock. A language model helped write the source. The build uses no image, video, speech or music generation model. It reads no reference footage, textures, meshes, font files, sample library or recorded sound. After dependencies are installed, rendering works offline on a CPU.
+The picture, lettering, music and sound effects are all authored in code. This is an unofficial, original-story BioShock-universe fan-film concept; the lighthouse, mother whale and calf remain the emotional centre, while the final shot reveals the concealed Rapture transit lock. A language model helped write the source. The build uses no image, video, speech or music generation model. It uses supplied models as visual references where available; the runtime picture remains procedurally authored. It reads no reference footage, external textures, font files, sample library or recorded sound. After dependencies are installed, rendering works offline on a CPU.
+
+## Production design documents
+
+The following documents are the continuity and approval authority for this cut:
+
+- [Visual Design Bible](docs/VISUAL_BIBLE.md) — lighthouse silhouette, guardian, materials, palette, cetacean design, camera grammar, lighting and sound identity.
+- [Storyboard and Shot Specification](docs/STORYBOARD.md) — seven timed shots, frame ranges, dramatic purpose, camera/action/sound notes and required review frames.
+- [Asset and Reference Register](docs/ASSET_REGISTER.md) — provenance and distinction between supplied references and procedural runtime assets.
+- [Review Log and Acceptance Gates](docs/REVIEW_LOG.md) — observed defects, required evidence and delivery sign-off.
+- [Production Status](docs/PRODUCTION_STATUS.md) — what exists, what remains open and the definition of done.
+
+When code and documentation disagree, update the documents and code together. Do not mark a feature complete based on source code alone; verify it in a rendered frame range at delivery size.
 
 ## Render in GitHub Actions
 
