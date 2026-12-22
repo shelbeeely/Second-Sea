@@ -15,7 +15,7 @@
 | Deviations from the Visual Bible | Recorded in its section 0 | OPEN |
 | Logo | Supplied by the owner and built into the film. Origin of the traced image is unconfirmed | OPEN |
 | Key art | Not started | OPEN |
-| Render in GitHub Actions | PASS — [run #36](https://github.com/shelbeeely/Second-Sea/actions/runs/51161704496), full master, tests and package, before the title sign | — |
+| Render in GitHub Actions | PASS — [run #37](https://github.com/shelbeeely/Second-Sea/actions/runs/51174464290), full master with the title sign, tests and package | — |
 
 Technical checks show that the film builds and repeats. They do not show that it is good. Approval needs a person to watch all of it and to listen on headphones and ordinary speakers.
 

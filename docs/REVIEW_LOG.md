@@ -120,7 +120,10 @@ Found afterwards: a fixed speck of froth right of the A, caused by a distance sh
 | Tests | 18 Python tests and all four C++ tests pass |
 | Pictures | Frames 864–1079 rendered again at master size. Ten frames from all seven shots, rendered alone, match the reference hashes |
 | Motion | No jump between neighbouring frames in the shot except at the optic flash at 954 |
-| Sound | −16.0 LUFS integrated, −1.6 dBFS sample peak. Nothing before 39 s changed audibly. Nobody has listened to it |
+| Sound | −16.0 LUFS integrated, −1.5 dBTP peak, measured on the MP4. Nothing before 39 s changed audibly. Nobody has listened to it |
+| GitHub master | [run #37](https://github.com/shelbeeely/Second-Sea/actions/runs/51174464290) of `10617c9`: passed in 6 min 12 s, checksums verified after download |
+| Rest of the film | Against run #36, frames 864–1078 changed. The other 865 are identical |
+| MP4 SHA-256 | `1e8a0e0cef325385166d52a5c085c7ea9ed273fd68e7e0a5bdd380d2c64c271c` |
 
 ## Historical Run #22 technical review (not creative sign-off)
 
