@@ -90,7 +90,7 @@ void Plate::bird(P o,float size,float phase){
     disc(o,size*.16f,size*.095f,dark);
 }
 void Plate::land(){
-    if(c.shot==1||c.shot==4)return;
+    if(c.shot==1||c.shot==2||c.shot==4)return;
     float horizon=c.horizon;
     for(int i=0;i<4;i++){
         V ink=mix(rgb(0x557d91),rgb(0x0b1f2e),i/3.f);
