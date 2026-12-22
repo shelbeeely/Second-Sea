@@ -18,6 +18,7 @@ void Plate::draw(unsigned char* buf){
         whale(c.whales[i],i);
     }
     shaft(false);
+    crown();
     beacon();
     island();
     architecture();
