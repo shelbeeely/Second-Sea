@@ -1,0 +1,120 @@
+# Second Sea — Five-Minute Short Film Brief
+
+**Status:** Development brief; story not yet locked  
+**Target runtime:** Approximately 5:00  
+**Existing repository film:** 45-second trailer / visual prologue  
+**Continuity authority:** [Robotics Bible](ROBOTICS_BIBLE.md), [Creative Direction V2](CREATIVE_DIRECTION_V2.md), [Visual Bible](VISUAL_BIBLE.md)
+
+## 1. Deliverables and runtime distinction
+
+The current repository renders a 45-second, 1,080-frame film built around a lighthouse, a mother humpback and calf, a descent toward a drowned city, and a concealed bathysphere entrance. Preserve it as the trailer/visual prologue.
+
+The planned narrative short is a separate work with a target runtime of approximately five minutes (about 7,200 frames at 24 fps). Do not silently stretch the existing 45-second render or replace its story. The trailer can remain a teaser for the larger short and its world.
+
+## 2. Short-film creative mandate
+
+The five-minute film should make the robotics program tangible through a small, emotionally clear story. It should not attempt to introduce the entire catalog or explain every piece of lore.
+
+The world is post-collapse Rapture, where survivors are slowly rebuilding. McClendon's pre-collapse robotics program is the hidden foundation of that recovery. Its advanced machines are conscious individuals, not disposable equipment.
+
+**Core idea:** A small act of repair reveals that Rapture's machines have continued to care for the city—and for one another—long after their creators disappeared.
+
+## 3. Relationship to the existing trailer
+
+Preserve these trailer motifs as continuity anchors:
+- The monumental Art Deco lighthouse above the Atlantic.
+- The three-note call and the whale's answer.
+- The mother-and-calf relationship.
+- The split-level image of cold surface water and green drowned city.
+- The concealed pressure lock and bathysphere descent.
+- The title and the idea of a second sea beneath the first.
+
+The five-minute short may begin after the trailer's reveal or use the lighthouse/bathysphere as its entry point. The trailer's mother whale need not become a literal character in the short unless the final story gives her a meaningful role.
+
+## 4. Recommended story shape — working proposal
+
+This is a proposal, not locked screenplay continuity.
+
+### 0:00–0:45 — The city still works
+
+Begin below the surface. A dark Rapture corridor is illuminated by a repair robot completing a small, routine task. In the distance, lights come alive in a block that appears abandoned. A Security Bot passes, pauses at a familiar doorway and continues its patrol.
+
+The audience understands that machines are maintaining parts of the city without explanation or exposition.
+
+### 0:45–1:35 — A human need
+
+A survivor settlement has a failing pressure barrier, water line or power connection. The repair requires access through a flooded, structurally unsafe area. A small MRI unit—ideally an LS-series prototype or MR maintenance robot—volunteers or insists on helping.
+
+The human initially treats it as equipment. The machine's response establishes personality and agency.
+
+### 1:35–2:35 — The old factory
+
+The repair leads to a dormant McClendon facility or workshop. The characters discover that the robotics system is not just an abandoned production line: it contains machines with memories and relationships.
+
+A mechanical Big Daddy—preferably an Atlas or Bouncer silhouette—wakes or emerges. It should be introduced through scale, sound and purposeful action rather than a long explanation.
+
+### 2:35–3:50 — The living colony
+
+A sealed experimental bay reveals the biomechanical program: MRI-BD-08-B **PHYSALIA**, a Big Daddy chassis integrated with an engineered siphonophore colony.
+
+Its trailing zooid structures move with coordinated, distributed purpose. The audience should recognize the logic of one colony made from specialized, interdependent units. The machine is not a generic monster. Its behavior should suggest that it has been waiting, protecting something, or maintaining an old task.
+
+The short should reveal only enough to make the audience curious. The full biology belongs in the production bible and future stories.
+
+### 3:50–4:40 — A choice
+
+The machine's original directive conflicts with the survivors' immediate need. The resolution comes through communication, trust or a machine's independent decision—not simply overriding its programming.
+
+A conscious robot chooses to help, or chooses a different way to protect the settlement.
+
+### 4:40–5:00 — The second sea
+
+End on a clear image of reconstruction: lights returning, machinery moving, a repaired passage opening, or multiple different robot families working together. The city is not restored, but it has a future.
+
+A final image may echo the trailer's split waterline or lighthouse signal.
+
+## 5. Five-minute storytelling rules
+
+- Limit the film to one central human need, one primary robot relationship and one major reveal.
+- Use no more than three robot designs as foreground characters.
+- Show other catalog families as background activity or environmental storytelling.
+- Do not explain MAIA with a lecture; demonstrate consciousness through a decision, memory or relationship.
+- Treat the biomechanical Big Daddy as a reveal with emotional and visual weight.
+- Keep the whale/lighthouse trailer imagery as continuity, not mandatory exposition.
+- Avoid a generic robot uprising, action montage or lore dump.
+- Let sound and physical behaviour carry information.
+- End with a small but meaningful sign that Rapture is being rebuilt.
+
+## 6. Suggested foreground cast
+
+| Role | Candidate | Dramatic function |
+|---|---|---|
+| Human viewpoint | One survivor / repair worker | Gives the audience a grounded need |
+| Small robot | MRI-LS-02 Inspector or MRI-MR-01 Tinker | Intimate scale; establishes machine agency |
+| Heavy robot | MRI-BD-04 Atlas or MRI-BD-01 Bouncer | Scale, protection and industrial power |
+| Biomechanical reveal | MRI-BD-08-B Physalia | Uncanny expression of the living-machine frontier |
+
+The exact cast remains open. The short may use fewer characters.
+
+## 7. Production implications
+
+Five minutes at 24 fps is approximately 7,200 frames. The existing render pipeline and 45-second trailer should remain intact while a separate narrative production plan is developed.
+
+Before extending the codebase for the short:
+1. Lock a one-page synopsis.
+2. Write a timed beat sheet with a maximum of 8–12 sequences.
+3. Create a storyboard / animatic with exact runtime.
+4. Decide which robot models must be built as foreground assets.
+5. Define the Physalia silhouette, movement language and biological/mechanical integration.
+6. Scope environment reuse from the trailer without forcing its lighthouse/whale story into every scene.
+7. Create separate render, audio and review gates for the five-minute film.
+
+## 8. Open story decisions
+
+- Is the human viewpoint a returning surface visitor, a Rapture-born survivor or a member of an established settlement?
+- Is the short set inside the McClendon complex, in a rebuilt district, or across both?
+- Which small robot is the emotional anchor?
+- Is Physalia protecting a location, a machine, a colony or a person?
+- Does the ending reveal the colony's agency, MAIA's agency, or the possibility of a composite consciousness?
+
+Do not treat the recommended story shape as approved screenplay canon until these decisions are made.
