@@ -1,10 +1,10 @@
 # The Second Sea
 
-A lighthouse calls into a Pacific storm. An answer comes from above the water.
+A lighthouse calls into an Atlantic storm. An answer comes from above the water. In the final shot, the beacon reveals its hidden purpose: the bathysphere entrance to Rapture.
 
 **45 seconds · 1,080 frames · 1920 × 816 · 24 fps · stereo 48 kHz**
 
-The picture, lettering, music and sound effects are all authored in code. A language model helped write the source. The build uses no image, video, speech or music generation model. It reads no reference footage, textures, meshes, font files, sample library or recorded sound. After dependencies are installed, rendering works offline on a CPU.
+The picture, lettering, music and sound effects are all authored in code. This is an unofficial, original-story BioShock-universe fan-film concept; the lighthouse, mother whale and calf remain the emotional centre, while the final shot reveals the concealed Rapture transit lock. A language model helped write the source. The build uses no image, video, speech or music generation model. It reads no reference footage, textures, meshes, font files, sample library or recorded sound. After dependencies are installed, rendering works offline on a CPU.
 
 ## Render in GitHub Actions
 
