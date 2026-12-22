@@ -1,10 +1,14 @@
 # The Second Sea
 
-A lighthouse calls into an Atlantic storm. An answer comes from above the water. In the final shot, the beacon reveals its hidden purpose: the bathysphere entrance to Rapture.
+A lighthouse calls into an Atlantic storm, and a humpback answers. The camera follows her under, past her calf, to a drowned city glowing green on the sea floor. The last shot shows both seas at once: the light above the water line, and what it has been standing on.
 
 **45 seconds · 1,080 frames · 1920 × 816 · 24 fps · stereo 48 kHz**
 
-The picture, lettering, music and sound effects are all authored in code. This is an unofficial, original-story BioShock-universe fan-film concept; the lighthouse, mother whale and calf remain the emotional centre, while the final shot reveals the concealed Rapture transit lock. A language model helped write the source. The build uses no image, video, speech or music generation model. It uses supplied models as visual references where available; the runtime picture remains procedurally authored. It reads no reference footage, external textures, font files, sample library or recorded sound. After dependencies are installed, rendering works offline on a CPU.
+Every frame is computed by the source in this repository. A small C++ program on the CPU ray traces the lighthouse and the city, rasterises the whales, marches the sea and the murk, and writes raw pixels to FFmpeg. NumPy and SciPy synthesise the music and sound. Blender supplies simulation data only: waves, rain, spray and a buoy. It never renders a picture.
+
+A language model helped write the source. The build uses no image, video, speech or music generation model, and reads no footage, textures, samples or recordings. It bundles one third-party asset, the typeface [Federo](assets/fonts/README.md) under the SIL Open Font License. After dependencies are installed, rendering works offline.
+
+This is an unofficial fan film set in the BioShock universe. It is not endorsed by 2K, Irrational Games or Take-Two, and it uses none of their logos, artwork, music or game files.
 
 ## Production design documents
 
@@ -40,11 +44,11 @@ For a matching local package run `make test && python3 deliver.py master`. Subst
 
 The release pairs `The-Second-Sea.mp4` with `Frame-Inspector.html`. Put the two files together, open the HTML in a browser and use **Open local MP4** if automatic loading fails. The inspector also works as a source reader without video. It includes every shot state, the timed score events, the film source and the reference frame fingerprints. The HTML snapshot is for reading. Edit the files in the project to change the film.
 
-Try frame **475** for the breach, **595** for the eye's answer or **744** for the calf. The numbered buttons jump between shots. The arrow keys step frames with the page focused, Shift moves a second, and Space plays or pauses. For pixel comparisons use the lossless PNG command below. Browsers seek in the compressed preview and can round presentation timestamps.
+Try frame **162** for the call, **475** for the breach, **595** for the eye's answer, **812** for the city or **948** for the two seas. The numbered buttons jump between shots. The arrow keys step frames with the page focused, Shift moves a second, and Space plays or pauses. For pixel comparisons use the lossless PNG command below. Browsers seek in the compressed preview and can round presentation timestamps.
 
 ## Build on Linux or WSL2
 
-The reference render used Debian 13 on x86-64, GCC 14.2, Blender 4.3.2 with Bullet, Ocean and the legacy particle emitter enabled, FFmpeg 7.1.6 with libx264, Python 3.12.16, NumPy 2.3.5 and SciPy 1.17.0. The first bake needs about 0.8 GiB of cache. Allow 2 GiB of free disk and several GiB of RAM. The reference machine rendered the finished pass in about five minutes after the bake. Times vary with the CPU.
+The reference frame hashes were made on Ubuntu 24.04 on x86-64 with GCC 13.3, Blender 4.0.2, FFmpeg 6.1.1, Python 3.13, NumPy 2.5.3 and SciPy 1.18.1. The render workflow uses Debian 13 with newer versions of Blender and FFmpeg, so expect its hashes to differ while the picture looks the same. The first bake needs about 0.8 GiB of cache. Allow 2 GiB of free disk and several GiB of RAM. The full master takes about 38 minutes on four CPU cores after the bake.
 
 A distribution-package build uses these commands.
 
@@ -76,13 +80,13 @@ The frame command writes `build/frame-0475.png`. Frame indices start at zero. Th
 
 | Frames | Shot | Start here |
 |---|---|---|
-| 0–143 | Headland | [Buoy pivots and clapper](buoy.py), [coastal stacks](src/rocks.h) |
-| 144–251 | The call | [Fresnel lens](src/beacon.h), [wet glass](src/weather.h) |
-| 252–359 | Undertow | [Ocean reflection](src/sea.h), [wave and rain caches](physics.py) |
-| 360–539 | Breach | [Whale mesh](src/cetacean.h), [water particles](splash.py) |
-| 540–683 | Iris | [Eye and skin shader](src/cetacean.h), [reply motif](score.py) |
-| 684–863 | Transit | [Camera and animal paths](src/cut.h), [separation test](tests/blocking.cpp) |
-| 864–1079 | The second sea | [Moon and clouds](src/sky.h), [drawn lettering](src/type.h) |
+| 0–143 | Open water | [Tower and beam](src/lighthouse.h), [sea](src/sea.h), [buoy and clapper](buoy.py) |
+| 144–251 | The call | [Fresnel optic and guardian](src/model.h), [ray tracer](src/trace.h), [rain](src/weather.h) |
+| 252–359 | Undertow | [Looking up through the surface](src/abyss.h), [whale](src/cetacean.h) |
+| 360–539 | Breach | [Whale](src/cetacean.h), [spray](src/weather.h), [droplet solver](splash.py) |
+| 540–683 | Iris | [Eye and hide](src/cetacean.h), [her reply](score.py) |
+| 684–863 | Descent | [Drowned city](src/model.h), [its light](src/abyss.h), [separation test](tests/blocking.cpp) |
+| 864–1079 | The second sea | [Camera and staging](src/cut.h), [split water line](src/abyss.h), [lettering](src/type.h) |
 
 The render order is in [main.cpp](src/main.cpp). [Production notes](PRODUCTION.md) document the physics, artistic approximations, soundtrack and review pass.
 

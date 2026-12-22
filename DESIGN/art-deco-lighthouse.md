@@ -1,5 +1,7 @@
 # The Second Sea — Art Deco lighthouse makeover
 
+> **Historical.** This plan describes an earlier pass that drew the tower in `src/beacon.h`. That file is gone. The lighthouse is now traced geometry in `src/model.h`, and the film does show a city under the water. See the [review log](../docs/REVIEW_LOG.md).
+
 This is a visual treatment of the existing 45-second film, not a new story or edit.
 
 ## Invariants

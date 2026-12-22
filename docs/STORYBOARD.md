@@ -1,105 +1,76 @@
 # The Second Sea — Storyboard and Shot Specification
 
 **Cut:** 45 seconds / 1,080 frames / 24 fps  
-**Creative authority:** [Creative Direction V2](CREATIVE_DIRECTION_V2.md). This storyboard is a timing/continuity baseline, not creative sign-off.  
-**Frame ranges:** zero-based, end-exclusive. Timecodes below use frame ÷ 24.  
-**Story rule:** The lighthouse remains the anchor. The final reveal is the payoff, not a new setting.
+**Creative authority:** [Creative Direction V2](CREATIVE_DIRECTION_V2.md). This storyboard describes the current cut. It is not creative sign-off.  
+**Frame ranges:** zero-based. Timecodes use frame ÷ 24.  
+**Story rule:** The lighthouse is the anchor. The film goes under it and comes back to it.
 
 ## Sequence overview
 
 | Shot | Frames | Time | Name | Dramatic beat |
 |---|---:|---:|---|---|
-| 01 | 0–143 | 00:00–00:06 | Headland | Establish isolation, storm and lighthouse |
-| 02 | 144–251 | 00:06–00:10.5 | The call | The beacon sends its three-note visual/audio signal |
-| 03 | 252–359 | 00:10.5–00:15 | Undertow | Something vast approaches beneath the surface |
-| 04 | 360–539 | 00:15–00:22.5 | Breach | Mother whale breaches; scale and grace |
-| 05 | 540–683 | 00:22.5–00:28.5 | Iris | The whale answers; recognition |
-| 06 | 684–863 | 00:28.5–00:36 | Transit | Mother and calf move together through the storm |
-| 07 | 864–1079 | 00:36–00:45 | The second sea | The farewell motif returns; lighthouse reveals Rapture entrance |
+| 01 | 0–143 | 00:00–00:06 | Open water | A light alone on the Atlantic |
+| 02 | 144–251 | 00:06–00:10.5 | The call | Three notes, three flashes, and who holds the lamp |
+| 03 | 252–359 | 00:10.5–00:15 | Undertow | Under water, something vast rises toward the light |
+| 04 | 360–539 | 00:15–00:22.5 | Breach | She breaks the surface and falls |
+| 05 | 540–683 | 00:22.5–00:28.5 | Iris | Near silence, then she answers. A city lights her eye |
+| 06 | 684–863 | 00:28.5–00:36 | Descent | Past mother and calf, down to the city |
+| 07 | 864–1079 | 00:36–00:45 | The second sea | Both seas in one frame. The lock opens. Title |
+
+Shots 01, 06 and 07 were restaged after the owner supplied a split-level reference (REF-04 in the [asset register](ASSET_REGISTER.md)). The earlier headland and storm transit are in Git history and in the `original-cut` branch.
 
 ## Shot cards
 
-### 01 — Headland (frames 0–143)
+### 01 — Open water (0–143)
 
-- **Purpose:** Establish the lighthouse as solitary, monumental and vulnerable.
-- **Composition:** Wide Atlantic headland. Lighthouse readable as a stepped Art Deco landmark, with the guardian/lantern crown intact. Buoy and weather provide scale.
-- **Action:** Storm moves across the frame; buoy pitches and clapper responds. The lighthouse beam sweeps through rain and mist.
-- **Camera:** Restrained wide drift; no sudden reframing.
-- **Lighting:** Cold storm palette; warm beacon is the sole dominant warm accent.
-- **Sound:** Surf, rain, low ocean bed, sparse buoy bell and opening score.
-- **Continuity out:** Keep the lighthouse's screen position and beam direction compatible with shot 02.
-- **Review frames:** 0, 41, 95, 143.
+- **Picture:** Wide. The tower stands on the horizon with no land in sight, its windows and lamp the only warmth. A buoy rides low on the right.
+- **Camera:** Slow drift in.
+- **Sound:** Rain, wind, swell, buoy bell, solo cello.
+- **Review frames:** 41, 95, 143.
 
-### 02 — The call (frames 144–251)
+### 02 — The call (144–251)
 
-- **Purpose:** Make the beacon's signal feel intentional.
-- **Composition:** Lighthouse/lantern takes visual priority; preserve enough surrounding atmosphere to read the beam path.
-- **Action:** Fresnel optic rotates; three pulses/notes form the call. Rain beads and wet glass remain visible without masking the lens.
-- **Camera:** Slow measured push or stable hold.
-- **Lighting:** Warm optic against blue-black storm; do not clip the guardian.
-- **Sound:** Lighthouse motif at 6.75, 7.50 and 9.00 seconds (A4, D5, E5), with relay and lens/mechanical texture.
-- **Continuity out:** Motif should feel released into the sea; shot 03 receives it.
-- **Review frames:** 144, 162, 180, 216, 251.
+- **Picture:** Starts on the Fresnel optic behind wet glass and pulls back to show the winged guardian bracing the lantern.
+- **Sync:** An optic panel faces the lens at 162, 180 and 216.
+- **Sound:** The signal: A4, D5, E5.
+- **Review frames:** 144, 162, 180, 200, 216, 245.
 
-### 03 — Undertow (frames 252–359)
+### 03 — Undertow (252–359)
 
-- **Purpose:** Create anticipation without showing the answer too early.
-- **Composition:** Low water-level view; horizon and wave planes establish depth. The lighthouse remains a distant orientation cue where framing permits.
-- **Action:** Ocean reflection and wave motion carry the signal; hints of a large submerged form may disturb the surface but should not become a premature full reveal.
-- **Camera:** Fluid low movement; maintain horizon continuity.
-- **Lighting:** Cool water, restrained lantern reflection, no sudden exposure jump.
-- **Sound:** Surf and pressure bed swell; transition toward the breach.
-- **Continuity out:** Direction and position of the approaching whale must match the breach entry.
-- **Review frames:** 252, 265, 266, 314, 359. Specifically inspect the historical exposure discontinuity around 266.
+- **Picture:** Straight up at the surface. The storm sky is a bright disc ringed by foam. She crosses it from below, throat grooves lit by the lamp.
+- **Sound:** Everything above is cut off. Pressure, bubbles, her low call.
+- **Review frames:** 252, 300, 330, 359.
 
-### 04 — Breach (frames 360–539)
+### 04 — Breach (360–539)
 
-- **Purpose:** Deliver wonder and scale.
-- **Composition:** Mother whale's full silhouette and trajectory are readable against sky/water. Spray frames rather than obscures the animal.
-- **Action:** Controlled breach, arc and return; water droplets have coherent trajectories and decay.
-- **Camera:** Follow only enough to retain silhouette and scale; avoid cutting off flukes.
-- **Lighting:** Cool body with soft silver edge; highlights must preserve anatomy.
-- **Sound:** Score opens; whale voice is organic and restrained. Spray and water impacts support physicality.
-- **Continuity out:** Pose, direction and scale lead naturally into the eye shot.
-- **Review frames:** 360, 455, 475, 520, 539.
+- **Picture:** Two thirds of her climbs out, hangs, twists and lands on her side. The tower keeps the scale.
+- **Sync:** Break at 15.0 s, slap at 19.5 s (frame 468), flukes under at about 21.4 s.
+- **Review frames:** 385, 440, 455, 468, 475, 494, 520.
 
-### 05 — Iris (frames 540–683)
+### 05 — Iris (540–683)
 
-- **Purpose:** Turn spectacle into emotional recognition.
-- **Composition:** Close view of whale eye/skin. Eye must be anatomically embedded, with lid, wet surface and glints; avoid a detached floating iris.
-- **Action:** Subtle eye movement and reflected light; no aggressive snap or creature-horror cue.
-- **Camera:** Stable intimate hold; very small movement only.
-- **Lighting:** Controlled warm reflection against cool skin; preserve detail in the darkest areas.
-- **Sound:** Whale reply motif at 24.00, 24.75 and 26.25 seconds (A3, D4, E4). The three-note contour answers the lighthouse in a lower register.
-- **Continuity out:** Carry the emotional beat into the mother/calf pairing.
-- **Review frames:** 540, 576, 595, 630, 683.
+- **Picture:** Her eye, a blink, then green light and a curved reflection of the city she is looking at.
+- **Sync:** Her reply at 576, 594 and 630: A3, D4, E4.
+- **Review frames:** 540, 560, 595, 630, 683.
 
-### 06 — Transit (frames 684–863)
+### 06 — Descent (684–863)
 
-- **Purpose:** Reveal the calf and make the exchange familial.
-- **Composition:** Mother and calf together in a legible two-subject composition; preserve clear water between their silhouettes.
-- **Action:** Mother leads; calf follows. Their paths must not intersect. Wake and spray decay naturally.
-- **Camera:** Gentle tracking with stable screen direction; no abrupt scale jump.
-- **Lighting:** Moonlit/cold water with controlled silver edges.
-- **Sound:** Whale/calf textures, receding storm and musical transition toward farewell.
-- **Continuity out:** Position both animals so the final wide shot can hold the pair while revealing the lighthouse base.
-- **Review frames:** 684, 744, 745, 810, 863. Frame 745 is the established silhouette-separation regression point.
+- **Picture:** The lens falls from above her back to below her belly. The city rises into frame, and she passes behind its nearest tower. The calf follows with clear water between them.
+- **Sound:** City hum, struck glass as lights appear, the calf answering high.
+- **Review frames:** 684, 744, 772, 812, 846, 863.
 
-### 07 — The second sea (frames 864–1079)
+### 07 — The second sea (864–1079)
 
-- **Purpose:** Reframe the lighthouse as Rapture's concealed surface gateway while preserving the mother/calf farewell.
-- **Composition:** Wide master that keeps the tower crown/guardian, island foundation, waterline, mother/calf and pressure-lock area in one readable frame. Do not sacrifice the tower for an animal close-up.
-- **Action / reveal progression:**
-  1. 864–899: Begin as a quiet farewell wide; gateway remains visually concealed.
-  2. 900–935: Return of the lighthouse three-note motif (A4, D5, E5); first lock lamps wake and reveal seams in the rock.
-  3. 936–971: Split pressure doors visibly retract along guide rails; aperture becomes unmistakably engineered.
-  4. 972–1019: Bathysphere/capsule becomes distinct in the opening; porthole face and hardware read at delivery size.
-  5. 1020–1079: Cable descends below waterline; hold the complete composition long enough to register the hidden transit to Rapture.
-- **Camera:** Slow deliberate settle; avoid cutting away during the reveal.
-- **Lighting:** Beacon remains the warm emotional source. Lock lamps echo it at lower intensity. Moonlight remains cool.
-- **Sound:** Low pressure-motor glide, bowed pedal, descending mechanical answer and five lock/cable impacts. Align each transient to visible door/cable motion.
-- **Critical acceptance gate:** At 50% scale, the final frame must still show (a) lighthouse, (b) engineered pressure door opening, (c) bathysphere silhouette and (d) cable crossing waterline. If any are not obvious, redesign camera/scale/contrast and rerender.
-- **Review frames:** 864, 900, 936, 980, 1020, 1070, 1079.
+- **Picture and timing:**
+  1. 864–900: Farewell above the surface. Lamp, moon and storm clearing.
+  2. 868–950: The lens sinks. The water line climbs to divide the frame, city below.
+  3. 900, 918, 954: The light repeats its three notes.
+  4. 941–975: The lock under the tower opens.
+  5. 950–998: She crosses the title area and is gone behind the near tower. The letters settle out of moonlight in her wake.
+  6. 970–1079: The bathysphere is let down on its cable. The calf crosses the great bell.
+  7. 1000–1058: Title held at full strength with nothing in front of it. Fade to black.
+- **Acceptance gate:** At 50% scale the late frames must still show the lighthouse, the open lock, the lit bathysphere and its cable.
+- **Review frames:** 864, 900, 930, 948, 962, 1000, 1015, 1040, 1058.
 
 ## Storyboard review protocol
 
@@ -110,11 +81,6 @@
 5. Record issue, frame range, severity, owner/source file, fix and re-rendered frame IDs in `docs/REVIEW_LOG.md`.
 6. Never approve from a single attractive still. Review motion, transitions, audio sync and the full cut.
 
-## Known proof-pass limitation
+## Status
 
-The previously inspected proof package contained nine stills, not a verified 1,080-frame master. Its late wide frame showed the lighthouse and whales but did not make the pressure-lock/bathysphere entrance legible. Treat the final reveal as **not visually approved** until a new full shot pass satisfies the critical acceptance gate above.
-
-
-## V2 review status
-
-The existing frame ranges and seven-shot progression are retained for the first V2 iteration. The current title treatment and score are legacy placeholders, not approved final assets. New title proofs, score A/B excerpts and human review are required before sign-off. See docs/CREATIVE_DIRECTION_V2.md.
+Checks and open items for this cut are in the [review log](REVIEW_LOG.md). The owner has not yet approved the picture, title or sound.

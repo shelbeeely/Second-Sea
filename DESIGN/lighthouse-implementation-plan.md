@@ -1,5 +1,7 @@
 # Lighthouse makeover implementation plan
 
+> **Historical.** This plan describes an earlier pass that drew the tower in `src/beacon.h`. That file is gone. The lighthouse is now traced geometry in `src/model.h`, and the film does show a city under the water. See the [review log](../docs/REVIEW_LOG.md).
+
 ## Renderer constraints
 The renderer uses a 1920x816 design canvas, linear RGB accumulation, analytic line/poly/disc/bezier/box primitives, deterministic noise fields and fixed-frame shot state. All lighthouse work is in `src/beacon.h`; world placement is derived from `Cut::lamp` and `Cut::size`. `Plate::draw` currently draws the beacon before island/water passes. Keep painter order in mind: structural silhouettes should be drawn before fine ornaments, and the lantern/guardian should be drawn after the main tower.
 

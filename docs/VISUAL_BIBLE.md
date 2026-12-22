@@ -2,8 +2,22 @@
 
 **Status:** Continuity reference, revision 1; subordinate to [Creative Direction V2](CREATIVE_DIRECTION_V2.md)  
 **Format target:** 45 s · 1,080 frames · 24 fps · 1920 × 816 (2.353:1)  
-**Setting:** Atlantic headland / concealed Rapture access, BioShock-universe fan film  
+**Setting:** Open Atlantic, above and below the surface. BioShock-universe fan film  
 **Authority:** This document governs new shots and revisions. If a render conflicts with it, record the deviation in the shot review log and correct the render or explicitly approve the deviation.
+
+## 0. Deviations in the current cut — awaiting the owner's decision
+
+The owner supplied a split-level reference (REF-04) and said it was close to what they want. The cut now follows its framing and colour. That departs from this document in five places. Each one stands until the owner approves or rejects it.
+
+| Section | This document says | The cut does |
+|---|---|---|
+| 1, 4 | The tower stands on an island with a battered plinth | It rises straight from open sea on a drowned rock stack |
+| 2, 5 | Suggest the city, do not show it | Shows an original city: towers like ranks of organ pipes around a glass bell |
+| 5 | The lock is above the water line, with only the cable below | The lock is under the water line. The capsule goes down lit, on its cable |
+| 6 | Mother and calf are both readable in the last wide shot | They cross at different times. The mother leaves before the title settles |
+| 7 | Sea is teal and steel blue | Steel blue above the line, emerald below it |
+
+The tower outline, guardian, Fresnel optic, warm light rationing, whale anatomy and motif rules still apply unchanged.
 
 ## 1. Creative north star
 
@@ -105,14 +119,14 @@ Warm light is scarce and meaningful. Keep the Fresnel beam warm against the cold
 | Undertow | low, close, fluid movement | anticipation |
 | Breach | controlled reveal with readable silhouette | wonder |
 | Eye | intimate, stable close-up | recognition |
-| Transit | lateral/forward movement with clear separation | tenderness / passage |
+| Descent | falls past the pair with clear separation | tenderness / passage |
 | Final reveal | wide enough to preserve tower + gateway; slow deliberate settle | recontextualization |
 
 No gratuitous handheld shake. Motion blur must not destroy the eye, fluke tips, guardian or lock doors. Match camera direction and subject travel at every cut.
 
 ## 10. Typography and graphics — revision-1 continuity notes
 
-The procedural lettering is a legacy placeholder, not an approved final treatment. Follow [Creative Direction V2](CREATIVE_DIRECTION_V2.md) for real licensed typefaces, font-engine integration, title composition, tests and provenance. Lettering must not obscure the guardian, optic, whale eye or bathysphere.
+The title is set in Federo, a licensed typeface pinned by hash. The drawn alphabet is gone. The title treatment still needs the owner's approval. Follow [Creative Direction V2](CREATIVE_DIRECTION_V2.md) for real licensed typefaces, font-engine integration, title composition, tests and provenance. Lettering must not obscure the guardian, optic, whale eye or bathysphere.
 
 ## 11. Sound identity — revision-1 motif continuity
 

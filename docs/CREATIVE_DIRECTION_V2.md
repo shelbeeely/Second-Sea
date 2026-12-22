@@ -20,7 +20,7 @@ The current master is a technical baseline, not an approved creative final. The 
 
 ## 3. Typography system — replace the hand-drawn alphabet
 
-The current custom line/Bezier alphabet in `src/type.h` is a placeholder and is not acceptable as the final title treatment.
+**Implemented, awaiting approval.** The custom alphabet has been removed. `src/type.h` now reads outlines from a pinned copy of Federo (SIL OFL 1.1). See [the font record](../assets/fonts/README.md).
 
 ### Direction
 - Title: bespoke typesetting using a real, licensed Art Deco display typeface. Explore Plaza/Broadway-like geometric display styles and a restrained tall Deco alternative; do not assume a typeface is licensed or available merely because it appears in a fan wiki.
@@ -37,7 +37,9 @@ The current custom line/Bezier alphabet in `src/type.h` is a placeholder and is 
 
 ## 4. Soundtrack — new composition, not another mix
 
-The existing `score.py` is an earlier procedural sketch. Its bowed-harmonic chord bed, felt-key/piano synthesis, melody and current chord progression are not protected creative decisions. They must not simply be normalized, re-EQ'd, or given more Foley and called a new score.
+**Implemented, not yet heard by a person.** `score.py` is now a new composition, described in the [score map](SCORE_MAP_V2.md). The note below refers to the score it replaced.
+
+The earlier `score.py` was a procedural sketch. Its bowed-harmonic chord bed, felt-key/piano synthesis, melody and current chord progression are not protected creative decisions. They must not simply be normalized, re-EQ'd, or given more Foley and called a new score.
 
 ### Musical identity
 Create a new, original score with a clear dramatic arc and a distinct Rapture-era palette:
@@ -79,13 +81,13 @@ Retain the story and shot grammar while raising the authored quality:
 
 ## 6. Story and runtime
 
-Preserve the existing seven beats and frame ranges for the first creative iteration:
-1. Headland (0–143)
+The seven frame ranges are unchanged. Two beats were restaged and renamed after the owner's split-level reference:
+1. Open water (0–143), formerly Headland
 2. The call (144–251)
 3. Undertow (252–359)
 4. Breach (360–539)
 5. Iris (540–683)
-6. Transit (684–863)
+6. Descent (684–863), formerly Transit
 7. The second sea (864–1079)
 
 Do not change timings just to fit the old score. If the new composition needs a different phrase length, propose a timing adjustment with an animatic and update every frame-based cue, physics bake range, storyboard and test together.
@@ -103,7 +105,7 @@ Do not change timings just to fit the old score. If the new composition needs a 
 ## 8. Definition of done
 
 A new master is approved only when all are true:
-- [ ] Real licensed font files are pinned, packaged and rendered by the production path.
+- [x] Real licensed font files are pinned, packaged and rendered by the production path.
 - [ ] Title/credits have been reviewed at 100% and 50% scale.
 - [ ] The score is a substantially new composition and timbral design, not a re-export or mix revision.
 - [ ] Old/new audio A/B evidence and a cue sheet are included.
@@ -111,8 +113,8 @@ A new master is approved only when all are true:
 - [ ] All seven shots and cut transitions receive human visual review.
 - [ ] Audio receives human listening review on two playback contexts.
 - [ ] Tests, deterministic render checks, decode, timing and hashes pass.
-- [ ] Asset and font provenance/licensing is documented.
-- [ ] Production status distinguishes technical pass from creative approval.
+- [x] Asset and font provenance/licensing is documented.
+- [x] Production status distinguishes technical pass from creative approval.
 
 ## 9. Explicit non-goals
 

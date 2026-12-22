@@ -7,19 +7,71 @@
 - **PASS:** evidence recorded for the stated scope.
 - **BLOCKED:** cannot verify with current artifact/tooling.
 
-## V2 redevelopment review
+## Two-seas cut — December 2026
 
-Run #22 is a historical technical baseline only, not creative approval for typography, score or final film.
+An AI coding agent rebuilt the picture and sound, made a full first draft, had a second agent with no prior context criticise it, then did another full pass. **No person has reviewed this cut yet.** An agent reading frames and measuring audio is not creative approval.
 
-| ID | Scope | Required evidence | Status |
+### Critique of the first draft and what changed
+
+| # | Finding | Response | Status |
 |---|---|---|---|
-| V2-001 | Creative authority | V2 brief committed and linked from README | PASS |
-| V2-002 | Font selection/licensing | Specimens, license files, source/version/hash and glyph coverage | OPEN |
-| V2-003 | Font renderer | Deterministic render path and native/50% title proof | OPEN |
-| V2-004 | New score | New composition map, new patch families, cue sheet and old/new A/B | OPEN |
-| V2-005 | Picture review | Seven-shot native-resolution review against V2 | OPEN |
-| V2-006 | Audio review | Headphone and speaker listening review | OPEN |
-| V2-007 | New master | All V2 creative gates approved before technical master | BLOCKED |
+| 1 | The last third leaned on borrowed imagery | New city, built like ranks of organ pipes round a glass bell. New title reveal. The split-level frame and green water were kept because the owner asked for that look | Done |
+| 2 | Flukes read as a fish tail | Horizontal swept flukes with a notch and trailing tips | Done |
+| 3 | Breach had no water on or around her | Contact foam, sheeting spray, slap plume, blurred reflection | Done |
+| 4 | Slap missed the beat | Lands at 19.5 s in picture and sound | Done |
+| 5 | Title held too briefly | 58 frames at full strength with nothing in front. Tested | Done |
+| 6 | Letters drew over the whale | Letters are drawn first. She passes in front | Done |
+| 7 | Every whale in flat profile | Roll, yaw and tilt in every whale shot | Done |
+| 8 | Motion was stiff | Body bend, stronger strokes, longer hang, eased dive | Partly. Still keyframed |
+| 9 | Undertow was murky and unreadable | Rebuilt as a view straight up through the surface | Done |
+| 10 | Fins looked cut out | Rounded roots, tapered tips, softer edge | Done |
+| 11 | City had no focus and no depth in front of her | Lit bell, avenue, and a near tower she passes behind | Done |
+| 12 | Rock looked like stacked blocks | Growth, softened columns, better light | Done |
+| 13 | Eye looked like a sticker | Rounded opening, sealing lids, curved reflection | Done |
+| 14 | Hide flashed orange with the lamp | Reduced to a fifth | Done |
+| 15 | Beam was a flat bar | Falls off through broken mist. Not linked to the optic's angle | Partly |
+| 16 | Storm sea was too calm | Whitecaps, foam texture, surf on the stone | Done |
+| 17 | Ring round the moon, bloom cut-off | Both removed | Done |
+| 18 | Guardian's collar and hands were crude | Remodelled | Done |
+| 19 | Moon path fought the title, stars over cloud | Path dims before the title. Stars hidden by cloud | Done |
+| 20 | Her voice sat too loud, slap too quiet | Rebalanced. Slap is now the loudest moment | Done, not heard |
+
+### Defects found after the critique
+
+- The final shot crashed at 480 pixels wide and below. A blur level was read past its end. Fixed, and every shot is now tested at 160 pixels.
+- After the slap she sank up to 140 pixels a frame. The dive is now eased and the staging test limits it to 46.
+- The calf came within 12 pixels of her fin at the cut into the last shot. Now 38.8 at the closest sampled frame, 744.
+- Water beside the bell was too blue for the two-colour test. The water was changed, not the limit.
+- An address and undefined-behaviour sanitizer run over all seven shots reports nothing.
+
+### Measurements
+
+Master rendered from source revision `2257a69` with `python3 deliver.py master` on Ubuntu 24.04, GCC 13.3, Blender 4.0.2 and FFmpeg 6.1.1.
+
+| Check | Result |
+|---|---|
+| Tests | 17 Python tests and both C++ tests pass |
+| Movie | 1,080 frames, 24 fps, 1920 × 816, H.264 and AAC, both streams 45 s |
+| Independent stills | Nine frames rendered alone match the movie's pre-encode hashes |
+| Loudness | −16.0 LUFS integrated, 8.1 LU range, −1.5 dBTP peak, measured on the MP4 |
+| Picture steps | No jump between neighbouring frames except at cuts and optic flashes |
+| Frame inspector | Opened in Chromium. Seeking lands on the requested frame, no script errors |
+| Render time | 38 minutes on four CPU cores |
+| MP4 SHA-256 | `51b0a0106e26635b3ed7455209944b236ac823ba3fbbe780c4fa96e08d4e076b` |
+| WAV SHA-256 | `a528426b524b3f850befd745b1c18fa25ccbc027c826c06791f9398351a9637f` |
+
+`review/reference.frames` holds the frame hashes of this master.
+
+### Open
+
+| ID | Scope | Status |
+|---|---|---|
+| T-01 | Listen on headphones and ordinary speakers | OPEN — nobody has listened to it |
+| T-02 | Owner's approval of the picture, title and five deviations in the [Visual Bible](VISUAL_BIBLE.md) | OPEN |
+| T-03 | Render and test in the GitHub workflow with its newer Blender and FFmpeg | OPEN |
+| T-04 | Old and new score compared on the same ranges | OPEN |
+| T-05 | Whale motion is keyframed and could carry more weight | OPEN |
+| T-06 | Beam direction in wide shots is not driven by the optic | OPEN |
 
 ## Historical Run #22 technical review (not creative sign-off)
 
@@ -31,7 +83,7 @@ Run #22 is a historical technical baseline only, not creative approval for typog
 | R-004 | Audio / reveal sync | 48 kHz stereo, 45 seconds; approximately −14.1 LUFS integrated, 7.0 LU LRA, −2.2 dBFS true peak. Cue JSON contains call/reply/farewell and pressure-motor/lock events; mechanical events overlap the closing reveal. Subjective headphone/speaker listening is not certified here. | IN REVIEW |
 | R-005 | Cut continuity | Adjacent frames at 143/144, 251/252, 359/360, 539/540, 683/684 and 863/864 inspected. Contact sheet covers the seven-shot progression. | PASS |
 
-## Acceptance gates
+## Historical Run #22 acceptance gates
 
 ### Gate A — Build integrity
 - [x] Clean dependency install and renderer build succeed.
@@ -60,7 +112,7 @@ Run #22 is a historical technical baseline only, not creative approval for typog
 - [x] Archive re-extracted and every checksum verified.
 - [x] Final commit SHA and workflow run recorded in `PRODUCTION_STATUS.md`.
 
-## Final review record
+## Historical Run #22 review record
 
 | Field | Value |
 |---|---|

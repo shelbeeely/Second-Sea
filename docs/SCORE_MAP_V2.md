@@ -1,32 +1,44 @@
-# V2 Score Map — First Composition Pass
+# V2 Score Map
 
-**Status:** implemented prototype in score.py; not approved mix.  
-**Creative authority:** docs/CREATIVE_DIRECTION_V2.md
+**Status:** implemented in `score.py`, measured, **not yet approved by ear**.
+**Creative authority:** [Creative Direction V2](CREATIVE_DIRECTION_V2.md)
 
-## Dramatic / harmonic map
+Everything is synthesised in NumPy and SciPy from fixed seeds. There are no samples, plug-ins, recordings or generated audio.
 
-| Time | Picture beat | Harmonic and orchestration intent |
-|---|---|---|
-| 0–6 s | Headland | Open fifths, low bowed-string air, widely spaced notes; avoid a full chord bed. |
-| 6–10.5 s | Lighthouse call | Three-note A4–D5–E5 signal in a distinct beacon-brass patch. |
-| 10.5–15 s | Undertow | Suspended minor colour, slow harmonic motion, growing low pressure. |
-| 15–22.5 s | Breach | Richer low strings and controlled brass resonance; lift through register and counterline, not just gain. |
-| 22.5–28.5 s | Iris / answer | Whale answers A3–D4–E4 in a breath/formant voice; reduce orchestral density. |
-| 28.5–36 s | Mother and calf | Two distinct vocal registers and a sparse counterline; emotional space. |
-| 36–45 s | Rapture reveal / farewell | Chromatic submerged-city turn, bowed metal/brass resonance and pressure mechanics; return motif with changed harmony and a quieter resolution. |
+## Idea
 
-## First implementation changes
+The signal is three notes, A–D–E: a fourth, then a step. The light asks (A4, D5, E5). The whale sings the same shape an octave lower (A3, D4, E4). The light says it once more as she leaves. The harmony withholds the third of D until the breach, where it arrives as D minor, and saves D major for the farewell and the title.
 
-- Replaced the legacy chord progression with a new open-fifth / suspended-colour / chromatic reveal arc.
-- Replaced the legacy felt-piano partial model with a struck muted-brass / tuned-metal resonator patch.
-- Replaced the previous simple detuned bowed harmonics with a three-voice low-string / bowed-brass ensemble model and bow-friction noise.
-- Rewrote the supporting melody as fewer, longer phrases in a lower, more elegiac register.
-- Preserved the lighthouse and whale three-note contour so picture/sound narrative identity remains testable.
+The picture cuts between two worlds, so the sound does too. Each ambience exists above and below the water, and one curve (`UNDER`) decides which side the lens is on. The final shot settles between them.
+
+## Map
+
+80 bpm. One beat is 0.75 s, or 18 frames.
+
+| Time | Shot | Music | Sound against picture |
+|---|---|---|---|
+| 0–6 s | Open water | Open fifths over D, solo cello | Rain, wind, swell, buoy bell from the solver, distant thunder |
+| 6–10.5 s | The call | Signal in two horns at 6.75, 7.50 and 9.00 s | Rain on glass, optic drive, one detent per beat, shutter relay, thunder at 10.1 s |
+| 10.5–15 s | Undertow | Suspended B flat and C, rising bass | Hard cut to under water: pressure, bubbles, the mother's low call |
+| 15–22.5 s | Breach | D minor lands. Horns carry the counter-line | Break of the surface at 15.0 s, body slap at 19.5 s on the beat, flukes under at 21.35 s |
+| 22.5–28.5 s | Iris | Nearly silent, then the reply at 24.00, 24.75 and 26.25 s | Two-stroke heartbeat, close water |
+| 28.5–36 s | Descent | F major ninth, climbing to the widest chord in the film | City hum, glass notes for the lights, calf answering high |
+| 36–45 s | The second sea | D major. Farewell at 37.50, 38.25 and 39.75 s. Title chord at 42.0 s | Lock opens at 39.2 s, hoist and motor from 40.4 s |
+
+## Voices
+
+- **Signal:** two detuned horns whose upper partials open with loudness, an octave overtone, and one echo off the weather. Cue name `Signal`.
+- **Mother:** a glide through three vocal resonances near 210–420 Hz, with breath and a slow roughness.
+- **Calf:** a shorter, cleaner glide with a resonance near 760 Hz. The timbre differs, not only the pitch.
+- **Strings:** two to six players per line, each with their own vibrato rate and slow pitch wander.
+- **City:** transformer hum on D, filtered ventilation, and struck glass.
+
+## Measured
+
+`score.py` targets −16 LUFS integrated with a look-ahead limiter and prints loudness and peak on every run. `tests/test_film.py` checks loudness, peak, stereo width, clean ending, cue names and note times.
 
 ## Still required
 
-- Design a genuinely distinct whale voice patch (mother and calf need different timbral envelopes, not only different pitch curves).
-- Improve environmental sound perspective and motion; the current filtered noise beds are still a procedural placeholder.
-- Re-time and orchestrate all cues against the seven-shot animatic.
-- Render WAV and event JSON, compare old/new A/B on identical ranges, inspect waveform/spectrum and loudness, then human-listen on headphones and speakers.
-- Adjust levels after arrangement review; do not treat normalization as composition.
+- [ ] Listen on headphones and on ordinary speakers. No one has done this yet. Measurements cannot judge tone, balance or taste.
+- [ ] Compare against the previous score on identical ranges.
+- [ ] Record the owner's decision here.

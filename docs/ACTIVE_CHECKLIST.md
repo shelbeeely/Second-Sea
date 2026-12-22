@@ -1,7 +1,7 @@
 # Active Production Checklist
 
-**Branch:** `main`  
-**Project state:** V2 creative redevelopment; no final master is approved.  
+**Branch:** `claude/pensive-goodall-tzo92l`, to be merged to `main` by the owner  
+**Project state:** V2 creative redevelopment; a new full cut awaits review. No final master is approved.  
 **Rule:** Keep this checklist current in the same commit as meaningful production changes. A checked item needs a verifiable artifact or human approval; code existing by itself is not proof.
 
 This is the live execution checklist. The [Creative Direction V2](CREATIVE_DIRECTION_V2.md) defines the target; [Logo Inspiration](LOGO_INSPIRATION.md) records the poster reference and design guardrails; the [Production Status](PRODUCTION_STATUS.md) is the concise status summary; the [Review Log](REVIEW_LOG.md) records evidence and decisions.
@@ -23,22 +23,22 @@ This is the live execution checklist. The [Creative Direction V2](CREATIVE_DIREC
 
 ## 3. Typography
 
-- [ ] Research candidate Art Deco / Streamline Moderne typefaces.
-- [ ] Verify the exact font license permits the intended use and redistribution.
-- [ ] Select and pin the font file, source, version, license text and SHA-256.
-- [ ] Add deterministic font rendering (FreeType or an equivalent pinned offline path).
-- [ ] Replace the legacy stroke/Bezier title in the production render path.
+- [x] Research candidate Art Deco / Streamline Moderne typefaces.
+- [x] Verify the exact font license permits the intended use and redistribution.
+- [x] Select and pin the font file, source, version, license text and SHA-256.
+- [x] Add deterministic font rendering. `src/type.h` reads the pinned file's outlines directly.
+- [x] Replace the legacy stroke/Bezier title in the production render path.
 - [ ] Produce title proofs at delivery size and review spacing, hierarchy, legibility and safe areas.
-- [ ] Verify required glyph coverage and that no system-font fallback occurs.
+- [x] Verify required glyph coverage and that no system-font fallback occurs.
 
 ## 4. Score and sound design
 
 - [x] Replace the legacy harmonic progression with the V2 composition prototype.
 - [x] Introduce the first muted-brass / tuned-metal and low-string / bowed-brass patches.
-- [ ] Build distinct mother-whale and calf vocal timbres and envelopes.
-- [ ] Design environmental ocean, storm, lighthouse mechanism and Rapture transit-lock sound with spatial perspective and motion.
-- [ ] Cue and orchestrate the full score against all seven shots.
-- [ ] Render stereo WAV and machine-readable cue/event data.
+- [x] Build distinct mother-whale and calf vocal timbres and envelopes.
+- [x] Design environmental ocean, storm, lighthouse mechanism and Rapture transit-lock sound with spatial perspective and motion.
+- [x] Cue and orchestrate the full score against all seven shots.
+- [x] Render stereo WAV and machine-readable cue/event data.
 - [ ] Compare old and new score on identical picture ranges.
 - [ ] Inspect waveform, spectrum, clipping, loudness and transitions.
 - [ ] Listen on headphones and ordinary speakers; record review notes and revisions.
@@ -46,7 +46,7 @@ This is the live execution checklist. The [Creative Direction V2](CREATIVE_DIREC
 
 ## 5. Picture and sequence
 
-- [ ] Render representative proof frames for all seven shots at delivery aspect ratio.
+- [x] Render representative proof frames for all seven shots at delivery aspect ratio.
 - [ ] Review lighthouse silhouette, Fresnel lens, materials, weather and lighting.
 - [ ] Review whale anatomy, motion, water interaction and mother/calf readability.
 - [ ] Review camera continuity, shot transitions, scale and visual hierarchy.
@@ -58,8 +58,8 @@ This is the live execution checklist. The [Creative Direction V2](CREATIVE_DIREC
 
 - [ ] Run the complete automated test suite on the current `main`.
 - [ ] Generate a fresh proof package and inspect its images, audio and cue data.
-- [ ] Confirm the movie decodes to exactly 1,080 frames at 24 fps.
-- [ ] Confirm 1920 × 816 delivery dimensions and stereo 48 kHz audio.
+- [x] Confirm the movie decodes to exactly 1,080 frames at 24 fps.
+- [x] Confirm 1920 × 816 delivery dimensions and stereo 48 kHz audio.
 - [ ] Verify frame hashes, audio/video synchronization, archive contents and checksums.
 - [ ] Render a new full master only after creative proof gates pass.
 - [ ] Watch and listen to the complete master; document final approval.
