@@ -175,8 +175,8 @@ void Plate::architecture(){
         poly({arch(3+slide,274),arch(34+slide,274),
               arch(34+slide,322),arch(3+slide,322)},rgb(0x1a2a32),.96f*reveal);
         for(int side:{-1,1}){
-            line(arch(side*(8+slide),279),arch(side*(8+slide*.1f),316),1.25f*k,brass,.72f*reveal);
-            line(arch(side*(14+slide),280),arch(side*(14+slide*.1f),315),.65f*k,brass,.55f*reveal);
+            line(arch(side*(8+slide),279),arch(side*(8+slide),316),1.25f*k,brass,.72f*reveal);
+            line(arch(side*(14+slide),280),arch(side*(14+slide),315),.65f*k,brass,.55f*reveal);
         }
         // Three amber lock lamps and a tiny red pressure warning.
         for(int j=0;j<3;j++){
