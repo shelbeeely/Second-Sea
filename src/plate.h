@@ -24,6 +24,7 @@ struct Plate : Canvas {
     void land();
     void beacon();
     void architecture();
+    void crown();
     void shaft(bool front);
     void island();
     void bird(P p,float size,float phase);
