@@ -52,6 +52,27 @@ void Plate::architecture(){
         line(L(-w+2,y1-2),L(w-2,y1-2),.7f*k,shadow,.65f);
     }
 
+    // Limestone is not a flat fill: deterministic mineral mottling, damp
+    // lower courses and fine rain runnels break up the large planes at 100%.
+    for(const auto t:tiers){
+        float half=t.half-7.f;
+        box(c.lamp.x-half*k,c.lamp.y+(t.top+3)*k,
+            c.lamp.x+half*k,c.lamp.y+(t.bottom-3)*k,
+            [&](V& p,float sx,float sy){
+                float X=(sx-c.lamp.x)/k,Y=(sy-c.lamp.y)/k;
+                float broad=field.f(X*.71f+13,Y*.38f-7);
+                float grain=field.f(X*8.7f,Y*5.2f);
+                float mineral=field.n(X*.19f+4,Y*.11f);
+                float seam=bell((fract(X*.19f+field.n(X*.37f,Y*.08f)*.13f)-.5f)*31);
+                float runoff=ss(.18f,.92f,field.f(X*3.8f+c.t*.018f,Y*.16f+4));
+                float damp=ss(188,258,Y);
+                float value=.91f+.11f*broad+.055f*grain+.035f*mineral-.12f*seam-.10f*damp*runoff;
+                p=p*value;
+                p+=rgb(0x263a42)*(.045f*seam+.028f*damp*runoff);
+                p+=rgb(0xb1aaa0)*(.018f*ss(.54f,.93f,broad)*ss(0,1,grain));
+            });
+    }
+
     // Vertical engaged ribs and fluting continue across the setbacks.
     for(int side:{-1,1})for(int j=0;j<3;j++){
         float x=side*(13.f+j*10.4f);
