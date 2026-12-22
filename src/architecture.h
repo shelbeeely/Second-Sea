@@ -169,14 +169,14 @@ void Plate::architecture(){
             for(int j=0;j<5;j++)disc(arch(side*29,263+j*13),1.25f*k,1.25f*k,brass,.9f*reveal);
         }
         // Split pressure doors retract into the masonry as the lock awakens.
-        float slide=19.f*open;
-        poly({arch(-34-slide,274),arch(-3-slide*.12f,274),
-              arch(-3-slide*.12f,322),arch(-34-slide,322)},rgb(0x24343b),.96f*reveal);
-        poly({arch(3+slide*.12f,274),arch(34+slide,274),
-              arch(34+slide,322),arch(3+slide*.12f,322)},rgb(0x1a2a32),.96f*reveal);
+        float slide=42.f*open;
+        poly({arch(-34-slide,274),arch(-3-slide,274),
+              arch(-3-slide,322),arch(-34-slide,322)},rgb(0x24343b),.96f*reveal);
+        poly({arch(3+slide,274),arch(34+slide,274),
+              arch(34+slide,322),arch(3+slide,322)},rgb(0x1a2a32),.96f*reveal);
         for(int side:{-1,1}){
-            line(arch(side*(8+slide*.1f),279),arch(side*(8+slide*.1f),316),1.25f*k,brass,.72f*reveal);
-            line(arch(side*(14+slide*.1f),280),arch(side*(14+slide*.1f),315),.65f*k,brass,.55f*reveal);
+            line(arch(side*(8+slide),279),arch(side*(8+slide*.1f),316),1.25f*k,brass,.72f*reveal);
+            line(arch(side*(14+slide),280),arch(side*(14+slide*.1f),315),.65f*k,brass,.55f*reveal);
         }
         // Three amber lock lamps and a tiny red pressure warning.
         for(int j=0;j<3;j++){
