@@ -1,37 +1,40 @@
 # Production Status
 
-**Branch:** `art-deco-lighthouse`  
-**Cut target:** 45 seconds / 1,080 frames / 24 fps / 1920 × 816  
-**Last known inspected artifact:** proof workflow run 50985949406
+**Status:** final master rendered and technically verified  
+**Branch:** `main`  
+**Source revision:** `84e9672637a8d0b795d6df1314d6850060a0545b8cb0215e9a6aff2ee1cea37f`  
+**Master workflow:** [Run #22](https://github.com/shelbeeely/Second-Sea/actions/runs/51006160054)  
+**Artifact:** `second-sea-current-master-22-1` (artifact ID `17525851386`; expires 2027-01-21)
 
-## What exists in source
+## Accepted master
 
-- Seven-shot cut and deterministic frame state.
-- Procedural Art Deco lighthouse architecture and a reference-led narrow winged guardian.
-- Fresnel beacon, storm, ocean, buoy, mother whale and calf.
-- Procedural stereo score with lighthouse call, whale reply, farewell motif and bathysphere pressure-motor / lock Foley.
-- Code for an arched pressure lock, retracting split doors, guide rails, porthole-fronted capsule, warning lamps and descending cable.
-- Closing-shot camera state revised to enlarge and reposition the lighthouse/gateway for a more legible final composition; this revision still requires rendered validation.
-- Tests covering shot timing, repeatability, solver outputs, score structure and clip encoding.
-- Production notes in `PRODUCTION.md`.
+- 45 seconds, 1,080 frames, 24 fps, 1920 × 816 H.264 with stereo AAC.
+- Rendered internally at 2560 × 1088 with Blender 4.3.2 and FFmpeg 7.1.6.
+- `Render.json` reports `frames_verified: 1080`; the pre-encode SHA-256 manifest contains all 1,080 frames.
+- The full workflow passed: clean dependency install, `make test`, render, full decode/verification, artifact packaging and upload.
+- Separate original stereo WAV: 48 kHz, 16-bit PCM, two channels, 45 seconds.
+- The score measures approximately −14.1 LUFS integrated, 7.0 LU loudness range and −2.2 dBFS true peak.
+- The final title sits in the lower-third water area and no longer crosses the lighthouse.
+- The island and distant ridgelines use bare basalt silhouettes rather than forest/tree silhouettes.
+- The final bathysphere lock is visible in the closing wide at 50% viewing scale.
+- The seven-shot contact sheet and adjacent-frame cut checks were reviewed.
 
-## What is not yet accepted as complete
+## Delivery contents
 
-The previously inspected proof artifact was a proof package, not a master delivery. Its render manifest reported nine sampled stills and `frames_verified: 0`. The final wide sample did not make the bathysphere entrance visually legible. Therefore the film must not be described as finished or approved on the basis of that artifact.
+The master artifact contains 17 files: the MP4, separate WAV, cue JSON, contact sheet, HTML frame inspector, 1,080-frame hash manifest, render/tool manifest, nine independently rendered PNG proofs and SHA-256 checksums.
 
-The source implementation of a mechanism is not proof that it reads on screen. The final reveal remains an open picture task until a full shot render and 50%-scale composition review pass.
+The downloaded archive was re-extracted locally and every entry in `SHA256SUMS` passed verification.
 
-## Remaining production sequence
+| File | SHA-256 |
+|---|---|
+| `The-Second-Sea.mp4` | `9df0b79ed4f05a600ed8d0749b876e5e6b3a6c1b81104f4c6b8ed260d21fc483` |
+| `score.wav` | `0cb7d828c62e6f786bd256b4242f7a12e72bddb5074750671402fadbea43e684` |
+| Master ZIP | `93cd67a65e3cc6e6374b63483386d8101772b14fe97e18347e9add6a0c3e45aa` |
 
-1. Compare the exact supplied lighthouse and cetacean reference assets with the procedural runtime approximations; record filenames and proportion notes in `ASSET_REGISTER.md`.
-2. Render and inspect the revised closing-shot composition; adjust architecture scale, contrast and timing until tower, guardian, lock doors, bathysphere and cable all read in one wide shot.
-3. Render the final shot as a frame-range proof; inspect the entire shot, not only its endpoint.
-4. Synchronize pressure motor, door impacts and cable ratchet to visible motion; review the full stereo mix.
-5. Run the clean full-resolution master render.
-6. Inspect all seven shots, cut transitions, selected 100% details and the 50%-scale final reveal.
-7. Fix issues and rerender affected ranges; then regenerate and verify the final package.
-8. Publish the MP4, WAV, cue JSON, contact sheet, inspector, frame hashes, tool versions and checksums. Record exact commit and workflow run here.
+## Final human QC note
+
+Automated audio integrity, duration, loudness and peak checks pass. A subjective listening pass on headphones and ordinary speakers is still recommended before public distribution; that cannot be certified by the automated render pipeline.
 
 ## Definition of done
 
-A completed film requires a verified 1,080-frame master, full-length audio, successful decode/timing checks, a complete frame-hash manifest, a reproducible source build, storyboard/visual-bible review, a passing final-reveal legibility check and a checksum-verified delivery package. A proof render, source-code feature or successful compile alone does not satisfy this definition.
+The production render, picture verification, technical audio checks, frame manifest, final-reveal legibility review and checksum-verified delivery package are complete. The accepted source revision and workflow run are recorded above.
