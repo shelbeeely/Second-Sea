@@ -1,26 +1,32 @@
-# Font research and licensing record
+# Title typeface
 
-No font binary is approved or bundled yet. The BioShock fan-wiki font page is a lead for visual research, not a license grant. The V2 title must use a real font file pinned into the repository with its license.
+The title is set in **Federo Regular**. It replaces the hand-drawn stroke alphabet used by earlier cuts.
 
-## Candidate evaluation
+| Field | Record |
+|---|---|
+| Family and style | Federo Regular |
+| Designer / foundry | Olexa M. Volochay for Cyreal, after Jakob Erbar's *Feder Grotesk* (1909) |
+| Version | 1.000 |
+| License | SIL Open Font License 1.1, with Reserved Font Name "Federo". Full text in [OFL.txt](OFL.txt) |
+| Source | [google/fonts, `ofl/federo`](https://github.com/google/fonts/tree/main/ofl/federo) |
+| Upstream commit | `79d2ed54e783fb0b116aabdb6c9b0318393cd3c8` |
+| Retrieved | 2026-12-22 |
+| File | `assets/fonts/Federo-Regular.ttf`, unmodified |
+| SHA-256 | `5284628c38309ec5046a6bf231e038eaf84c46df03602690607af56cac2b9bc7` |
 
-| Candidate direction | Visual use | Availability / license | Decision |
-|---|---|---|---|
-| Plaza-like geometric Art Deco display | Primary title | Exact distributable font file and license not yet verified | Research |
-| Broadway-like high-contrast Deco display | Alternate title specimen | Commercial font; do not redistribute without permission | Reference only |
-| Licensed open-font Deco/Didone alternative | Primary title fallback | Must verify exact family, OFL/license and glyph coverage | Research |
+The OFL allows bundling and redistribution with software, and use in artwork such as this film. The font file may not be sold on its own, and a modified version may not keep the name Federo.
 
-## Required record before integration
+## How it is used
 
-- Family and exact style/weight.
-- Designer/foundry and version.
-- Official source URL and retrieval date.
-- Complete license text and redistribution/embedding permission.
-- Font file path and SHA-256.
-- Required glyph coverage and shaping/kerning behaviour.
-- Render specimen at 1920x816 and 50% scale.
-- Approved fallback behavior; never silently substitute a system font.
+`src/type.h` reads the outlines, advance widths and kerning pairs directly from the TrueType file and fills them with exact horizontal coverage and eight vertical sub-scanlines. There is no hinting, no system font lookup and no font library to version. The words on screen are `THE`, `SECOND SEA` and `AN UNOFFICIAL FAN FILM`.
 
-## Runtime requirements
+There is no fallback. If the file is missing, or a glyph is missing from it, the renderer prints an error and exits.
 
-Pin the font file in the repository and use a deterministic renderer. The current renderer is a custom C++ rasterizer; V2 implementation is expected to use FreeType or a deterministic offline rasterization stage with pinned versions. CI must fail if the font or license file is missing.
+## What the tests hold
+
+- `tests/test_film.py` checks the SHA-256 against this record, checks that the license text is present, and checks that the renderer fails when the font cannot be found.
+- `tests/lighthouse.cpp` checks that every character in the title has a glyph, that a character outside the font is reported as missing, and that a line of text is centred and filled.
+
+## What this title does not use
+
+It does not use the BioShock wordmark, the game's logo lettering, or the plaque, tagline or lettering of any reference poster. Choosing this face is a proposal. Final creative approval of the title belongs to the project owner.

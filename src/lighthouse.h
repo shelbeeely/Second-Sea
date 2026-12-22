@@ -1,0 +1,185 @@
+#pragma once
+#include "plate.h"
+// Set dressing and light rigs for the traced world, one per shot.
+// It rides out along the cut in the rock, then pays down into open water.
+V Plate::capsule()const{
+    float out=ss(0,.42f,c.drop),down=ss(.24f,1.12f,c.drop);
+    return World::GATE+V{0,-296-470*down,World::GATE_Z-36+205*out};
+}
+void Plate::stage(){
+    const World& w=world();
+    rig.seconds=c.t;rig.lamp=c.power;rig.gate=c.gate;rig.city=c.city;
+    if(c.size<=0)return;
+    auto put=[&](const Mesh& m,V at={},float yaw=0,float roll=0){set.all.push_back(Instance::turned(m,at,yaw,roll));};
+    put(w.tower);put(w.rock);put(w.lens,{},c.spin());
+    if(c.shot==6){
+        float slide=c.gate*31;
+        put(w.doorL,World::GATE+V{-slide,0,World::GATE_Z-9});
+        put(w.doorR,World::GATE+V{slide,0,World::GATE_Z-9});
+        put(w.pod,capsule());
+    }
+    if(c.shot==0){
+        // The solver's anchor rides the same swell. Position is fixed at sea.
+        auto motion=readData<float>(cache+"/buoy.bin",144*4);
+        const float* q=motion.data()+c.frame*4;
+        V at=V{-360,SEA,905};
+        float swell=ocean.height({at.x,at.z},14);
+        at=at+V{q[0]*World::BUOY,swell-3.2f,0};
+        put(w.buoy,at,.5f,-q[2]);
+        Instance hull=set.all.back(),t=Instance::turned(w.tongue,{},.5f,-q[3]);
+        t.at=hull.at+hull.out({0,1.60f*World::BUOY,0});set.all.push_back(t);
+    }
+    // Key light directions are authored against the camera, then turned into
+    // the tower's own frame.
+    auto aim=[&](V d){d=norm(d);return cam.right*d.x+V{0,d.y,0}+cam.fwd*d.z;};
+    if(c.shot==6){
+        rig.dir=aim({.66f,.42f,.10f});rig.key=V{.40f,.55f,.66f}*1.15f;
+        rig.zenith={.018f,.040f,.066f};rig.skyline={.080f,.150f,.190f};rig.ground={.010f,.026f,.036f};rig.thin=1.f/11000;
+    }else if(c.shot==1){
+        rig.dir=aim({-.66f,.56f,-.50f});rig.key=V{.34f,.47f,.54f}*(1.05f+2.6f*squall);
+        rig.zenith={.030f,.052f,.066f};rig.skyline={.070f,.112f,.132f};rig.ground={.012f,.022f,.028f};rig.thin=1.f/26000;
+    }else{
+        rig.dir=aim({-.74f,.46f,-.12f});rig.key=V{.42f,.58f,.66f}*(.80f+2.2f*squall);
+        rig.zenith={.040f,.072f,.094f};rig.skyline={.120f,.180f,.205f};rig.ground={.014f,.030f,.038f};rig.thin=1.f/7600;
+    }
+}
+
+template<class Keep> void Plate::trace(const Scene& scene,const View& view,const Rig& g,float x0,float y0,float x1,float y1,int spp,Keep keep){
+    int a=max(0,int(x0*s)),b=min(w,int(x1*s)+1),top=max(0,int(y0*s)),bot=min(h,int(y1*s)+1);
+    for(int j=top;j<bot;j++)for(int i=a;i<b;i++){
+        V sum;float cover=0;
+        for(int k=0;k<spp;k++){
+            // R2 sequence, rotated per pixel. No two workers share a stream.
+            uint32_t seed=hash32(i*73856093u^j*19349663u^uint32_t(c.frame)*83492791u)+k*4099u;
+            float jx=fract(rnd(hash32(i+j*w))+.7548777f*(k+1)),jy=fract(rnd(hash32(i+j*w)+7)+.5698403f*(k+1));
+            float x=(i+jx)*px,y=(j+jy)*px;
+            V d=view.ray(x,y);Hit hit;
+            if(!scene.nearest(view.eye,d,hit)){if(k==2&&cover==0)break;continue;}
+            V p=view.eye+d*hit.t;
+            if(!keep(p,x,y))continue;
+            Shader shader{scene,g,seed};
+            V col=shader.fog(shader.shade(view.eye,d,hit),hit.t);
+            float peak=max({col.x,col.y,col.z});
+            sum+=col*min(1.f,22/(peak+1e-5f));cover++;
+        }
+        if(cover>0){V& p=pix(i,j);p=mix(p,sum/cover,cover/spp);}
+    }
+}
+
+void Plate::lighthouse(){
+    if(c.size<=0)return;
+    const float k=c.size;
+    rig.haze=haze;
+    if(c.shot==1){
+        trace(set,cam,rig,0,0,WIDTH,HEIGHT,6,[](V,float,float){return true;});
+        return;
+    }
+    // Clip against the swell at the point of contact, not a flat line.
+    auto dry=[&](V p,float,float y){return p.y>SEA+ocean.height({p.x,p.z},4)-1&&(c.shot!=6||y<c.line+40);};
+    trace(set,cam,rig,c.lamp.x-190*k,c.lamp.y-160*k,c.lamp.x+190*k,min(c.lamp.y+415*k,float(HEIGHT)),7,dry);
+    if(c.shot==0){
+        P o=cam.project({-360,SEA,905});
+        trace(set,cam,rig,o.x-90,o.y-130,o.x+90,o.y+40,7,dry);
+    }
+}
+
+// The same building below the lens waterline: foundation, reef, pressure lock
+// and the bathysphere on its hoist, seen through water lit by the city.
+void Plate::drowned(){
+    if(c.shot!=6)return;
+    Rig g=rig;g.under=true;g.haze={};g.dir=norm(V{.25f,.95f,.30f});
+    g.key=V{.16f,.62f,.72f}*1.5f;g.zenith=V{.030f,.150f,.180f};g.ground=V{.016f,.420f,.230f}*c.city;
+    const float k=c.size;const int spp=6;
+    // The rock dissolves into the water itself, never into the streets behind.
+    Pyramid water;water.build(img,w,h,s,8);
+    int a=max(0,int((c.lamp.x-330*k)*s)),b=min(w,int((c.lamp.x+330*k)*s)+1),top=max(0,int((c.line-30)*s));
+    for(int j=top;j<h;j++)for(int i=a;i<b;i++){
+        if((j+.5f)*px<lap((i+.5f)*px))continue;
+        V sum,mist=water.tap(6,(i+.5f)*px,(j+.5f)*px);float cover=0;
+        for(int q=0;q<spp;q++){
+            uint32_t seed=hash32(i*73856093u^j*19349663u^uint32_t(c.frame)*83492791u)+q*4099u;
+            float jx=fract(rnd(hash32(i+j*w))+.7548777f*(q+1)),jy=fract(rnd(hash32(i+j*w)+7)+.5698403f*(q+1));
+            V d=cam.ray((i+jx)*px,(j+jy)*px);Hit hit;
+            if(!set.nearest(cam.eye,d,hit)){if(q==2&&cover==0)break;continue;}
+            V p=cam.eye+d*hit.t;
+            if(p.y>SEA)continue;
+            Shader sh{set,g,seed};
+            V col=sh.shade(cam.eye,d,hit);float peak=max({col.x,col.y,col.z});
+            // Water between here and there, thicker toward the bottom.
+            float T=.93f*expf(-(SEA-p.y)/900)*ss(-1010,-700,p.y),solid=ss(-1090,-930,p.y);
+            sum+=(col*(min(1.f,14/(peak+1e-5f))*T)+mist*(1-T))*solid;cover+=solid;
+        }
+        if(cover>0){V& p=pix(i,j);p=p*(1-cover/spp)+sum/spp;}
+    }
+    // The hoist cable, and the capsule's own lamps burning into the silt.
+    if(c.drop>0){
+        P head=cam.project(World::GATE+V{0,World::GATE_SPRING+16,World::GATE_Z-14}),eye=cam.project(capsule());
+        P mid=(head+eye)*.5f+P{0,5*c.drop};
+        bez(head,mid,mid,eye,.9f,V{.34f,.29f,.16f},.8f*ss(0,.1f,c.drop),false,1,16);
+        P o=cam.project(capsule()+V{0,-24,18});float on=ss(.0f,.12f,c.drop);
+        glow(o,11,10,V{1,.74f,.40f}*(1.5f*on));
+        glow(o,64,58,V{1,.62f,.28f}*(.20f*on));
+        box(o.x-210,o.y,o.x+210,o.y+400,[&](V& p,float x,float y){
+            float d=y-o.y,w=7+d*.36f,v=(x-o.x-d*.10f)/w;
+            p+=V{1,.70f,.36f}*(.115f*on*expf(-v*v*2.2f)*expf(-d/70)*(1+.5f*field.f(x*2.f,y*2.f-c.t*30)));
+        });
+    }
+    // Light spilling out of the lock into silty water.
+    if(c.gate>0){
+        P o=cam.project(World::GATE+V{0,-352,World::GATE_Z+10});
+        glow(o,170*k,150*k,V{1,.60f,.25f}*(.10f*c.gate));
+        glow(o+P{0,60*k},420*k,330*k,V{1,.55f,.22f}*(.022f*c.gate));
+    }
+}
+
+// Keep the sky alone for the water to reflect. Rows below the horizon hold a
+// mirror image, so wide blurs near the horizon do not pull in black.
+void Plate::mirror(){
+    vector<V> copy=img;
+    int level=std::clamp(int(c.horizon*s),1,h);
+    for(int j=level;j<h;j++)for(int i=0;i<w;i++)copy[j*w+i]=img[max(0,2*level-1-j)*w+i];
+    air.build(copy,w,h,s,9);
+}
+
+// Rotating beam. Integrate the medium around the optical axis in three
+// dimensions, so it foreshortens and flares as it swings past the lens.
+void Plate::shaft(bool front){
+    if(c.size<=0||c.shot==1)return;
+    float k=c.size,dir=sinf(c.turn),facing=cosf(c.turn);
+    float side=dir>0?1:-1;
+    if(front!=(facing>0))return;
+    float limit=c.shot==6?min(c.horizon+4,c.line):c.horizon+4;
+    box(0,0,WIDTH,limit,[&](V& out,float x,float y){
+        float across=(x-c.lamp.x)*side;
+        if(across<0)return;
+        float dist=across/(.15f+abs(dir));
+        float width=9*k+dist*.060f;
+        float v=(y-c.lamp.y-c.beam*dist)/width;
+        if(abs(v)>3.2f)return;
+        float light=ss(3*k,20*k,across)*1.75f/(1+dist/(k*210))*ss(1900*k,500*k,dist);
+        float mist=clamp(field.f((x+c.t*22)*.75f,y*1.3f)+.55f*field.f((x+c.t*41)*2.1f,y*3.3f),-.8f,.8f);
+        float b=expf(-v*v*1.9f)*.62f+expf(-v*v*9)*.42f;
+        out+=V{1,.70f,.36f}*(.150f*(1+.30f*mist)*b*light*c.power*ss(0,.22f,abs(dir)));
+    });
+}
+
+// Veiling glare from the optic: a compact core, a wide halo, a faint
+// horizontal streak from the lens coating.
+void Plate::glare(){
+    if(c.size<=0)return;
+    float k=c.size,panel=c.spin()-c.yaw;
+    float on=expf(-sq((fract(panel/(PI/3)+.5f)-.5f)*PI/3/.13f));
+    P o=c.lamp;
+    if(c.shot==1){
+        float a=c.power*(.10f+.90f*on);
+        glow(o,150+26*k,130+22*k,V{1,.56f,.20f}*(.11f*a));
+        glow(o,1500,900,V{1,.50f,.18f}*(.028f*a));
+        glow(o,1700,7+1.6f*k,V{1,.66f,.34f}*(.10f*a));
+        return;
+    }
+    float a=c.power*(.45f+1.5f*on);
+    glow(o,30*k,30*k,V{1,.72f,.38f}*(1.6f*a));
+    glow(o,150*k,120*k,V{1,.52f,.19f}*(.17f*a));
+    glow(o,520*k,330*k,V{1,.52f,.22f}*(.022f*a));
+    glow(o,760*k,5*k,V{1,.72f,.44f}*(.10f*a));
+}

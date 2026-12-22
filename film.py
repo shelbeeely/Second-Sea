@@ -70,17 +70,21 @@ def describe(n):
                                   if e["start"] < (n+1)/FPS and e["end"] > n/FPS]
     # The timeline is authored once, in C++. This lookup only points to
     # functions and data that explain how to review a particular output frame.
+    solid = ["src/model.h", "src/trace.h", "src/solid.h"]
+    tower, city, whale = ["src/lighthouse.h", *solid], ["src/abyss.h", *solid], ["src/cetacean.h"]
     maps = {
-        "Headland": ["buoy.py", "src/rocks.h", "src/beacon.h", "src/sea.h"],
-        "The call": ["src/beacon.h", "src/weather.h"],
-        "Undertow": ["src/sea.h", "src/weather.h"],
-        "Breach": ["src/cetacean.h", "splash.py", "src/weather.h", "src/sea.h"],
-        "Iris": ["src/cetacean.h"],
-        "Transit": ["src/cetacean.h", "src/beacon.h", "src/sea.h"],
-        "The second sea": ["src/cetacean.h", "src/rocks.h", "src/beacon.h", "src/type.h"]
+        "Open water": ["buoy.py", *tower, "src/sea.h", "src/weather.h"],
+        "The call": [*tower, "src/weather.h"],
+        "Undertow": ["src/abyss.h", *whale],
+        "Breach": [*whale, "splash.py", *tower, "src/sea.h", "src/weather.h"],
+        "Iris": [*whale, "src/abyss.h"],
+        "Descent": [*city, *whale],
+        "The second sea": [*tower, *city, *whale, "src/sea.h", "src/type.h",
+                           "assets/fonts/Federo-Regular.ttf"]
     }
     state["sources"] = ["src/cut.h", "src/main.cpp", "src/sky.h", "src/volume.h",
-                        "physics.py", "src/optics.h", "score.py", *maps.get(state["shot"], [])]
+                        "physics.py", "src/optics.h", "score.py", *maps[state["shot"]]]
+    state["sources"] = list(dict.fromkeys(state["sources"]))
     state["audio_samples_end_exclusive"] = True
     state["audio_events_available"] = cues.exists()
     state["reference_rgb_sha256"] = None

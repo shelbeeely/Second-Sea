@@ -1,15 +1,62 @@
+#include "abyss.h"
+#include "lighthouse.h"
 #include "cetacean.h"
 #include <cassert>
 #include <limits>
-// Geometric guard for the shot where the calf used to intersect the adult.
-// This checks projected points, not a claim about every triangle or occluder.
+// Blocking checks on the authored motion, before any pixel is shaded. They use
+// projected sample points and make no claim about every triangle or occluder.
+// A whale that jumps between two frames of the same shot is a broken curve.
+void continuous(const Cut& a,const Cut& b){
+    if(a.shot!=b.shot)return;
+    for(size_t i=0;i<a.whales.size();i++){
+        P step=b.whales[i].nose-a.whales[i].nose;
+        assert(len(step)<46);
+        assert(fabsf(b.whales[i].pitch-a.whales[i].pitch)<.08f);
+    }
+    if(a.shot==6)assert(fabsf(b.line-a.line)<14&&fabsf(b.horizon-a.horizon)<10);
+}
+// She has to leave the water and come back to it inside the shot.
+void breach(){
+    float start=0,top=1e9f,end=0;
+    for(int f=360;f<540;f++){
+        float y=Cut(f).whales[0].nose.y;
+        if(f==360)start=y;
+        top=min(top,y);end=y;
+    }
+    assert(start>Cut::line_y()&&end>Cut::line_y()&&top<Cut::line_y()-380);
+}
+// She turns as she falls: belly out before the slap, and never a flat cut-out
+// sliding across the frame. Every shot of her has its own attitude.
+void attitude(){
+    assert(Cut(466).whales[0].roll-Cut(384).whales[0].roll>.7f);
+    assert(Cut(690).whales[0].tilt>.4f&&Cut(860).whales[0].tilt<-.1f);      // from above her to below
+    assert(Cut(930).whales[0].yaw-Cut(995).whales[0].yaw>.2f);               // and away
+}
+// The horizon sits above the lens waterline and both whales are under the line.
+// The mother is clear of the title two seconds before the fade begins, and the
+// calf never swims through a word.
+void tableau(){
+    for(int f=990;f<COUNT;f++){
+        Cut cut(f);
+        assert(cut.line>cut.horizon+30&&cut.line<470);
+        assert(cut.whales[0].nose.y>cut.line&&cut.whales[1].nose.y>cut.line);
+    }
+    for(int f=1000;f<1059;f++){
+        Cut held(f);assert(held.fade()==1);
+        assert(held.whales[0].nose.x-held.whales[0].length*.96f>1262+385);
+    }
+    for(int f=955;f<COUNT;f++)assert(Cut(f).whales[1].nose.y-.2f*Cut(f).whales[1].length>600);
+    assert(Cut(COUNT-1).fade()==0&&Cut(0).fade()==0);
+}
 int main(){
     float nearest=std::numeric_limits<float>::infinity();
     int closest=-1;
+    breach();attitude();tableau();
     for(int f=0;f<COUNT;f++){
         Cut cut(f);
+        if(f)continuous(Cut(f-1),cut);
         assert(cut.u>=0 && cut.u<1 && cut.power>=0);
-        assert(cut.whales.size()==size_t(f<360?0:f<684?1:2));
+        assert(cut.whales.size()==size_t(f<252?0:f<684?1:2));
         if(f<684)continue;
         Plate plate(f,320,"build/cache");
         Humpback adult(plate,cut.whales[0]),calf(plate,cut.whales[1]);

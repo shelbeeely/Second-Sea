@@ -1,0 +1,237 @@
+#pragma once
+#include "plate.h"
+// Everything below the waterline.
+// Shafts of light below a broken surface, fanned from a source above frame.
+inline float shafts(float x,float y,P source,float t,float spread=1){
+    float dy=max(40.f,y-source.y),a=(x-source.x)/dy*spread;
+    float n=field.f(a*330+t*9,t*5.1f+11)+.7f*field.f(a*790-t*13,t*7.3f+301)+.35f*field.f(a*2100+t*21,t*9+77);
+    float f=ss(-.35f,1.15f,n);
+    return f*f*1.25f;
+}
+
+void Plate::abyss(){
+    if(c.shot==2){
+        // Looking straight up at the underside of the sea. The whole sky is
+        // squeezed into Snell's window, a disc 97 degrees across; beyond its rim
+        // the surface mirrors the deep. The beacon is a direction above the
+        // water, so the swell breaks it into real glints.
+        const float F=575,H=300;const P up={905-46*c.u,-6+34*c.u};
+        const float beat=.50f+.50f*c.power;
+        const P lampAt={1330+40*c.u,140-20*c.u};
+        auto bend=[](V v,V n,float& k){
+            float cosi=dot(v,n);k=1-1.777f*(1-cosi*cosi);
+            return norm(v*1.333f-n*(1.333f*cosi-sqrtf(max(0.f,k))));
+        };
+        float k0;V aim=bend(norm(V{(lampAt.x-up.x)/F,1,(lampAt.y-up.y)/F}),{0,1,0},k0);
+        const int sub=3;
+        box(0,0,WIDTH,HEIGHT,[&](V& out,float x0,float y0){
+            V sum;
+            for(int q=0;q<sub;q++){
+                float x=x0+(fract(.7548777f*(q+.5f))-.5f)*px,y=y0+(fract(.5698403f*(q+.5f))-.5f)*px;
+                V d={(x-up.x)/F,1,(y-up.y)/F};
+                float wide=sqrtf(dot(d,d)),dist=H,foot=dist/F*px,depth=dist*wide;
+                P at={d.x*dist+c.t*7,d.z*dist+c.t*4};
+                auto w=ocean.at(at,max(foot*2.f,2.6f));
+                float fine=ss(4.f,.3f,foot);
+                P r1=rot(at,.6f)*.085f;
+                float ax=field.n(r1.x+c.t*.7f,r1.y),ay=field.n(r1.x+50,r1.y-c.t*.6f);
+                float bx=field.n(r1.x*2.7f-c.t*1.1f,r1.y*2.7f+7),by=field.n(r1.x*2.7f+30,r1.y*2.7f+c.t);
+                V n=norm({w.x*.34f+fine*(.026f*ax+.008f*bx),1,w.z*.34f+fine*(.026f*ay+.008f*by)});
+                float k;V r=bend(norm(d),n,k);
+                float edge=ss(-.030f,.075f,k);
+                // Total internal reflection of dark water, silvered by the slopes.
+                V mirror=V{.0045f,.030f,.041f}*(1.0f+1.5f*(w.x*.5f+w.z*.4f)+.35f*bx+.8f*ss(-.35f,0,k));
+                float high=clamp(r.y),clouds=.88f+.62f*field.f(r.x/(.35f+high)*230+300,r.z/(.35f+high)*230)+.26f*field.f(r.x/(.35f+high)*620,r.z/(.35f+high)*620+90);
+                V above=V{.060f,.170f,.215f}*((.34f+.80f*high)*clouds);
+                float e=sq(r.x-aim.x)+sq(r.z-aim.z);
+                above+=V{1,.50f,.17f}*(beat*(.26f*expf(-e*6.f)+1.3f*expf(-e*34)));
+                // The rim gathers the whole horizon into one bright line.
+                above+=V{.10f,.26f,.31f}*(1.25f*sq(ss(.17f,.0f,k)));
+                above+=V{1,.76f,.44f}*(beat*9.f*expf(-e*230));
+                V col=mix(mirror,above,edge);
+                float T=expf(-depth/820);
+                V deep=V{.0026f,.0165f,.0250f}*(1+.9f*ss(640,0,y));
+                sum+=col*T+deep*(1-T);
+            }
+            V col=sum/sub;
+            float ray=shafts(x0,y0,{lampAt.x+30,-560},c.t,1.f)*ss(-60,330,y0)*ss(HEIGHT+300,120,y0);
+            col+=(V{.008f,.036f,.044f}+V{.115f,.064f,.024f}*(beat*bell((x0-lampAt.x)/360)))*(ray*.85f);
+            out=col;
+        });
+        return;
+    }
+    if(c.shot==4){
+        box(0,0,WIDTH,HEIGHT,[&](V& out,float x,float y){
+            float v=y/HEIGHT,f=field.f(x*.35f+c.t*3,y*.45f),g=field.f(x*1.1f-c.t*5,y*.9f);
+            V col=mix(V{.0060f,.0420f,.0640f},V{.0014f,.0088f,.0160f},powf(v,.65f));
+            col+=V{.0040f,.0620f,.0400f}*(c.city*ss(.35f,1.25f,v)*(1+.8f*f+.3f*g));
+            col+=V{.020f,.075f,.092f}*(shafts(x,y,{1180,-640},c.t,1.1f)*ss(1.05f,.05f,v));
+            col+=V{.13f,.070f,.022f}*(c.flash*.35f*shafts(x,y,{1500,-520},c.t+3,1.1f)*ss(.95f,.05f,v));
+            out=col*(1+.20f*f);
+        });
+    }
+}
+
+// Volumetric water between the lens and the city: a fixed extinction, green
+// light pooled around the streets and the last blue from above.
+struct Murk {
+    float sigma,glow,seconds,ceiling,song=0;
+    V along(V eye,V d,float dist,float& through,float jitter)const{
+        V sum;through=1;
+        const int n=11;float step=dist/n;
+        for(int k=0;k<n;k++){
+            V q=eye+d*(step*(k+jitter));
+            float h=max(0.f,q.y);
+            float silt=.74f+.75f*field.f(q.x*.115f+q.z*.05f+seconds*1.3f,h*.21f-q.z*.07f)+.35f*field.f(q.x*.36f-seconds*2,h*.55f+q.z*.2f);
+            float near=Shader::heart(q),mid=(.46f+.54f*near)*ss(1100,-100,q.z);
+            V light=V{.006f,.570f,.235f}*(glow*mid*expf(-h/125)*2.15f);
+            light+=V{.003f,.125f,.058f}*(glow*mid*expf(-h/360)*.95f);
+            V o=q-V{World::HEART.x,150,World::HEART.y};
+            light+=V{1,.60f,.24f}*(glow*(1+.8f*song)*.44f*expf(-dot(o,o)/sq(235)));
+            light+=V{.003f,.112f,.056f}*(glow*mid*expf(-h/330)*.55f);
+            light+=V{.0022f,.0175f,.0262f}*((.40f+1.9f*ss(260,ceiling,q.y))*(1-.80f*min(1.f,glow)*ss(620,240,q.y)));
+            float T=expf(-step*sigma*(.8f+.4f*silt));
+            sum+=light*(through*(1-T)*max(.12f,silt));through*=T;
+        }
+        return sum;
+    }
+};
+
+void Plate::skyline(){
+    if(c.shot<5)return;
+    const World& built=world();
+    Scene town;
+    town.all.push_back(Instance::turned(built.city));
+    bool close=c.shot==5;
+    // A dark rank close to the lens. It is kept apart, so she can pass behind.
+    town.all.push_back(Instance::turned(built.spire,close?V{-60,0,100}:V{626,0,700}));
+    Rig g=rig;g.under=true;g.lamp=0;g.gate=0;g.dir={0,1,0};g.key={};
+    g.zenith=V{.004f,.020f,.030f};g.ground=V{.006f,.120f,.055f}*c.city;g.city=c.city;g.song=c.flash;
+    const float lift=close?1.f:1.45f;      // the wide needs more light to read
+    g.city*=lift;
+    Murk murk{close?1.f/1050:1.f/1250,c.city*lift*(close?1.f:1.30f),c.t,close?1250.f:1080.f,c.flash};
+    Rig shade=g;shade.city*=.55f;shade.zenith=V{.010f,.052f,.070f};
+    veil.assign(img.size(),{});cover.assign(img.size(),0);
+    const int spp=close?4:5;
+    int first=c.shot==6?max(0,int((c.line-24)*s)):0;
+    vector<int> surface(w,0);
+    if(c.shot==6)for(int i=0;i<w;i++)surface[i]=max(0,int(lap((i+.5f)*px)*s)-1);
+    vector<V> lamps(img.size());
+    for(int j=first;j<h;j++)for(int i=0;i<w;i++){
+        if(j<surface[i])continue;
+        V back,front;int near=0;
+        uint32_t cell=hash32(i*73856093u^j*19349663u);
+        float jitter=rnd(cell+c.frame*7717u),reach=0,step=0,through;
+        for(int k=0;k<spp;k++){
+            float jx=fract(rnd(cell)+.7548777f*(k+1)),jy=fract(rnd(cell+7)+.5698403f*(k+1));
+            V d=c.town.ray((i+jx)*px,(j+jy)*px);Hit hit;
+            if(!town.nearest(c.town.eye,d,hit)){reach+=3600;continue;}
+            bool spire=hit.inst==1;
+            Shader sh{town,spire?shade:g,cell+k*977u,0};
+            V col=sh.shade(c.town.eye,d,hit,1)*expf(-hit.t*murk.sigma*.85f);
+            float peak=max({col.x,col.y,col.z});col*=min(1.f,5/(peak+1e-5f));
+            if(spire){front+=col;step+=hit.t;near++;}else{back+=col;reach+=hit.t;}
+        }
+        int id=j*w+i,far=spp-near;V d=c.town.ray((i+.5f)*px,(j+.5f)*px);
+        lamps[id]=(front+back)/spp;
+        if(far)pix(i,j)=back/far+murk.along(c.town.eye,d,reach/far,through,jitter);
+        if(near){
+            cover[id]=near/float(spp);
+            veil[id]=(front/near+murk.along(c.town.eye,d,step/near,through,jitter))*cover[id];
+            if(!far)pix(i,j)=veil[id];
+        }
+    }
+    // Forward scattering: each lamp blooms into the water around it.
+    Pyramid soft;soft.build(lamps,w,h,s,8);
+    for(int j=first;j<h;j++)for(int i=0;i<w;i++){
+        if(j<surface[i])continue;
+        float x=(i+.5f)*px,y=(j+.5f)*px;
+        V halo=soft.tap(3,x,y)*.26f+soft.tap(4,x,y)*.28f+soft.tap(5,x,y)*.30f+soft.tap(6,x,y)*.34f+soft.tap(7,x,y)*.28f;
+        pix(i,j)+=halo;veil[j*w+i]+=halo*cover[j*w+i];
+    }
+    // Last light from the surface.
+    P source=c.shot==6?P{c.lamp.x+140,c.line-760}:P{1250,-900-300*c.u};
+    float y0=c.shot==6?c.line:0;
+    box(0,y0-20,WIDTH,HEIGHT,[&](V& p,float x,float y){
+        if(c.shot==6&&y*s<surface[std::clamp(int(x*s),0,w-1)])return;
+        float fall=c.shot==6?ss(330,10,y-y0):ss(620,0,y+260*c.u);
+        float r=shafts(x,y,source,c.t,1.5f);
+        p+=V{.010f,.058f,.072f}*(r*fall*(close?1.f-.55f*c.city:.95f));
+        if(c.shot==6)p+=V{.12f,.066f,.022f}*(r*fall*bell((x-c.lamp.x)/260)*(.12f+.6f*c.flash));
+    });
+}
+
+// The near rank, laid back over whatever has passed behind it.
+void Plate::curtain(){
+    for(size_t i=0;i<cover.size();i++)if(cover[i]>0)img[i]=img[i]*(1-cover[i])+veil[i];
+}
+
+// Marine snow with depth: near flakes are large, soft and quick.
+void Plate::snow(int count,float light){
+    RNG r{9031u+97u*c.shot};
+    float drift=c.shot==5?190*c.u:c.shot==4?120*c.u:60*c.u;
+    for(int i=0;i<count;i++){
+        float z=r(.35f,3.2f),x=r(-200,2200),y=r(-100,980),a=r(),b=r();
+        float near=1/z;
+        x+=-drift*near+14*sinf(c.t*(.3f+.5f*a)+i)*near;
+        y+=(c.local*9+8*sinf(c.t*(.25f+.4f*b)+i*2.1f))*near*(c.shot==5?-2.2f:1);
+        x=fract((x+200)/2400)*2400-200;y=fract((y+100)/1080)*1080-100;
+        if(c.shot==6&&y<c.line+10)continue;
+        float radius=near>1.9f?2.2f*near:.55f+.45f*near;
+        float alpha=light*(near>1.9f?.035f:.17f)*(.3f+.7f*b);
+        V tint=mix(V{.35f,.72f,.80f},V{.30f,1,.70f},c.city*ss(200,816,y));
+        if(near>1.9f)glow({x,y},radius*3,radius*3,tint*(alpha*1.9f));
+        else disc({x,y},radius,radius,tint,alpha,true);
+    }
+}
+
+// A shoal: every fish follows the same curved path with its own lag, so turns
+// ripple through the group as a flash of flanks.
+void Plate::shoal(P at,float size,int count,uint32_t seed,V tint,float heading){
+    RNG r{seed};
+    for(int i=0;i<count;i++){
+        float a=r(0,TAU),q=sqrtf(r()),lag=r(-1,1),jy=r(-1,1);
+        float T=c.t*.9f+lag*.35f;
+        auto path=[&](float t){
+            return P{at.x+heading*(t-c.t*.9f)*size*.7f+size*q*cosf(a+.35f*sinf(t*.8f))*1.55f,
+                     at.y+size*.48f*q*sinf(a+.35f*sinf(t*.8f))+size*.16f*sinf(t*1.3f+q*2)+jy*size*.05f};};
+        P p=path(T),v=path(T+.05f)-p;float l=len(v)+1e-4f;v=v/l;
+        v=norm(V{v.x+heading*.8f,v.y*.8f,0}).xy();
+        float f=size*(.036f+.022f*r()),wag=sinf(c.t*11+i*1.7f);
+        float flash=powf(clamp(.5f+.5f*sinf(c.t*1.9f+a*1.0f+lag*2)),7);
+        V ink=tint*(.30f+2.1f*flash);
+        P tail=p-v*f,side={-v.y,v.x};
+        line(tail,p+v*(f*.8f),f*.46f,ink,.85f,false,.45f);
+        line(tail,tail-v*(f*.55f)+side*(f*.34f*wag),f*.34f,ink,.7f,false,1.4f);
+    }
+}
+
+float Plate::lap(float x)const{
+    float swell=ocean.ready()?ocean.height({x*.22f+cam.eye.x,c.t*9},3)*.9f:0;
+    return c.line+swell+4.5f*sinf(x*.0052f+c.t*1.35f)+2.2f*sinf(x*.0131f-c.t*2.1f);
+}
+
+// The split: air above, water below, and a bright lip of water on the port.
+void Plate::meniscus(){
+    if(c.shot!=6||c.line>HEIGHT+60)return;
+    vector<float> edge(w);
+    for(int i=0;i<w;i++)edge[i]=lap((i+.5f)*px);
+    box(0,c.line-60,WIDTH,c.line+150,[&](V& p,float x,float y){
+        float e=edge[std::clamp(int(x*s),0,w-1)],d=y-e;
+        if(d>=0){
+            // Underside of the surface, foreshortened to a glowing band.
+            float n=field.f(x*1.2f+c.t*16,d*9+c.t*5)+.6f*field.f(x*3.4f-c.t*22,d*23);
+            float band=expf(-d/30)*(.55f+.75f*clamp(n+.4f));
+            p+=V{.026f,.115f,.120f}*(band*.62f);
+            p+=V{.30f,.17f,.06f}*(band*bell((x-c.lamp.x)/150)*(.10f+.55f*c.flash+.35f*c.power));
+            p*=.42f+.58f*ss(0,5.5f,d);
+        }else{
+            // Thin wedge of near water climbing the glass.
+            p=mix(p,p*V{.42f,.56f,.60f}+V{.006f,.017f,.020f},ss(-15,-1,d));
+        }
+        float lip=expf(-sq((d+1.4f)/1.15f));
+        float spark=.35f+.65f*ss(-.2f,.6f,field.f(x*1.7f+c.t*20,31));
+        p+=V{.30f,.46f,.50f}*(lip*spark*.62f);
+        p*=1-.62f*expf(-sq((d-2.2f)/1.7f));
+    });
+}

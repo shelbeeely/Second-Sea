@@ -5,88 +5,146 @@
 struct Whale {
     P nose;
     float length, pitch, phase, light;
+    // Attitude, in the order it is applied. Positive roll shows the belly,
+    // positive yaw swings the nose toward the lens, positive tilt looks down
+    // on her back. `arch` bends the spine; `depth` is the strength of
+    // perspective along her own length.
+    float roll=0,yaw=0,tilt=0,arch=0,depth=.052f;
+    float fan=0;                 // 0 fins trailing, 1 flung wide of the body
+};
+// A level camera with lens shift, so towers stay plumb. `center` is the
+// principal point: its row is the true horizon.
+struct View {
+    V eye={},right={1,0,0},fwd={0,0,-1};
+    float F=1600;P center={960,400};
+    V ray(float x,float y)const{return norm(right*((x-center.x)/F)+V{0,(center.y-y)/F,0}+fwd);}
+    V local(V d)const{return{dot(d,right),d.y,dot(d,fwd)};}
+    P project(V p)const{V q=local(p-eye);q.z=max(q.z,1.f);return{center.x+F*q.x/q.z,center.y-F*q.y/q.z};}
 };
 struct Cut {
     static constexpr int marks[]={0,144,252,360,540,684,864,COUNT};
-    static constexpr const char* names[]={"Headland","The call","Undertow","Breach","Iris","Transit","The second sea"};
+    static constexpr const char* names[]={"Open water","The call","Undertow","Breach","Iris","Descent","The second sea"};
     int frame,shot;
     float t,u,local,skyX=0,skyY=0,horizon=560;
     P lamp={2000,0},moon={-400,0};
-    float size=0,beam=0,turn=0,power=0,flash=0,answer=0,clear=0,rain=1;
-    float radius=0,seaZoom=1,drift=0,foam=0,iris=0,wind=0;
+    float size=0,lens=1600,yaw=0,beam=0,turn=0,power=0,flash=0,answer=0,clear=0,rain=1;
+    float radius=0,foam=0;
+    // Underwater state. `line` is the lens waterline in the split shot.
+    float line=-1e4f,city=0,gate=0,drop=0;
+    View town;
     vector<Whale> whales;
     float note(float onset,float sustain=.35f)const{
         return ss(onset-.09f,onset+.025f,t)*ss(onset+sustain+.25f,onset+sustain-.11f,t);
     }
+    bool under()const{return shot==2||shot==4||shot==5;}
+    // The optic turns one panel per beat. A panel is square-on to the lens at
+    // every note of the call, so the flash is the mechanism, not an overlay.
+    float spin()const{return yaw+(t-6.75f)/.75f*PI/3;}
     Cut(int f):frame(f),shot(0),t(f/float(FPS)){
         while(shot<6&&f>=marks[shot+1])shot++;
         local=t-marks[shot]/float(FPS);
         u=(f-marks[shot])/float(marks[shot+1]-marks[shot]);
         flash=note(6.75f)+note(7.5f)+note(9,.73f)+note(37.5f)+note(38.25f)+note(39.75f,.7f);
         answer=note(24,.46f)+note(24.75f,.5f)+note(26.25f,1.15f);
-        clear=ss(10,32,t); rain=1-.98f*ss(14,35,t);
-        wind=t*5+12*sinf(.55f*t);
+        clear=ss(10,36,t);rain=1-.98f*ss(14,35,t);
         turn=1.85f*cosf(t*.88f-.2f);
-        beam=-.055f+.056f*cosf(t*.54f);
+        beam=-.030f+.026f*cosf(t*.54f);
         power=.36f+flash*2.2f+.1f*cosf(1.9f*t);
         float p=t*1.08f;
         switch(shot){
         case 0:
-            horizon=523+19*u; skyX=52*u; skyY=18*u;
-            lamp={1444-176*u,275-25*u};size=.92f+.115f*u;
-            drift=186*u; turn=-1.42f+2.88f*u; power=.8f+.22f*cosf(5*u);
+            horizon=508-6*u;skyX=52*u;skyY=10*u;
+            size=.90f+.085f*u;lamp={1395-168*u,246-14*u};lens=1650;yaw=-.44f+.05f*u;
+            turn=-1.36f+2.72f*u;power=.8f+.22f*cosf(5*u);
             break;
-        case 1:
-            horizon=2700; skyX=200*u; skyY=-235;
-            size=11.9f+3.11f*u;lamp={1090-240*u,412-21*u};
-            turn=-.81f+1.05f*u;power=.24f+flash*1.56f;
-            break;
-        case 2:
-            horizon=-13-87*u;skyX=64*u;skyY=-160*u;
-            lamp={1460+116*u,horizon-404-32*u}; size=1.35f+.08f*u;
-            seaZoom=1.82f+.42f*u;drift=-120*u;
-            power=1.25f-.9f*u;turn=-.13f+u*.96f;
-            foam=ss(.08f,1,u);
-            break;
+        case 1:{
+            // Pull straight back off the optic until the guardian is revealed.
+            float k=smooth(clamp((u-.06f)/.90f));
+            size=15.5f*powf(3.95f/15.5f,k);
+            lamp={960-34*k,mix(418.f,602.f,k)};lens=2300;yaw=-.36f+.13f*k;
+            horizon=lamp.y+mix(20.f,-26.f,k)*size;
+            skyX=120*u;skyY=-235;power=.42f+flash*1.75f;
+            break;}
+        case 2:{
+            float k=u*u*(1.6f-.6f*u);
+            whales.push_back({{640+1010*u+560*k,690-190*u-600*k},1750.f+620*u,-.16f-.52f*ss(.25f,1,u),p*1.5f,.4f,
+                .22f+.25f*u,.42f-.30f*u,-.42f+.10f*u,0,.16f});        // seen from below, turning up
+            power=1.15f-.55f*u;
+            break;}
         case 3:{
-            horizon=514+109*u;skyX=106*u;skyY=104*u;
-            lamp={1620-92*u,horizon-258+42*u};size=.82f-.139f*u;
-            drift=124*u;turn=-1.15f-.58f*u;power=.78f;
-            float k=1-sq(1-u);
-            whales.push_back({{535+845*u+95*u*u,horizon+59-490*k-27*sinf(u*PI)},
-                1215.f-170*u,-.94f+.94f*ss(-.07f,1.3f,u),p,.65f});
-            foam=1-.95f*ss(.5f,1,u);
+            horizon=470;skyX=106*u;skyY=30*u;
+            size=.70f-.05f*u;lamp={1585-70*u,horizon-190};lens=1500;yaw=-.30f;
+            turn=-.80f-1.45f*u;power=.78f;
+            // She never leaves the water entirely. Two thirds of her climbs out,
+            // then the free end topples about the waterline and slaps flat on
+            // the beat at 19.5 s, and the flukes follow her under.
+            const float slap=4.5f;
+            float out=640*(1-sq(1-clamp((local-.20f)/1.9f)))+150*smooth((local-2.2f)/2.3f);
+            float th=-1.13f+1.17f*powf(clamp((local-1.30f)/(slap-1.30f)),2.9f);
+            P nose=P{430+14*local,line_y()+520*max(0.f,.20f-local)}+P{cosf(th),sinf(th)}*out;
+            float k=max(0.f,local-slap),dive=smooth(k/1.9f);
+            nose=nose+P{150*dive,46*ss(0,.4f,k)+1180*smooth((k-.30f)/2.3f)};
+            // A breaching humpback twists as she falls and lands on her side,
+            // then rolls on through the dive, so the flukes come up broad.
+            float twist=mix(.10f,1.05f,ss(1.2f,4.6f,local));
+            float bow=.10f*ss(.2f,1.8f,local)-.30f*bell((local-3.5f)/.75f)-.10f*ss(slap,slap+1.2f,local);
+            whales.push_back({nose,1090,th+.93f*dive,p*1.4f,.5f,twist,.10f-.22f*ss(2.4f,4.5f,local),.06f,bow,.10f,ss(1.1f,3.2f,local)*ss(slap+.9f,slap-.1f,local)});
+            foam=1;
             break;}
-        case 4:
-            horizon=1700;skyX=195*u;skyY=116*u;
-            iris=ss(0,.53f,u)*ss(1,.74f,u);
-            whales.push_back({{1450+1280*u,307+74*u-68*sinf(u*PI)},
-                  4140.f+670*u,-.103f+.215f*u,p,.45f+answer*.8f});
-            break;
-        case 5:
-            {
-            float pan=1-powf(1-u,1.65f);
-            horizon=875-217*pan;skyX=148*pan;skyY=-152*pan;
-            lamp={1510-947*pan,496-44*pan};size=1.43f-.779f*pan;
-            moon={1695-150*pan,339-98*pan};radius=190-54*pan;
-            drift=905*pan;turn=-1.13f+2.21f*u;power=.73f;
-            whales.push_back({{1675+235*u,213-27*u+29*sinf(u*TAU)},2010-827*pan,-.042f+.085f*cosf(5*u),p,.65f});
-            whales.push_back({{-44+1047*u,661-192*ss(.19f,1.17f,u)+19*cosf(5*u)},480-153*pan,-.30f+.23f*u,p*1.32f+.9f,1.05f});
+        case 4:{
+            // Framed on the eye itself, with a slow push in.
+            float L=7600.f+4600*smooth(u),tilt=-.10f+.09f*u;
+            P eye={835+70*u,470-26*u-10*sinf(u*PI)};
+            whales.push_back({eye-rot(P{-.2312f,.0166f},tilt)*L,L,tilt,p,.45f+answer*.8f});
+            city=ss(.12f,1,u);power=.5f+flash;
             break;}
-        case 6:
-            horizon=621-39*u;skyX=41*u;skyY=-40*u;
-            // Keep the lighthouse monumental in the closing master. The
-            // gateway is a story beat, not a detail that should disappear
-            // at delivery scale; the larger plate also gives the lock room
-            // to read as an engineered entrance at half-size.
-            lamp={500-18*u,60+2*u};size=1.50f-.08f*u;
-            moon={1586-96*u,249-29*u};radius=137+4*u;drift=40*u;
-            power=.57f+flash*1.36f;turn=1.48f-.42f*sinf(u*5);beam=-.145f+.058f*cosf(5*u);
-            whales.push_back({{1570+286*u,239-63*u+16*cosf(TAU*u)},774-309*u,-.13f+.14f*cosf(6*u),p,.58f});
-            whales.push_back({{851+361*u,456-68*u+15*sinf(7*u)},221-56*u,-.265f+.21f*cosf(6*u+1),p*1.32f+.9f,.94f});
-            break;
+        case 5:{
+            // The lens falls past her: from above her back, down to the streets.
+            float pan=smooth(u*.94f+.03f);
+            city=ss(.03f,.55f,u);
+            town.F=1420;
+            town.eye={-230+300*pan,960-630*pan,980-250*pan};
+            town.center={960,130+370*pan};
+            float w=-.10f+.13f*pan;town.right={cosf(w),0,sinf(w)};town.fwd={sinf(w),0,-cosf(w)};
+            whales.push_back({{1290+430*u,438-196*pan+18*sinf(u*TAU)},1720-600*pan,-.02f+.05f*cosf(5*u),p*1.6f,.5f,
+                -.16f+.30f*pan,.42f-.62f*pan,.60f-.86f*pan,0,.10f});
+            whales.push_back({{250+610*u,744-170*pan+14*cosf(5*u)},470-130*pan,-.12f+.10f*u,p*2.f+.9f,.8f,
+                -.10f+.2f*pan,.36f-.5f*pan,.55f-.75f*pan});
+            drop=ss(-.3f,1.25f,u);
+            break;}
+        case 6:{
+            // Open on the farewell above the surface, then sink the lens until
+            // the waterline divides the frame.
+            float k=smooth(clamp((t-36.15f)/3.45f)),lift=356*(1-k);
+            horizon=286+lift;line=352+lift*1.42f;
+            size=.565f+.10f*(1-k);lens=1500;yaw=-.20f+.03f*u;
+            lamp={610-8*u,horizon-52*(size/.565f)-(316-52)*size};
+            skyX=41*u;skyY=lift*.35f;
+            moon={1480-30*u,128+lift*.55f};radius=50;
+            power=.62f+flash*1.7f;turn=2.15f-1.30f*u;beam=-.05f+.02f*cosf(5*u);
+            city=ss(36.8f,39.3f,t);gate=ss(39.2f,40.6f,t);drop=ss(40.4f,45.6f,t);
+            town.F=1500;town.eye={40,735,1750};town.center={960,330+lift*1.42f};
+            // She turns away and is gone behind the near rank by 41.6 s, which
+            // leaves the title alone for two and a half seconds before the fade.
+            float q=t-39,stroke=p*2.1f;
+            whales.push_back({{1560+346*q+9*sinf(stroke),470+lift*1.42f-14*sinf(q*.7f)},820-24*q,-.05f+.04f*cosf(1.1f*q),stroke,.6f,
+                .12f-.05f*q,.10f-.13f*q,-.10f,0,.09f});
+            whales.push_back({{800+176*q+4*sinf(p*2.7f),716+14*max(0.f,-q)+lift*1.42f-15*sinf(q*.8f+.6f)},232-7*q,-.07f+.07f*cosf(1.2f*q+1),p*2.7f+.9f,.9f,
+                .10f,.10f-.06f*q,-.08f});
+            break;}
         }
     }
+    // Camera about the lighthouse. The lamp is the world origin, so the eye
+    // follows from its framing.
+    View view()const{
+        View v;v.F=lens;v.center={960,horizon};
+        float d=lens/size;
+        v.right={cosf(yaw),0,-sinf(yaw)};v.fwd={-sinf(yaw),0,-cosf(yaw)};
+        v.eye=v.fwd*(-d)+v.right*((960-lamp.x)/size)+V{0,-(horizon-lamp.y)/size,0};
+        return v;
+    }
+    float height()const{return 368-(horizon-lamp.y)/size;}
     float base()const{return lamp.y+368*size;}
-    float fade()const{return ss(0,1.35f,t)*ss(44.95f,42.65f,t);}
+    static float line_y(){return 640;}               // breach entry point
+    float fade()const{return ss(0,1.35f,t)*ss(44.95f,44.12f,t);}
 };

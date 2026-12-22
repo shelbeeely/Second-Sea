@@ -1,44 +1,194 @@
 #pragma once
 #include "cut.h"
 #include "volume.h"
+#include "solid.h"
+
+// The Blender ocean tile, prefiltered. Each level keeps mean slope, height and
+// the slope variance that was averaged away, so distant water turns into
+// roughness instead of aliasing.
+struct Ocean {
+    struct Cell {float x=0,z=0,h=0,s=0;};
+    struct Wave {float x=0,z=0,h=0,s=0;};
+    static constexpr float LIFT=6.2f;             // world units per solver metre
+    vector<vector<Cell>> mip;
+    float seconds=0;
+    bool ready()const{return !mip.empty();}
+    void load(const vector<V>& raw,float t){
+        seconds=t;mip.assign(1,vector<Cell>(65536));
+        for(int i=0;i<65536;i++){
+            float nz=sqrtf(max(.05f,1-raw[i].x*raw[i].x-raw[i].y*raw[i].y));
+            float x=-raw[i].x/nz,z=-raw[i].y/nz;
+            mip[0][i]={x,z,raw[i].z,x*x+z*z};
+        }
+        for(int n=128;n>=1;n/=2){
+            const auto& a=mip.back();int m=n*2;vector<Cell> b(n*n);
+            for(int j=0;j<n;j++)for(int i=0;i<n;i++){
+                Cell c;
+                for(int k=0;k<4;k++){
+                    const Cell& q=a[(j*2+(k>>1))*m+i*2+(k&1)];
+                    c.x+=q.x*.25f;c.z+=q.z*.25f;c.h+=q.h*.25f;c.s+=q.s*.25f;
+                }
+                b[j*n+i]=c;
+            }
+            mip.push_back(std::move(b));
+        }
+    }
+    Cell tap(int l,float u,float v)const{
+        int n=256>>l;u=u*n-.5f;v=v*n-.5f;
+        int i=int(floorf(u)),j=int(floorf(v));u-=i;v-=j;
+        const auto& m=mip[l];
+        const Cell &a=m[(j&(n-1))*n+(i&(n-1))],&b=m[(j&(n-1))*n+((i+1)&(n-1))],
+                   &c=m[((j+1)&(n-1))*n+(i&(n-1))],&d=m[((j+1)&(n-1))*n+((i+1)&(n-1))];
+        auto f=[&](float p,float q,float r,float s){return mix(mix(p,q,u),mix(r,s,u),v);};
+        return {f(a.x,b.x,c.x,d.x),f(a.z,b.z,c.z,d.z),f(a.h,b.h,c.h,d.h),f(a.s,b.s,c.s,d.s)};
+    }
+    struct Layer {float tile,angle,height,slope,du,dv;};
+    static constexpr Layer layers[3]={{690,.35f,1.f,.92f,.11f,.07f},{251,1.37f,.30f,.62f,.31f,.72f},{88,2.51f,.085f,.50f,.77f,.19f}};
+    float height(P p,float foot,int count=2)const{
+        float h=0;
+        for(int k=0;k<count;k++){
+            const Layer& L=layers[k];P q=rot(p,L.angle)/L.tile;
+            int l=std::clamp(int(log2f(max(1.f,foot*256/L.tile))),0,8);
+            h+=tap(l,q.x+L.du,q.y+L.dv).h*L.height;
+        }
+        return h*LIFT;
+    }
+    Wave at(P p,float foot)const{
+        Wave w;
+        for(const Layer& L:layers){
+            P q=rot(p,L.angle)/L.tile;
+            float l=clamp(log2f(max(1.f,foot*256/L.tile)),0,7.99f);int i=int(l);
+            Cell a=tap(i,q.x+L.du,q.y+L.dv),b=tap(i+1,q.x+L.du,q.y+L.dv);
+            float f=l-i;
+            P s=rot({mix(a.x,b.x,f),mix(a.z,b.z,f)},-L.angle)*L.slope;
+            w.x+=s.x;w.z+=s.y;w.h+=mix(a.h,b.h,f)*L.height*LIFT;
+            w.s+=max(0.f,mix(a.s-a.x*a.x-a.z*a.z,b.s-b.x*b.x-b.z*b.z,f))*L.slope*L.slope;
+        }
+        return w;
+    }
+};
+
+// Box-filtered copies of an image, for glossy reflection and water blur.
+struct Pyramid {
+    struct Level {int w,h;vector<V> p;};
+    vector<Level> level;float s=1;
+    void build(const vector<V>& img,int w,int h,float scale,int count=8){
+        s=scale;level.assign(1,{w,h,img});
+        while(int(level.size())<count&&level.back().w>4&&level.back().h>4){
+            const Level& a=level.back();Level b{(a.w+1)/2,(a.h+1)/2,{}};b.p.resize(b.w*b.h);
+            for(int j=0;j<b.h;j++)for(int i=0;i<b.w;i++){
+                int x=min(a.w-1,i*2+1),y=min(a.h-1,j*2+1);
+                b.p[j*b.w+i]=(a.p[j*2*a.w+i*2]+a.p[j*2*a.w+x]+a.p[y*a.w+i*2]+a.p[y*a.w+x])*.25f;
+            }
+            level.push_back(std::move(b));
+        }
+    }
+    V tap(int l,float x,float y)const{
+        // Small previews have fewer levels than a master, so stop at the last.
+        l=min(l,int(level.size())-1);
+        const Level& a=level[l];float k=s/(1<<l);
+        x=clamp(x*k-.5f,0,a.w-1.01f);y=clamp(y*k-.5f,0,a.h-1.01f);
+        int i=int(x),j=int(y);float u=x-i,v=y-j;const V* p=&a.p[j*a.w+i];
+        return mix(mix(p[0],p[1],u),mix(p[a.w],p[a.w+1],u),v);
+    }
+    V at(float x,float y,float blur)const{
+        float l=clamp(log2f(max(1.f,blur*s)),0,level.size()-1.01f);int i=int(l);
+        return mix(tap(i,x,y),tap(i+1,x,y),l-i);
+    }
+};
+
+// Light focused by a rippled surface. Each point is traced back through the
+// refraction map p' = p + f grad h; brightness is the reciprocal of its
+// Jacobian, so the bright folds and dark cells are those of a real lens.
+struct Caustics {
+    static constexpr int N=512;static constexpr float PERIOD=24;
+    vector<float> tile;
+    void build(float t,float focus=.50f){
+        struct Wave {float kx,ky,a,w,p;};vector<Wave> waves;
+        RNG r{5123};const float q=TAU/PERIOD;
+        for(int i=0;i<9;i++){
+            float k=.8f*powf(3.25f,i/8.f),a=r(0,TAU);
+            float kx=roundf(k*cosf(a)/q)*q,ky=roundf(k*sinf(a)/q)*q;k=sqrtf(kx*kx+ky*ky)+1e-3f;
+            waves.push_back({kx,ky,.42f/powf(k,1.55f),1.7f*sqrtf(k),r(0,TAU)});
+        }
+        tile.resize(N*N);
+        for(int j=0;j<N;j++)for(int i=0;i<N;i++){
+            P o={i*PERIOD/N,j*PERIOD/N},p=o;float xx=0,yy=0,xy=0;
+            for(int step=0;step<3;step++){
+                P g;xx=yy=xy=0;
+                for(const Wave& w:waves){
+                    float th=w.kx*p.x+w.ky*p.y+w.w*t+w.p,s=sinf(th)*w.a,c=cosf(th)*w.a;
+                    g.x-=w.kx*s;g.y-=w.ky*s;xx-=c*w.kx*w.kx;yy-=c*w.ky*w.ky;xy-=c*w.kx*w.ky;
+                }
+                if(step<2)p=p*.4f+(o-g*focus)*.6f;
+            }
+            float D=(1+focus*xx)*(1+focus*yy)-sq(focus*xy);
+            tile[j*N+i]=clamp((1/(abs(D)+.10f)-.72f)/6.f);
+        }
+    }
+    // One cell of the network is about one unit across.
+    float operator()(P p)const{
+        p=p*(3.4f*N/PERIOD);int i=int(floorf(p.x)),j=int(floorf(p.y));p.x-=i;p.y-=j;
+        auto at=[&](int a,int b){return tile[(b&(N-1))*N+(a&(N-1))];};
+        return mix(mix(at(i,j),at(i+1,j),p.x),mix(at(i,j+1),at(i+1,j+1),p.x),p.y);
+    }
+};
 
 struct Plate : Canvas {
     Cut c;
     std::string cache;
     struct Drop {V pos,vel;float radius;};
     vector<Drop> drops;
-    vector<V> sea;
-    V dark=rgb(0x06111d);
+    Ocean ocean;
+    Caustics net;
+    Pyramid air;                  // sky without foreground, for reflections
+    View cam;
+    Scene set;                    // lighthouse, optic, reef, buoy
+    Rig rig;
+    vector<V> veil;vector<float> cover;   // nearest building, for passing behind
+    V dark=rgb(0x06111d),haze;
     float squall;
     Plate(int f,int width,const std::string& dir):Canvas(width),c(f),cache(dir){
         char buf[64];
-        snprintf(buf,sizeof buf,"/rain%03d.bin",(f-Cut::marks[c.shot]+13*c.shot)%288);
-        drops=readData<Drop>(cache+buf);
-        if(c.horizon<HEIGHT+100){
-            snprintf(buf,sizeof buf,"/sea%04d.bin",f);
-            sea=readData<V>(cache+buf,65536);
+        if(!c.under()){
+            snprintf(buf,sizeof buf,"/rain%03d.bin",(f-Cut::marks[c.shot]+13*c.shot)%288);
+            drops=readData<Drop>(cache+buf);
         }
-        squall=(.33f*bell((c.t-3.39f)*20)+.62f*bell((c.t-3.65f)*12)+.31f*bell((c.t-3.81f)*8));
+        if(c.shot!=1&&c.shot!=4&&c.shot!=5){
+            snprintf(buf,sizeof buf,"/sea%04d.bin",f);
+            ocean.load(readData<V>(cache+buf,65536),c.t);
+        }
+        squall=(.33f*bell((c.t-3.39f)*20)+.62f*bell((c.t-3.65f)*12)+.31f*bell((c.t-3.81f)*8)
+            +1.15f*bell((c.t-9.98f)*26)+.75f*bell((c.t-10.17f)*13));
+        if(c.shot>1)net.build(c.t*.9f);
+        if(c.size>0)cam=c.view();
+        stage();
     }
+    template<class Keep> void trace(const Scene& scene,const View& view,const Rig& g,float x0,float y0,float x1,float y1,int spp,Keep keep);
+    void stage();
     void sky();
-    void land();
-    void beacon();
-    void architecture();
-    void crown();
+    void mirror();
+    void lighthouse();
+    void drowned();
+    void glare();
     void shaft(bool front);
-    void island();
     void bird(P p,float size,float phase);
-    void whale(Whale w,int index);
+    void birds();
+    void whale(Whale w);
     void water();
-    void spray();
-    void mist();
-    void stacks();
-    void runoff(Whale w,int index);
+    void spray(bool front);
+    void runoff();
     void rain();
-    void buoy();
-    void glass();
+    void abyss();
+    void skyline();
+    void curtain();
+    void snow(int count,float light);
+    void shoal(P at,float size,int count,uint32_t seed,V tint,float heading);
+    void meniscus();
+    V capsule()const;               // bathysphere hoist point in the last shot
+    float lap(float x)const;       // lens waterline in the split shot
     void lettering();
+    void focus(P at,float sharp,float soft,float blur);
     void print(unsigned char* buf);
-    void tree(P o,float height,V tint,uint32_t seed);
     void draw(unsigned char* buf);
 };

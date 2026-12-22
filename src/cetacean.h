@@ -8,10 +8,17 @@ struct Humpback {
     Whale a;
     const Cut& c;
     float t,phase,L;
+    // Private supersampled layer covering only the animal.
+    int X0=0,Y0=0,W=0,H=0;
+    float S=1,fp=0;
+    static constexpr float EYE=.0088f;
+    P orbit;                       // screen position of the eye
+    float squash=1,seen=1;         // its foreshortening, and how far it faces us
     vector<float> depth;
+    vector<V> ink;
     enum Part { BODY, FLIPPER, FLUKE, DORSAL };
     struct Vertex { V pos,n; P uv; };
-    Humpback(Plate& plate,Whale model):p(plate),a(model),c(plate.c),t(c.t),phase(a.phase),L(a.length),depth(p.w*p.h,-1e6f){}
+    Humpback(Plate& plate,Whale model):p(plate),a(model),c(plate.c),t(c.t),phase(a.phase),L(a.length){}
     // Length station, dorsal height, belly height, half width (in body lengths).
     static constexpr float stations[][4]={
         {0,-.004f,.002f,.003f},{.009f,-.013f,.021f,.026f},{.032f,-.021f,.042f,.057f},
@@ -31,24 +38,36 @@ struct Humpback {
         return cubic(A,A+delta*m/3,B-delta*l/3,B,s);
     }
     float spine(float u)const{
-        return .103f*sq(ss(.29f,1.17f,u))*sinf(phase-6.8f*u)+.014f*sq(u)*cosf(phase-3*u);
+        return .103f*sq(ss(.29f,1.17f,u))*sinf(phase-6.8f*u)+.014f*sq(u)*cosf(phase-3*u)+a.arch*u*u;
     }
     float lip(float u)const{
         return -.245f-.135f*sinf(14.1f*u)+.41f*ss(.068f,.225f,u);
     }
     V place(float u,float y,float z)const{
         float flex=atanf((spine(u+.001f)-spine(u-.001f))*500);
-        P offset=rot(P{-u+y*sinf(flex),spine(u)+y*cosf(flex)},a.pitch);
-        P location=a.nose+offset*(L*(1+.052f*z));
-        return {location.x,location.y,z*L};
+        return stand({-u+y*sinf(flex),spine(u)+y*cosf(flex),z});
     }
+    // Body frame to the lens: roll about her own axis, yaw, camera elevation,
+    // then pitch in the picture plane. All lengths are in body lengths.
+    V turned(V q)const{
+        float s=sinf(a.roll),k=cosf(a.roll);q={q.x,q.y*k-q.z*s,q.y*s+q.z*k};
+        s=sinf(a.yaw);k=cosf(a.yaw);q={q.x*k-q.z*s,q.y,q.x*s+q.z*k};
+        s=sinf(a.tilt);k=cosf(a.tilt);q={q.x,q.y*k+q.z*s,q.z*k-q.y*s};
+        P o=rot(P{q.x,q.y},a.pitch);return{o.x,o.y,q.z};
+    }
+    V stand(V q)const{
+        q=turned(q);float near=1/(1-a.depth*q.z);
+        return{a.nose.x+q.x*L*near,a.nose.y+q.y*L*near,q.z*L};
+    }
+    // The far flank mirrors the near one: angles run once round the body.
+    static float facing(float angle){return angle>PI*.5f?PI-angle:angle;}
     V body(float u,float angle)const{
         float hi=profile(u,1),lo=profile(u,2),r=profile(u,3);
         float ca=cosf(angle),sa=sinf(angle);
         float papilla=ss(.246f,.112f,u)*ss(.001f,.016f,u);
         float node=field.n(57*u+3,angle*4.9f+7);
-        float bumps=papilla*(.0031f*ss(.29f,.92f,node)+.00032f*field.n(u*158,angle*11));
-        float lipDelta=angle-lip(u);
+        float bumps=papilla*(.0034f*ss(.34f,.95f,node)*ss(1.1f,.2f,abs(facing(angle)+.55f))+.00016f*field.n(u*158,angle*11));
+        float lipDelta=facing(angle)-lip(u);
         float margin=ss(.244f,.18f,u);
         float extra=bumps+.002f*margin*bell((lipDelta-.09f)*11);
         float y=mix(hi,lo,.5f+.5f*sa)+extra*sa;
@@ -59,120 +78,213 @@ struct Humpback {
         float move=.23f*sinf(phase*.82f+side*.42f-.91f*r);
         float u=.304f+.137f*r+.121f*r*r;
         float width=(.024f+.0085f*sinf(PI*powf(r,.82f)))*(1-powf(r,3.3f));
-        float bumps=(.0021f*sinf(r*72)+.00145f*sinf(133*r))*ss(.1f,.26f,r);
-        float y=.022f+(.218f+move*.51f)*r-.060f*r*r;
-        float z=(.083f+.014f*ss(0,.21f,r)+(.133f-.32f*move)*r-.018f*r*r)*side;
+        float bumps=(.0010f*sinf(r*47)+.0005f*sinf(83*r+1))*ss(.1f,.26f,r)*ss(1,.9f,r);
+        float y=.022f+(mix(.218f,.045f,a.fan)+move*.51f)*r-.060f*r*r;
+        float z=(.083f+.014f*ss(0,.21f,r)+(mix(.133f,.285f,a.fan)-.32f*move)*r-.018f*r*r)*side;
         if(side<0){u-=.125f*r;y-=.057f*r;}
-        return place(u+v*width+bumps*ss(.5f,-1,v),y-.72f*v*width+.029f*sinf(4*r),
+        return place(u+v*width+bumps*ss(.5f,-1,v),y-mix(.72f,-.12f,a.fan)*v*width+.014f*sinf(3*r),
                      z+.014f*(1-v*v)*(1-r)+v*width*.31f);
     }
     V fluke(float r,float v,int side)const{
         // Fan about a single caudal joint. Every chord shares the tangent at
         // the peduncle, avoiding a fold as the travelling wave turns over.
-        float theta=.528f+.223f*sinf(phase-5.1f);
+        const float theta=.07f*sinf(phase-5.1f);
         float op=.87f,alpha=atanf((spine(op+.001f)-spine(op-.001f))*500);
-        float leading=.851f+.045f*r+.141f*r*r;
-        float trailing=.944f+.040f*ss(0,.29f,r)-.008f*ss(.26f,.6f,r)+.061f*powf(r,3.5f);
-        trailing+=.00145f*(.41f*sinf(147*r)+sinf(62*r))*ss(.16f,.34f,r)*ss(1,.86f,r);
-        float reach=side*.157f*r;
+        // A swept crescent: the chord closes to a point at tips that trail well
+        // behind the joint, with a shallow notch and a lightly worn hind edge.
+        float leading=.852f+.030f*r+.122f*powf(r,1.8f);
+        float trailing=leading+.091f*powf(max(0.f,1-powf(r,1.55f)),.80f)+.010f*sinf(PI*r)*r-.006f*bell((r-.055f)/.05f);
+        trailing+=(.0004f*sinf(83*r)+.0007f*sinf(41*r+1))*ss(.10f,.24f,r)*ss(1,.80f,r);
+        float reach=side*.170f*r;
         float chord=mix(leading,trailing,v);
-        float arc=.011f*r*r*sinf(phase-1.9f)+.005f*sinf(PI*v);
-        P offset=rot(P{op-chord,reach*sinf(theta)+arc},a.pitch-alpha);
-        V joint=place(op,0,0);
-        return joint+V{offset.x,offset.y,reach*cosf(theta)+.006f*sinf(PI*v)}*L;
+        float taper=1-r*r;
+        // The tips droop on the upstroke and lift on the down.
+        float arc=.030f*r*r*sinf(phase-6.1f)+.006f*taper*sinf(PI*v);
+        P offset=rot(P{op-chord,reach*sinf(theta)+arc},-alpha);
+        return stand({offset.x-op,offset.y+spine(op),reach*cosf(theta)});
     }
     V dorsal(float r,float v)const{
         float u=.565f+.133f*r+.025f*v;
         float height=.032f*powf(ss(0,.73f,r),1.5f)*ss(.94f,.71f,r);
         return place(u,profile(u,1)+.012f-(.012f+height)*v,.009f*sinf(PI*r)*(1-v));
     }
+    // Raised round growths: a jittered cell pattern. Returns ring and centre.
+    static P barnacle(P q,uint32_t seed,float chance){
+        int i=int(floorf(q.x)),j=int(floorf(q.y));P best;
+        for(int b=-1;b<=1;b++)for(int a=-1;a<=1;a++){
+            uint32_t h=hash32((i+a)*7919u+(j+b)*104729u+seed);
+            if(rnd(h)>chance)continue;
+            P o={i+a+.2f+.6f*rnd(h+1),j+b+.2f+.6f*rnd(h+2)};
+            float r=.16f+.26f*rnd(h+3),d=len(q-o)/r;
+            if(d<1.5f){best.x=max(best.x,ss(1.35f,.92f,d)*ss(.30f,.62f,d));best.y=max(best.y,ss(.62f,.20f,d));}
+        }
+        return best;
+    }
+    // Relief of the eye region in units of the eye's radius: a soft mound,
+    // three uneven lid folds and fine skin creases that follow them.
+    P eyeAt(float x,float y)const{P v=rot(P{x-orbit.x,y-orbit.y},-a.pitch)/(L*EYE);v.x/=squash;return v;}
+    static float ringOf(P v){
+        float g=.10f*field.n(v.x*.9f+3,v.y*.9f)+.055f*field.n(v.x*2.7f,v.y*2.7f+8);
+        return sqrtf(sq((v.x+.12f)*.60f)+sq((v.y+.02f)*(v.y<0?.98f:1.12f)))+g;
+    }
+    static float crease(P v,float r){
+        // Noise is read around a circle, so nothing breaks where the angle wraps.
+        P d=v/(len(P{v.x*.75f,v.y})+1e-4f);float top=.5f-.5f*clamp(d.y,-1,1);
+        float f=0;
+        f+=(.40f+.60f*top)*expf(-sq((r-.93f)/.055f));
+        f+=(.18f+.72f*top)*(.75f+.5f*field.n(d.x*1.6f+3,d.y*1.6f))*expf(-sq((r-1.30f-.10f*top)/.075f));
+        f+=(.10f+.50f*top)*(.60f+.8f*field.n(d.x*1.8f+8,d.y*1.8f+5))*expf(-sq((r-1.92f)/.12f));
+        f+=.28f*(1-top)*expf(-sq((r-1.62f)/.09f));
+        return f;
+    }
+    static float relief(P v){
+        float r=ringOf(v);P d=v/(len(v)+1e-4f);
+        float a=field.n(d.x*2.2f+40,d.y*2.2f+r*.9f),b=field.n(d.x*5.1f,d.y*5.1f+17);
+        float fine=sinf(r*17+a*4.2f)*.0115f*(1+b)+field.n(d.x*3.1f+r*7,d.y*3.1f+r*6)*.030f+sinf(r*41+a*7+b*4)*.0042f;
+        return .95f*expf(-sq(r/1.75f))-.155f*crease(v,r)+fine*ss(3.4f,1.2f,r)*ss(.7f,1.f,r);
+    }
     V material(Part part,V n,P uv,float x,float y)const{
-        float u=uv.x,v=uv.y;
-        float X=u*(part==BODY?3630:part==FLIPPER?934:491),Y=v*(part==BODY?320:154);
-        float texture=field.f(X,Y);
-        float rough=field.f(X*4,Y*3.1f);
-        float grain=field.n(X*1.18f,Y*.92f);
-        float coarse=field.f(X*.41f,Y*.46f);
-        float var=clamp(.41f+.62f*texture+.39f*coarse+.23f*rough);
-        V pigment=mix(rgb(0x07141f),rgb(0x305064),var);
-        float plates=0,line=0,edge=0;
+        float u=uv.x,v=part==BODY?facing(uv.y):uv.y;
+        // Skin coordinates in body lengths. Octaves finer than a pixel vanish.
+        P q=part==BODY?P{u,v*.095f}:part==FLIPPER?P{u*.33f+3,v*.030f}:P{u*.17f+7,v*.075f};
+        auto N=[&](float f,float o){float k=ss(.75f,.28f,f*fp);return k>0?k*field.n(q.x*f+o,q.y*f+o*1.7f):0.f;};
+        float low=.50f*N(7.3f,1)+.30f*N(17,5)+.20f*N(41,9);
+        float mid=.50f*N(92,13)+.30f*N(214,21)+.20f*N(490,33);
+        float tiny=.55f*N(1050,41)+.45f*N(2400,55);
+        V pigment=mix(V{.0095f,.0165f,.0235f},V{.047f,.066f,.080f},clamp(.40f+.85f*low+.42f*mid+.18f*tiny));
+        // Close to the lens the hide resolves into fine ridges, pits and nicks.
+        float ridge=(N(3600,61)+.6f*N(5600,67))*.5f,pit=ss(.30f,.85f,field.n(q.x*1500+q.y*1300,q.y*1500-q.x*1300+73)*.7f+.5f*N(3300,5))*.45f*ss(.75f,.28f,1990*fp);
+        float grainy=field.n(q.x*760+2.5f*N(120,3),q.y*2900+3.f*N(90,6))*ss(.75f,.28f,2900*fp);
+        n.x+=.13f*ridge+.05f*grainy;n.y+=.16f*N(3100,83)+.17f*grainy-.30f*pit;
+        pigment*=1+.34f*ridge+.22f*grainy-.55f*pit;
+        float line=0,groovy=0,plates=0,rough=.5f+.5f*mid,edge=0;
+        n.x+=.10f*mid+.055f*tiny+.10f*N(33,71);n.y+=.10f*N(120,83)+.055f*N(1300,91)+.10f*N(37,97);
         if(part==BODY){
-            float seam=v-lip(u);
-            float mouth=ss(.235f,.195f,u);
+            float seam=v-lip(u),mouth=ss(.235f,.195f,u);
             float margin=mix(1.19f,lip(u)+.21f,ss(.31f,.095f,u));
-            float boundary=margin+.045f*sinf(31*u)+coarse*.27f+rough*.065f;
-            plates=ss(boundary-.03f,boundary+.08f,v)*ss(.69f,.46f,u);
-            float wave=(v-margin*.54f+u*1.37f+.032f*sinf(21*u)+.004f*texture+.026f*coarse)*12.1f;
-            plates*=ss(.007f,.045f,u);
-            float groove=fract(wave);
-            float crease=ss(.29f,.016f,abs(groove-.5f));
-            V belly=mix(rgb(0x446574),rgb(0xa5b8b9),var);
-            belly*=1-.66f*crease;
+            float boundary=margin+.045f*sinf(31*u)+.16f*low+.05f*mid;
+            plates=ss(boundary-.03f,boundary+.09f,v)*ss(.69f,.46f,u)*ss(.007f,.045f,u);
+            float groove=fract((v-margin*.54f+u*1.37f+.032f*sinf(21*u)+.012f*low)*12.1f);
+            groovy=ss(.24f,.02f,abs(groove-.5f))*plates;
+            V belly=mix(V{.050f,.074f,.086f},V{.245f,.285f,.285f},clamp(.46f+.85f*low+.45f*mid+.25f*tiny+.3f*grainy));
+            belly*=1-.74f*groovy;
             pigment=mix(pigment,belly,plates);
-            n.y+=plates*(.36f*sinf(TAU*groove)+.15f);
+            n.y+=plates*.62f*sinf(TAU*groove)*(1-.3f*groovy);
             line=mouth*bell((seam+.0035f)*42);
-            pigment*=1-.96f*line;
-            pigment+=rgb(0x758991)*(mouth*bell((seam-.074f)*28)*.4f);
+            pigment*=1-.9f*line;
+            n.y-=mouth*.55f*bell((seam-.07f)*26);
+            // Growths gather on the chin, the rostrum and behind the blowhole.
+            float place=ss(.075f,.015f,u)*ss(-.1f,.7f,v)+.55f*ss(.05f,.12f,u)*ss(.26f,.16f,u)*ss(-.35f,-.9f,v);
+            if(place>.02f){
+                // Crusted colonies: sparse, irregular, mostly the colour of the skin.
+                float colony=ss(.05f,.42f,field.n(q.x*52+5,q.y*52+2)+.5f*N(120,7));
+                P w=P{q.x,q.y}*215+P{N(310,3),N(310,8)}*.30f;
+                P g=barnacle(w,11,.80f*clamp(place)*colony);float chalk=.45f+.55f*clamp(.5f+N(700,2));
+                pigment=mix(pigment,V{.150f,.172f,.168f}*chalk,.80f*g.x);pigment=mix(pigment,V{.012f,.016f,.020f},.8f*g.y);
+                n.y-=.55f*(g.x-g.y)*(.5f+N(400,9));
+            }
             edge=ss(-.48f,-1.33f,v)*ss(.18f,.39f,u);
+            P e=eyeAt(x,y);float far=e.x*e.x*.4f+e.y*e.y;
+            if(far<14){
+                float h=relief(e),k=.02f,on=ss(14,7,far);
+                on*=seen;
+                float dx=(relief({e.x+k,e.y})-h)/k,dy=(relief({e.x,e.y+k})-h)/k;
+                if(c.shot==3)on*=.42f;
+                n.x-=dx*.95f*on;n.y-=dy*.95f*on;
+                pigment*=1-.62f*on*clamp(crease(e,ringOf(e)));
+            }
         }else{
-            float whitePatch=ss(.19f,.42f,coarse+v*.31f+rough*.34f+.24f*u);
-            if(part==DORSAL)whitePatch=0;
-            if(part==FLUKE)whitePatch*=.26f;
-            if(part==FLIPPER)whitePatch*=.83f*ss(.21f,.46f,u);
-            pigment=mix(pigment,rgb(0x9ebabc)*(.58f+var*.54f),whitePatch);
-            if(part==FLIPPER)edge=.76f*ss(-.72f,-.96f,v);
-            if(part==FLUKE)edge=.53f*ss(.76f,.98f,v);
+            float white=ss(.10f,.46f,.55f*low+v*.30f+.20f*mid+.22f*u);
+            if(part==DORSAL)white=0;
+            if(part==FLUKE)white*=.10f;
+            if(part==FLIPPER)white*=.80f*ss(.16f,.46f,u);
+            pigment=mix(pigment,V{.33f,.42f,.44f}*(.72f+.5f*mid),white);
             if(n.z<0)n=n*(-1);
-            if(part==FLIPPER)n=norm(mix(V{0,.39f,.92f},n,ss(.05f,.4f,u)));
+            if(part==FLIPPER){V root=turned({0,.39f,.92f});if(root.z<0)root=root*(-1);n=norm(mix(root,n,ss(.03f,.22f,u)));}
         }
-        float spots=ss(.35f,.59f,rough+.29f*grain+.18f*coarse);
-        float scar=ss(.87f,.965f,field.n(X*.027f+texture*.06f,Y*.58f+X*.09f));
-        pigment+=rgb(0x7ea1ae)*((spots*.47f+scar*.36f)*ss(.42f,.71f,var));
-        n=norm(n+V{.067f*rough+.031f*grain,.079f*texture+.053f*grain,0});
-        if(n.z<0)n=n*(-1);
-        V key=norm(V{.34f,-.89f,.24f});
-        float sun=clamp(dot(key,n));
-        float rim=1-clamp(n.z);
-        float sheen=powf(clamp(dot(n,norm(V{.23f,-.71f,.66f}))),42);
-        float glint=powf(clamp(dot(n,norm(V{-.44f,-.84f,.32f}))),32);
-        float sky=ss(.36f,.95f,-2*n.y*n.z);
-        float gold=c.shot==4?(.12f+.71f*c.iris+.26f*c.answer):.14f*ss(770,100,len(P{x,y}-c.lamp));
-        float rake=ss(.2f,.84f,n.x-.25f*n.y+.27f);
-        V color=pigment*(.19f+.91f*sun+.17f*clamp(n.y));
-        color+=rgb(0x75c6df)*(.16f*sky+.32f*sheen+.76f*glint)*(.8f+.42f*rough);
-        color+=ice*(sq(rim)*(.054f+.26f*sun+.06f*edge));
-        color+=fire*(gold*(rake*(.024f+.18f*var)+.55f*sheen));
-        color+=ice*(a.light*(edge*.046f+spots*(.022f+edge*.48f)));
-        color*=1-.86f*line;
-        if(part==FLIPPER)color*=.42f+.44f*ss(.02f,.71f,u);
-        if(part==FLUKE){
-            color*=.11f+.23f*ss(0,.86f,u);
-            color+=ice*(.042f*ss(1,.91f,u)*ss(.23f,.04f,v));
-            color=mix(rgb(0x162f41),color,ss(.035f,.28f,u));
+        // Healed scratches: long, thin and in families of a common direction.
+        for(int k=0;k<3;k++){
+            float ang=k==0?.32f:k==1?-.55f:1.15f;P g=rot(q,ang);
+            float f=(k==2?330.f:520.f),fade=ss(.8f,.3f,f*fp);
+            float cut=field.n(g.x*(26+9*k)+k*31,g.y*f),where=field.n(q.x*19+k*57,q.y*19+k*13);
+            float scar=ss(.93f,1.f,cut)*ss(.30f,.62f,where)*fade;
+            pigment+=V{.050f,.066f,.072f}*(scar*(1-plates*.7f));
         }
-        if(part==BODY)color=mix(color,rgb(0x162f41),ss(.826f,.911f,u));
-        float veil=c.shot==6?.12f:c.shot==5?.04f:.005f;
-        return mix(color,rgb(0x42718f),veil);
+        float patch=ss(.30f,.62f,low+.45f*mid+.25f*N(63,120))*(1-plates);
+        pigment+=V{.055f,.078f,.086f}*patch;
+        n=norm(n);if(n.z<0)n.z=-n.z;
+        return light(part,n,uv,pigment,x,y,rough,groovy,line,edge);
+    }
+    V light(Part part,V n,P uv,V pigment,float x,float y,float rough,float crease,float line,float edge)const{
+        float u=uv.x;V color;
+        float rim=powf(1-clamp(n.z),3.2f);
+        float hide=(1-.55f*crease)*(1-.85f*line);
+        if(c.shot==3){
+            // Wet skin in air. Broad sky, a break in the cloud up-left, lamp right.
+            float up=clamp(-n.y*.62f+.38f),sun=clamp(dot(n,norm(V{-.42f,-.80f,.36f})));
+            float lamp=clamp(dot(n,norm(V{.86f,-.22f,.38f})));
+            color=pigment*(V{.20f,.30f,.35f}*(1.05f*up)+V{.62f,.84f,.94f}*(1.25f*sun)+V{1,.55f,.22f}*((part==BODY?.40f:.16f)*lamp*c.power));
+            float s1=powf(clamp(dot(n,norm(V{-.26f,-.62f,.74f}))),46),s2=powf(clamp(dot(n,norm(V{-.50f,-.80f,.28f}))),14);
+            float s3=powf(clamp(dot(n,norm(V{.62f,-.16f,.77f}))),40);
+            color+=(V{.62f,.84f,.92f}*(.34f*s1+.15f*s2)+V{1,.58f,.26f}*(.22f*s3*c.power))*(.55f+.75f*rough)*hide;
+            color+=V{.26f,.40f,.46f}*(rim*(.18f+.62f*up));
+        }else{
+            // Under water: blue from the surface with moving caustics, green
+            // from the streets below, and the beacon through the swell.
+            float up=clamp(-n.y*.78f+.22f),down=clamp(n.y*.80f+.16f);
+            float depthLight=c.shot==2?.40f:c.shot==4?1.f:c.shot==5?1.f-.25f*c.u:.80f;
+            float net=p.net(P{x+.30f*y+c.t*L*.020f,y*1.25f-.2f*x}*(1/(L*.046f)));
+            float key=(.42f+2.1f*net*ss(.22f,.80f,up))*up;
+            color=pigment*(V{.34f,.92f,1.18f}*(1.55f*depthLight*key)+V{.05f,.12f,.16f}*(.75f+.4f*n.z));
+            float city=c.city*(c.shot==4?1.05f:c.shot==6?.95f:1.15f);
+            color+=pigment*V{.16f,1.05f,.62f}*(2.1f*city*down);
+            float s=powf(clamp(dot(n,norm(V{.10f,-.80f,.60f}))),20);
+            color+=V{.16f,.46f,.56f}*(s*(.10f+.65f*net)*depthLight*hide);
+            color+=V{.07f,.26f,.33f}*(rim*(.12f+.75f*up)*depthLight);
+            color+=V{.03f,.33f,.19f}*(rim*down*city*.95f);
+            if(c.shot==2){
+                float back=powf(1-clamp(n.z),2.2f)*clamp(-n.y*.9f+.25f*n.x+.1f);
+                color+=V{.95f,.52f,.20f}*(.36f*back*(.5f+.5f*c.power)*bell((x-1330)/420)*(.5f+1.2f*net));
+                // The bright disc overhead rims her back and fills the raised fin.
+                color+=V{.16f,.42f,.50f}*(powf(1-clamp(n.z),1.7f)*clamp(-n.y*.9f+.25f)*(.45f+.9f*net));
+                color+=pigment*V{.30f,.85f,1.05f}*(.42f*clamp(.35f-n.y*.5f));
+            }
+            // The call reaches her: warm light rakes the brow on every note.
+            float warm=c.shot==4?c.answer*.20f:c.shot==6?.5f*c.flash:c.shot==2?.32f*c.power:0;
+            float rake=clamp(dot(n,norm(V{.55f,-.62f,.52f})));
+            color+=(pigment*V{1,.52f,.20f}*(3.1f*rake)+V{1,.55f,.22f}*(.10f*powf(rake,9)))*(warm*(.5f+1.1f*net));
+        }
+        if(part==FLIPPER)color*=.60f+.40f*ss(.02f,.5f,u);
+        if(part==FLUKE)color*=.42f+.30f*ss(0,.6f,u);
+        (void)edge;
+        return veil(color,y);
+    }
+    // Aerial perspective through air or water.
+    V veil(V color,float y)const{
+        float k=c.shot==3?.05f:c.shot==2?.34f:c.shot==4?.035f:c.shot==5?mix(.10f,.30f,clamp((1900-L)/1700)):.20f+.16f*clamp((900-L)/700);
+        V water=c.shot==3?V{.075f,.120f,.140f}:mix(V{.0045f,.030f,.045f},V{.006f,.090f,.060f},c.city*ss(330,816,y));
+        return mix(color,water,k);
     }
     void triangle(const Vertex& a,const Vertex& b,const Vertex& d,Part part){
         P o=a.pos.xy(),ab=b.pos.xy()-o,ad=d.pos.xy()-o;
         float det=ab.x*ad.y-ab.y*ad.x;
         if(abs(det)<1e-6f)return;
+        // The far side of a closed body is never seen.
+        if(part==BODY&&a.n.z<-.02f&&b.n.z<-.02f&&d.n.z<-.02f)return;
         float inv=1.f/det;
-        int left=max(0,int(o.x+min({0.f,ab.x,ad.x}))),right=min(p.w-1,int(o.x+max({0.f,ab.x,ad.x})));
-        int top=max(0,int(o.y+min({0.f,ab.y,ad.y}))),bottom=min(p.h-1,int(o.y+max({0.f,ab.y,ad.y})));
+        int left=max(0,int(floorf(o.x+min({0.f,ab.x,ad.x})))),right=min(W-1,int(o.x+max({0.f,ab.x,ad.x})));
+        int top=max(0,int(floorf(o.y+min({0.f,ab.y,ad.y})))),bottom=min(H-1,int(o.y+max({0.f,ab.y,ad.y})));
         for(int j=top;j<=bottom;j++)for(int i=left;i<=right;i++){
             P v={i+.5f-o.x,j+.5f-o.y};
             float l=(v.x*ad.y-v.y*ad.x)*inv,r=(v.y*ab.x-v.x*ab.y)*inv,q=1-l-r;
             if(l<-.0001f||r<-.0001f||q<-.0001f)continue;
-            int id=j*p.w+i;
+            int id=j*W+i;
             float z=a.pos.z*q+b.pos.z*l+d.pos.z*r;
             if(z<depth[id])continue;
-            depth[id]=z;
             P uv=a.uv*q+b.uv*l+d.uv*r;
-            V shade=material(part,norm(a.n*q+b.n*l+d.n*r),uv,i*p.px,j*p.px);
-            if(part==FLIPPER&&z>0&&uv.x<.21f)shade=mix(p.img[id],shade,ss(.04f,.21f,uv.x));
-            p.img[id]=shade;
+            V shade=material(part,norm(a.n*q+b.n*l+d.n*r),uv,(i+X0)/S,(j+Y0)/S);
+            if(part==FLIPPER&&z>0&&uv.x<.09f&&depth[id]>-1e5f)shade=mix(ink[id],shade,ss(.03f,.09f,uv.x));
+            depth[id]=z;ink[id]=shade;
         }
     }
     template<class F>void mesh(Part part,int nu,int nv,float first,float last,float bottom,float top,F fn){
@@ -181,7 +293,7 @@ struct Humpback {
         for(int i=0;i<=nu;i++)for(int j=0;j<=nv;j++){
             float u=mix(first,last,float(i)/nu),v=mix(bottom,top,float(j)/nv);
             auto& e=at(i,j);
-            e.uv={u,v};e.pos=fn(u,v)*p.s;
+            e.uv={u,v};e.pos=fn(u,v)*S;e.pos.x-=X0;e.pos.y-=Y0;
         }
         for(int i=0;i<=nu;i++)for(int j=0;j<=nv;j++){
             auto &vertex=at(i,j);
@@ -193,90 +305,228 @@ struct Humpback {
             }
         }
     }
+    // A real humpback eye: small, dark, deep in folded skin, with a broad
+    // horizontal pupil. In close-up its wet surface carries the whole story:
+    // the bright sea above, the beacon's flash, and the first city lights.
     void eye(){
-        P center=body(.231f,.158f).xy();
-        float a=L*.0095f;
-        if(center.x<-4*a||center.x>WIDTH+4*a||center.y>HEIGHT+4*a)return;
-        float blink=ss(23.18f,23.34f,t)*ss(23.69f,23.4f,t);
-        float close=1-blink*.98f;
-        p.box(center.x-4*a,center.y-3*a,center.x+4*a,center.y+3*a,[&](V& col,float x,float y){
-            P v=rot(P{x-center.x,y-center.y},-this->a.pitch)/a;
-            float r=sqrtf(sq(v.x*.81f)+sq(v.y*1.23f)),g=field.n(x*.21f,y*.21f);
-            float angle=atan2f(v.y,v.x);
-            float skin=ss(3.04f,1.1f,r),wrinkle=sinf(18*r+cosf(angle*4)+.39f*g);
-            col*=1-.46f*skin+skin*.16f*wrinkle;
-            col+=rgb(0x84a9b8)*(bell((r-1.06f)*7)*(.28f-.17f*wrinkle)*clamp(v.y+.28f));
-            float rt=sqrtf(sq(v.x*.875f)+sq((v.y-.049f)/(.64f*close)));
-            if(rt<1){
-                float gaze=.103f*cosf(.81f*t);
-                P focus=v-P{.067f+gaze,-.04f+.072f*sinf(t)};
-                float ir=len(focus)*1.37f;
-                float striation=field.n(atan2f(focus.y,focus.x)*41,ir*5);
-                V iris=fire*(clamp(.63f+.31f*striation+.11f*g)*(.41f+c.answer*2.22f)*ss(1.1f,.73f,ir));
-                V ball=mix(rgb(0x030712),iris,ss(.57f-.22f*c.answer,.7f-.18f*c.answer,ir));
-                ball+=rgb(0x9dd4e7)*(.36f*bell((v.y+.24f+v.x*.16f)*9)*ss(.92f,.54f,rt));
-                ball+=V{1,.92f,.79f}*(2.97f*bell(len(v-P{.30f,-.26f})*27));
-                float sweep=bell((v.x-1.6f+3*c.iris)*13);
-                ball+=V{1,.75f,.36f}*(sweep*bell((v.y+.12f)*7)*c.iris);
-                ball*=.63f+.37f*ss(-.45f,.05f,v.y);
-                col=mix(col,ball,ss(1,.88f,rt));
+        P center=orbit;
+        float a=L*EYE;
+        if(seen<=0||center.x<-6*a||center.x>WIDTH+6*a||center.y>HEIGHT+6*a||center.y<-6*a)return;
+        float blink=ss(23.10f,23.28f,t)*ss(23.66f,23.38f,t);
+        float open=1-.97f*blink;
+        float wide=1+.10f*c.answer;
+        int i0=max(0,int((center.x-6*a)*S)-X0),i1=min(W,int((center.x+6*a)*S)-X0),j0=max(0,int((center.y-4*a)*S)-Y0),j1=min(H,int((center.y+4*a)*S)-Y0);
+        for(int j=j0;j<j1;j++)for(int i=i0;i<i1;i++){
+            float x=(i+.5f+X0)/S,y=(j+.5f+Y0)/S;
+            V& col=ink[j*W+i];const V skin=col;
+            P v=eyeAt(x,y);
+            // Lid opening: a rounded slot, drooping toward the outer corner.
+            float px0=v.x*.80f,half=(.66f*powf(max(0.f,1-px0*px0),.60f)-.05f*px0)*open*wide;
+            float mid=.05f*sinf(v.x*1.2f)-.02f+.16f*blink;
+            float over=(v.y-mid+half),below=(mid+half*.92f-v.y);
+            float inside=min(over,below);
+            col*=1-.55f*ss(.0f,.16f,-inside)*0-.50f*expf(-sq((inside+.01f)/.075f));
+            // Wet rim of the lid.
+            col+=(V{.16f,.34f,.40f}+V{.40f,.20f,.07f}*c.answer)*((.22f+.40f*ss(-.3f,.6f,field.n(v.x*5.5f+2,c.t*.7f)))*expf(-sq((inside+.050f)/.020f))*ss(.55f,-.5f,v.y)*ss(1.3f,.8f,abs(v.x))*ss(.12f,.55f,open));
+            if(inside>0&&abs(v.x)<1.25f){
+                P gaze={.17f+.055f*cosf(.81f*t)+.05f*c.answer,.02f+.030f*sinf(t*.9f)};
+                P f=v-gaze;f.y-=mid*.4f;
+                float r=len(f)/.70f,ang=atan2f(f.y,f.x);
+                float fibre=.5f+.5f*field.n(ang*23,r*2.2f+3)+.35f*field.n(ang*61+5,r*4);
+                V iris=mix(V{.030f,.016f,.009f},V{.125f,.066f,.028f},clamp(fibre))*(.55f+.75f*ss(.3f,.95f,r));
+                iris=iris*(V{1,1,1}+V{2.5f,1.35f,.55f}*c.answer)+V{.004f,.018f,.014f}*(c.city*fibre);
+                float limbus=ss(.80f,1.0f,r);
+                V sclera=V{.016f,.013f,.012f}*(1-.4f*abs(v.x));
+                V ball=mix(iris*(1-.75f*limbus),sclera*.55f,ss(.95f,1.04f,r));
+                // The pupil is a horizontal bar with a sagging upper edge.
+                float shut=1-.34f*c.answer;
+                P e={f.x/.44f,(f.y-.035f*cosf(f.x*5))/(.21f*shut)};
+                ball=mix(V{.0016f,.0022f,.0030f},ball,ss(.90f,1.10f,sqrtf(sq(e.x)+sq(e.y))));
+                // Light falling on a sphere, plus the shadow of the lid.
+                ball*=(.30f+.85f*ss(-.1f,.55f,over))*(.55f+.45f*ss(0,.25f,below))*(.75f+.5f*ss(.5f,-.6f,v.y));
+                // Cornea: the environment, compressed. Normal from the curve.
+                V nrm=norm(V{v.x*.60f,v.y*.88f,1});
+                float ref=.05f+.65f*powf(1-nrm.z,1.5f);
+                float wob=.05f*sinf(c.t*2.1f+v.x*4);
+                // The bright disc of the surface, small and curved high on the eye.
+                P disc={(v.x+.06f+.10f*v.y)/.66f,(v.y+.40f+.16f*sq(v.x))/.17f};
+                float sea=ss(1.12f+wob,.66f+wob,len(disc))*(.45f+1.5f*this->p.net({v.x*.8f+c.t*.1f,v.y*2}));
+                ball+=V{.10f,.33f,.42f}*(sea*(.45f+ref)*.62f);
+                // A warm square of light: the optic, seen as she sees it.
+                P b={(v.x-gaze.x+.40f)/.092f,(v.y+.22f)/.125f};
+                float panel=expf(-powf(b.x*b.x+b.y*b.y,1.6f));
+                ball+=V{1,.60f,.24f}*(panel*(.28f+4.2f*c.answer));
+                ball+=V{1,.62f,.28f}*(c.answer*.30f*expf(-sq((v.y+.22f)/.05f)-sq((v.x-gaze.x+.40f)/.62f)));
+                // The drowned city, wrapped round the lower half of the cornea:
+                // ranks of pipes on either side of one warm bell.
+                if(c.city>0){
+                    float bend=1+.42f*sq(v.x),X=(v.x-gaze.x)*bend,base=.55f-.30f*sq(v.x),yy=(base-v.y)*(1+.25f*sq(v.x)),up=ss(.10f,.85f,c.city);
+                    V town=V{.008f,.150f,.082f}*(ss(.42f,-.05f,yy)*(1+.5f*field.n(v.x*3,v.y*4+c.t*.1f)));
+                    for(int layer=0;layer<2;layer++){
+                        float scale=layer?11.5f:19.f,U=X*scale+layer*3.7f;int k=int(floorf(U));float fx=fract(U)-.5f;
+                        float valley=ss(.06f,.75f,abs(X-.20f)),tall=((layer?.10f:.08f)+.30f*rnd(hash32(k*31+layer*991+5))*(.25f+.75f*valley))*up;
+                        float cap=tall-(.5f-sqrtf(max(0.f,.25f-fx*fx)))*.10f,in=ss(.50f,.40f,abs(fx))*ss(.02f,-.02f,yy-cap)*ss(-.14f,-.02f,yy);
+                        float round=sqrtf(max(0.f,1-4*fx*fx));
+                        float wy=yy*(layer?36.f:46.f),wx=fx*4;uint32_t q=hash32(k*771+int(floorf(wx))*37+int(floorf(wy))*1009+layer);
+                        float lit=(rnd(q)<.26f)*bell((fract(wx)-.5f)*3.f)*bell((fract(wy)-.5f)*2.2f);
+                        V body=V{.005f,.085f,.050f}*(.25f+.95f*round)*ss(.42f,-.05f,yy)+mix(V{.05f,.62f,.34f},V{.9f,.72f,.34f},(rnd(q+1)<.16f)*1.f)*(lit*(layer?.62f:.40f));
+                        town=mix(town,body*(layer?1.f:.62f),in);
+                    }
+                    P o={(X-.20f)/.20f,yy/(.20f*up+1e-3f)};float l=len(o);
+                    float ribs=.70f+.30f*ss(.10f,.32f,abs(fract(asinf(clamp(o.x/max(.05f,sqrtf(max(0.f,1-o.y*o.y))),-1,1))*2.55f)-.5f));
+                    if(o.y>-.7f)town=mix(town,V{1,.60f,.24f}*((.42f+.50f*ss(1,0,o.y))*ribs),ss(1.06f,.94f,l));
+                    town+=V{.42f,.24f,.09f}*(.30f*expf(-l*l*.42f));
+                    ball=ball*(1-.55f*c.city*ss(-.10f,.30f,v.y))+town*(c.city*.86f*ss(-.16f,.10f,.42f-yy)*ss(1.2f,.7f,abs(v.x)));
+                }
+                if(c.shot!=4)ball*=c.shot==2?.42f:.60f;
+                col=mix(col,ball,ss(0,.045f,inside));
             }
-        });
-        p.glow(center,a*3,a*2,fire*(.018f+c.answer*.21f));
+            if(seen<1)col=mix(skin,col,seen);
+        }
     }
-    void run(){
+    void run(float ceiling=-1e5f,float floorY=1e5f){
+        // Bounds from the spine and both sets of fins.
+        P lo={1e6f,1e6f},hi={-1e6f,-1e6f};
+        auto grow=[&](V q){lo={min(lo.x,q.x),min(lo.y,q.y)};hi={max(hi.x,q.x),max(hi.y,q.y)};};
+        for(int i=0;i<=40;i++){
+            float k=i/40.f;for(int q=0;q<8;q++)grow(body(k*.939f,q*PI/4-PI/2));grow(dorsal(k,1));
+            for(int side:{-1,1})for(int e:{-1,0,1}){grow(fin(k,e,side));grow(fluke(k,.5f+.5f*e,side));}
+        }
+        orbit=body(.231f,.158f).xy();
+        seen=ss(.10f,.45f,turned({0,-.12f,.99f}).z);squash=max(.35f,turned({1,0,0}).x);
+        lo.y=max(lo.y,ceiling);hi.y=min(hi.y,floorY);
+        float q=c.shot==4?1.35f:2;S=p.s*q;fp=1/(L*S);
+        X0=max(0,int((lo.x-6)*S));Y0=max(0,int((lo.y-6)*S));
+        W=min(int(WIDTH*S),int((hi.x+6)*S))-X0;H=min(int(HEIGHT*S),int((hi.y+6)*S))-Y0;
+        if(W<=0||H<=0)return;
+        depth.assign(size_t(W)*H,-1e6f);ink.assign(size_t(W)*H,V{});
         mesh(FLIPPER,96,15,0,1,-1,1,[&](float u,float v){return fin(u,v,-1);});
         mesh(DORSAL,56,8,0,1,0,1,[&](float u,float v){return dorsal(u,v);});
         for(int side:{-1,1})mesh(FLUKE,96,18,0,1,0,1,[&](float u,float v){return fluke(u,v,side);});
-        mesh(BODY,300,74,0,.939f,-PI*.5f,PI*.5f,[&](float u,float v){return body(u,v);});
+        mesh(BODY,420,220,0,.939f,-PI*.5f,PI*1.5f,[&](float u,float v){return body(u,v);});
         mesh(FLIPPER,120,18,0,1,-1,1,[&](float u,float v){return fin(u,v,1);});
         eye();
-        RNG r{11221};
-        for(int j=0;j<1300;j++){
-            float u=r(.031f,.90f),v=r(-1.48f,.95f);
-            P o=body(u,v).xy();
-            float size=r(.00016f,.00123f)*L;
-            float z=sq(r())*ss(.31f,-1.18f,v);
-            float band=ss(.38f,-.72f,v)*bell((v+.74f+.23f*sinf(24*u))*5);
-            float wake=bell((u-.13f-.21f*(t-24))/.085f)*ss(23.8f,24.5f,t)*ss(29,27.5f,t);
-            V col=mix(ice,fire,wake)*((z*.41f+band*.94f)*a.light*(.45f+wake*1.32f));
-            p.disc(o,size,size*.74f,col,1,true);
-            if(j%6==0&&size>.61f)p.glow(o,size*6,size*6,col*.53f);
+    }
+    // Area-average the layer onto the plate. `keep` can clip at a waterline.
+    template<class K> void lay(K keep){
+        if(W<=0||H<=0)return;
+        float k=S/p.s;
+        int x0=max(0,int(X0/k)),x1=min(p.w,int((X0+W)/k)+1),y0=max(0,int(Y0/k)),y1=min(p.h,int((Y0+H)/k)+1);
+        for(int j=y0;j<y1;j++)for(int i=x0;i<x1;i++){
+            float m=keep((i+.5f)*p.px,(j+.5f)*p.px);if(m<=0)continue;
+            V sum;float cover=0,total=0;
+            float ax=i*k-X0,bx=ax+k,ay=j*k-Y0,by=ay+k;
+            for(int y=int(floorf(ay));y<by;y++)for(int x=int(floorf(ax));x<bx;x++){
+                float area=(min(bx,x+1.f)-max(ax,float(x)))*(min(by,y+1.f)-max(ay,float(y)));
+                if(area<=0)continue;
+                total+=area;
+                if(x<0||y<0||x>=W||y>=H||depth[y*W+x]<-1e5f)continue;
+                sum+=ink[y*W+x]*area;cover+=area;
+            }
+            if(cover>0){V& d=p.pix(i,j);d=mix(d,sum/cover,m*cover/total);}
         }
     }
 };
-void Plate::whale(Whale w,int){Humpback(*this,w).run();}
 
-// Project points on previous poses through the current shot. This falling
-// runoff is layered behind the live surface, unlike the front curtain of spray.
-void Plate::runoff(Whale w,int index){
-    if(c.shot!=3&&c.shot!=5&&c.shot!=6)return;
-    RNG rng{3871u+3151u*index};
-    Humpback source(*this,w);
-    float scale=clamp(w.length/1120,.41f,1.6f);
-    float lift=c.shot==3?1.f:c.shot==5?.24f:.09f;
-    float g=340*scale*lift,life=c.shot==3?1.89f:2.62f;
-    int count=c.shot==3?4600:1650;
-    for(int i=0;i<count;i++){
-        float speed=rng(.79f,1.22f),age=fract(c.t*speed/life+rng())*life/speed;
-        float u=rng(.02f,.938f),v=rng(.35f,1.52f);
-        float wind=rng(28,82),z=rng(),size=rng(.17f,1.45f),jitter=rng(-34,34);
-        int sourceFrame=c.frame-int(age*FPS);
-        if(sourceFrame<Cut::marks[c.shot])continue;
-        Cut prev(sourceFrame);
-        source.a=prev.whales[index];
-        source.phase=source.a.phase;
-        source.L=source.a.length;
-        P pos=(i%5==0?source.fin(u,.95f,1):source.body(u,v)).xy();
-        if(pos.y>prev.horizon)continue;
-        pos.x+=prev.drift-c.drift-wind*age;
-        pos.y+=c.horizon-prev.horizon+.5f*g*age*age+jitter*age;
-        if(pos.y>c.horizon+23)continue;
-        float f=ss(life*.79f,0,age)*ss(.06f,.19f,c.u+age*.5f);
-        float trail=(.018f*g*age+.76f)*scale;
-        V color=mix(rgb(0x96bdd0),ice,z)*(.13f+1.06f*z*z);
-        float opacity=(c.shot==3?.72f:.33f)*f;
-        line(pos,pos+P{-1.26f*scale,trail},size*scale,color,opacity,true,.32f);
-        if(z>.93f)glow(pos,7*scale,7*scale,ice*(opacity*.68f));
+void Plate::whale(Whale a){
+    if(c.shot==3){
+        // Clip at the sea, which heaps up around the body.
+        Humpback animal(*this,a);animal.run(-1e5f,Cut::line_y()+40);
+        auto lineAt=[&](float x){return Cut::line_y()+6*sinf(x*.021f+c.t*2.3f)+9*field.f(x*.9f+c.t*30,c.t*21);};
+        // Mirror image first, stretched and broken by the swell.
+        Canvas image(w);
+        {
+            std::swap(image.img,img);
+            animal.lay([&](float x,float y){return ss(1.5f,-1.5f,y-lineAt(x));});
+            std::swap(image.img,img);
+        }
+        box(0,Cut::line_y(),WIDTH,HEIGHT,[&](V& out,float x,float y){
+            float d=y-Cut::line_y();
+            float wob=(field.f(x*.9f+c.t*11,y*3.4f+c.t*26)+.6f*field.f(x*2.3f,y*7.4f-c.t*31))*(9+d*.42f);
+            // The swell smears a reflection downwards, more with distance.
+            V r;for(int k=0;k<6;k++){
+                float g=field.n(x*.045f+k*7.3f,y*.11f+c.t*2.1f+k*3.1f);
+                r+=image.sample(x+wob+g*(4+d*.16f),Cut::line_y()-d*(.85f+.16f*k)-wob*.8f);
+            }
+            r=r/6;
+            float on=clamp((r.x+r.y+r.z)*30);
+            out=mix(out,r*.55f+out*.30f,on*.50f*ss(250,10,d));
+        });
+        animal.lay([&](float x,float y){return ss(1.5f,-1.5f,y-lineAt(x));});
+        // White water where anything cuts the surface: body, fins or flukes.
+        // Contact is kept for a second and a half, so foam outlives its cause.
+        vector<float> churn(WIDTH/4+1);
+        for(int back=0;back<=36;back+=4){
+            if(c.frame-back<Cut::marks[3])break;
+            Humpback past(*this,Cut(c.frame-back).whales[0]);
+            float w=expf(-back/15.f);
+            auto touch=[&](V q){
+                float near=ss(24,4,abs(q.y-Cut::line_y()));if(near<=0)return;
+                for(int k=-9;k<=9;k++){int i=int(q.x/4)+k;if(i>=0&&i<int(churn.size()))churn[i]=max(churn[i],w*near*(1-abs(k)/10.f));}
+            };
+            for(int i=0;i<=150;i++)for(int k=0;k<8;k++)touch(past.body(i/160.f,k*PI/4-PI/2));
+            for(int side:{-1,1})for(int i=0;i<=40;i++)for(int e=0;e<3;e++){touch(past.fin(i/40.f,e-1.f,side));touch(past.fluke(i/40.f,e*.5f,side));}
+        }
+        box(0,Cut::line_y()-70,WIDTH,Cut::line_y()+80,[&](V& p,float x,float y){
+            float f=clamp(x/4,0,churn.size()-1.01f);int i=int(f);float on=mix(churn[i],churn[i+1],f-i);
+            if(on<.02f)return;
+            float d=y-lineAt(x);
+            float n=field.f(x*1.5f+c.t*24,y*2.1f-c.t*60),g=field.f(x*4.6f-c.t*40,y*6.2f-c.t*90);
+            float fine=field.n(x*.31f+c.t*3,y*.42f-c.t*7)+.6f*field.n(x*.83f,y*.97f-c.t*11);
+            // Uneven heaps above the line, torn lace trailing below it.
+            float heap=(5+40*sq(clamp(.42f+1.3f*field.f(x*1.05f+c.t*52,77)+.5f*field.f(x*3.3f-c.t*30,31))))*on;
+            float up=ss(-heap,-heap*.35f,d+6*g+3*fine),down=ss(34*on+5,3,d-11*n);
+            float torn=ss(-.35f+.5f*ss(4,34,d),.35f+.5f*ss(4,34,d),n+.8f*g+.35f*fine);
+            float a=clamp(up*down*torn*1.25f)*ss(.02f,.35f,on);
+            float lit=.70f+.35f*g+.22f*fine+.34f*ss(6,-heap,d);
+            p=mix(p,V{.42f,.56f,.62f}*max(.25f,lit),a*.94f);
+        });
+        return;
     }
+    Humpback animal(*this,a);animal.run();
+    if(c.shot==6)animal.lay([&](float x,float y){return ss(-2,10,y-lap(x));});
+    else animal.lay([](float,float){return 1.f;});
+}
+
+// Water shed by the body. Each drop leaves a point on an earlier pose, with
+// that point's own velocity, and then falls freely, so sheets trail the motion
+// instead of following it. The heavy ones also feed a soft sheet of mist.
+void Plate::runoff(){
+    if(c.shot!=3)return;
+    RNG rng{3871u};
+    Humpback source(*this,c.whales[0]);
+    auto pose=[&](int frame){source.a=Cut(frame).whales[0];source.phase=source.a.phase;source.L=source.a.length;};
+    const float g=620,level=Cut::line_y();
+    vector<V> cloud(img.size());
+    struct Fall {P at;float speed,size,alpha;V ink;};vector<Fall> falls;
+    for(int i=0;i<34000;i++){
+        float life=rng(.40f,1.25f),age=fract(c.t/life+rng())*life;
+        // Most of it runs to the lowest edge of the body and leaves from there.
+        float u=.02f+.90f*rng(),v=1.57f-1.5f*powf(rng(),2.2f),z=rng(),size=rng(),jx=rng(-1,1),jy=rng(-1,1);
+        int from=c.frame-int(age*FPS);
+        if(from<Cut::marks[3])continue;
+        auto point=[&]{return (i%5==0?source.fin(u,.95f,1):source.body(u,v)).xy();};
+        pose(from);P pos=point();
+        if(pos.y>level-6)continue;
+        // Rivulets: water leaves in strings, not as an even curtain.
+        float string=field.n(u*46+3,i%5?0.f:9.f)+.6f*field.n(u*131,2);
+        float wet=ss(-.25f,.7f,string)*ss(.15f,.8f,c.local)*ss(6.8f,4.6f,c.local);
+        if(wet<.02f)continue;
+        pose(min(from+1,Cut::marks[4]-1));P kick=(point()-pos)*float(FPS);
+        pos.x+=kick.x*age*.55f+jx*18*age-20*age;
+        float vy=kick.y*.55f+jy*22;
+        pos.y+=vy*age+.5f*g*age*age;
+        if(pos.y>level+12)continue;
+        float f=ss(life,life*.45f,age)*ss(0,.08f,age)*wet;
+        falls.push_back({pos,vy+g*age,size,f*(.10f+.30f*z*z),mix(V{.16f,.25f,.29f},V{.56f,.72f,.78f},z*z)});
+        float x=pos.x*s,y=pos.y*s;
+        if(x>=1&&y>=1&&x<w-2&&y<h-2)cloud[int(y)*w+int(x)].x+=f*s*s*(.4f+2*size*size);
+    }
+    Pyramid soft;soft.build(cloud,w,h,s,8);
+    box(0,40,WIDTH,level+12,[&](V& p,float x,float y){
+        float n=field.f(x*5.2f,y*.8f-c.t*260);
+        float d=(soft.tap(2,x,y).x*.9f+soft.tap(3,x,y).x*1.6f+soft.tap(5,x,y).x*1.7f)*(1+.9f*n);
+        p=mix(p,V{.27f,.38f,.43f}*(.85f+.4f*n),(1-expf(-max(0.f,d)*.42f))*.60f);
+    });
+    for(auto& d:falls)line(d.at,d.at+P{-.8f,-min(9.f,.0085f*d.speed)},.35f+1.15f*powf(d.size,5),d.ink,d.alpha,false,.4f);
 }

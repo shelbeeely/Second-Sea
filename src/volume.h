@@ -41,10 +41,10 @@ struct Cloud {
                 float m=.64f-abs(z-170)*.0019f-.48f*ss(200,595,y);
                 float d=f+m-.57f;
                 if(d>-.35f){
-                    d+=.16f*noise(a*8,b*8,c*8)+.083f*noise(a*16,b*16,c*16)
-                      +.048f*noise(a*32,b*32,c*32)+.022f*noise(a*64,b*64,c*64);
+                    d+=.21f*noise(a*8,b*8,c*8)+.135f*noise(a*16,b*16,c*16)
+                      +.085f*noise(a*32,b*32,c*32)+.048f*noise(a*64,b*64,c*64);
                 }
-                float density=.42f*ss(-.06f,.55f,d);
+                float density=.27f*ss(-.06f,.62f,d);
                 int r=min(i+3,W-1),p=max(j-4,0)*W+r;
                 float incident=shadow[p]*.82f+shadow[p-1]*.18f;
                 next[at]=incident*(1-density*.87f);

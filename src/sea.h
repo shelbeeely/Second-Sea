@@ -1,142 +1,154 @@
 #pragma once
 #include "plate.h"
-
+// A perspective ocean. Near the lens each ray marches the displaced surface;
+// farther out the filtered tile supplies mean slope and roughness. Reflections
+// read a blurred copy of the sky, and trace the lighthouse itself.
 void Plate::water(){
-    if(sea.empty()||c.horizon>=HEIGHT)return;
-    Canvas reflection(w);
-    img.swap(reflection.img);
-    img=reflection.img;
-    // The normal atlas comes from the displaced surface in Blender. Two
-    // rotated, differently scaled patches keep the 58 m tile out of view.
-    auto wave=[&](float x,float z){
-        int i=floorf(x),j=floorf(z);
-        x-=i;z-=j;
-        int a=i&255,b=(i+1)&255,p=(j&255)*256,q=((j+1)&255)*256;
-        return mix(mix(sea[p+a],sea[p+b],x),mix(sea[q+a],sea[q+b],x),z);
-    };
-    float F=1210*c.seaZoom,H=4.85f/c.seaZoom,level=c.horizon;
-    float anchor=c.base(),oceanTime=c.t;
-    float d=ss(15,21,c.t)*ss(22.5f,21,c.t);
-    box(0,level,WIDTH,HEIGHT,[&](V& out,float x,float y){
-        float v=max(.1f,y-level),dir=(x-960)/F;
-        float Z=H*F/(v+8.f),X=Z*dir+c.drift*.025f;
-        float near=ss(0,105,v);
-        V q=wave(X*4.414f+146,Z*4.414f+14);
-        float scale=1+q.z*near*.028f;
-        V b=wave((X*9.4f+Z*18.9f)*scale,(-X*18.9f+Z*9.4f)*scale);
-        V j=wave((X*84+Z*7.1f)*scale,(Z*91-X*5.4f)*scale);
-        float ripple=field.f(X*109+oceanTime*24,Z*160+oceanTime*48);
-        float nx=(q.x+.48f*b.x+.19f*j.x+.018f*ripple);
-        float nz=(q.y+.52f*b.y+.22f*j.y+.038f*ripple);
-        float height=q.z+b.z*.14f+j.z*.037f;
-        float mask=ss(0,150,v);
-        float detail=ss(40,275,v);
-        nx*=.45f+.55f*detail;nz*=.42f+.58f*detail;
-        float nv=clamp(v/F-(nx*dir+nz)*mask,0,1);
-        float rx=x+F*2*nv*(nx-dir*nz);
-        float ry=y-2*F*nv;
-        float foot=ss(488*c.size,136*c.size,abs(rx-c.lamp.x))*ss(0,85,v);
-        float reflectedY=ry+2*(anchor-level)*foot;
-        V sky=reflection.sample(rx,reflectedY);
-        float gapY=5.8f+7.3f*(1-detail);
-        sky=(sky*2+reflection.sample(rx-3,reflectedY+gapY)+reflection.sample(rx+3,reflectedY-gapY))*.25f;
-        // Hits on a facing wave see water beyond the crest.
-        if(ry>level)sky=mix(sky,rgb(0x25445b),ss(0,35,ry-level));
-        float f=1-nv;
-        float fresnel=.024f+.965f*f*f*f*f*f;
-        V depth=mix(rgb(0x051523),rgb(0x113043),clamp(.47f+.69f*height-.82f*nz));
-        out=mix(depth,sky,.13f+fresnel*.55f);
-        float glitter=clamp(.35f+3.1f*nz+height*.65f+1.85f*ripple);
-        float gap=abs(rx-c.lamp.x);
-        float incident=abs(reflectedY-c.lamp.y);
-        float spark=bell(gap/(10+.16f*v))*bell(incident/82);
-        float facing=.25f+.75f*sq(cosf(c.turn));
-        out+=fire*(ss(0,90,v)*spark*glitter*glitter*3.6f*facing*c.power);
-        out+=fire*(bell((x-c.lamp.x)/(31+.16f*v))*glitter*facing*c.power*.078f);
-        if(c.radius>0)
-            out+=rgb(0xffedd2)*(.44f*glitter*bell((rx-c.moon.x)/104)*bell((ry-c.moon.y)/201));
-        if(c.shot==2){
-            // The source is outside this macro shot. Its mirror image still
-            // intersects the rippling water, behind the rising blue light.
-            float vfield=field.f(1.18f*X*41,54*Z+c.t*28);
-            V high=rgb(0x4f718c)*(.63f+.34f*vfield+.87f*q.z+.31f*ripple);
-            out=mix(out,high,.4f*ss(0,1,nv*2.44f));
-            float angle=.98f*gap/(58+.116f*v);
-            float reflection=bell(angle)*bell(incident/234);
-            out+=fire*(reflection*(.33f+2*sq(glitter))*(1+.43f*vfield)*c.power);
-            out+=rgb(0x577689)*(.041f*clamp(vfield+.45f));
+    if(!ocean.ready()||c.size<=0)return;
+    const float level=c.horizon,F=cam.F,H=c.height();
+    const float bottom=c.shot==6?min(float(HEIGHT),c.line+44):HEIGHT;
+    if(level>=bottom)return;
+    V top=air.at(960,20,400)*.75f;
+    haze=air.at(960,level-14,90);
+    V moonDir;float moonlight=0;
+    if(c.radius>0){moonDir=cam.ray(c.moon.x,c.moon.y);moonlight=1;}
+    // Breach: two impacts, each with an expanding ring and a foam field.
+    struct Burst {P at;float age,strength;};
+    Burst burst[2];int bursts=0;
+    if(c.shot==3){
+        auto ground=[&](float x,float y){float z=H*F/(y-level);V p=cam.eye+cam.fwd*z+cam.right*((x-960)*z/F);return P{p.x,p.z};};
+        burst[bursts++]={ground(455,Cut::line_y()+34),c.local-.25f,.80f};
+        burst[bursts++]={ground(850,Cut::line_y()+34),c.local-4.52f,1.30f};
+    }
+    Rig mirror=rig;mirror.haze=haze;
+    int j0=max(0,int(level*s)),j1=min(h,int(bottom*s)+1);
+    // Three samples a pixel: crests are grazing-angle edges and shimmer at one.
+    const int spp=3;
+    vector<V> far(w);
+    for(int i=0;i<w;i++)far[i]=mix(air.at((i+.5f)*px,level-9,46),haze,.25f);
+    auto sample=[&](int i,int j,int pass)->V{
+        float x=(i+fract(.7548777f*(pass+.5f)))*px,y=(j+(pass+.5f)/spp)*px,v=max(.30f,y-level);
+        V ray=cam.right*((x-960)/F)+V{0,-v/F,0}+cam.fwd;
+        float depth=H*F/v;
+        if(depth>26000)depth=26000;
+        float side=depth/F*px,along=depth/v*px/spp*1.4f;
+        // March the crests where they are large enough to hide one another.
+        if(depth<5200){
+            const float crest=15;float a=(H-crest)*F/v,b=(H+crest)*F/v;
+            float prev=a,gap=0;bool hit=false;
+            const int n=depth<1500?16:10;
+            for(int k=0;k<=n;k++){
+                float z=mix(a,b,float(k)/n);V p=cam.eye+ray*z;
+                float over=p.y-SEA-ocean.height({p.x,p.z},max(side*2,(b-a)/n*.35f));
+                if(over<0){depth=k?mix(prev,z,gap/(gap-over)):z;hit=true;break;}
+                prev=z;gap=over;
+            }
+            if(!hit)depth=b;
         }
-        float curl=ss(.097f,.214f,-nz+height*.061f+ripple*.095f);
-        out+=rgb(0x78aab9)*(curl*curl*(.20f+glitter*.32f)*mask);
-        float mist=ss(134,0,v)*(.88f+.06f*ripple);
-        out=mix(out,rgb(0x5f8194)*(.39f-.151f*c.clear),mist);
-        if(c.foam>0){
-            float center=c.shot==2?692+37*c.local:525+220*c.u;
-            float edge=abs((X-c.drift*.025f)-(center-960)*Z/F);
-            float dist=abs((v-(c.shot==2?330+117*c.u:72))*(.0075f/c.seaZoom));
-            float light=bell(edge*.41f)*bell(dist)*(1.1f+1.28f*ripple+height*.95f);
-            out+=ice*(max(0.f,light)*(.094f+glitter*.47f)*c.foam*(1-.44f*d));
-            if(c.shot==3){
-                // Long gravity wave and a trailing, broken whitecap.
-                float e=ss(.01f,.22f,c.u)*ss(1.18f,.62f,c.u);
-                float dx=x-(540-132*c.u),dy=(v-37)*5.35f;
-                float radius=sqrtf(dx*dx+dy*dy)+height*27+19*ripple;
-                float gap=radius-(88+788*c.u);
-                float ridge=bell(gap/18)+.48f*bell((gap+100)/10);
-                float foam=ss(-.33f,.64f,ripple+.26f*glitter+.38f*height);
-                out*=1-.69f*e*bell((gap+48)/49);
-                out+=rgb(0x8ecee3)*(e*ridge*foam*.87f);
+        V p=cam.eye+ray*depth;P at={p.x,p.z};
+        // Three taps along the long axis of the pixel footprint.
+        Ocean::Wave W;P back={cam.fwd.x,cam.fwd.z};
+        for(int k=-1;k<=1;k++){
+            auto q=ocean.at(at+back*(along*.33f*k),max(side*1.2f,along*.42f));
+            W.x+=q.x/3;W.z+=q.z/3;W.h+=q.h/3;W.s+=(q.s+q.x*q.x+q.z*q.z)/3;
+        }
+        W.s=max(0.f,W.s-W.x*W.x-W.z*W.z);
+        float fine=ss(2.2f,.2f,side);
+        if(fine>0){
+            // Capillary chop below the resolution of the solver tile.
+            P q=rot(at,.7f)*.42f+P{c.t*2.1f,c.t*1.2f};
+            float n0=field.n(q.x,q.y),n1=field.n(q.x*2.3f+c.t*3,q.y*2.3f);
+            W.x+=fine*(.050f*n0+.040f*n1);W.z+=fine*(.050f*field.n(q.y+31,q.x)+.040f*field.n(q.y*2.3f+9,q.x*2.3f-c.t*3));
+        }
+        float foam=0;
+        for(int k=0;k<bursts;k++){
+            const Burst& B=burst[k];if(B.age<=0)continue;
+            P d=at-B.at;float r=len(d)+1e-3f,front=60+150*powf(B.age,.72f);
+            float wobble=26*field.f(at.x*1.1f+B.age*8,at.y*1.1f);
+            float wave=expf(-sq((r-front+wobble)/26))*ss(7,.5f,B.age)*B.strength;
+            float slope=.30f*wave*(r-front+wobble)/26;
+            W.x+=d.x/r*slope;W.z+=d.y/r*slope;
+            float lace=field.f(at.x*3.1f+c.t*9,at.y*3.1f)+.6f*field.f(at.x*9,at.y*9+c.t*15);
+            foam+=wave*ss(-.15f,.5f,lace)*.85f;
+            foam+=B.strength*ss(front*.95f+40,front*.2f,r+wobble)*ss(8.5f,.4f,B.age)*ss(-.42f+.075f*B.age,.40f+.05f*B.age,lace);
+        }
+        V n=norm(V{-W.x,1,-W.z}),eye=norm(ray)*-1;
+        float sigma2=W.s+.0016f,sigma=sqrtf(sigma2);
+        float cosv=dot(n,eye);
+        if(cosv<.02f){n=norm(n+eye*(.04f-cosv));cosv=.02f;}
+        float fresnel=.02f+.98f*powf(1-cosv,5*expf(-2.69f*sigma))/(1+22.7f*powf(sigma,1.5f));
+        V mirrorRay=n*(2*dot(n,eye))-eye;
+        mirrorRay.y=abs(mirrorRay.y)+.35f*sigma;mirrorRay=norm(mirrorRay);
+        V l=cam.local(mirrorRay);
+        V sky;
+        if(l.z>.02f){
+            float sx=960+F*l.x/l.z,sy=level-F*l.y/l.z;
+            float blur=14+F*sigma*.55f;
+            sky=air.at(clamp(sx,-200,WIDTH+200),clamp(sy,6,level-8),blur);
+            sky=mix(sky,top,ss(20,-900,sy));
+        }else sky=top;
+        // The tower itself, traced from the wave facet.
+        if(v>7&&depth<4200){
+            float dx=mirrorRay.x,dz=mirrorRay.z,q=dx*dx+dz*dz+1e-6f;
+            float f=-(p.x*dx+p.z*dz)/q;
+            float miss=len(P{p.x+dx*f,p.z+dz*f});
+            if(f>0&&miss<150&&(c.shot!=0||f<9000)){
+                V sum;float got=0;const int rays=c.shot==6?3:1;
+                for(int k=0;k<rays;k++){
+                    uint32_t seed=hash32(i*83492791u^j*73856093u^uint32_t(c.frame)*19349663u)+k*977+pass*7001;
+                    float a=TAU*rnd(seed),r=.30f*sigma*sqrtf(-2*logf(max(1e-4f,rnd(seed+1))));
+                    V d=norm(mirrorRay+V{r*cosf(a),abs(r*sinf(a)),r*sinf(a)});
+                    Hit hit;V o=p+V{0,1.5f,0};
+                    if(!set.nearest(o,d,hit)||(o+d*hit.t).y<SEA)continue;
+                    Shader sh{set,mirror,seed+31,0};
+                    V col=sh.shade(o,d,hit,1);float peak=max({col.x,col.y,col.z});
+                    sum+=sh.fog(col*min(1.f,(side<.35f?1.2f:5.f)/(peak+1e-5f)),hit.t+depth);got++;
+                }
+                sky=(sky*(rays-got)+sum)/rays;
             }
         }
-    });
-}
-
-// A wet steel bell buoy. The four channels are waterline X/Z and the two
-// independent rigid-body angles from the Bullet bake (radians).
-void Plate::buoy(){
-    if(c.shot!=0)return;
-    auto motion=readData<float>(cache+"/buoy.bin",144*4);
-    const float* q=motion.data()+c.frame*4;
-    float k=69+8*c.u;
-    P o={652-365*c.u+q[0]*k,694+41*c.u-q[1]*k};
-    auto B=[&](float x,float y){return o+rot({x*k,y*k},q[2]);};
-    V rust=rgb(0x562629),steel=rgb(0x152637),shine=rgb(0x7c96a0);
-    for(int side:{-1,1}){
-        P a=B(.52f*side,-.18f),b=B(.23f*side,-1.79f);
-        line(a,b,.061f*k,steel);line(a+P{1.1f,0},b+P{1.1f,0},.84f,shine);
-        line(B(.50f*side,-.33f),B(-.33f*side,-.93f),.029f*k,steel);
-        line(B(.34f*side,-.90f),B(-.23f*side,-1.67f),.018f*k,steel);
-    }
-    auto beam=[&](float y,float a,float b,float h,V col){
-        poly({B(-a,y),B(a,y),B(b,y+h),B(-b,y+h)},col);
-        line(B(-a,y),B(a,y),1.25f,shine,.71f);
-        line(B(-a*.53f,y),B(-b*.53f,y+h),a*k*.39f,shine,.17f);
-        line(B(.81f*a,y),B(.81f*b,y+h),a*k*.32f,dark,.67f);
+        // Body colour, with light carried through thin crests.
+        V body=mix(V{.0030f,.0105f,.0150f},V{.0085f,.0360f,.0400f},ss(-9,15,W.h));
+        body+=V{.012f,.058f,.055f}*(ss(3,16,W.h)*ss(.0f,.30f,W.x*cam.fwd.x+W.z*cam.fwd.z));
+        V out=body*(1-fresnel)+sky*fresnel;
+        // Analytic glitter for the lamp and the moon.
+        auto glitter=[&](V to){
+            V half=norm(to+eye);if(half.y<.05f)return 0.f;
+            float sx=-half.x/half.y-W.x,sz=-half.z/half.y-W.z;
+            float s2=sigma2+.0045f,e=(sx*sx+sz*sz)/(2*s2);
+            float fr=.02f+.98f*powf(1-clamp(dot(to,half)),5);
+            return fr*expf(-min(40.f,e))/(TAU*s2)/(4*max(.06f,cosv)*sq(sq(half.y)));
+        };
+        float grain=ss(.35f,1.6f,1.f+field.n(at.x*.33f,at.y*.33f+c.t*2.7f)+.7f*field.n(at.x*.9f+c.t*3.1f,at.y*.9f));
+        V lamp=p*-1;float d2=dot(lamp,lamp);
+        float facing=.22f+.78f*sq(clamp(cosf(c.turn)*.5f+.5f));
+        out+=V{1,.54f,.19f}*(min(9.f,glitter(lamp/sqrtf(d2)))*c.power*facing*(.25f+1.5f*grain)*230000/(d2+130000));
+        if(moonlight>0)out+=V{.80f,.92f,1}*(min(12.f,glitter(moonDir))*.15f*(1-.62f*ss(39.3f,41.2f,c.t))*(.2f+1.6f*grain));
+        // Whitecaps on the steep, high faces and a lace of surf at the reef.
+        float lace=field.f(at.x*2.3f+c.t*6,at.y*2.3f+c.t*2)+.55f*field.f(at.x*7.7f,at.y*7.7f+c.t*12);
+        const float gale=c.shot==6?0.f:1.f;
+        foam+=.85f*ss(8.2f-2.6f*gale,14.5f-3.6f*gale,W.h+3.2f*lace)*ss(.02f,.42f,lace);
+        if(at.x*at.x+at.y*at.y<250*250){
+            float reef=World::reef(at)-SEA,wash=reef+W.h*1.4f+15*field.f(at.x*1.6f,at.y*1.6f+c.t*14);
+            float r=len(at);
+            foam+=ss(-58,-8,wash+20*lace)*ss(-.35f,.45f,lace+.004f*wash)*1.05f*ss(250,150,r);
+            foam+=.5f*expf(-sq((r-104-12*lace-5*sinf(c.t*1.7f+at.x*.03f))/9))*ss(-.2f,.5f,lace);
+        }
+        // Surf working at the foot of the tower.
+        float ax=abs(at.x),az=abs(at.y),wall=max(max(ax,az)-77,(ax+az-133)*.707f);
+        if(wall<60)foam+=1.25f*ss(17+30*lace+5*sinf(c.t*1.7f+(at.x+at.y)*.045f)+.8f*W.h,1,wall)*ss(-.75f,.25f,lace);
+        float lit=.26f+.10f*rig.key.y+.35f*c.clear*moonlight;
+        V white2=(air.at(960,level*.6f,500)*1.15f+rig.key*.30f)*(.8f+.4f*lit);
+        // Bubbles thin the foam into lace, and its lumps shade one another.
+        float web=field.n(at.x*.21f+c.t*.4f,at.y*.21f)+.7f*field.n(at.x*.55f,at.y*.55f-c.t*.5f)+.45f*field.n(at.x*1.3f,at.y*1.3f)*ss(1.4f,.2f,side);
+        float cover=clamp(foam)*ss(.55f-1.15f*clamp(foam),1.05f-1.15f*clamp(foam),web+.42f);
+        white2*=.70f+.38f*web+1.1f*(W.x*.5f+W.z*.35f);
+        out=mix(out,V{max(0.f,white2.x),max(0.f,white2.y),max(0.f,white2.z)},cover*.90f*ss(9000,900,depth));
+        float fog=1-expf(-depth/(c.shot==6?15000.f:8200.f));
+        return mix(out,far[i],fog);
     };
-    beam(-.38f,.61f,.77f,.12f,rust);beam(-.26f,.77f,.78f,.28f,rgb(0x220f16));
-    beam(-.10f,.8f,.78f,.09f,dark);beam(-.46f,.36f,.42f,.12f,steel);
-    beam(-.03f,.78f,.65f,.16f,rgb(0x121a24));
-    beam(-.91f,.42f,.40f,.065f,steel);beam(-1.83f,.32f,.32f,.12f,rust);
-    beam(-2.04f,.127f,.13f,.22f,steel);
-    P tip=B(0,-1.36f),tongue=tip+rot({0,.47f*k},q[3]);
-    line(tip,tongue,.035f*k,steel);disc(tongue,.056f*k,.056f*k,dark);
-    line(B(0,-1.68f),tip,.042f*k,dark);beam(-1.45f,.116f,.182f,.35f,steel);
-    beam(-1.1f,.205f,.213f,.05f,rust);
-    line(B(.19f,-1.78f),B(.195f,-2.39f),1.08f,steel);
-    P red=B(0,-1.98f);
-    float lamp=.086f+3.5f*ss(.32f,.015f,abs(sinf(c.t*1.81f-.1f)));
-    V col={1,.043f,.019f};
-    disc(red,.092f*k,.074f*k,col*lamp,1,true);
-    glow(red,45,41,col*(.21f*lamp));glow(red,92,3,col*(.136f*lamp));
-    for(int i=0;i<76;i++){
-        float a=(i*.27f+field.n(i,c.t*4))*2.98f;
-        P p=o+P{65*cosf(a),sinf(a)*4+field.n(i,c.t*5)*3};
-        line(p,p+P{3+rnd(i)*11,0},.5f+rnd(108+i),rgb(0x8aabb8),.31f);
+    for(int j=j0;j<j1;j++)for(int i=0;i<w;i++){
+        V sum;for(int k=0;k<spp;k++)sum+=sample(i,j,k);
+        pix(i,j)=sum/spp;
     }
-    box(o.x-168,o.y, o.x+168,HEIGHT,[&](V& out,float x,float y){
-        float dy=y-o.y;
-        float u=x-o.x+field.f(x*1.26f,y*12+c.t*55)*(32+dy*.32f);
-        out*=1-.73f*bell(u/44)*ss(123,0,dy);
-        out+=col*(lamp*.06f*bell((u-93*sinf(q[2]))/8)*ss(0,95,dy));
-    });
 }
