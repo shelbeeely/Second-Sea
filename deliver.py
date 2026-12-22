@@ -87,13 +87,14 @@ def part(quality, name):
     PARTS.mkdir(parents=True, exist_ok=True)
     out = PARTS/f"{first:04d}.mkv"
     # The delivery-size pictures exactly, with the checksums film.py takes of them.
-    # Compressing here would leave a keyframe and a dip in quality at every join.
+    # Encoding the film here would leave a keyframe and a dip in quality at every
+    # join. Ut Video is lossless and quick to read back, which the encoder needs.
     render = [film.RENDERER, film.CACHE, internal, *range(first, end)]
     encode = ["ffmpeg", "-nostdin", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24",
               "-s", f"{internal}x{internal*816//1920}", "-framerate", film.FPS, "-i", "pipe:0",
               "-filter_complex", f"[0:v]scale={width}:{width*816//1920}:flags=lanczos+accurate_rnd,"
               "format=rgb24,split=2[scene][checks]",
-              "-map", "[scene]", "-c:v", "ffv1", "-level", "3", "-slices", "4", out,
+              "-map", "[scene]", "-c:v", "utvideo", "-pix_fmt", "gbrp", out,
               "-map", "[checks]", "-c:v", "rawvideo", "-f", "framehash", "-hash", "sha256",
               out.with_suffix(".frames")]
     with subprocess.Popen([str(v) for v in render], stdout=subprocess.PIPE) as renderer:
@@ -174,9 +175,11 @@ def assemble(folder, quality, joined=False):
             machines = join(movie, width)
         else:
             film.render(0, film.FRAMES, width, internal, movie)
-        frames = validate(movie, width)
+        with ThreadPoolExecutor() as pool:
+            checked = pool.submit(validate, movie, width)
+            sheet = pool.submit(review.sheet, movie, folder/"Contact-Sheet.png")
+            frames, _ = checked.result(), sheet.result()
         manifest = movie.with_suffix(".frames")
-        review.sheet(movie, folder/"Contact-Sheet.png")
     proofs = folder/"proofs"
     if joined:
         shutil.copytree(PARTS/"proofs", proofs)
