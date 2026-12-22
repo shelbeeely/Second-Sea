@@ -13,8 +13,8 @@ void Plate::architecture(){
         poly({L(x0,y0),L(x1,y0),L(x1,y1),L(x0,y1)},col,alpha);
     };
     const V basalt=rgb(0x101d28),shadow=rgb(0x07111a);
-    const V limestone=rgb(0x71828a),litStone=rgb(0x9aabb0);
-    const V bronze=rgb(0x76563b),gold=rgb(0xb08a5a),patina=rgb(0x426b68);
+    const V limestone=rgb(0x59666d),litStone=rgb(0x849399);
+    const V bronze=rgb(0x654a35),gold=rgb(0x9a7650),patina=rgb(0x3b625f);
     const V glass=rgb(0x172c39),windowLight=rgb(0xe8a66b);
 
     // A broad, battered plinth anchors the tower to the island. The tier
@@ -68,7 +68,7 @@ void Plate::architecture(){
         float half=27.f+row*4.35f;
         for(int side:{-1,1}){
             float x=side*(half*.48f);
-            float ww=4.0f+row*.26f,hh=10.1f+row*.25f;
+            float ww=3.15f+row*.18f,hh=6.4f+row*.16f;
             poly({L(x-ww-1.6f,y-hh-1.8f),L(x+ww+1.6f,y-hh-1.8f),
                   L(x+ww+1.6f,y+hh+1.8f),L(x-ww-1.6f,y+hh+1.8f)},shadow);
             poly({L(x-ww,y-hh),L(x+ww,y-hh),L(x+ww,y+hh),L(x-ww,y+hh)},bronze);
@@ -83,9 +83,9 @@ void Plate::architecture(){
                     float u=(sx-c.lamp.x)/k-x,v=(sy-c.lamp.y)/k-y;
                     float pane=ss(-ww,ww,u)*ss(hh,-hh,v);
                     float flicker=.88f+.12f*field.n(x*7+row,y*3+c.t*.07f);
-                    p+=windowLight*(.075f*pane*flicker*c.power);
+                    p+=windowLight*(.031f*pane*flicker*c.power);
                 });
-            glow(L(x,y),ww*k*2.1f,hh*k*1.5f,windowLight*(.022f*c.power));
+            glow(L(x,y),ww*k*1.6f,hh*k*1.2f,windowLight*(.009f*c.power));
         }
     }
 
@@ -113,44 +113,52 @@ void Plate::architecture(){
         }
     }
 
-    // Guardian crown: an original, symmetrical bronze winged figure derived
-    // from the supplied Statue object's role and silhouette. The existing
-    // Fresnel optic remains in front of the figure, so the red lens is still
-    // the brightest focal point.
-    const V bronzeDark=rgb(0x342b25),bronzeMid=rgb(0x8d6945);
+    // Picky-review correction: the supplied FBX statue is not a broad
+    // bird with horizontal wings. Its front silhouette is a narrow vertical
+    // figure with two tall, pointed wing/fins framing the central optic and
+    // a long tapered support returning to the tower crown. Preserve that
+    // distinctive proportion rather than the generic spread-wing pose.
+    const V bronzeDark=rgb(0x30271f),bronzeMid=rgb(0x82613f);
     for(int side:{-1,1}){
-        poly({L(side*8,-43),L(side*19,-54),L(side*42,-72),L(side*69,-83),
-              L(side*62,-65),L(side*50,-53),L(side*39,-42),L(side*25,-34),
-              L(side*12,-33)},bronzeDark);
-        poly({L(side*12,-45),L(side*23,-55),L(side*42,-68),L(side*62,-76),
-              L(side*55,-64),L(side*43,-54),L(side*31,-44),L(side*18,-37)},bronze);
-        // Layered feather plates, individually separated by dark incisions.
-        for(int feather=0;feather<5;feather++){
-            float x=side*(24+feather*7.1f);
-            float y=-48-feather*4.8f;
-            line(L(side*(15+feather*2.2f),-42-feather*2.2f),
-                 L(x,y),1.65f*k,bronzeMid,.86f);
-            line(L(side*(17+feather*2.2f),-43-feather*2.2f),
-                 L(x-side*2.1f,y+4.2f),.62f*k,gold,.7f);
+        // Tall blade-like wing: the tip rises almost vertically, then sweeps
+        // out to a faceted shoulder beside the lens.
+        poly({L(side*3.8f,-15),L(side*7.2f,-38),L(side*12.2f,-79),
+              L(side*16.2f,-91),L(side*16.7f,-70),L(side*14.2f,-47),
+              L(side*10.4f,-25),L(side*7.1f,-12)},bronzeDark);
+        poly({L(side*5.1f,-20),L(side*8.1f,-42),L(side*12.5f,-75),
+              L(side*14.4f,-83),L(side*14.2f,-64),L(side*11.7f,-43),
+              L(side*8.5f,-24)},bronze);
+        // Long raised feather ribs track the FBX's narrow vertical facets.
+        for(int j=0;j<4;j++){
+            float x=side*(7.0f+j*1.8f);
+            float y=-22.f-j*7.2f;
+            line(L(side*(4.4f+j*.65f),-17.f-j*1.4f),
+                 L(x,-78.f+j*3.6f),1.25f*k,bronzeMid,.88f);
+            line(L(x-side*.55f,y),L(x-side*.9f,y-8.2f),.43f*k,gold,.66f);
         }
-        line(L(side*17,-39),L(side*60,-70),1.05f*k,gold,.7f);
-        line(L(side*21,-35),L(side*48,-48),.72f*k,patina,.62f);
+        line(L(side*5.4f,-20),L(side*13.2f,-76),.9f*k,gold,.74f);
+        // Lower wing root and the slender support tail.
+        poly({L(side*5.4f,10),L(side*10.8f,18),L(side*7.3f,36),
+              L(side*3.1f,51),L(side*2.2f,32)},bronzeDark);
+        line(L(side*5.2f,13),L(side*3.1f,45),.82f*k,bronzeMid,.78f);
     }
-    // Upright torso, shoulders and small helmeted head above the optic.
-    poly({L(-12,-37),L(-9,-56),L(-5,-67),L(0,-70),L(5,-67),
-          L(9,-56),L(12,-37),L(7,-29),L(-7,-29)},bronzeDark);
-    poly({L(-8,-43),L(-6,-59),L(-2,-65),L(2,-65),L(6,-59),
-          L(8,-43),L(5,-34),L(-5,-34)},bronzeMid);
-    disc(L(0,-73),5.2f*k,6.1f*k,bronzeDark);
-    poly({L(-4.5f,-74),L(-3,-80),L(0,-83),L(3,-80),L(4.5f,-74)},gold);
-    line(L(-7,-55),L(7,-55),1.3f*k,gold,.8f);
-    line(L(-4,-47),L(4,-47),.9f*k,patina,.8f);
-
-    // The crown's stepped collar visually joins the guardian to the lantern.
-    poly({L(-37,-29),L(-31,-35),L(31,-35),L(37,-29),L(34,-24),L(-34,-24)},bronzeDark);
-    line(L(-33,-29),L(33,-29),1.35f*k,gold,.78f);
+    // The central body is deliberately slender; the existing Fresnel lens
+    // sits in front of it and remains the luminous centre of the composition.
+    poly({L(-4.4f,-28),L(-2.2f,-49),L(0,-57),L(2.2f,-49),L(4.4f,-28),
+          L(3.4f,8),L(2.2f,45),L(0,53),L(-2.2f,45),L(-3.4f,8)},bronzeDark);
+    poly({L(-2.5f,-29),L(-1.1f,-46),L(0,-51),L(1.1f,-46),L(2.5f,-29),
+          L(1.8f,8),L(0,43),L(-1.8f,8)},bronzeMid);
+    line(L(0,-47),L(0,42),.75f*k,gold,.72f);
+    // A small crown cap sits above the orb without becoming a second focal
+    // point. The lens housing itself remains owned by beacon().
+    poly({L(-5.8f,-53),L(-4.2f,-60),L(0,-64),L(4.2f,-60),L(5.8f,-53),
+          L(3.1f,-49),L(-3.1f,-49)},bronzeDark);
+    line(L(-4.4f,-55),L(4.4f,-55),.82f*k,gold,.72f);
+    // Compact collar ties the figure back into the lantern's bronze frame.
+    poly({L(-27,-27),L(-22,-33),L(22,-33),L(27,-27),L(24,-23),L(-24,-23)},bronzeDark);
+    line(L(-23,-28),L(23,-28),1.05f*k,gold,.78f);
     for(int side:{-1,1}){
-        line(L(side*31,-27),L(side*39,-18),1.6f*k,bronzeMid,.75f);
-        disc(L(side*33,-29),1.05f*k,1.05f*k,gold,.85f);
+        disc(L(side*24,-27),.9f*k,.9f*k,gold,.82f);
+        line(L(side*22,-25),L(side*29,-17),1.25f*k,bronzeMid,.7f);
     }
 }
