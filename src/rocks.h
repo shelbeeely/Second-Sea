@@ -13,12 +13,8 @@ void Plate::stacks(){
             return clamp(crest+.087f*(1-u*u)+.19f*(1-u*u)*b,0,1.21f)*ss(1,.80f,abs(u));
         };
         V rock=rgb(0x091523),air=rgb(0x557b90)*density;
-        RNG rng{uint32_t(id*341)};
-        for(int j=0;j<38;j++){
-            float u=rng(-.9f,.62f),a=top(u);
-            float r=h*rng(.047f,.282f);
-            if(a>.46f&&r>5)tree({cx+rx*u,y0-a*h+r*.24f},r,rock+air,j*713);
-        }
+        // Keep the offshore stacks as bare basalt columns rather than
+        // adding miniature conifer silhouettes that imply a forested coast.
         float y1=min(HEIGHT*1.f,y0+h*.73f+22);
         for(int i=max(0,int((cx-rx)*s));i<min(w,int((cx+rx)*s));i++){
             float x=(i+.5f)*px,u=(x-cx)/rx;
