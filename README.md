@@ -29,6 +29,8 @@ Creative Direction V2 is the active authority for creative decisions. Revision-1
 
 Open [Render film](https://github.com/shelbeeely/Second-Sea/actions/workflows/render.yml), select **Run workflow** on `main`, pick the cut and choose a quality. After the job passes, download its artifact from the run summary and extract the ZIP. Every push to `main` that changes more than Markdown requests a full master. Pull requests run tests and build stills. The workflow has read-only repository access and needs no custom secrets.
 
+The work is spread over several machines. One job bakes the physics, clouds and score. Up to eighteen jobs then render a part of the film each, one more draws the nine stills, and another runs the tests. The last job encodes the parts as one film, checks the result and uploads it. It starts only if everything before it passed. Solved physics is kept between runs until a solver script changes. Artifacts named `work-` and `part-` only pass files between the jobs and expire after a day.
+
 | Quality | Output | Internal render |
 |---|---|---|
 | `proofs` | Nine PNGs, source inspector and score | 1280 × 544 |
@@ -38,7 +40,7 @@ Open [Render film](https://github.com/shelbeeely/Second-Sea/actions/workflows/re
 
 Choose `current` to render the selected branch, or `original` to render the [original cut](https://github.com/shelbeeely/Second-Sea/tree/original-cut) with the current packaging tools. Movie packages include the video, a contact sheet, a pre-encode hash for every frame, the source inspector, nine separately rendered PNGs, stereo WAV, cue list, tool versions and checksums. Each movie must decode, contain all 1,080 frames, pass timing checks and match the independent stills before upload. Artifacts expire after 30 days. Save a copy to keep a particular render.
 
-For a matching local package run `make test && python3 deliver.py master`. Substitute any quality from the table. Each success replaces the previous `build/delivery/` package. To check a download, run `sha256sum -c SHA256SUMS` inside its extracted folder.
+For a matching local package run `make test && python3 deliver.py master`. Substitute any quality from the table. To spread a render over your own machines, see the notes at the top of [deliver.py](deliver.py). Each success replaces the previous `build/delivery/` package. To check a download, run `sha256sum -c SHA256SUMS` inside its extracted folder.
 
 ## Watch and inspect
 
@@ -48,7 +50,7 @@ Try frame **162** for the call, **475** for the breach, **595** for the eye's an
 
 ## Build on Linux or WSL2
 
-The reference frame hashes were made on Ubuntu 24.04 on x86-64 with GCC 13.3, Blender 4.0.2, FFmpeg 6.1.1, Python 3.13, NumPy 2.5.3 and SciPy 1.18.1. The render workflow uses Debian 13 with newer versions of Blender and FFmpeg, so expect its hashes to differ while the picture looks the same. The first bake needs about 0.8 GiB of cache. Allow 2 GiB of free disk and several GiB of RAM. The full master takes about 38 minutes on four CPU cores after the bake.
+The reference frame hashes were made on Ubuntu 24.04 on x86-64 with GCC 13.3, Blender 4.0.2, FFmpeg 6.1.1, Python 3.13, NumPy 2.5.3 and SciPy 1.18.1. The render workflow uses Debian 13 with newer versions of Blender and FFmpeg, so expect its hashes to differ while the picture looks the same. The first bake needs about 0.8 GiB of cache. Allow 2 GiB of free disk and several GiB of RAM. The renderer uses every core and, where the processor has it, AVX2. The pixels are the same without.
 
 A distribution-package build uses these commands.
 
@@ -60,7 +62,7 @@ make movie
 make inspector
 ```
 
-To match the Python packages on an existing Python 3.12 installation, activate a virtual environment and run `python3 -m pip install -r requirements.txt`. Blender uses its own Python environment. To select an installed Blender binary or limit concurrency, run `BLENDER=/path/to/blender JOBS=3 make movie`. The project uses relative paths from its own root.
+To match the Python packages on an existing Python 3.12 installation, activate a virtual environment and run `python3 -m pip install -r requirements.txt`. Blender uses its own Python environment. To select an installed Blender binary or use fewer cores, run `BLENDER=/path/to/blender JOBS=3 make movie`. `make -j4 test` runs the test programs side by side. After copying `build/` to a machine with an older processor, rebuild with `make -B ARCH= build/renderer`. The project uses relative paths from its own root.
 
 ## Work on a shot
 
@@ -102,7 +104,7 @@ git diff -- src/cut.h src/cetacean.h score.py
 
 Each master render writes a text manifest beside the MP4. It records a SHA-256 digest for each uncompressed 1920 × 816 RGB frame before YUV conversion. The review command reports changed ranges and exits 1 on a difference. Compare full-length renders at the same resolution. Clip manifests count from zero within the clip. An audio-only edit can leave every picture hash unchanged. Use the WAV and cue list to review sound.
 
-The strict check targets the reference toolchain. Floating point, solver implementations, resampling and codecs can change between builds. The portable tests check motion, timing, repeatability, sound and muxing without assuming cross-platform byte equality. The [render workflow](.github/workflows/render.yml) runs the portable tests before every render.
+The strict check targets the reference toolchain. Floating point, solver implementations, resampling and codecs can change between builds. The portable tests check motion, timing, repeatability, sound and muxing without assuming cross-platform byte equality. Blender's ocean solver differs in the last bit from one bake to the next, which can move a pixel by one level, so compare renders that share a bake. The [render workflow](.github/workflows/render.yml) publishes a render only if the portable tests pass.
 
 ## Version control
 

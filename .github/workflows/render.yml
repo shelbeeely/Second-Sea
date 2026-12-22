@@ -34,10 +34,11 @@ env:
   QUALITY: ${{ inputs.quality || (github.event_name == 'pull_request' && 'proofs' || 'master') }}
   PYTHONUNBUFFERED: '1'
 
-# bake ─┬─ render × up to 16 parts, and the nine stills ─┬─ package
+# bake ─┬─ render × up to 18 parts, and the nine stills ─┬─ package
 #       └─ test ─────────────────────────────────────────┘
 # One bake feeds every machine. Blender's ocean differs in the last bit from run
-# to run, so parts baked separately would not match where they meet.
+# to run, so parts baked separately would not match where they meet. The solved
+# physics travels through the cache, which is several times faster than artifacts.
 jobs:
   bake:
     runs-on: ubuntu-24.04
@@ -45,6 +46,7 @@ jobs:
     timeout-minutes: 30
     outputs:
       parts: ${{ steps.plan.outputs.parts }}
+      solved: ${{ steps.solved.outputs.cache-primary-key }}
     steps:
       - name: Install compiler and Python
         run: |
@@ -53,55 +55,47 @@ jobs:
             ca-certificates git zstd build-essential python3 python3-numpy python3-scipy
       - uses: actions/checkout@v6
         with:
+          ref: ${{ env.CUT == 'original' && 'original-cut' || '' }}
           persist-credentials: false
-      - name: Fetch the preserved original when selected
+      - name: Fetch the current packaging tools for the original
         if: env.CUT == 'original'
         uses: actions/checkout@v6
         with:
-          ref: original-cut
-          path: original
+          path: current
           persist-credentials: false
+      - if: env.CUT == 'original'
+        run: mv current/deliver.py current/inspect_film.py . && rm -r current
       - name: Reuse solved physics
         id: solved
-        if: env.CUT == 'current'
         uses: actions/cache/restore@v6
         with:
           path: build/cache
           key: solved-debian13-${{ hashFiles('physics.py', 'buoy.py', 'splash.py') }}
       - name: Install Blender and Bullet runtime
-        if: steps.solved.outputs.cache-hit != 'true'
+        if: steps.solved.outputs.cache-hit != 'true' || env.CUT == 'original'
         run: apt-get -o Acquire::Retries=3 install -y --no-install-recommends blender
       - name: Bake simulations, clouds and soundtrack
         id: plan
         run: |
-          if [ "$CUT" = original ]; then
-            cp deliver.py inspect_film.py original/
-            cd original
-          fi
           python3 film.py bake
           echo "parts=$(python3 deliver.py "$QUALITY" --plan)" >> "$GITHUB_OUTPUT"
-          # Pack the tree with its timestamps, so nothing is rebuilt elsewhere.
-          work="$GITHUB_WORKSPACE/work"
-          mkdir "$work"
-          tar -cf "$work/film.tar" --exclude=.git --exclude=./original --exclude=./work --exclude=./build/cache .
-          tar -cf "$work/cache.tar" build/cache
-      - name: Keep solved physics for later runs
-        if: env.CUT == 'current' && steps.solved.outputs.cache-hit != 'true'
+      - name: Share solved physics
+        if: steps.solved.outputs.cache-hit != 'true'
         uses: actions/cache/save@v6
         with:
           path: build/cache
           key: ${{ steps.solved.outputs.cache-primary-key }}
+      # Everything but the solver output, packed with its timestamps so nothing is
+      # rebuilt elsewhere. The clouds come along because the renderer draws them.
+      - run: |
+          tar -cf /tmp/film.tar --exclude=./.git --exclude=./build/cache .
+          tar -rf /tmp/film.tar ./build/cache/sky.bin
+          mv /tmp/film.tar .
       - uses: actions/upload-artifact@v7
         with:
           name: work-film
-          path: work/film.tar
+          path: film.tar
           compression-level: 1
-          retention-days: 1
-      - uses: actions/upload-artifact@v7
-        with:
-          name: work-cache
-          path: work/cache.tar
-          compression-level: 0
           retention-days: 1
 
   test:
@@ -115,12 +109,16 @@ jobs:
           if [ "$CUT" = original ]; then blender=blender; fi
           apt-get -o Acquire::Retries=3 update
           apt-get -o Acquire::Retries=3 install -y --no-install-recommends \
-            build-essential ffmpeg python3 python3-numpy python3-scipy $blender
+            build-essential ffmpeg python3 python3-numpy python3-scipy zstd $blender
+      - uses: actions/cache/restore@v6
+        with:
+          path: build/cache
+          key: ${{ needs.bake.outputs.solved }}
+          fail-on-cache-miss: true
       - uses: actions/download-artifact@v8
         with:
-          pattern: work-*
-          merge-multiple: true
-      - run: for part in film cache; do tar -xf $part.tar; rm $part.tar; done
+          name: work-film
+      - run: tar -xf film.tar && rm film.tar
       - run: make -j4 --output-sync=target test
 
   render:
@@ -136,12 +134,16 @@ jobs:
       - name: Install FFmpeg
         run: |
           apt-get -o Acquire::Retries=3 update
-          apt-get -o Acquire::Retries=3 install -y --no-install-recommends ffmpeg libgomp1 python3
+          apt-get -o Acquire::Retries=3 install -y --no-install-recommends ffmpeg libgomp1 python3 zstd
+      - uses: actions/cache/restore@v6
+        with:
+          path: build/cache
+          key: ${{ needs.bake.outputs.solved }}
+          fail-on-cache-miss: true
       - uses: actions/download-artifact@v8
         with:
-          pattern: work-*
-          merge-multiple: true
-      - run: for part in film cache; do tar -xf $part.tar; rm $part.tar; done
+          name: work-film
+      - run: tar -xf film.tar && rm film.tar
       - name: Render
         env:
           PART: ${{ matrix.part }}
@@ -175,7 +177,7 @@ jobs:
           pattern: part-*
           path: build/parts
           merge-multiple: true
-      - name: Join, decode and verify
+      - name: Encode, decode and verify
         run: python3 deliver.py "$QUALITY" --join
       - name: Save movie and review materials
         id: publish

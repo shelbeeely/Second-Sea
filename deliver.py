@@ -14,6 +14,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import shlex
 import shutil
 import subprocess
 import tempfile
@@ -27,7 +28,7 @@ PRESETS = {"proofs": (1280, 1280), "preview": (960, 960),
 SAMPLES = (41, 148, 183, 219, 314, 475, 595, 744, 980)
 PARTS = film.BUILD/"parts"
 PLAN = film.BUILD/"plan.json"
-MACHINES, WORTHWHILE = 16, 240          # most parts, and core-seconds that justify one
+MACHINES, WORTHWHILE = 18, 240          # most parts, and core-seconds that justify one
 
 
 def costs():
@@ -83,40 +84,50 @@ def part(quality, name):
     first, end = map(int, name.split("-"))
     if not 0 <= first < end <= film.FRAMES:
         raise SystemExit("Choose a part inside the film, such as 0-91")
-    out = PARTS/f"{first:04d}.mp4"
-    with tempfile.TemporaryDirectory(dir=film.BUILD) as temp:
-        clip = Path(temp)/"clip.mp4"
-        film.render(first, end, width, internal, clip)
-        # Pictures only. A part's own audio starts early by the encoder's lead-in,
-        # which would push every picture late. The score goes on once, at the end.
-        PARTS.mkdir(parents=True, exist_ok=True)
-        film.run("ffmpeg", "-nostdin", "-v", "error", "-y", "-i", clip, "-map", "0:v:0", "-c", "copy", out)
-        shutil.move(clip.with_suffix(".frames"), out.with_suffix(".frames"))
+    PARTS.mkdir(parents=True, exist_ok=True)
+    out = PARTS/f"{first:04d}.mkv"
+    # The delivery-size pictures exactly, with the checksums film.py takes of them.
+    # Compressing here would leave a keyframe and a dip in quality at every join.
+    render = [film.RENDERER, film.CACHE, internal, *range(first, end)]
+    encode = ["ffmpeg", "-nostdin", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24",
+              "-s", f"{internal}x{internal*816//1920}", "-framerate", film.FPS, "-i", "pipe:0",
+              "-filter_complex", f"[0:v]scale={width}:{width*816//1920}:flags=lanczos+accurate_rnd,"
+              "format=rgb24,split=2[scene][checks]",
+              "-map", "[scene]", "-c:v", "ffv1", "-level", "3", "-slices", "4", out,
+              "-map", "[checks]", "-c:v", "rawvideo", "-f", "framehash", "-hash", "sha256",
+              out.with_suffix(".frames")]
+    with subprocess.Popen([str(v) for v in render], stdout=subprocess.PIPE) as renderer:
+        try:
+            film.run(*encode, stdin=renderer.stdout)
+        finally:
+            renderer.stdout.close()
+    if renderer.returncode:
+        raise RuntimeError(f"Renderer exited with {renderer.returncode}")
 
 
-def join(movie):
-    """Lay finished parts end to end without encoding a picture twice."""
-    pieces, listing, rows = sorted(PARTS.glob("*.mp4")), [], []
-    for piece in pieces:
-        if int(piece.stem) != len(rows):
+def join(movie, width):
+    """Encode the finished parts in one pass, exactly as one machine would."""
+    pieces, hashes = [], []
+    for piece in sorted(PARTS.glob("*.mkv")):
+        if int(piece.stem) != len(hashes):
             break
-        text = piece.with_suffix(".frames").read_text().splitlines()
-        head = [x for x in text if x.startswith("#")]
-        body = [x.split(",") for x in text if x.strip() and not x.startswith("#")]
-        listing += [f"file '{piece.name}'", f"duration {len(body)/film.FPS:.6f}"]
-        for row in body:
-            at = len(rows)
-            rows.append(f"{row[0]}, {at:>10}, {at:>10},{row[3]},{row[4]},{row[5]}")
-    if len(rows) != film.FRAMES:
-        raise RuntimeError(f"No part starts at frame {len(rows)}")
-    order = PARTS/"order.txt"
-    order.write_text("\n".join(listing)+"\n")
-    film.run("ffmpeg", "-nostdin", "-v", "error", "-y",
-             "-f", "concat", "-i", order, "-i", film.BUILD/"score.wav",
-             "-map", "0:v:0", "-map", "1:a:0", "-c:v", "copy", "-af", f"atrim=end_sample={film.FRAMES*2000}",
-             "-c:a", "aac", "-b:a", "256k", "-movflags", "+faststart",
-             "-metadata", "title=The Second Sea", movie)
-    movie.with_suffix(".frames").write_text("\n".join(head+rows)+"\n")
+        hashes += film.frame_hashes(piece.with_suffix(".frames")).values()
+        pieces.append(f"file '{piece.name}'\n")
+    if len(hashes) != film.FRAMES:
+        raise RuntimeError(f"No part starts at frame {len(hashes)}")
+    order, reel = PARTS/"order.txt", PARTS/"reel"
+    order.write_text("".join(pieces))
+    # The reel stands in for the renderer. It hands over the same raw pictures.
+    reel.write_text("#!/bin/sh\nexec ffmpeg -nostdin -v error -f concat -i "
+                    f"{shlex.quote(str(order.resolve()))} -fps_mode passthrough -f rawvideo -pix_fmt rgb24 -\n")
+    reel.chmod(0o755)
+    renderer, film.RENDERER = film.RENDERER, reel
+    try:
+        film.render(0, film.FRAMES, width, width, movie)
+    finally:
+        film.RENDERER = renderer
+    if list(film.frame_hashes(movie.with_suffix(".frames")).values()) != hashes:
+        raise RuntimeError("The joined pictures differ from the rendered parts")
     return len(pieces)
 
 
@@ -160,7 +171,7 @@ def assemble(folder, quality, joined=False):
     movie = folder/"The-Second-Sea.mp4"
     if quality != "proofs":
         if joined:
-            machines = join(movie)
+            machines = join(movie, width)
         else:
             film.render(0, film.FRAMES, width, internal, movie)
         frames = validate(movie, width)
