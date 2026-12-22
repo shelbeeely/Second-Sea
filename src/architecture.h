@@ -134,6 +134,64 @@ void Plate::architecture(){
         }
     }
 
+
+    // The final shot uncovers the lighthouse's real purpose: a concealed
+    // bathysphere lock cut into the rock directly beneath the tower. It is
+    // deliberately only legible late in the shot, as the waterline crosses it.
+    if(c.shot==6){
+        float reveal=ss(2.05f,6.15f,c.local);
+        float open=ss(3.15f,7.1f,c.local);
+        auto arch=[&](float x,float y){return L(x,y);};
+        V iron=rgb(0x101b23),black=rgb(0x02080e);
+        V bronze=rgb(0x62432f),brass=rgb(0xb18a52);
+        // Deep arched recess and concentric masonry/metal reveals.
+        poly({arch(-35,326),arch(-35,276),arch(-31,259),arch(-22,247),
+              arch(-12,241),arch(0,238),arch(12,241),arch(22,247),
+              arch(31,259),arch(35,276),arch(35,326)},black,.96f*reveal);
+        poly({arch(-42,327),arch(-42,276),arch(-37,255),arch(-26,240),
+              arch(-14,233),arch(0,230),arch(14,233),arch(26,240),
+              arch(37,255),arch(42,276),arch(42,327)},bronze,.92f*reveal);
+        poly({arch(-35,326),arch(-35,276),arch(-30,258),arch(-21,246),
+              arch(-11,240),arch(0,237),arch(11,240),arch(21,246),
+              arch(30,258),arch(35,276),arch(35,326)},black,.99f*reveal);
+        // Bathysphere: a pressure-rated brass capsule on a vertical lift,
+        // with a thick porthole and small reflected highlights.
+        float sphereY=285.f;
+        disc(arch(0,sphereY),22*k,27*k,rgb(0x152630),.98f*reveal);
+        disc(arch(-2,sphereY-2),18*k,22*k,rgb(0x8a6944),.95f*reveal);
+        disc(arch(-3,sphereY-3),14.5f*k,18.5f*k,rgb(0x263e49),.98f*reveal);
+        disc(arch(-4,sphereY-4),10.7f*k,14.1f*k,rgb(0x071723),.98f*reveal);
+        disc(arch(-8,sphereY-11),3.2f*k,4.8f*k,rgb(0xa9c5c8),.38f*reveal);
+        line(arch(-17,269),arch(17,269),2.4f*k,brass,.95f*reveal);
+        line(arch(-20,305),arch(20,305),2.2f*k,bronze,.9f*reveal);
+        for(int side:{-1,1}){
+            line(arch(side*29,254),arch(side*29,325),2.2f*k,brass,.88f*reveal);
+            for(int j=0;j<5;j++)disc(arch(side*29,263+j*13),1.25f*k,1.25f*k,brass,.9f*reveal);
+        }
+        // Split pressure doors retract into the masonry as the lock awakens.
+        float slide=19.f*open;
+        poly({arch(-34-slide,274),arch(-3-slide*.12f,274),
+              arch(-3-slide*.12f,322),arch(-34-slide,322)},rgb(0x24343b),.96f*reveal);
+        poly({arch(3+slide*.12f,274),arch(34+slide,274),
+              arch(34+slide,322),arch(3+slide*.12f,322)},rgb(0x1a2a32),.96f*reveal);
+        for(int side:{-1,1}){
+            line(arch(side*(8+slide*.1f),279),arch(side*(8+slide*.1f),316),1.25f*k,brass,.72f*reveal);
+            line(arch(side*(14+slide*.1f),280),arch(side*(14+slide*.1f),315),.65f*k,brass,.55f*reveal);
+        }
+        // Three amber lock lamps and a tiny red pressure warning.
+        for(int j=0;j<3;j++){
+            P p=arch(-48,268+j*16);
+            disc(p,2.2f*k,2.2f*k,rgb(0xd18a45),.9f*reveal);
+            glow(p,9*k,7*k,rgb(0xe69a4d)*(.12f*reveal));
+        }
+        P warning=arch(48,286);
+        disc(warning,2.3f*k,2.3f*k,rgb(0xa72f30),.85f*reveal);
+        glow(warning,8*k,6*k,rgb(0xd53d32)*(.11f*reveal));
+        // A thin cable disappears below the waterline: the city is beneath us.
+        line(arch(0,313),arch(0,366),1.05f*k,brass,.72f*reveal);
+        disc(arch(0,366),2*k,2*k,brass,.72f*reveal);
+    }
+
 }
 
 
