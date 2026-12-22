@@ -1,9 +1,11 @@
 """Shot review, solver bake, frame inspection and delivery. Run from the repo root."""
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess as sp
 import sys
 
@@ -14,7 +16,7 @@ CACHE = BUILD / "cache"
 RENDERER = BUILD / "renderer"
 FPS, FRAMES = 24, 1080
 BLENDER = os.environ.get("BLENDER", "blender")
-JOBS = max(1, int(os.environ.get("JOBS", min(7, os.cpu_count() or 1))))
+JOBS = max(1, int(os.environ.get("JOBS", os.cpu_count() or 1)))
 os.environ.update(OMP_NUM_THREADS=str(JOBS), OPENBLAS_NUM_THREADS="1")
 
 
@@ -22,35 +24,73 @@ def run(*args, **kwargs):
     return sp.run([str(v) for v in args], check=True, **kwargs)
 
 
+def blender_version():
+    """The installed Blender, or else the one that made the solver cache."""
+    if shutil.which(BLENDER):
+        return sp.check_output([BLENDER, "-v"], text=True).splitlines()[0]
+    recorded = (CACHE/"solver.id").read_text().split("\n") if (CACHE/"solver.id").exists() else []
+    if len(recorded) > 1:
+        return recorded[1]
+    raise RuntimeError("Install Blender, or set BLENDER to its path, to bake the solvers")
+
+
+def newer(path, *sources):
+    return any(p.stat().st_mtime > path.stat().st_mtime for p in map(Path, sources))
+
+
 def bake():
+    """Build everything the frames need. Steps that do not depend on each other overlap."""
     CACHE.mkdir(parents=True, exist_ok=True)
-    run("make", "-s", RENDERER)
-    version = sp.check_output([BLENDER, "-v"]).splitlines()[0]
+    version = blender_version()
     scripts = ["physics.py", "buoy.py", "splash.py"]
-    fingerprint = hashlib.sha256(version+b"".join(Path(p).read_bytes() for p in scripts)).hexdigest()
+    fingerprint = hashlib.sha256(version.encode()+b"".join(Path(p).read_bytes() for p in scripts)).hexdigest()
     stamp = CACHE / "solver.id"
     expected = ([f"sea{i:04d}.bin" for i in range(FRAMES) if not 144 <= i < 252 and not 540 <= i < 684]
                 + [f"rain{i:03d}.bin" for i in range(288)]
                 + [f"foam{i:03d}.bin" for i in range(9,161)] + ["buoy.bin"])
-    if not stamp.exists() or stamp.read_text() != fingerprint or not all(
-            (CACHE/name).is_file() and (CACHE/name).stat().st_size > 0 for name in expected):
+    stale = not stamp.exists() or stamp.read_text().split("\n")[0] != fingerprint or not all(
+        (CACHE/name).is_file() and (CACHE/name).stat().st_size > 0 for name in expected)
+    if stale:
         # Only remove generated solver outputs in this project's ignored cache.
+        stamp.unlink(missing_ok=True)
         for name in expected:
             (CACHE/name).unlink(missing_ok=True)
-        for script in scripts:
+
+    def solve(script):
+        if stale:
             run(BLENDER, "-b", "-t", JOBS, "--factory-startup", "--python-exit-code", 1,
                 "-P", script, "--", CACHE)
-        if not all((CACHE/f).stat().st_size for f in expected):
-            raise RuntimeError("Incomplete solver bake")
-        stamp.write_text(fingerprint)
-    sky = CACHE / "sky.bin"
-    if not sky.is_file() or sky.stat().st_size != 2432*1280*12 or any(
-            f.stat().st_mtime > sky.stat().st_mtime for f in map(Path, ("src/core.h", "src/volume.h"))):
-        run(RENDERER, "--clouds", sky)
-    audio = BUILD / "score.wav"
-    if not audio.exists() or not audio.with_suffix(".json").exists() or any(
-            p.stat().st_mtime > audio.stat().st_mtime for p in [Path("score.py"), CACHE/"buoy.bin"]):
-        run(sys.executable, "score.py")
+
+    def clouds(built):
+        built.result()
+        sky = CACHE / "sky.bin"
+        if not sky.is_file() or sky.stat().st_size != 2432*1280*12 or newer(sky, "src/core.h", "src/volume.h"):
+            run(RENDERER, "--clouds", sky)
+
+    def score(buoy):
+        buoy.result()
+        audio = BUILD / "score.wav"
+        if not audio.exists() or not audio.with_suffix(".json").exists() or newer(
+                audio, "score.py", CACHE/"buoy.bin"):
+            run(sys.executable, "score.py")
+
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        built = pool.submit(run, "make", "-s", RENDERER)
+        solved = {script: pool.submit(solve, script) for script in scripts}
+        steps = [built, *solved.values(), pool.submit(clouds, built), pool.submit(score, solved["buoy.py"])]
+        for step in steps:
+            step.result()
+    if not all((CACHE/f).stat().st_size for f in expected):
+        raise RuntimeError("Incomplete solver bake")
+    stamp.write_text(f"{fingerprint}\n{version}\n")
+
+
+# Measured seconds a frame at 960 pixels on one core. deliver.py uses it to share
+# the film out evenly between machines. It changes how long a render takes, never
+# what it draws.
+COST = ((0, .74), (143, .74), (144, 3.1), (163, 2.9), (202, 1.85), (251, 1.05), (252, .8), (359, .8),
+        (360, 1.24), (539, 1.24), (540, .6), (683, .75), (684, 1.35), (863, 1.25), (864, .5),
+        (903, 1.0), (922, 1.65), (1079, 1.9))
 
 
 def checked_index(value):

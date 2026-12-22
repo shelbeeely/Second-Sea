@@ -72,8 +72,8 @@ struct Shader {
     }
     V bump(V n,V p,float f,float amount)const{
         V q=p*f;float e=.35f;
-        float a=fbm3(q,3);
-        V d={fbm3(q+V{e,0,0},3)-a,fbm3(q+V{0,e,0},3)-a,fbm3(q+V{0,0,e},3)-a};
+        const Four h=fbm3(q,q+V{e,0,0},q+V{0,e,0},q+V{0,0,e});float a=h.at[0];
+        V d={h.at[1]-a,h.at[2]-a,h.at[3]-a};
         return norm(n-(d-n*dot(d,n))*(amount/e));
     }
     V shade(V o,V d,Hit h,int depth=0){
@@ -133,12 +133,12 @@ struct Shader {
             float fy=fract(y/course),fx=fract(a/12.5f+shift);
             float px=dist/2200;                    // rough footprint of a pixel
             float joint=wall?max(ss(.05f+px*.2f,0,min(fy,1-fy)),ss(.022f+px*.1f,0,min(fx,1-fx)))*ss(2.4f,.5f,px):0;
-            float grain=fbm3(q*.9f,3),broad=fbm3(q*V{.05f,.022f,.05f}+V{3,1,7},3);
-            float run=fbm3(V{q.x*.42f,q.y*.017f,q.z*.42f},3);
+            const Four wear=fbm3(q*.9f,q*V{.05f,.022f,.05f}+V{3,1,7},V{q.x*.42f,q.y*.017f,q.z*.42f},V{q.x*.31f+9,q.y*.013f,q.z*.31f});
+            float grain=wear.at[0],broad=wear.at[1],run=wear.at[2];
             base=V{.235f,.232f,.215f}*(1+.34f*(rnd(k)-.5f)+.45f*grain+.5f*broad);
             base=mix(base,V{.050f,.060f,.058f},clamp(ss(-.08f,.42f,run)*(wall?.80f:.35f)));
             // Copper wash bleeds down from the bronze, algae climbs from the sea.
-            base=mix(base,V{.075f,.140f,.120f},.55f*ss(.12f,.5f,fbm3(V{q.x*.31f+9,q.y*.013f,q.z*.31f},3))*(wall?1.f:0.f));
+            base=mix(base,V{.075f,.140f,.120f},.55f*ss(.12f,.5f,wear.at[3])*(wall?1.f:0.f));
             if(m==STONE)base=mix(base,V{.028f,.042f,.030f},ss(-306,-360,q.y+22*broad)*.9f);
             base*=1-.55f*joint;
             if(m==STONE&&!g.under&&q.y<SEA+30&&wall){
@@ -175,7 +175,7 @@ struct Shader {
             gloss=.12f;power=40;n=bump(n,q,.4f,.07f);
             break;
         case BASALT:{
-            float layer=fbm3(V{q.x*.05f+id%97,q.y*.30f,q.z*.05f},3),fine=fbm3(q*.8f,3);
+            const Four rock=fbm3(V{q.x*.05f+id%97,q.y*.30f,q.z*.05f},q*.8f,q*.35f,q);float layer=rock.at[0],fine=rock.at[1];
             base=V{.034f,.038f,.042f}*(1.05f+.9f*fine+.55f*(rnd(id)-.5f));
             base*=1-.55f*ss(.20f,.34f,layer);
             base=mix(base,V{.105f,.115f,.110f},up*up*.75f*ss(-.2f,.4f,fine+.2f));
@@ -183,7 +183,7 @@ struct Shader {
             if(g.under){
                 // Silt and growth soften the columns into one weathered mass.
                 V broad=norm(V{q.x,60,q.z-10});n=norm(mix(n,broad,.55f));
-                float weed=fbm3(q*.045f,4),fur=fbm3(q*.35f,3);
+                float weed=fbm3(q*.045f,4),fur=rock.at[2];
                 base=mix(base*1.6f,V{.050f,.092f,.066f}*(1+.9f*fur),ss(-.25f,.35f,weed+.5f*up));
             }  // silt and growth
             gloss=.17f*g.wet;power=30;n=bump(n,q,.55f,.16f);

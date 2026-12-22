@@ -30,6 +30,61 @@ inline uint32_t hash32(uint32_t x) {
     return x^(x>>16);
 }
 inline float rnd(uint32_t x){return float(hash32(x)>>8)*(1.0f/16777216);}
+// Eight lanes at a time, in plain GCC vector types. Each lane performs the
+// scalar operations in the scalar order, so results match bit for bit whether
+// the compiler targets AVX2, SSE2 or NEON.
+#pragma GCC diagnostic ignored "-Wpsabi"
+#define LANES inline __attribute__((always_inline))
+#define LANES_FN __attribute__((always_inline))
+typedef float F8 __attribute__((vector_size(32)));
+typedef int32_t I8 __attribute__((vector_size(32)));
+typedef uint32_t U8 __attribute__((vector_size(32)));
+typedef float F4 __attribute__((vector_size(16)));
+typedef uint32_t U4 __attribute__((vector_size(16)));
+LANES F8 all8(float x){return F8{x,x,x,x,x,x,x,x};}
+#ifdef __AVX__
+LANES F8 lo8(F8 a,F8 b){return __builtin_ia32_minps256(a,b);}
+LANES F8 hi8(F8 a,F8 b){return __builtin_ia32_maxps256(a,b);}
+LANES int bits8(I8 m){return __builtin_ia32_movmskps256((F8)m);}
+#else
+LANES F8 lo8(F8 a,F8 b){return a<b?a:b;}
+LANES F8 hi8(F8 a,F8 b){return a>b?a:b;}
+LANES int bits8(I8 m){int r=0;for(int k=0;k<8;k++)r|=(m[k]&1)<<k;return r;}
+#endif
+LANES I8 floor8(F8 x){I8 i=__builtin_convertvector(x,I8);return i+(I8)(__builtin_convertvector(i,F8)>x);}
+LANES F8 mix8(F8 a,F8 b,F8 f){return a+(b-a)*f;}
+template<class U> LANES U hashLanes(U x){
+    x^=x>>16; x*=0x7feb352dU; x^=x>>15; x*=0x846ca68bU;
+    return x^(x>>16);
+}
+
+// expf on eight lanes: the table, polynomial and rounding of the C library's own
+// routine, so that swapping one for the other does not move a pixel.
+struct Exp {
+    typedef double D4 __attribute__((vector_size(32)));
+    typedef int64_t L4 __attribute__((vector_size(32)));
+    int64_t bits[32];
+    Exp(){
+        for(int i=0;i<32;i++){double v=double(exp2l(i/32.L));memcpy(&bits[i],&v,8);bits[i]-=int64_t(i)<<47;}
+    }
+    LANES F4 half(F4 x)const{
+        const D4 z=0x1.71547652b82fep+0*32*__builtin_convertvector(x,D4);
+        D4 k=z+0x1.8p+52;const L4 n=(L4)k;k-=0x1.8p+52;
+        const D4 r=z-k,s=(D4)(L4{bits[n[0]&31],bits[n[1]&31],bits[n[2]&31],bits[n[3]&31]}+(n<<47));
+        const D4 a=0x1.c6af84b912394p-5/32/32/32*r+0x1.ebfce50fac4f3p-3/32/32,b=0x1.62e42ff0c52d6p-1/32*r+1;
+        return __builtin_convertvector((a*(r*r)+b)*s,F4);
+    }
+    template<int M=8> LANES F8 of(F8 x)const{                         // the first M lanes
+        // Below -103 the result underflows to zero either way.
+        const F8 q=hi8(x,all8(-104.f));
+        const F4 a=half(F4{q[0],q[1],q[2],q[3]}),b=M>4?half(F4{q[4],q[5],q[6],q[7]}):F4{};
+        const F8 e={a[0],a[1],a[2],a[3],b[0],b[1],b[2],b[3]};
+        return (F8)((I8)e&(I8)(x>=-0x1.9fe368p6f));
+    }
+    LANES F8 operator()(F8 x)const{return of(x);}
+};
+inline const Exp exp8;
+
 struct RNG {
     uint32_t seed;
     float operator()(float a=0,float b=1){return mix(a,b,rnd(++seed));}
@@ -69,7 +124,7 @@ template<class T> T cubic(T a,T b,T c,T d,float t){
 // another for subpixel variation and detail. Shared read-only across workers.
 struct Noise {
     static constexpr int N=1024;
-    float tab[N*N], cloud[N*N];
+    float cloud[N*N];
     static int id(int x,int y){return (x&1023)+((y&1023)<<10);}
     static float at(const float *a,float x,float y,bool ease=false,int period=N){
         int i=int(floorf(x)),j=int(floorf(y));
@@ -78,14 +133,43 @@ struct Noise {
         int m=period-1,i0=i&m,i1=(i+1)&m,j0=(j&m)*N,j1=((j+1)&m)*N;
         return mix(mix(a[i0+j0],a[i1+j0],x),mix(a[i0+j1],a[i1+j1],x),y);
     }
-    float n(float x,float y)const{return at(tab,x,y,true);}
+    // The fine lattice is a hash of its own index. Computing a corner is much
+    // cheaper than fetching it from four megabytes in random order.
+    static constexpr uint32_t SEED=7391;
+    static float n(float x,float y){
+        int i=int(floorf(x)),j=int(floorf(y));
+        x-=i;y-=j;x=x*x*(3-2*x);y=y*y*(3-2*y);
+        uint32_t i0=i&1023,i1=(i+1)&1023,j0=(j&1023)*N+SEED,j1=((j+1)&1023)*N+SEED;
+        U4 h=hashLanes(U4{i0+j0,i1+j0,i0+j1,i1+j1})>>8;
+        F4 a=__builtin_convertvector(h,F4)*(1.0f/16777216)*2-1;
+        return mix(mix(a[0],a[1],x),mix(a[2],a[3],x),y);
+    }
+    static LANES F8 n8(F8 x,F8 y){
+        I8 i=floor8(x),j=floor8(y);
+        x-=__builtin_convertvector(i,F8);y-=__builtin_convertvector(j,F8);
+        x=x*x*(3-2*x);y=y*y*(3-2*y);
+        U8 i0=(U8)(i&1023),i1=(U8)((i+1)&1023),j0=(U8)((j&1023)*N)+SEED,j1=(U8)(((j+1)&1023)*N)+SEED;
+        auto corner=[](U8 id)LANES_FN{return __builtin_convertvector((I8)(hashLanes(id)>>8),F8)*(1.0f/16777216)*2-1;};
+        return mix8(mix8(corner(i0+j0),corner(i1+j0),x),mix8(corner(i0+j1),corner(i1+j1),x),y);
+    }
     float f(float x,float y)const{return at(cloud,x,y);}
+    template<int M=8> LANES F8 f8(F8 x,F8 y)const{
+        I8 i=floor8(x),j=floor8(y);
+        x-=__builtin_convertvector(i,F8);y-=__builtin_convertvector(j,F8);
+        F8 a={},b={},c={},d={};
+        for(int k=0;k<M;k++){
+            int i0=i[k]&1023,i1=(i[k]+1)&1023,j0=(j[k]&1023)*N,j1=((j[k]+1)&1023)*N;
+            a[k]=cloud[i0+j0];b[k]=cloud[i1+j0];c[k]=cloud[i0+j1];d[k]=cloud[i1+j1];
+        }
+        return mix8(mix8(a,b,x),mix8(c,d,x),y);
+    }
     Noise(){
-        for(int i=0;i<N*N;i++)tab[i]=rnd(7391+i)*2-1;
+        vector<float> tab(N*N);
+        for(int i=0;i<N*N;i++)tab[i]=rnd(SEED+i)*2-1;
         for(int j=0;j<N;j++)for(int i=0;i<N;i++){
             float a=0,b=.55f;
             for(int k=8;k<=1024;k*=2,b*=.587f)
-                a+=b*at(tab,i*(float(k)/N)+k*.375f,j*(float(k)/N)+k*.625f,true,k);
+                a+=b*at(tab.data(),i*(float(k)/N)+k*.375f,j*(float(k)/N)+k*.625f,true,k);
             cloud[id(i,j)]=a;
         }
     }

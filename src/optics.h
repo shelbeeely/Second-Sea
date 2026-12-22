@@ -3,11 +3,14 @@
 // Shallow depth of field: everything away from the subject falls off softly.
 void Plate::focus(P at,float sharp,float soft,float blur){
     Pyramid lens;lens.build(img,w,h,s,6);
+    // A sunflower of taps. Only its radius changes from pixel to pixel.
+    const int n=14;P arm[n];float out[n];
+    for(int k=0;k<n;k++){float a=k*2.39996f;arm[k]={cosf(a),sinf(a)};out[k]=sqrtf((k+.5f)/n);}
     box(0,0,WIDTH,HEIGHT,[&](V& p,float x,float y){
         float r=blur*ss(sharp,soft,len(P{x-at.x,(y-at.y)*1.25f}));
         if(r<.4f)return;
-        V q;const int n=14;
-        for(int k=0;k<n;k++){float a=k*2.39996f,d=r*sqrtf((k+.5f)/n);q+=lens.at(x+d*cosf(a),y+d*sinf(a),r*.42f);}
+        V q;const float l=lens.depth(r*.42f);
+        for(int k=0;k<n;k++){float d=r*out[k];q+=lens.blend(x+d*arm[k].x,y+d*arm[k].y,l);}
         p=mix(p,q/n,ss(.4f,1.5f,r));
     });
 }

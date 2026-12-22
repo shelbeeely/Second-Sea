@@ -1,8 +1,12 @@
 CXX ?= g++
-CXXFLAGS ?= -std=c++17 -O3 -fopenmp -ffp-contract=off -Wall -Wextra
+# Eight-lane code needs AVX2 to run at full speed. Use it where this machine and
+# compiler both have it. The pixels are the same either way. Override with ARCH=
+ARCH ?= $(shell grep -qE '\bfma\b.*\bavx2\b.*\bbmi2\b' /proc/cpuinfo 2>/dev/null && \
+	$(CXX) -march=x86-64-v3 -E -x c++ /dev/null >/dev/null 2>&1 && echo -march=x86-64-v3)
+CXXFLAGS ?= -std=c++17 -O3 -fopenmp -ffp-contract=off -Wall -Wextra -Wno-psabi
 build/renderer: src/main.cpp src/*.h
 	mkdir -p build
-	$(CXX) $(CXXFLAGS) $< -o $@
+	$(CXX) $(CXXFLAGS) $(ARCH) $< -o $@
 
 .PHONY: bake movie preview test verify sheet
 bake:
@@ -14,11 +18,16 @@ movie:
 preview:
 	python3 film.py movie --width 960 -o build/preview.mp4
 
-test: bake
-	$(CXX) $(CXXFLAGS) -Isrc tests/blocking.cpp -o build/blocking
-	build/blocking
-	$(CXX) $(CXXFLAGS) -Isrc tests/lighthouse.cpp -o build/lighthouse
-	build/lighthouse
+# The parts do not depend on each other: `make -j4 test` runs them side by side.
+CHECKS = blocking lighthouse lanes
+.PHONY: unit $(CHECKS:%=check-%)
+test: unit $(CHECKS:%=check-%)
+
+$(CHECKS:%=check-%): check-%: tests/%.cpp src/*.h | bake
+	$(CXX) $(CXXFLAGS) $(ARCH) -Isrc $< -o build/$*
+	build/$*
+
+unit: | bake
 	python3 -m unittest discover -s tests -v
 
 verify:

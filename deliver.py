@@ -1,5 +1,15 @@
-"""Create the same verified, portable render package locally and in CI."""
+"""Create the same verified, portable render package locally and in CI.
+
+One machine:    python3 deliver.py master
+Many machines:  python3 deliver.py master --plan          (after one bake; prints the parts)
+                python3 deliver.py master --part 0-91     (once for each part, anywhere)
+                python3 deliver.py master --join          (with every part in build/parts)
+
+All parts must share one bake. Blender's ocean differs in the last bit from run
+to run, so parts from separate bakes would not match where they meet.
+"""
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
 import os
@@ -15,6 +25,99 @@ import review
 PRESETS = {"proofs": (1280, 1280), "preview": (960, 960),
            "master": (1920, 2560), "uhd": (3840, 3840)}
 SAMPLES = (41, 148, 183, 219, 314, 475, 595, 744, 980)
+PARTS = film.BUILD/"parts"
+PLAN = film.BUILD/"plan.json"
+MACHINES, WORTHWHILE = 16, 240          # most parts, and core-seconds that justify one
+
+
+def costs():
+    """Relative cost of every frame, from the points measured in film.py."""
+    points = getattr(film, "COST", ((0, 1), (film.FRAMES-1, 1)))
+    out = []
+    for (a, x), (b, y) in zip(points, points[1:]):
+        out += [x+(y-x)*(i-a)/(b-a) for i in range(a, b)]
+    return out+[points[-1][1]]
+
+
+def plan(quality):
+    """Contiguous parts of equal work, and the stills, which are drawn separately."""
+    parts = ["stills"]
+    if quality != "proofs":
+        cost = costs()
+        total = sum(cost)
+        work = total*(PRESETS[quality][1]/960)**2
+        count = max(1, min(MACHINES, round(work/WORTHWHILE)))
+        edges, done = [0], 0
+        for i, c in enumerate(cost):
+            if len(edges) < count and done+c/2 >= total*len(edges)/count:
+                edges.append(i)
+            done += c
+        parts += [f"{a}-{b}" for a, b in zip(edges, edges[1:]+[film.FRAMES])]
+    return parts
+
+
+def blender():
+    if hasattr(film, "blender_version"):
+        return film.blender_version()
+    return subprocess.check_output([film.BLENDER, "-v"], text=True).splitlines()[0]
+
+
+def revision():
+    found = subprocess.run(["git", "-c", "safe.directory=*", "rev-parse", "HEAD"], text=True, capture_output=True)
+    return found.stdout.strip() if found.returncode == 0 else None
+
+
+def stills(folder, width, internal):
+    """Nine frames, each from its own process, so none can lean on its neighbours."""
+    folder.mkdir(parents=True, exist_ok=True)
+    with ThreadPoolExecutor(max_workers=min(film.JOBS, len(SAMPLES))) as pool:
+        list(pool.map(lambda i: film.render(i, i+1, width, internal, folder/f"{i:04d}.png", still=True),
+                      SAMPLES))
+
+
+def part(quality, name):
+    width, internal = PRESETS[quality]
+    if name == "stills":
+        stills(PARTS/"proofs", width, internal)
+        return
+    first, end = map(int, name.split("-"))
+    if not 0 <= first < end <= film.FRAMES:
+        raise SystemExit("Choose a part inside the film, such as 0-91")
+    out = PARTS/f"{first:04d}.mp4"
+    with tempfile.TemporaryDirectory(dir=film.BUILD) as temp:
+        clip = Path(temp)/"clip.mp4"
+        film.render(first, end, width, internal, clip)
+        # Pictures only. A part's own audio starts early by the encoder's lead-in,
+        # which would push every picture late. The score goes on once, at the end.
+        PARTS.mkdir(parents=True, exist_ok=True)
+        film.run("ffmpeg", "-nostdin", "-v", "error", "-y", "-i", clip, "-map", "0:v:0", "-c", "copy", out)
+        shutil.move(clip.with_suffix(".frames"), out.with_suffix(".frames"))
+
+
+def join(movie):
+    """Lay finished parts end to end without encoding a picture twice."""
+    pieces, listing, rows = sorted(PARTS.glob("*.mp4")), [], []
+    for piece in pieces:
+        if int(piece.stem) != len(rows):
+            break
+        text = piece.with_suffix(".frames").read_text().splitlines()
+        head = [x for x in text if x.startswith("#")]
+        body = [x.split(",") for x in text if x.strip() and not x.startswith("#")]
+        listing += [f"file '{piece.name}'", f"duration {len(body)/film.FPS:.6f}"]
+        for row in body:
+            at = len(rows)
+            rows.append(f"{row[0]}, {at:>10}, {at:>10},{row[3]},{row[4]},{row[5]}")
+    if len(rows) != film.FRAMES:
+        raise RuntimeError(f"No part starts at frame {len(rows)}")
+    order = PARTS/"order.txt"
+    order.write_text("\n".join(listing)+"\n")
+    film.run("ffmpeg", "-nostdin", "-v", "error", "-y",
+             "-f", "concat", "-i", order, "-i", film.BUILD/"score.wav",
+             "-map", "0:v:0", "-map", "1:a:0", "-c:v", "copy", "-af", f"atrim=end_sample={film.FRAMES*2000}",
+             "-c:a", "aac", "-b:a", "256k", "-movflags", "+faststart",
+             "-metadata", "title=The Second Sea", movie)
+    movie.with_suffix(".frames").write_text("\n".join(head+rows)+"\n")
+    return len(pieces)
 
 
 def checksum(path):
@@ -35,6 +138,12 @@ def validate(movie, width):
               audio["channels"])
     if expected != actual or any(abs(float(s["duration"])-45) > .001 for s in (video, audio)):
         raise RuntimeError(f"Unexpected movie streams: {actual}")
+    # Every frame lands on its own 24th of a second, joins included.
+    stamps = subprocess.check_output(["ffprobe", "-v", "error", "-select_streams", "v", "-show_entries",
+                                      "packet=pts_time", "-of", "csv=p=0", movie], text=True).split()
+    if any(abs(float(t.strip(","))*film.FPS-i) > .01
+           for i, t in enumerate(sorted(stamps, key=lambda t: float(t.strip(","))))):
+        raise RuntimeError("Frames are early, late or unevenly spaced")
     hashes = film.frame_hashes(movie.with_suffix(".frames"))
     if list(hashes) != list(range(film.FRAMES)) or len(set(hashes.values())) < 1066:
         raise RuntimeError("Missing frame sequence or too many duplicate frames")
@@ -43,35 +152,39 @@ def validate(movie, width):
     return hashes
 
 
-def assemble(folder, quality):
+def assemble(folder, quality, joined=False):
     width, internal = PRESETS[quality]
     frames = None
     manifest = None
+    machines = 1
     movie = folder/"The-Second-Sea.mp4"
     if quality != "proofs":
-        film.render(0, film.FRAMES, width, internal, movie)
+        if joined:
+            machines = join(movie)
+        else:
+            film.render(0, film.FRAMES, width, internal, movie)
         frames = validate(movie, width)
         manifest = movie.with_suffix(".frames")
         review.sheet(movie, folder/"Contact-Sheet.png")
-    stills = folder/"proofs"
-    stills.mkdir()
+    proofs = folder/"proofs"
+    if joined:
+        shutil.copytree(PARTS/"proofs", proofs)
+    else:
+        stills(proofs, width, internal)
     for index in SAMPLES:
-        path = stills/f"{index:04d}.png"
-        film.render(index, index+1, width, internal, path, still=True)
-        if frames is not None:
-            rgb = subprocess.check_output(["ffmpeg", "-v", "error", "-i", path,
-                                           "-pix_fmt", "rgb24", "-f", "rawvideo", "-"])
-            if hashlib.sha256(rgb).hexdigest() != frames[index]:
-                raise RuntimeError(f"Independent RGB render of frame {index} differs")
+        rgb = subprocess.check_output(["ffmpeg", "-v", "error", "-i", proofs/f"{index:04d}.png",
+                                       "-pix_fmt", "rgb24", "-f", "rawvideo", "-"])
+        if frames is not None and hashlib.sha256(rgb).hexdigest() != frames[index]:
+            raise RuntimeError(f"Independent RGB render of frame {index} differs")
     inspect_film.build(manifest)
     for name in ("Frame-Inspector.html", "score.json", "score.wav"):
         shutil.copyfile(film.BUILD/name, folder/name)
-    revision = subprocess.run(["git", "rev-parse", "HEAD"], text=True, capture_output=True)
-    metadata = {"revision": revision.stdout.strip() if revision.returncode == 0 else None,
+    baked = json.loads(PLAN.read_text()) if joined else {"revision": revision(), "blender": blender()}
+    metadata = {"revision": baked["revision"],
                 "workflow_revision": os.getenv("GITHUB_SHA"), "preset": quality, "width": width,
                 "height": width*816//1920, "internal_width": internal, "samples": SAMPLES,
-                "frames_verified": len(frames or {}), "fps": film.FPS,
-                "blender": subprocess.check_output([film.BLENDER, "-v"], text=True).splitlines()[0],
+                "frames_verified": len(frames or {}), "fps": film.FPS, "parts": machines,
+                "blender": baked["blender"],
                 "ffmpeg": subprocess.check_output(["ffmpeg", "-version"], text=True).splitlines()[0]}
     (folder/"Render.json").write_text(json.dumps(metadata, indent=2)+"\n")
     lines = [f"{checksum(p)}  {p.relative_to(folder)}\n"
@@ -90,14 +203,27 @@ def assemble(folder, quality):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("quality", choices=PRESETS, nargs="?", default="master")
+    step = parser.add_mutually_exclusive_group()
+    step.add_argument("--plan", action="store_true", help="Print the parts to share out, as JSON")
+    step.add_argument("--part", metavar="FIRST-END", help="Render one part, or `stills`")
+    step.add_argument("--join", action="store_true", help="Package the parts in build/parts")
     args = parser.parse_args()
-    film.bake()
+    if args.plan:
+        parts = plan(args.quality)
+        PLAN.write_text(json.dumps({"revision": revision(), "blender": blender(), "parts": parts})+"\n")
+        print(json.dumps(parts))
+        return
+    if args.part:
+        part(args.quality, args.part)
+        return
+    if not args.join:
+        film.bake()
     output = film.BUILD/"delivery"
     # A failed run never mixes new files into a successful earlier package.
     with tempfile.TemporaryDirectory(dir=film.BUILD) as temp:
         folder = Path(temp)/"delivery"
         folder.mkdir()
-        assemble(folder, args.quality)
+        assemble(folder, args.quality, args.join)
         if output.exists():
             output.rename(Path(temp)/"prior")
         folder.rename(output)

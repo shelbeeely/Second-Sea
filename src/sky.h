@@ -8,13 +8,16 @@ void Plate::sky(){
     float band=c.shot==1?570:c.horizon;
     V zenith=mix(rgb(0x0e263b),rgb(0x061225),dusk);
     V mist=mix(rgb(0x78a0b2),rgb(0x4f8da8),dusk);
-    box(0,0,WIDTH,HEIGHT,[&](V& out,float x,float y){
+    // The sea covers everything under the horizon, so stop just below it.
+    const float floor=ocean.ready()&&c.size>0?min(float(HEIGHT),c.horizon+4*px+4):HEIGHT;
+    P soft[14];for(int k=1;k<14;k++){float r=125*sqrtf(k/13.f),q=k*2.39996f;soft[k]={r*cosf(q),r*sinf(q)*.8f};}
+    box(0,0,WIDTH,floor,[&](V& out,float x,float y){
         float v=x+sx,a=y-sy;
         float f=field.f(v*.89f+c.t*3,a*1.14f),g=field.f(v*.25f,a*.48f+.8f*c.t);
         V vol=cloud.at(v+f*6,a+g*14+f*3);
         if(c.shot==1){
             // A long lens on the optic leaves the weather soft behind it.
-            for(int k=1;k<14;k++){float r=125*sqrtf(k/13.f),q=k*2.39996f;vol+=cloud.at(v+r*cosf(q)+f*20,a+g*14+r*sinf(q)*.8f+f*9);}
+            for(int k=1;k<14;k++)vol+=cloud.at(v+soft[k].x+f*20,a+g*14+soft[k].y+f*9);
             vol=vol/14;
         }
         float d=max(0.f,band-y);

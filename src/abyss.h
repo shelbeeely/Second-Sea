@@ -34,8 +34,8 @@ void Plate::abyss(){
                 auto w=ocean.at(at,max(foot*2.f,2.6f));
                 float fine=ss(4.f,.3f,foot);
                 P r1=rot(at,.6f)*.085f;
-                float ax=field.n(r1.x+c.t*.7f,r1.y),ay=field.n(r1.x+50,r1.y-c.t*.6f);
-                float bx=field.n(r1.x*2.7f-c.t*1.1f,r1.y*2.7f+7),by=field.n(r1.x*2.7f+30,r1.y*2.7f+c.t);
+                const F8 chop=Noise::n8(F8{r1.x+c.t*.7f,r1.x+50,r1.x*2.7f-c.t*1.1f,r1.x*2.7f+30},F8{r1.y,r1.y-c.t*.6f,r1.y*2.7f+7,r1.y*2.7f+c.t});
+                float ax=chop[0],ay=chop[1],bx=chop[2],by=chop[3];
                 V n=norm({w.x*.34f+fine*(.026f*ax+.008f*bx),1,w.z*.34f+fine*(.026f*ay+.008f*by)});
                 float k;V r=bend(norm(d),n,k);
                 float edge=ss(-.030f,.075f,k);
@@ -77,21 +77,31 @@ void Plate::abyss(){
 struct Murk {
     float sigma,glow,seconds,ceiling,song=0;
     V along(V eye,V d,float dist,float& through,float jitter)const{
+        // Light and density at every step first, eight at a time, then one pass
+        // front to back.
         V sum;through=1;
-        const int n=11;float step=dist/n;
+        const int n=11;const float step=dist/n;
+        auto ss8=[](float a,float b,F8 x)LANES_FN{F8 q=(x-a)/(b-a);q=lo8(all8(1),hi8(all8(0),q));return q*q*(3-2*q);};
+        const float song8=glow*(1+.8f*song)*.44f,dim=.80f*min(1.f,glow);
+        float R[16],G[16],B[16],T[16],S[16];
+        auto steps=[&](int o,auto count)LANES_FN{
+            constexpr int M=decltype(count)::value;
+            const F8 reach=step*(F8{0,1,2,3,4,5,6,7}+float(o)+jitter);
+            const F8 x=eye.x+d.x*reach,y=eye.y+d.y*reach,z=eye.z+d.z*reach,h=hi8(y,all8(0));
+            const F8 silt=.74f+.75f*field.f8<M>(x*.115f+z*.05f+seconds*1.3f,h*.21f-z*.07f)+.35f*field.f8<M>(x*.36f-seconds*2,h*.55f+z*.2f);
+            const F8 hx=x-World::HEART.x,hz=z-World::HEART.y,near=exp8.of<M>(-(hx*hx+hz*hz)/sq(820)),mid=(.46f+.54f*near)*ss8(1100,-100,z);
+            const F8 lamps=glow*mid*exp8.of<M>(-h/125)*2.15f,wash=glow*mid*exp8.of<M>(-h/360)*.95f,rise=glow*mid*exp8.of<M>(-h/330)*.55f;
+            const F8 oy=y-150,bell=song8*exp8.of<M>(-(hx*hx+oy*oy+hz*hz)/sq(235));
+            const F8 blue=(.40f+1.9f*ss8(260,ceiling,y))*(1-dim*ss8(620,240,y));
+            const F8 fade=exp8.of<M>(-step*sigma*(.8f+.4f*silt)),thick=hi8(all8(.12f),silt);
+            const F8 r=.006f*lamps+.003f*wash+1.f*bell+.003f*rise+.0022f*blue;
+            const F8 g=.570f*lamps+.125f*wash+.60f*bell+.112f*rise+.0175f*blue;
+            const F8 b=.235f*lamps+.058f*wash+.24f*bell+.056f*rise+.0262f*blue;
+            memcpy(R+o,&r,32);memcpy(G+o,&g,32);memcpy(B+o,&b,32);memcpy(T+o,&fade,32);memcpy(S+o,&thick,32);
+        };
+        steps(0,std::integral_constant<int,8>{});steps(8,std::integral_constant<int,n-8>{});
         for(int k=0;k<n;k++){
-            V q=eye+d*(step*(k+jitter));
-            float h=max(0.f,q.y);
-            float silt=.74f+.75f*field.f(q.x*.115f+q.z*.05f+seconds*1.3f,h*.21f-q.z*.07f)+.35f*field.f(q.x*.36f-seconds*2,h*.55f+q.z*.2f);
-            float near=Shader::heart(q),mid=(.46f+.54f*near)*ss(1100,-100,q.z);
-            V light=V{.006f,.570f,.235f}*(glow*mid*expf(-h/125)*2.15f);
-            light+=V{.003f,.125f,.058f}*(glow*mid*expf(-h/360)*.95f);
-            V o=q-V{World::HEART.x,150,World::HEART.y};
-            light+=V{1,.60f,.24f}*(glow*(1+.8f*song)*.44f*expf(-dot(o,o)/sq(235)));
-            light+=V{.003f,.112f,.056f}*(glow*mid*expf(-h/330)*.55f);
-            light+=V{.0022f,.0175f,.0262f}*((.40f+1.9f*ss(260,ceiling,q.y))*(1-.80f*min(1.f,glow)*ss(620,240,q.y)));
-            float T=expf(-step*sigma*(.8f+.4f*silt));
-            sum+=light*(through*(1-T)*max(.12f,silt));through*=T;
+            sum+=V{R[k],G[k],B[k]}*(through*(1-T[k])*S[k]);through*=T[k];
         }
         return sum;
     }
@@ -99,12 +109,12 @@ struct Murk {
 
 void Plate::skyline(){
     if(c.shot<5)return;
-    const World& built=world();
-    Scene town;
-    town.all.push_back(Instance::turned(built.city));
+    const World& built=town();
+    Scene streets;
+    streets.all.push_back(Instance::turned(built.city));
     bool close=c.shot==5;
     // A dark rank close to the lens. It is kept apart, so she can pass behind.
-    town.all.push_back(Instance::turned(built.spire,close?V{-60,0,100}:V{626,0,700}));
+    streets.all.push_back(Instance::turned(built.spire,close?V{-60,0,100}:V{626,0,700}));
     Rig g=rig;g.under=true;g.lamp=0;g.gate=0;g.dir={0,1,0};g.key={};
     g.zenith=V{.004f,.020f,.030f};g.ground=V{.006f,.120f,.055f}*c.city;g.city=c.city;g.song=c.flash;
     const float lift=close?1.f:1.45f;      // the wide needs more light to read
@@ -125,9 +135,9 @@ void Plate::skyline(){
         for(int k=0;k<spp;k++){
             float jx=fract(rnd(cell)+.7548777f*(k+1)),jy=fract(rnd(cell+7)+.5698403f*(k+1));
             V d=c.town.ray((i+jx)*px,(j+jy)*px);Hit hit;
-            if(!town.nearest(c.town.eye,d,hit)){reach+=3600;continue;}
+            if(!streets.nearest(c.town.eye,d,hit)){reach+=3600;continue;}
             bool spire=hit.inst==1;
-            Shader sh{town,spire?shade:g,cell+k*977u,0};
+            Shader sh{streets,spire?shade:g,cell+k*977u,0};
             V col=sh.shade(c.town.eye,d,hit,1)*expf(-hit.t*murk.sigma*.85f);
             float peak=max({col.x,col.y,col.z});col*=min(1.f,5/(peak+1e-5f));
             if(spire){front+=col;step+=hit.t;near++;}else{back+=col;reach+=hit.t;}

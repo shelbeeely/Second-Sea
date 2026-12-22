@@ -122,43 +122,77 @@ struct Humpback {
     }
     // Relief of the eye region in units of the eye's radius: a soft mound,
     // three uneven lid folds and fine skin creases that follow them.
+    // Height at the point and a step to its right and below, which is what the
+    // slope needs. All three are worked out together.
+    struct Lid {float h[3],fold;};
+    static Lid relief(P o,float k){
+        const float X[3]={o.x,o.x+k,o.x},Y[3]={o.y,o.y,o.y+k};
+        const F8 g=Noise::n8(F8{X[0]*.9f+3,X[1]*.9f+3,X[2]*.9f+3,X[0]*2.7f,X[1]*2.7f,X[2]*2.7f},F8{Y[0]*.9f,Y[1]*.9f,Y[2]*.9f,Y[0]*2.7f+8,Y[1]*2.7f+8,Y[2]*2.7f+8});
+        F8 r={},dx={},dy={},ex={},ey={};
+        for(int i=0;i<3;i++){
+            P v={X[i],Y[i]},d=v/(len(v)+1e-4f),e=v/(len(P{v.x*.75f,v.y})+1e-4f);
+            r[i]=sqrtf(sq((v.x+.12f)*.60f)+sq((v.y+.02f)*(v.y<0?.98f:1.12f)))+(.10f*g[i]+.055f*g[i+3]);
+            // Noise is read around a circle, so nothing breaks where the angle wraps.
+            dx[i]=d.x;dy[i]=d.y;ex[i]=e.x;ey[i]=e.y;
+        }
+        auto two=[](F8 a,F8 b)LANES_FN{return F8{a[0],a[1],a[2],b[0],b[1],b[2]};};
+        const F8 n=Noise::n8(two(dx*2.2f+40,dx*5.1f),two(dy*2.2f+r*.9f,dy*5.1f+17));
+        const F8 m=Noise::n8(two(ex*1.6f+3,ex*1.8f+8),two(ey*1.6f,ey*1.8f+5));
+        const F8 q=Noise::n8(dx*3.1f+r*7,dy*3.1f+r*6);
+        const F8 top=.5f-.5f*lo8(all8(1),hi8(all8(-1),ey));
+        auto hump=[](F8 v)LANES_FN{return exp8(-(v*v));};
+        F8 f={};
+        f+=(.40f+.60f*top)*hump((r-.93f)/.055f);
+        f+=(.18f+.72f*top)*(.75f+.5f*F8{m[0],m[1],m[2]})*hump((r-1.30f-.10f*top)/.075f);
+        f+=(.10f+.50f*top)*(.60f+.8f*F8{m[3],m[4],m[5]})*hump((r-1.92f)/.12f);
+        f+=.28f*(1-top)*hump((r-1.62f)/.09f);
+        const F8 mound=.95f*hump(r/1.75f)-.155f*f;
+        Lid l;l.fold=f[0];
+        for(int i=0;i<3;i++){
+            float a=n[i],b=n[i+3];
+            float fine=sinf(r[i]*17+a*4.2f)*.0115f*(1+b)+q[i]*.030f+sinf(r[i]*41+a*7+b*4)*.0042f;
+            l.h[i]=mound[i]+fine*ss(3.4f,1.2f,r[i])*ss(.7f,1.f,r[i]);
+        }
+        return l;
+    }
     P eyeAt(float x,float y)const{P v=rot(P{x-orbit.x,y-orbit.y},-a.pitch)/(L*EYE);v.x/=squash;return v;}
-    static float ringOf(P v){
-        float g=.10f*field.n(v.x*.9f+3,v.y*.9f)+.055f*field.n(v.x*2.7f,v.y*2.7f+8);
-        return sqrtf(sq((v.x+.12f)*.60f)+sq((v.y+.02f)*(v.y<0?.98f:1.12f)))+g;
-    }
-    static float crease(P v,float r){
-        // Noise is read around a circle, so nothing breaks where the angle wraps.
-        P d=v/(len(P{v.x*.75f,v.y})+1e-4f);float top=.5f-.5f*clamp(d.y,-1,1);
-        float f=0;
-        f+=(.40f+.60f*top)*expf(-sq((r-.93f)/.055f));
-        f+=(.18f+.72f*top)*(.75f+.5f*field.n(d.x*1.6f+3,d.y*1.6f))*expf(-sq((r-1.30f-.10f*top)/.075f));
-        f+=(.10f+.50f*top)*(.60f+.8f*field.n(d.x*1.8f+8,d.y*1.8f+5))*expf(-sq((r-1.92f)/.12f));
-        f+=.28f*(1-top)*expf(-sq((r-1.62f)/.09f));
-        return f;
-    }
-    static float relief(P v){
-        float r=ringOf(v);P d=v/(len(v)+1e-4f);
-        float a=field.n(d.x*2.2f+40,d.y*2.2f+r*.9f),b=field.n(d.x*5.1f,d.y*5.1f+17);
-        float fine=sinf(r*17+a*4.2f)*.0115f*(1+b)+field.n(d.x*3.1f+r*7,d.y*3.1f+r*6)*.030f+sinf(r*41+a*7+b*4)*.0042f;
-        return .95f*expf(-sq(r/1.75f))-.155f*crease(v,r)+fine*ss(3.4f,1.2f,r)*ss(.7f,1.f,r);
-    }
+    // The octaves of the hide: frequency and offset. Those finer than a pixel
+    // vanish, and how much of each remains is the same all over one animal.
+    enum Band {B7,B17,B41,B92,B214,B490,B1050,B2400,B3600,B5600,B3300,B120,B90,B3100,B33,B120b,B1300,B37,B63,BANDS};
+    static constexpr float hz[24]={7.3f,17,41,92,214,490,1050,2400, 3600,5600,3300,120,90,3100,33,120, 1300,37,63};
+    static constexpr float shift[24]={1,5,9,13,21,33,41,55, 61,67,5,3,6,83,71,83, 91,97,120};
+    float left[24]={};
+    void bands(){for(int k=0;k<BANDS;k++)left[k]=ss(.75f,.28f,hz[k]*fp);}
     V material(Part part,V n,P uv,float x,float y)const{
         float u=uv.x,v=part==BODY?facing(uv.y):uv.y;
         // Skin coordinates in body lengths. Octaves finer than a pixel vanish.
         P q=part==BODY?P{u,v*.095f}:part==FLIPPER?P{u*.33f+3,v*.030f}:P{u*.17f+7,v*.075f};
         auto N=[&](float f,float o){float k=ss(.75f,.28f,f*fp);return k>0?k*field.n(q.x*f+o,q.y*f+o*1.7f):0.f;};
-        float low=.50f*N(7.3f,1)+.30f*N(17,5)+.20f*N(41,9);
-        float mid=.50f*N(92,13)+.30f*N(214,21)+.20f*N(490,33);
-        float tiny=.55f*N(1050,41)+.45f*N(2400,55);
+        float B[24];
+        auto octaves=[&](int o,F8 x,F8 y)LANES_FN{F8 k;memcpy(&k,left+o,32);k*=Noise::n8(x,y);memcpy(B+o,&k,32);};
+        for(int o=0;o<16;o+=8){
+            F8 f,at;memcpy(&f,hz+o,32);memcpy(&at,shift+o,32);
+            octaves(o,q.x*f+at,q.y*f+at*1.7f);
+        }
+        // Three more octaves, the pits, and where scars may fall.
+        P scars[3];for(int k=0;k<3;k++)scars[k]=rot(q,k==0?.32f:k==1?-.55f:1.15f);
+        const F8 rest=Noise::n8(F8{q.x*1300+91,q.x*37+97,q.x*63+120,q.x*1500+q.y*1300,q.x*19,q.x*19+57,q.x*19+2*57},
+                                F8{q.y*1300+91*1.7f,q.y*37+97*1.7f,q.y*63+120*1.7f,q.y*1500-q.x*1300+73,q.y*19,q.y*19+13,q.y*19+2*13});
+        for(int k=0;k<3;k++)B[16+k]=left[16+k]*rest[k];
+        const float warpX=2.5f*B[B120],warpY=3.f*B[B90];
+        const F8 cuts=Noise::n8(F8{q.x*760+warpX,scars[0].x*26,scars[1].x*(26+9)+31,scars[2].x*(26+9*2)+2*31},
+                                F8{q.y*2900+warpY,scars[0].y*520.f,scars[1].y*520.f,scars[2].y*330.f});
+        float low=.50f*B[B7]+.30f*B[B17]+.20f*B[B41];
+        float mid=.50f*B[B92]+.30f*B[B214]+.20f*B[B490];
+        float tiny=.55f*B[B1050]+.45f*B[B2400];
         V pigment=mix(V{.0095f,.0165f,.0235f},V{.047f,.066f,.080f},clamp(.40f+.85f*low+.42f*mid+.18f*tiny));
         // Close to the lens the hide resolves into fine ridges, pits and nicks.
-        float ridge=(N(3600,61)+.6f*N(5600,67))*.5f,pit=ss(.30f,.85f,field.n(q.x*1500+q.y*1300,q.y*1500-q.x*1300+73)*.7f+.5f*N(3300,5))*.45f*ss(.75f,.28f,1990*fp);
-        float grainy=field.n(q.x*760+2.5f*N(120,3),q.y*2900+3.f*N(90,6))*ss(.75f,.28f,2900*fp);
-        n.x+=.13f*ridge+.05f*grainy;n.y+=.16f*N(3100,83)+.17f*grainy-.30f*pit;
+        float ridge=(B[B3600]+.6f*B[B5600])*.5f,pit=ss(.30f,.85f,rest[3]*.7f+.5f*B[B3300])*.45f*ss(.75f,.28f,1990*fp);
+        float grainy=cuts[0]*ss(.75f,.28f,2900*fp);
+        n.x+=.13f*ridge+.05f*grainy;n.y+=.16f*B[B3100]+.17f*grainy-.30f*pit;
         pigment*=1+.34f*ridge+.22f*grainy-.55f*pit;
         float line=0,groovy=0,plates=0,rough=.5f+.5f*mid,edge=0;
-        n.x+=.10f*mid+.055f*tiny+.10f*N(33,71);n.y+=.10f*N(120,83)+.055f*N(1300,91)+.10f*N(37,97);
+        n.x+=.10f*mid+.055f*tiny+.10f*B[B33];n.y+=.10f*B[B120b]+.055f*B[B1300]+.10f*B[B37];
         if(part==BODY){
             float seam=v-lip(u),mouth=ss(.235f,.195f,u);
             float margin=mix(1.19f,lip(u)+.21f,ss(.31f,.095f,u));
@@ -186,12 +220,12 @@ struct Humpback {
             edge=ss(-.48f,-1.33f,v)*ss(.18f,.39f,u);
             P e=eyeAt(x,y);float far=e.x*e.x*.4f+e.y*e.y;
             if(far<14){
-                float h=relief(e),k=.02f,on=ss(14,7,far);
+                const float k=.02f;const Lid lid=relief(e,k);float h=lid.h[0],on=ss(14,7,far);
                 on*=seen;
-                float dx=(relief({e.x+k,e.y})-h)/k,dy=(relief({e.x,e.y+k})-h)/k;
+                float dx=(lid.h[1]-h)/k,dy=(lid.h[2]-h)/k;
                 if(c.shot==3)on*=.42f;
                 n.x-=dx*.95f*on;n.y-=dy*.95f*on;
-                pigment*=1-.62f*on*clamp(crease(e,ringOf(e)));
+                pigment*=1-.62f*on*clamp(lid.fold);
             }
         }else{
             float white=ss(.10f,.46f,.55f*low+v*.30f+.20f*mid+.22f*u);
@@ -204,13 +238,12 @@ struct Humpback {
         }
         // Healed scratches: long, thin and in families of a common direction.
         for(int k=0;k<3;k++){
-            float ang=k==0?.32f:k==1?-.55f:1.15f;P g=rot(q,ang);
             float f=(k==2?330.f:520.f),fade=ss(.8f,.3f,f*fp);
-            float cut=field.n(g.x*(26+9*k)+k*31,g.y*f),where=field.n(q.x*19+k*57,q.y*19+k*13);
+            float cut=cuts[1+k],where=rest[4+k];
             float scar=ss(.93f,1.f,cut)*ss(.30f,.62f,where)*fade;
             pigment+=V{.050f,.066f,.072f}*(scar*(1-plates*.7f));
         }
-        float patch=ss(.30f,.62f,low+.45f*mid+.25f*N(63,120))*(1-plates);
+        float patch=ss(.30f,.62f,low+.45f*mid+.25f*B[B63])*(1-plates);
         pigment+=V{.055f,.078f,.086f}*patch;
         n=norm(n);if(n.z<0)n.z=-n.z;
         return light(part,n,uv,pigment,x,y,rough,groovy,line,edge);
@@ -395,7 +428,7 @@ struct Humpback {
         orbit=body(.231f,.158f).xy();
         seen=ss(.10f,.45f,turned({0,-.12f,.99f}).z);squash=max(.35f,turned({1,0,0}).x);
         lo.y=max(lo.y,ceiling);hi.y=min(hi.y,floorY);
-        float q=c.shot==4?1.35f:2;S=p.s*q;fp=1/(L*S);
+        float q=c.shot==4?1.35f:2;S=p.s*q;fp=1/(L*S);bands();
         X0=max(0,int((lo.x-6)*S));Y0=max(0,int((lo.y-6)*S));
         W=min(int(WIDTH*S),int((hi.x+6)*S))-X0;H=min(int(HEIGHT*S),int((hi.y+6)*S))-Y0;
         if(W<=0||H<=0)return;

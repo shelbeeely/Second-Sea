@@ -28,48 +28,155 @@ concurrency:
   group: second-sea-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}-${{ inputs.cut || 'current' }}-${{ inputs.quality || 'auto' }}
   cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
 
+env:
+  DEBIAN_FRONTEND: noninteractive
+  CUT: ${{ inputs.cut || 'current' }}
+  QUALITY: ${{ inputs.quality || (github.event_name == 'pull_request' && 'proofs' || 'master') }}
+  PYTHONUNBUFFERED: '1'
+
+# bake ─┬─ render × up to 16 parts, and the nine stills ─┬─ package
+#       └─ test ─────────────────────────────────────────┘
+# One bake feeds every machine. Blender's ocean differs in the last bit from run
+# to run, so parts baked separately would not match where they meet.
 jobs:
-  render:
+  bake:
     runs-on: ubuntu-24.04
     container: debian:13-slim
-    timeout-minutes: 180
-    env:
-      JOBS: '3'
-      DEBIAN_FRONTEND: noninteractive
-      CUT: ${{ inputs.cut || 'current' }}
-      QUALITY: ${{ inputs.quality || (github.event_name == 'pull_request' && 'proofs' || 'master') }}
-      PYTHONUNBUFFERED: '1'
+    timeout-minutes: 30
+    outputs:
+      parts: ${{ steps.plan.outputs.parts }}
     steps:
-      - name: Install Blender, Bullet runtime, FFmpeg and compiler
+      - name: Install compiler and Python
         run: |
           apt-get -o Acquire::Retries=3 update
           apt-get -o Acquire::Retries=3 install -y --no-install-recommends \
-            ca-certificates git build-essential blender ffmpeg python3 python3-numpy python3-scipy
+            ca-certificates git zstd build-essential python3 python3-numpy python3-scipy
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
       - name: Fetch the preserved original when selected
-        if: inputs.cut == 'original'
+        if: env.CUT == 'original'
         uses: actions/checkout@v6
         with:
           ref: original-cut
           path: original
           persist-credentials: false
-      - name: Bake simulations, synthesize soundtrack and test
+      - name: Reuse solved physics
+        id: solved
+        if: env.CUT == 'current'
+        uses: actions/cache/restore@v6
+        with:
+          path: build/cache
+          key: solved-debian13-${{ hashFiles('physics.py', 'buoy.py', 'splash.py') }}
+      - name: Install Blender and Bullet runtime
+        if: steps.solved.outputs.cache-hit != 'true'
+        run: apt-get -o Acquire::Retries=3 install -y --no-install-recommends blender
+      - name: Bake simulations, clouds and soundtrack
+        id: plan
         run: |
           if [ "$CUT" = original ]; then
             cp deliver.py inspect_film.py original/
             cd original
           fi
-          make test
-      - name: Render, decode and verify
+          python3 film.py bake
+          echo "parts=$(python3 deliver.py "$QUALITY" --plan)" >> "$GITHUB_OUTPUT"
+          # Pack the tree with its timestamps, so nothing is rebuilt elsewhere.
+          work="$GITHUB_WORKSPACE/work"
+          mkdir "$work"
+          tar -cf "$work/film.tar" --exclude=.git --exclude=./original --exclude=./work --exclude=./build/cache .
+          tar -cf "$work/cache.tar" build/cache
+      - name: Keep solved physics for later runs
+        if: env.CUT == 'current' && steps.solved.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: build/cache
+          key: ${{ steps.solved.outputs.cache-primary-key }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: work-film
+          path: work/film.tar
+          compression-level: 1
+          retention-days: 1
+      - uses: actions/upload-artifact@v7
+        with:
+          name: work-cache
+          path: work/cache.tar
+          compression-level: 0
+          retention-days: 1
+
+  test:
+    needs: bake
+    runs-on: ubuntu-24.04
+    container: debian:13-slim
+    timeout-minutes: 30
+    steps:
+      - name: Install compiler, FFmpeg and Python
         run: |
-          if [ "$CUT" = original ]; then cd original; fi
-          python3 deliver.py "$QUALITY"
-          if [ "$CUT" = original ]; then
-            mkdir -p ../build
-            mv build/delivery ../build/
-          fi
+          if [ "$CUT" = original ]; then blender=blender; fi
+          apt-get -o Acquire::Retries=3 update
+          apt-get -o Acquire::Retries=3 install -y --no-install-recommends \
+            build-essential ffmpeg python3 python3-numpy python3-scipy $blender
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: work-*
+          merge-multiple: true
+      - run: for part in film cache; do tar -xf $part.tar; rm $part.tar; done
+      - run: make -j4 --output-sync=target test
+
+  render:
+    needs: bake
+    name: render ${{ matrix.part }}
+    runs-on: ubuntu-24.04
+    container: debian:13-slim
+    timeout-minutes: 60
+    strategy:
+      matrix:
+        part: ${{ fromJSON(needs.bake.outputs.parts) }}
+    steps:
+      - name: Install FFmpeg
+        run: |
+          apt-get -o Acquire::Retries=3 update
+          apt-get -o Acquire::Retries=3 install -y --no-install-recommends ffmpeg libgomp1 python3
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: work-*
+          merge-multiple: true
+      - run: for part in film cache; do tar -xf $part.tar; rm $part.tar; done
+      - name: Render
+        env:
+          PART: ${{ matrix.part }}
+        run: |
+          grep -m1 'model name' /proc/cpuinfo
+          python3 deliver.py "$QUALITY" --part "$PART"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: part-${{ matrix.part }}
+          path: build/parts/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
+
+  package:
+    needs: [bake, test, render]
+    runs-on: ubuntu-24.04
+    container: debian:13-slim
+    timeout-minutes: 30
+    steps:
+      - name: Install FFmpeg
+        run: |
+          apt-get -o Acquire::Retries=3 update
+          apt-get -o Acquire::Retries=3 install -y --no-install-recommends ffmpeg libgomp1 make python3
+      - uses: actions/download-artifact@v8
+        with:
+          name: work-film
+      - run: tar -xf film.tar && rm film.tar
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: part-*
+          path: build/parts
+          merge-multiple: true
+      - name: Join, decode and verify
+        run: python3 deliver.py "$QUALITY" --join
       - name: Save movie and review materials
         id: publish
         uses: actions/upload-artifact@v7

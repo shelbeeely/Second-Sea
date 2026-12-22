@@ -14,7 +14,7 @@ void Plate::water(){
     if(c.radius>0){moonDir=cam.ray(c.moon.x,c.moon.y);moonlight=1;}
     // Breach: two impacts, each with an expanding ring and a foam field.
     struct Burst {P at;float age,strength;};
-    Burst burst[2];int bursts=0;
+    Burst burst[2]={};int bursts=0;
     if(c.shot==3){
         auto ground=[&](float x,float y){float z=H*F/(y-level);V p=cam.eye+cam.fwd*z+cam.right*((x-960)*z/F);return P{p.x,p.z};};
         burst[bursts++]={ground(455,Cut::line_y()+34),c.local-.25f,.80f};
@@ -22,6 +22,8 @@ void Plate::water(){
     }
     Rig mirror=rig;mirror.haze=haze;
     int j0=max(0,int(level*s)),j1=min(h,int(bottom*s)+1);
+    const float facing=.22f+.78f*sq(clamp(cosf(c.turn)*.5f+.5f)),lit=.26f+.10f*rig.key.y+.35f*c.clear*moonlight;
+    const V froth=(air.at(960,level*.6f,500)*1.15f+rig.key*.30f)*(.8f+.4f*lit);
     // Three samples a pixel: crests are grazing-angle edges and shimmer at one.
     const int spp=3;
     vector<V> far(w);
@@ -35,11 +37,13 @@ void Plate::water(){
         // March the crests where they are large enough to hide one another.
         if(depth<5200){
             const float crest=15;float a=(H-crest)*F/v,b=(H+crest)*F/v;
-            float prev=a,gap=0;bool hit=false;
-            const int n=depth<1500?16:10;
-            for(int k=0;k<=n;k++){
+            float prev=a,gap=0;bool hit=false;int k=0;
+            const int n=depth<1500?16:10;const Ocean::Foot foot(max(side*2,(b-a)/n*.35f));
+            // Nothing can be hit above the highest crest.
+            while(k<n&&cam.eye.y+ray.y*mix(a,b,float(k+1)/n)-SEA>ocean.crest)k++;
+            for(;k<=n;k++){
                 float z=mix(a,b,float(k)/n);V p=cam.eye+ray*z;
-                float over=p.y-SEA-ocean.height({p.x,p.z},max(side*2,(b-a)/n*.35f));
+                float over=p.y-SEA-ocean.height({p.x,p.z},foot);
                 if(over<0){depth=k?mix(prev,z,gap/(gap-over)):z;hit=true;break;}
                 prev=z;gap=over;
             }
@@ -47,9 +51,9 @@ void Plate::water(){
         }
         V p=cam.eye+ray*depth;P at={p.x,p.z};
         // Three taps along the long axis of the pixel footprint.
-        Ocean::Wave W;P back={cam.fwd.x,cam.fwd.z};
+        Ocean::Wave W;P back={cam.fwd.x,cam.fwd.z};const Ocean::Blend foot(max(side*1.2f,along*.42f));
         for(int k=-1;k<=1;k++){
-            auto q=ocean.at(at+back*(along*.33f*k),max(side*1.2f,along*.42f));
+            auto q=ocean.at(at+back*(along*.33f*k),foot);
             W.x+=q.x/3;W.z+=q.z/3;W.h+=q.h/3;W.s+=(q.s+q.x*q.x+q.z*q.z)/3;
         }
         W.s=max(0.f,W.s-W.x*W.x-W.z*W.z);
@@ -57,18 +61,27 @@ void Plate::water(){
         if(fine>0){
             // Capillary chop below the resolution of the solver tile.
             P q=rot(at,.7f)*.42f+P{c.t*2.1f,c.t*1.2f};
-            float n0=field.n(q.x,q.y),n1=field.n(q.x*2.3f+c.t*3,q.y*2.3f);
-            W.x+=fine*(.050f*n0+.040f*n1);W.z+=fine*(.050f*field.n(q.y+31,q.x)+.040f*field.n(q.y*2.3f+9,q.x*2.3f-c.t*3));
+            F8 chop=Noise::n8(F8{q.x,q.x*2.3f+c.t*3,q.y+31,q.y*2.3f+9},F8{q.y,q.y*2.3f,q.x,q.x*2.3f-c.t*3});
+            W.x+=fine*(.050f*chop[0]+.040f*chop[1]);W.z+=fine*(.050f*chop[2]+.040f*chop[3]);
         }
         float foam=0;
+        const bool near=depth<9000;               // farther out, foam fades to nothing
+        F8 swirl={};
+        if(near){
+            const F8 u={at.x*2.3f+c.t*6,at.x*7.7f,at.x*3.1f+c.t*9,at.x*9,at.x*1.1f+burst[0].age*8,at.x*1.1f+burst[1].age*8},
+                     v={at.y*2.3f+c.t*2,at.y*7.7f+c.t*12,at.y*3.1f,at.y*9+c.t*15,at.y*1.1f,at.y*1.1f};
+            if(bursts)swirl=field.f8(u,v);
+            else{swirl[0]=field.f(u[0],v[0]);swirl[1]=field.f(u[1],v[1]);}
+        }
         for(int k=0;k<bursts;k++){
             const Burst& B=burst[k];if(B.age<=0)continue;
             P d=at-B.at;float r=len(d)+1e-3f,front=60+150*powf(B.age,.72f);
-            float wobble=26*field.f(at.x*1.1f+B.age*8,at.y*1.1f);
+            float wobble=26*(near?swirl[4+k]:field.f(at.x*1.1f+B.age*8,at.y*1.1f));
             float wave=expf(-sq((r-front+wobble)/26))*ss(7,.5f,B.age)*B.strength;
             float slope=.30f*wave*(r-front+wobble)/26;
             W.x+=d.x/r*slope;W.z+=d.y/r*slope;
-            float lace=field.f(at.x*3.1f+c.t*9,at.y*3.1f)+.6f*field.f(at.x*9,at.y*9+c.t*15);
+            if(!near)continue;
+            float lace=swirl[2]+.6f*swirl[3];
             foam+=wave*ss(-.15f,.5f,lace)*.85f;
             foam+=B.strength*ss(front*.95f+40,front*.2f,r+wobble)*ss(8.5f,.4f,B.age)*ss(-.42f+.075f*B.age,.40f+.05f*B.age,lace);
         }
@@ -119,13 +132,14 @@ void Plate::water(){
             float fr=.02f+.98f*powf(1-clamp(dot(to,half)),5);
             return fr*expf(-min(40.f,e))/(TAU*s2)/(4*max(.06f,cosv)*sq(sq(half.y)));
         };
-        float grain=ss(.35f,1.6f,1.f+field.n(at.x*.33f,at.y*.33f+c.t*2.7f)+.7f*field.n(at.x*.9f+c.t*3.1f,at.y*.9f));
+        const F8 speck=Noise::n8(F8{at.x*.33f,at.x*.9f+c.t*3.1f,at.x*.21f+c.t*.4f,at.x*.55f,at.x*1.3f},F8{at.y*.33f+c.t*2.7f,at.y*.9f,at.y*.21f,at.y*.55f-c.t*.5f,at.y*1.3f});
+        float grain=ss(.35f,1.6f,1.f+speck[0]+.7f*speck[1]);
         V lamp=p*-1;float d2=dot(lamp,lamp);
-        float facing=.22f+.78f*sq(clamp(cosf(c.turn)*.5f+.5f));
         out+=V{1,.54f,.19f}*(min(9.f,glitter(lamp/sqrtf(d2)))*c.power*facing*(.25f+1.5f*grain)*230000/(d2+130000));
         if(moonlight>0)out+=V{.80f,.92f,1}*(min(12.f,glitter(moonDir))*.15f*(1-.62f*ss(39.3f,41.2f,c.t))*(.2f+1.6f*grain));
+        if(near){
         // Whitecaps on the steep, high faces and a lace of surf at the reef.
-        float lace=field.f(at.x*2.3f+c.t*6,at.y*2.3f+c.t*2)+.55f*field.f(at.x*7.7f,at.y*7.7f+c.t*12);
+        float lace=swirl[0]+.55f*swirl[1];
         const float gale=c.shot==6?0.f:1.f;
         foam+=.85f*ss(8.2f-2.6f*gale,14.5f-3.6f*gale,W.h+3.2f*lace)*ss(.02f,.42f,lace);
         if(at.x*at.x+at.y*at.y<250*250){
@@ -137,13 +151,13 @@ void Plate::water(){
         // Surf working at the foot of the tower.
         float ax=abs(at.x),az=abs(at.y),wall=max(max(ax,az)-77,(ax+az-133)*.707f);
         if(wall<60)foam+=1.25f*ss(17+30*lace+5*sinf(c.t*1.7f+(at.x+at.y)*.045f)+.8f*W.h,1,wall)*ss(-.75f,.25f,lace);
-        float lit=.26f+.10f*rig.key.y+.35f*c.clear*moonlight;
-        V white2=(air.at(960,level*.6f,500)*1.15f+rig.key*.30f)*(.8f+.4f*lit);
+        V white2=froth;
         // Bubbles thin the foam into lace, and its lumps shade one another.
-        float web=field.n(at.x*.21f+c.t*.4f,at.y*.21f)+.7f*field.n(at.x*.55f,at.y*.55f-c.t*.5f)+.45f*field.n(at.x*1.3f,at.y*1.3f)*ss(1.4f,.2f,side);
+        float web=speck[2]+.7f*speck[3]+.45f*speck[4]*ss(1.4f,.2f,side);
         float cover=clamp(foam)*ss(.55f-1.15f*clamp(foam),1.05f-1.15f*clamp(foam),web+.42f);
         white2*=.70f+.38f*web+1.1f*(W.x*.5f+W.z*.35f);
         out=mix(out,V{max(0.f,white2.x),max(0.f,white2.y),max(0.f,white2.z)},cover*.90f*ss(9000,900,depth));
+        }
         float fog=1-expf(-depth/(c.shot==6?15000.f:8200.f));
         return mix(out,far[i],fog);
     };

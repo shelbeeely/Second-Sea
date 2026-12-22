@@ -10,6 +10,7 @@ import wave
 
 import numpy as np
 
+import deliver
 import film
 import score
 import review
@@ -97,6 +98,19 @@ class Edit(unittest.TestCase):
     def test_plate_moves(self):
         first, second = render_raw([472, 480], 2).astype(float)
         self.assertGreater(np.abs(first-second).mean(), 2)
+
+    def test_parts_cover_the_film_evenly(self):
+        cost = deliver.costs()
+        self.assertEqual(len(cost), film.FRAMES)
+        self.assertEqual(deliver.plan("proofs"), ["stills"])
+        for quality in ("preview", "master", "uhd"):
+            parts = deliver.plan(quality)
+            self.assertEqual(parts[0], "stills")
+            spans = [tuple(map(int, p.split("-"))) for p in parts[1:]]
+            self.assertLessEqual(len(spans), deliver.MACHINES)
+            self.assertEqual([a for a, _ in spans]+[film.FRAMES], [0]+[b for _, b in spans])
+            work = [sum(cost[a:b]) for a, b in spans]
+            self.assertLess(max(work), 1.1*min(work))
 
     def test_rgb_manifests(self):
         self.assertEqual(list(review.intervals([0, 1, 2, 10, 12, 13])), ["0–2", "10", "12–13"])

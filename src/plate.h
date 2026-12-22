@@ -11,15 +11,17 @@ struct Ocean {
     struct Wave {float x=0,z=0,h=0,s=0;};
     static constexpr float LIFT=6.2f;             // world units per solver metre
     vector<vector<Cell>> mip;
-    float seconds=0;
+    float seconds=0,crest=0;                      // crest: no wave stands higher
     bool ready()const{return !mip.empty();}
     void load(const vector<V>& raw,float t){
-        seconds=t;mip.assign(1,vector<Cell>(65536));
+        seconds=t;mip.assign(1,vector<Cell>(65536));float top=0;
         for(int i=0;i<65536;i++){
             float nz=sqrtf(max(.05f,1-raw[i].x*raw[i].x-raw[i].y*raw[i].y));
             float x=-raw[i].x/nz,z=-raw[i].y/nz;
-            mip[0][i]={x,z,raw[i].z,x*x+z*z};
+            mip[0][i]={x,z,raw[i].z,x*x+z*z};top=max(top,raw[i].z);
         }
+        crest=0;for(int k=0;k<2;k++)crest+=max(0.f,top)*layers[k].height*LIFT;
+        crest+=.01f;                              // more than rounding can add
         for(int n=128;n>=1;n/=2){
             const auto& a=mip.back();int m=n*2;vector<Cell> b(n*n);
             for(int j=0;j<n;j++)for(int i=0;i<n;i++){
@@ -36,31 +38,51 @@ struct Ocean {
     Cell tap(int l,float u,float v)const{
         int n=256>>l;u=u*n-.5f;v=v*n-.5f;
         int i=int(floorf(u)),j=int(floorf(v));u-=i;v-=j;
-        const auto& m=mip[l];
-        const Cell &a=m[(j&(n-1))*n+(i&(n-1))],&b=m[(j&(n-1))*n+((i+1)&(n-1))],
-                   &c=m[((j+1)&(n-1))*n+(i&(n-1))],&d=m[((j+1)&(n-1))*n+((i+1)&(n-1))];
-        auto f=[&](float p,float q,float r,float s){return mix(mix(p,q,u),mix(r,s,u),v);};
-        return {f(a.x,b.x,c.x,d.x),f(a.z,b.z,c.z,d.z),f(a.h,b.h,c.h,d.h),f(a.s,b.s,c.s,d.s)};
+        const Cell* m=mip[l].data();
+        const int j0=(j&(n-1))*n,j1=((j+1)&(n-1))*n,i0=i&(n-1),i1=(i+1)&(n-1);
+        F4 a,b,c,d;memcpy(&a,m+j0+i0,16);memcpy(&b,m+j0+i1,16);memcpy(&c,m+j1+i0,16);memcpy(&d,m+j1+i1,16);
+        const F4 p=a+(b-a)*u,q=c+(d-c)*u,r=p+(q-p)*v;
+        return {r[0],r[1],r[2],r[3]};
     }
     struct Layer {float tile,angle,height,slope,du,dv;};
     static constexpr Layer layers[3]={{690,.35f,1.f,.92f,.11f,.07f},{251,1.37f,.30f,.62f,.31f,.72f},{88,2.51f,.085f,.50f,.77f,.19f}};
-    float height(P p,float foot,int count=2)const{
+    // Each layer's heading, worked out once.
+    struct Turn {
+        float c[3],s[3];
+        Turn(){for(int k=0;k<3;k++){c[k]=cosf(layers[k].angle);s[k]=sinf(layers[k].angle);}}
+    };
+    static inline const Turn turn;
+    static P along(P p,int k){return {p.x*turn.c[k]-p.y*turn.s[k],p.y*turn.c[k]+p.x*turn.s[k]};}
+    static P back(P p,int k){return {p.x*turn.c[k]+p.y*turn.s[k],p.y*turn.c[k]-p.x*turn.s[k]};}
+    // The mip levels for a footprint, for callers that reuse one along a ray.
+    struct Foot {
+        int level[2];
+        explicit Foot(float foot){for(int k=0;k<2;k++)level[k]=std::clamp(int(log2f(max(1.f,foot*256/layers[k].tile))),0,8);}
+    };
+    float height(P p,const Foot& foot)const{
         float h=0;
-        for(int k=0;k<count;k++){
-            const Layer& L=layers[k];P q=rot(p,L.angle)/L.tile;
-            int l=std::clamp(int(log2f(max(1.f,foot*256/L.tile))),0,8);
-            h+=tap(l,q.x+L.du,q.y+L.dv).h*L.height;
+        for(int k=0;k<2;k++){
+            const Layer& L=layers[k];P q=along(p,k)/L.tile;
+            h+=tap(foot.level[k],q.x+L.du,q.y+L.dv).h*L.height;
         }
         return h*LIFT;
     }
-    Wave at(P p,float foot)const{
+    float height(P p,float foot)const{return height(p,Foot(foot));}
+    // Two neighbouring mip levels, blended, for each layer.
+    struct Blend {
+        int level[3];float part[3];
+        explicit Blend(float foot){
+            for(int k=0;k<3;k++){float l=clamp(log2f(max(1.f,foot*256/layers[k].tile)),0,7.99f);level[k]=int(l);part[k]=l-level[k];}
+        }
+    };
+    Wave at(P p,float foot)const{return at(p,Blend(foot));}
+    Wave at(P p,const Blend& foot)const{
         Wave w;
-        for(const Layer& L:layers){
-            P q=rot(p,L.angle)/L.tile;
-            float l=clamp(log2f(max(1.f,foot*256/L.tile)),0,7.99f);int i=int(l);
+        for(int k=0;k<3;k++){
+            const Layer& L=layers[k];P q=along(p,k)/L.tile;
+            const int i=foot.level[k];const float f=foot.part[k];
             Cell a=tap(i,q.x+L.du,q.y+L.dv),b=tap(i+1,q.x+L.du,q.y+L.dv);
-            float f=l-i;
-            P s=rot({mix(a.x,b.x,f),mix(a.z,b.z,f)},-L.angle)*L.slope;
+            P s=back({mix(a.x,b.x,f),mix(a.z,b.z,f)},k)*L.slope;
             w.x+=s.x;w.z+=s.y;w.h+=mix(a.h,b.h,f)*L.height*LIFT;
             w.s+=max(0.f,mix(a.s-a.x*a.x-a.z*a.z,b.s-b.x*b.x-b.z*b.z,f))*L.slope*L.slope;
         }
@@ -73,9 +95,10 @@ struct Pyramid {
     struct Level {int w,h;vector<V> p;};
     vector<Level> level;float s=1;
     void build(const vector<V>& img,int w,int h,float scale,int count=8){
-        s=scale;level.assign(1,{w,h,img});
+        s=scale;level.assign(1,{w,h,{}});
+        level[0].p.reserve(img.size()+1);level[0].p=img;level[0].p.push_back({});   // room for a four-lane read
         while(int(level.size())<count&&level.back().w>4&&level.back().h>4){
-            const Level& a=level.back();Level b{(a.w+1)/2,(a.h+1)/2,{}};b.p.resize(b.w*b.h);
+            const Level& a=level.back();Level b{(a.w+1)/2,(a.h+1)/2,{}};b.p.resize(b.w*b.h+1);
             for(int j=0;j<b.h;j++)for(int i=0;i<b.w;i++){
                 int x=min(a.w-1,i*2+1),y=min(a.h-1,j*2+1);
                 b.p[j*b.w+i]=(a.p[j*2*a.w+i*2]+a.p[j*2*a.w+x]+a.p[y*a.w+i*2]+a.p[y*a.w+x])*.25f;
@@ -89,12 +112,13 @@ struct Pyramid {
         const Level& a=level[l];float k=s/(1<<l);
         x=clamp(x*k-.5f,0,a.w-1.01f);y=clamp(y*k-.5f,0,a.h-1.01f);
         int i=int(x),j=int(y);float u=x-i,v=y-j;const V* p=&a.p[j*a.w+i];
-        return mix(mix(p[0],p[1],u),mix(p[a.w],p[a.w+1],u),v);
+        F4 q,r,t,o;memcpy(&q,p,16);memcpy(&r,p+1,16);memcpy(&t,p+a.w,16);memcpy(&o,p+a.w+1,16);
+        const F4 m=q+(r-q)*u,n=t+(o-t)*u,c=m+(n-m)*v;
+        return {c[0],c[1],c[2]};
     }
-    V at(float x,float y,float blur)const{
-        float l=clamp(log2f(max(1.f,blur*s)),0,level.size()-1.01f);int i=int(l);
-        return mix(tap(i,x,y),tap(i+1,x,y),l-i);
-    }
+    float depth(float blur)const{return clamp(log2f(max(1.f,blur*s)),0,level.size()-1.01f);}
+    V at(float x,float y,float blur)const{return blend(x,y,depth(blur));}
+    V blend(float x,float y,float l)const{int i=int(l);return mix(tap(i,x,y),tap(i+1,x,y),l-i);}
 };
 
 // Light focused by a rippled surface. Each point is traced back through the

@@ -7,9 +7,9 @@ V Plate::capsule()const{
     return World::GATE+V{0,-296-470*down,World::GATE_Z-36+205*out};
 }
 void Plate::stage(){
-    const World& w=world();
     rig.seconds=c.t;rig.lamp=c.power;rig.gate=c.gate;rig.city=c.city;
     if(c.size<=0)return;
+    const World& w=world();
     auto put=[&](const Mesh& m,V at={},float yaw=0,float roll=0){set.all.push_back(Instance::turned(m,at,yaw,roll));};
     put(w.tower);put(w.rock);put(w.lens,{},c.spin());
     if(c.shot==6){

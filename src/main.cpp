@@ -7,6 +7,7 @@
 #include "type.h"
 #include "optics.h"
 #include <omp.h>
+#include <unistd.h>
 #include <chrono>
 
 // One function per shot layer, in depth order. Nothing is cached between
@@ -37,6 +38,9 @@ void Plate::draw(unsigned char* buf){
     print(buf);
 }
 int main(int argc,char** argv){
+#ifdef __AVX2__
+    if(!__builtin_cpu_supports("avx2")){fprintf(stderr,"This renderer was built for AVX2. Rebuild it here with make -B ARCH=\n");return 4;}
+#endif
     if(argc==3&&!strcmp(argv[1],"--clouds")){cloud.bake(argv[2]);return 0;}
     bool all=argc==2&&!strcmp(argv[1],"--timeline");
     if(all||(argc==3&&!strcmp(argv[1],"--inspect"))){
@@ -58,22 +62,34 @@ int main(int argc,char** argv){
     if(argc<4){fprintf(stderr,"Usage: renderer CACHE WIDTH FRAME [FRAME ...]\n");return 2;}
     int w=atoi(argv[2]),h=w*HEIGHT/WIDTH,frames=argc-3;
     if(w<160||w>7680||w%80)return 2;
-    int jobs=min({frames,omp_get_max_threads(),max(1,15000000/(w*h))});
+    // Build what the shots need before the workers start, on every core.
+    vector<int> order(frames);bool coast=false,city=false;
+    for(int i=0;i<frames;i++){
+        int f=order[i]=atoi(argv[i+3]);
+        if(f<0||f>=COUNT)return 2;
+        Cut c(f);coast|=c.size>0;city|=c.shot>=5;
+    }
+    if(coast)world();
+    if(city)town();
     cloud.data=readData<V>(std::string(argv[1])+"/sky.bin",Cloud::W*Cloud::H);
     auto t0=std::chrono::steady_clock::now();
-    for(int off=0;off<frames;off+=jobs){
-        int n=min(frames-off,jobs);
-        vector<unsigned char> buf(size_t(n)*w*h*3);
-        #pragma omp parallel for num_threads(jobs) schedule(static)
-        for(int i=0;i<n;i++){
-            int f=atoi(argv[off+i+3]);
-            if(f<0||f>=COUNT)std::exit(2);
-            Plate plate(f,w,argv[1]);
-            plate.draw(buf.data()+size_t(i)*w*h*3);
+    // One frame to a core. Each worker takes the next frame as soon as it is
+    // free, and frames leave in the order they were asked for.
+    // A worker needs up to 95 bytes a pixel. Leave a third of the memory alone.
+    const double room=double(sysconf(_SC_PHYS_PAGES))*sysconf(_SC_PAGESIZE)*.66/(95.*w*h);
+    int jobs=max(1,min({frames,omp_get_max_threads(),int(min(room,1e6))})),done=0;bool failed=false;
+    #pragma omp parallel for num_threads(jobs) schedule(dynamic,1) ordered
+    for(int i=0;i<frames;i++){
+        vector<unsigned char> buf(size_t(w)*h*3);
+        if(!failed){Plate plate(order[i],w,argv[1]);plate.draw(buf.data());}
+        #pragma omp ordered
+        {
+            if(!failed&&fwrite(buf.data(),1,buf.size(),stdout)!=buf.size())failed=true;
+            double dt=std::chrono::duration<double>(std::chrono::steady_clock::now()-t0).count();
+            done++;
+            fprintf(stderr,"%d/%d frames, %.2f s, %.2f fps\r",done,frames,dt,done/dt);
         }
-        if(fwrite(buf.data(),1,buf.size(),stdout)!=buf.size())return 3;
-        double dt=std::chrono::duration<double>(std::chrono::steady_clock::now()-t0).count();
-        fprintf(stderr,"%d/%d frames, %.2f s, %.2f fps\r",off+n,frames,dt,(off+n)/dt);
     }
+    if(failed)return 3;
     fprintf(stderr,"\n");
 }

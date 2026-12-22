@@ -879,7 +879,7 @@ struct World {
         }
         turn(b,{{BELL*1.06f,78},{BELL*1.08f,82},{BELL*1.08f,92},{BELL*.99f,95}},64,at);
         b.mat=GLASSHOUSE;b.id=3;
-        vector<P> bell;for(int i=0;i<=18;i++){float a=PI*.5f*i/18;bell.push_back({BELL*.98f*powf(cosf(a),.86f),94+BELL*1.02f*sinf(a)});}
+        vector<P> bell;for(int i=0;i<=18;i++){float a=PI*.5f*i/18;bell.push_back({BELL*.98f*powf(max(0.f,cosf(a)),.86f),94+BELL*1.02f*sinf(a)});}
         turn(b,bell,96,at);
         b.mat=CONCRETE;b.id=1;
         for(int i=0;i<16;i++){                          // ribs stand proud of the glass
@@ -916,12 +916,26 @@ struct World {
         // One rank stands close to the lens, dark, so that she passes behind it.
         Builder n(spire);rank(n,{},58,690,40961,40);
     }
-    World(){
-        shaft();lantern();guardian();gate();basalt();bell();optic();bathysphere(pod,false);metropolis();
-        leaf(doorL,-1);leaf(doorR,1);
-        Mesh* all[]={&tower,&rock,&lens,&pod,&doorL,&doorR,&buoy,&tongue,&city,&spire};
-        #pragma omp parallel for schedule(dynamic,1)
-        for(int i=0;i<10;i++)all[i]->build();
+    // Only the shots that show the city pay for its million triangles.
+    enum Part {COAST,TOWN};
+    explicit World(Part part){
+        #pragma omp parallel
+        #pragma omp single
+        if(part==COAST){
+            shaft();lantern();guardian();gate();basalt();bell();optic();bathysphere(pod,false);
+            leaf(doorL,-1);leaf(doorR,1);
+            Mesh* all[]={&tower,&rock,&lens,&pod,&doorL,&doorR,&buoy,&tongue};
+            for(Mesh* m:all){
+                #pragma omp task firstprivate(m)
+                m->build();
+            }
+        }else{
+            metropolis();
+            #pragma omp task
+            spire.build();
+            city.build();
+        }
     }
 };
-inline const World& world(){static const World w;return w;}
+inline const World& world(){static const World w(World::COAST);return w;}
+inline const World& town(){static const World w(World::TOWN);return w;}
