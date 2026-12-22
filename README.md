@@ -2,30 +2,34 @@
 
 A lighthouse calls into an Atlantic storm, and a humpback answers. The camera follows her under, past her calf, to a drowned city glowing green on the sea floor. The last shot shows both seas at once: the light above the water line, and what it has been standing on.
 
-**45 seconds · 1,080 frames · 1920 × 816 · 24 fps · stereo 48 kHz**
+**Current trailer: 45 seconds · 1,080 frames · 1920 × 816 · 24 fps · stereo 48 kHz**
 
-Every frame is computed by the source in this repository. A small C++ program on the CPU ray traces the lighthouse and the city, rasterises the whales, marches the sea and the murk, and writes raw pixels to FFmpeg. NumPy and SciPy synthesise the music and sound. Blender supplies simulation data only: waves, rain, spray and a buoy. It never renders a picture.
+This repository currently contains the procedural source and production pipeline for the 45-second trailer / visual prologue. The project is also developing a separate **approximately five-minute narrative short** set in the same *Second Sea* world. The trailer is not the five-minute film and should remain a distinct deliverable.
+
+The trailer is computed by the source in this repository. A small C++ program on the CPU ray traces the lighthouse and the city, rasterises the whales, marches the sea and the murk, and writes raw pixels to FFmpeg. NumPy and SciPy synthesise the music and sound. Blender supplies simulation data only: waves, rain, spray and a buoy. It never renders a picture.
 
 A language model helped write the source. The build uses no image, video, speech or music generation model, and reads no footage, textures, samples or recordings. It bundles one third-party asset, the typeface [Federo](assets/fonts/README.md) under the SIL Open Font License. After dependencies are installed, rendering works offline.
 
 This is an unofficial fan film set in the BioShock universe. It is not endorsed by 2K, Irrational Games or Take-Two, and it uses none of their logos, artwork, music or game files.
 
-## Production design documents
+## Story and world documents
 
+- [Five-Minute Short Film Brief](docs/SHORT_FILM_BRIEF.md) — separates the planned five-minute narrative short from the existing 45-second trailer and proposes a focused story structure.
+- [Robotics Bible](docs/ROBOTICS_BIBLE.md) — McClendon's robotics program, MAIA consciousness, complete model catalog, manufacturing history and the siphonophore-inspired biomechanical Big Daddy program.
 - [Active Production Checklist](docs/ACTIVE_CHECKLIST.md) — live task-by-task checklist on `main`; update it as work is completed.
-- [Creative Direction V2](docs/CREATIVE_DIRECTION_V2.md) — active creative authority for Rapture aesthetic, real licensed typography, new score, picture quality and creative acceptance.
+
+## Trailer production documents
+
+- [Creative Direction V2](docs/CREATIVE_DIRECTION_V2.md) — active creative authority for the existing trailer's Rapture aesthetic, typography, new score, picture quality and creative acceptance.
 - [Production Status](docs/PRODUCTION_STATUS.md) — concise current state, blockers and release readiness.
-
-The following documents are the continuity and approval authority for this cut:
-
 - [Visual Design Bible](docs/VISUAL_BIBLE.md) — lighthouse silhouette, guardian, materials, palette, cetacean design, camera grammar, lighting and sound identity.
 - [Storyboard and Shot Specification](docs/STORYBOARD.md) — seven timed shots, frame ranges, dramatic purpose, camera/action/sound notes and required review frames.
 - [Asset and Reference Register](docs/ASSET_REGISTER.md) — provenance and distinction between supplied references and procedural runtime assets.
 - [Review Log and Acceptance Gates](docs/REVIEW_LOG.md) — observed defects, required evidence and delivery sign-off.
 
-Creative Direction V2 is the active authority for creative decisions. Revision-1 documents remain continuity references where they do not conflict. When code and documentation disagree, update documents and code together. Do not mark a feature complete based on source code alone; verify it in a rendered frame range at delivery size.
+**Continuity rule:** Creative Direction V2 and the seven-shot storyboard govern the 45-second trailer. The Robotics Bible and Five-Minute Short Film Brief govern development of the wider world and planned narrative short. Do not overwrite one deliverable's runtime or story with the other's.
 
-## Render in GitHub Actions
+## Render the trailer in GitHub Actions
 
 Open [Render film](https://github.com/shelbeeely/Second-Sea/actions/workflows/render.yml), select **Run workflow** on `main`, pick the cut and choose a quality. After the job passes, download its artifact from the run summary and extract the ZIP. Every push to `main` that changes more than Markdown requests a full master. Pull requests run tests and build stills. The workflow has read-only repository access and needs no custom secrets.
 
@@ -34,15 +38,15 @@ The work is spread over several machines. One job bakes the physics, clouds and 
 | Quality | Output | Internal render |
 |---|---|---|
 | `proofs` | Nine PNGs, source inspector and score | 1280 × 544 |
-| `preview` | Full 45-second film at 960 × 408 | 960 × 408 |
-| `master` | Full 45-second film at 1920 × 816 | 2560 × 1088 |
-| `uhd` | Full 45-second film at 3840 × 1632 | 3840 × 1632 |
+| `preview` | Full 45-second trailer at 960 × 408 | 960 × 408 |
+| `master` | Full 45-second trailer at 1920 × 816 | 2560 × 1088 |
+| `uhd` | Full 45-second trailer at 3840 × 1632 | 3840 × 1632 |
 
 Choose `current` to render the selected branch, or `original` to render the [original cut](https://github.com/shelbeeely/Second-Sea/tree/original-cut) with the current packaging tools. Movie packages include the video, a contact sheet, a pre-encode hash for every frame, the source inspector, nine separately rendered PNGs, stereo WAV, cue list, tool versions and checksums. Each movie must decode, contain all 1,080 frames, pass timing checks and match the independent stills before upload. Artifacts expire after 30 days. Save a copy to keep a particular render.
 
 For a matching local package run `make test && python3 deliver.py master`. Substitute any quality from the table. To spread a render over your own machines, see the notes at the top of [deliver.py](deliver.py). Each success replaces the previous `build/delivery/` package. To check a download, run `sha256sum -c SHA256SUMS` inside its extracted folder.
 
-## Watch and inspect
+## Watch and inspect the trailer
 
 The release pairs `The-Second-Sea.mp4` with `Frame-Inspector.html`. Put the two files together, open the HTML in a browser and use **Open local MP4** if automatic loading fails. The inspector also works as a source reader without video. It includes every shot state, the timed score events, the film source and the reference frame fingerprints. The HTML snapshot is for reading. Edit the files in the project to change the film.
 
@@ -64,7 +68,7 @@ make inspector
 
 To match the Python packages on an existing Python 3.12 installation, activate a virtual environment and run `python3 -m pip install -r requirements.txt`. Blender uses its own Python environment. To select an installed Blender binary or use fewer cores, run `BLENDER=/path/to/blender JOBS=3 make movie`. `make -j4 test` runs the test programs side by side. After copying `build/` to a machine with an older processor, rebuild with `make -B ARCH= build/renderer`. The project uses relative paths from its own root.
 
-## Work on a shot
+## Work on a trailer shot
 
 ```sh
 python3 film.py inspect 475
@@ -78,7 +82,7 @@ The frame command writes `build/frame-0475.png`. Frame indices start at zero. Th
 
 `make preview` produces a 960 × 408 review movie. `make movie` renders at 2560 × 1088 internally and downsamples to 1920 × 816 with Lanczos filtering. Use `--width 3840 --internal 3840` for a larger 3840 × 1632 render. The cloud field and physics grids have fixed resolution. Master and preview renders can differ in fine grain, bloom and subpixel coverage.
 
-## Read the film
+## Read the trailer
 
 | Frames | Shot | Start here |
 |---|---|---|
@@ -108,6 +112,6 @@ The strict check targets the reference toolchain. Floating point, solver impleme
 
 ## Version control
 
-Keep the source and reference manifest in Git. The ignored `build/` directory holds generated caches, binaries and exports. Attach the movie to a release for convenient playback. If the distribution includes `The-Second-Sea.bundle`, restore its history with `git clone The-Second-Sea.bundle the-second-sea`. The separate source directory contains the same tracked files.
+Keep the source and reference manifest in Git. The ignored `build/` directory holds generated caches, binaries and exports. Attach the trailer to a release for convenient playback. If the distribution includes `The-Second-Sea.bundle`, restore its history with `git clone The-Second-Sea.bundle the-second-sea`. The separate source directory contains the same tracked files.
 
 Local builds stay on disk. Actions uploads the requested package as a run artifact. Generated media and simulation caches stay out of Git.
