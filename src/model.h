@@ -4,17 +4,22 @@
 // Modelling kit and the built world. Units match the plate: one unit is one
 // design pixel when Cut::size is 1. The lamp is the origin, +Y is up and +Z
 // faces the gateway side of the tower. Mean sea level is y = -368.
-constexpr float SEA=-368;
 
 struct Builder {
     Mesh& m;
     Mat mat=STONE;
     uint32_t id=0;
-    V X={1,0,0},Y={0,1,0},Z={0,0,1},O={};
+    V X={1,0,0},Y={0,1,0},Z={0,0,1},O={};float k=1;    // frame and scale
     explicit Builder(Mesh& mesh):m(mesh){}
-    V to(V p)const{return O+X*p.x+Y*p.y+Z*p.z;}
+    V to(V p)const{return O+(X*p.x+Y*p.y+Z*p.z)*k;}
     V dir(V p)const{return X*p.x+Y*p.y+Z*p.z;}
     void yaw(float a){X={cosf(a),0,-sinf(a)};Z={sinf(a),0,cosf(a)};Y={0,1,0};}
+    // Stand on a battered face: x across it, y up its slope, z out of it. The
+    // face is `r0` from the axis at height y0 and `r1` at y1.
+    float lean(float a,float r0,float y0,float r1,float y1){
+        yaw(a);O=Z*r0+V{0,y0,0};V up=norm(Z*(r1-r0)+V{0,y1-y0,0});Y=up;Z=cross(X,Y);
+        return sqrtf(sq(r1-r0)+sq(y1-y0));
+    }
     void tri(V a,V b,V c,P ua={},P ub={},P uc={}){
         a=to(a);b=to(b);c=to(c);V n=norm(cross(b-a,c-a));
         m.tri(a,b,c,n,n,n,mat,id,ua,ub,uc);
@@ -171,28 +176,27 @@ namespace sdf {
 struct World {
     Mesh tower,rock,lens,pod,doorL,doorR,buoy,tongue,city,spire;
     static constexpr float GATE_Z=132,GATE_HALF=33,GATE_SPRING=-318,DRUM=17.2f;
+    static constexpr float OPTIC=.42f,GLOBE=12.2f,FEET=-98;   // scale of the optic, the glass about it, the guardian's plinth
     static constexpr V GATE={0,-186,-24};       // offset of the submerged lock
 
     // ---- Lighthouse ------------------------------------------------------
-    struct Tier {float y0,y1,half;};
-    static constexpr Tier tiers[5]={{-272,-216,47},{-216,-168,41},{-168,-124,35.5f},{-124,-84,30.5f},{-84,-52,26}};
+    // One battered octagon, set back twice under the crown. Every face carries
+    // a single tall slot, and every corner a rib that runs past the cornice.
+    static constexpr float FOOT=-320,HEAD=-172,WIDE=50.5f,SLIM=41.5f;
+    static vector<P> eight(float apothem){return Builder::octagon(apothem,apothem*.585786f);}
 
     void shaft(){
         Builder b(tower);
-        // Battered plinth: three deep steps, seated in the basalt.
-        b.mat=STONE;
-        b.prism(Builder::octagon(75,19),-420,-338,2.2f);
-        b.prism(Builder::octagon(67,17),-340,-306,1.8f);
-        b.prism(Builder::octagon(60,15),-308,-286,1.4f);
-        b.prism(Builder::octagon(53,14),-288,-272,1.1f);
+        const float corner=1.0823922f,face=.41421356f;      // circumradius and half side of a unit octagon
+        b.mat=STONE;b.id=40;
+        // Stepped plinth, seated in the basalt.
+        b.prism(eight(78),-420,-374,2.4f);
+        b.prism(eight(71),-376,-362,1.8f);
+        b.prism(eight(64.5f),-364,-350,1.5f);
         for(int side=0;side<8;side++){
-            // Fins on the plinth, and piers that run on down into the dark.
-            b.yaw(side*PI/4);float r=side%2?.955f:1.f;b.id=60+side;
-            for(int j=-1;j<=1;j++){
-                b.box(j*15-3.2f,j*15+3.2f,-420,-312-abs(j)*7,60*r,79*r,1.1f);
-                b.box(j*15-1.9f,j*15+1.9f,-420,-300-abs(j)*7,54*r,72*r,.8f);
-            }
-            b.box(-9,9,-900,side?-404.f:-604.f,60,86*r,2);
+            // Piers that run on down into the dark.
+            b.yaw(side*PI/4);b.id=60+side;
+            b.box(-9,9,-900,side?-404.f:-604.f,60,side%2?78.f:86.f,2);
         }
         b.yaw(0);
         // The foundation is notched on the seaward side to take the pressure lock.
@@ -203,158 +207,176 @@ struct World {
         };
         b.prism(Builder::octagon(84,22),-900,-604,2);notched(84,22,-606,-440);
         b.prism(Builder::octagon(84,22),-432,-404,2);notched(90,24,-458,-436);
-        for(int t=0;t<5;t++){
-            Tier T=tiers[t];float w=T.half,H=T.y1-T.y0;
-            b.id=100*t;b.mat=STONE;
-            b.prism(Builder::octagon(w-3.6f,w*.27f),T.y0-2,T.y1+2,.6f);
-            // Double cornice, with a shadow gap between its two fillets.
-            b.prism(Builder::octagon(w-1.1f,w*.27f),T.y1-3.4f,T.y1-1.6f,.35f);
-            b.prism(Builder::octagon(w-.1f,w*.27f),T.y1-1.1f,T.y1+1.2f,.6f);
-            b.prism(Builder::octagon(w+.9f,w*.27f),T.y0-.4f,T.y0+2.7f,.7f);
-            for(int side=0;side<4;side++){
-                b.yaw(side*PI/2);
-                float flat=w*.73f;                  // half width of the flat face
-                float pier=max(1.9f,w*.072f),bay=(flat*2-pier*4)/3;
-                // Four piers climb past the setback and finish as stepped finials.
-                for(int j=0;j<4;j++){
-                    float x=-flat+pier*.5f+j*(bay+pier);
-                    float rise=(j==0||j==3)?5.f:10.5f;
-                    b.mat=STONE;b.id=100*t+j;
-                    b.box(x-pier*.5f,x+pier*.5f,T.y0,T.y1+rise*.45f,w-5,w+.9f,.5f);
-                    b.box(x-pier*.34f,x+pier*.34f,T.y1+rise*.3f,T.y1+rise*.78f,w-4.6f,w+.35f,.45f);
-                    b.box(x-pier*.18f,x+pier*.18f,T.y1+rise*.7f,T.y1+rise,w-4,w-.3f,.4f);
-                    // Raised arris down the face of each pier.
-                    b.box(x-pier*.14f,x+pier*.14f,T.y0+4,T.y1-4.4f,w+.8f,w+1.35f,.2f);
+        // The landing: a stone ramp that curls round from the door and runs down
+        // into the sea, with a kerb on its outer side.
+        b.mat=STONE;b.id=70;
+        {
+            const int n=26;auto ramp=[&](float t,float r,float y){const float a=mix(-1.95f,.52f,t);return V{r*sinf(a),y,r*cosf(a)};};
+            auto top=[&](float t){return mix(-349.f,-377.f,smooth(clamp((t-.22f)/.78f)));};
+            auto band=[&](float r0,float r1,float lift){
+                for(int i=0;i<n;i++){
+                    const float t0=i/float(n),t1=(i+1)/float(n),y0=top(t0)+lift,y1=top(t1)+lift,g=7*sinf(PI*t0),h=7*sinf(PI*t1);
+                    const V a=ramp(t0,r0+g,y0),c=ramp(t1,r0+h,y1),d=ramp(t1,r1+h,y1),e=ramp(t0,r1+g,y0),f=ramp(t0,r1+g,-420),q=ramp(t1,r1+h,-420),u=ramp(t0,r0+g,-420),v=ramp(t1,r0+h,-420);
+                    b.quad(e,d,c,a);b.quad(f,q,d,e);b.quad(v,u,a,c);
+                    if(i==0)b.quad(u,f,e,a);
+                    if(i==n-1)b.quad(q,v,c,d);
                 }
-                int rows=max(2,int(H/15.5f));
-                for(int j=0;j<3;j++){
-                    float x0=-flat+pier+j*(bay+pier),x1=x0+bay,mid=(x0+x1)*.5f;
-                    float step=(H-7.6f)/rows,z=w-3.6f;
-                    for(int r=0;r<rows;r++){
-                        float y0=T.y0+3.2f+r*step,y1=y0+step*.68f;
-                        // Pane, bronze sash and mullions, then a chevron spandrel.
-                        b.mat=WINDOW;b.id=1000*t+100*side+10*r+j;
-                        b.quad({x0+.5f,y0,z+.35f},{x1-.5f,y0,z+.35f},{x1-.5f,y1,z+.35f},{x0+.5f,y1,z+.35f});
-                        b.mat=BRONZE;
-                        b.box(x0,x0+.62f,y0,y1,z,z+1.15f,.12f);b.box(x1-.62f,x1,y0,y1,z,z+1.15f,.12f);
-                        b.box(mid-.23f,mid+.23f,y0,y1,z,z+.95f,.1f);
-                        for(int k=1;k<4;k++)b.box(x0,x1,mix(y0,y1,k/4.f)-.17f,mix(y0,y1,k/4.f)+.17f,z,z+.8f,.08f);
-                        b.box(x0,x1,y1,y0+step,z,z+.75f,.2f);
-                        float cy=(y1+y0+step)*.5f,ch=(y0+step-y1)*.5f;
-                        for(int k=0;k<3;k++){
-                            float o=ch*(-.72f+.5f*k),t0=.36f;
-                            for(int s:{-1,1})b.slab({{mid,cy+o+ch*.5f},{mid,cy+o+ch*.5f-t0},{mid+s*bay*.42f,cy+o-ch*.22f-t0},{mid+s*bay*.42f,cy+o-ch*.22f}},z+.7f,z+1.25f);
-                        }
-                        b.mat=STONE;
-                        b.box(x0-.2f,x1+.2f,y0-.8f,y0-.05f,z-.5f,z+2.1f,.2f);
-                    }
+            };
+            band(66,92,0);band(89.5f,95,5.5f);
+        }
+        // Base storey: pale patinated panels between heavy ribs.
+        b.yaw(0);b.mat=STONE;b.id=100;
+        b.prism(eight(54),-352,FOOT,1.f);
+        b.prism(eight(59),-352,-347.6f,.9f);b.prism(eight(56.4f),-326.6f,-324.4f,.5f);b.prism(eight(58.6f),-324,FOOT+.8f,.9f);
+        for(int side=0;side<8;side++){
+            b.yaw(side*PI/4);b.O={};
+            const float w=54*face;
+            if(side){
+                b.mat=BRONZE;b.id=110+side;b.box(-w+4.4f,w-4.4f,-346.4f,-328,52,55.2f,.4f);
+                // A sun rising out of the sea, in flat rays.
+                for(int k=0;k<7;k++){
+                    const float a=PI*(k+.5f)/7,g=.115f;P q={cosf(a),sinf(a)};
+                    const float l=min((w-5.6f)/max(.02f,abs(q.x)),16.4f/max(.02f,q.y));
+                    b.slab({{q.x*4.6f,-345.4f+q.y*4.6f},{l*cosf(a-g),-345.4f+min(16.4f,l*sinf(a-g))},{l*cosf(a+g),-345.4f+min(16.4f,l*sinf(a+g))}},55,55.8f);
                 }
-                // Buttress on the chamfered corner, three receding stages.
-                b.yaw(side*PI/2+PI/4);b.mat=STONE;b.id=100*t+9;
-                float c=(w*2-w*.27f)*.70710678f,r=w*.105f;
-                b.box(-r*1.25f,r*1.25f,T.y0,T.y0+H*.60f,c-7,c+1.9f,.6f);
-                b.box(-r*.92f,r*.92f,T.y0,T.y0+H*.84f,c-7,c+1.f,.5f);
-                b.box(-r*.55f,r*.55f,T.y0,T.y1+3.6f,c-7,c+.25f,.5f);
+                b.mat=STONE;b.id=248;for(int s:{-1,1})b.box(min(s*(w-4.6f),s*(w-3.2f)),max(s*(w-4.6f),s*(w-3.2f)),-347,-327,52,56.4f,.3f);
             }
-            b.yaw(0);
+            b.yaw((side+.5f)*PI/4);b.mat=STONE;b.id=240+side;
+            const float c=54*corner;b.box(-4.4f,4.4f,-352,-322,c-8,c+1.8f,.9f);b.box(-2.6f,2.6f,-352,FOOT+1,c-8,c+3.0f,.8f);
         }
-        // Corbelled crown. Radiating fins carry the gallery.
-        b.mat=STONE;b.id=700;
-        float crown[][3]={{-52,-48,27.5f},{-48,-44.5f,30.5f},{-44.5f,-41,34}};
-        for(auto& r:crown)b.prism(Builder::octagon(r[2],r[2]*.42f),r[0],r[1],.6f);
-        for(int i=0;i<24;i++){
-            b.yaw(TAU*(i+.5f)/24);b.mat=BRONZE;
-            b.prism({{-.55f,36.5f},{.55f,36.5f},{.55f,24},{-.55f,24}},-57,-41,.2f);
-            b.slab({{-.9f,-41},{.9f,-41},{0,-52}},34,37.2f);
+        // Seaward door in its own tall porch, a lamp over it, and the water
+        // stair between two round bollards.
+        b.yaw(0);b.O={};b.id=248;b.mat=STONE;
+        b.box(-13.5f,-7.8f,-352,-309,50,62,.8f);b.box(7.8f,13.5f,-352,-309,50,62,.8f);b.box(-13.5f,13.5f,-320,-306,46,62.6f,.9f);
+        b.box(-10,10,-307,-300.5f,44,60,.8f);b.box(-6,6,-301.5f,-295.5f,42,56.6f,.7f);
+        b.mat=DOOR;b.id=150;b.box(-7.8f,7.8f,-352,-320,50,56,.3f);
+        b.mat=BRASS;for(int s:{-1,1})for(int k=0;k<4;k++)b.box(min(s*(1.1f+1.6f*k),s*(1.5f+1.6f*k)),max(s*(1.1f+1.6f*k),s*(1.5f+1.6f*k)),-350+1.7f*k,-322,56,56.6f,.1f);
+        b.mat=PORTHOLE;b.id=1;b.O={0,-314.4f,62.7f};{V Y=b.Y,Z=b.Z;b.Y=Z;b.Z=Y*-1;b.lathe({{0,1.1f},{2.f,.9f},{3.1f,0}},20);b.Y=Y;b.Z=Z;}
+        b.O={};b.mat=STONE;b.id=152;
+        for(int k=0;k<9;k++)b.box(-10,10,-420,-351-3.f*k,58+3.6f*k,64+3.6f*k,.35f);
+        for(int s:{-1,1}){
+            for(int k=0;k<3;k++)b.box(min(s*10.f,s*14.5f),max(s*10.f,s*14.5f),-420,-345-8.f*k,58+11.f*k,70+11.f*k,.9f);
+            b.lathe({{6.2f,-420},{6.2f,-352},{5.4f,-351},{5.4f,-347.6f},{6.6f,-346.8f},{6.6f,-344.4f},{4.4f,-342.4f},{0,-341.6f}},24,{s*13.f,0,94});
         }
+        // The shaft: eight leaning faces, each with its slot, eight leaning ribs.
+        for(int side=0;side<8;side++){
+            const float len=b.lean(side*PI/4,WIDE,FOOT,SLIM,HEAD),w0=WIDE*face,w1=SLIM*face,slot=4.1f,y0=side?11.f:27.f,y1=len-28;
+            b.mat=STONE;b.id=200+side;
+            for(int s:{-1,1})b.slab({{s*slot,0},{s*w0,0},{s*w1,len},{s*slot,len}},-8,0);
+            b.box(-slot-.1f,slot+.1f,0,y0,-8,0,.1f);b.box(-slot-.1f,slot+.1f,y1,len,-8,0,.1f);
+            // Raised frame, stepped once, and a keystone over it.
+            for(int s:{-1,1}){
+                b.box(min(s*slot,s*(slot+1.5f)),max(s*slot,s*(slot+1.5f)),y0-1.6f,y1+1.6f,-3,1.1f,.3f);
+                b.box(min(s*(slot+1.4f),s*(slot+2.7f)),max(s*(slot+1.4f),s*(slot+2.7f)),y0-3,y1+3,-3,.55f,.25f);
+            }
+            b.box(-slot-2.7f,slot+2.7f,y0-3,y0-.2f,-3,1.6f,.3f);b.box(-slot-2.7f,slot+2.7f,y1+.2f,y1+3,-3,1.2f,.3f);
+            
+            // Glazing at the back of the slot, behind a bronze ladder.
+            const int rows=12;
+            for(int r=0;r<rows;r++){
+                const float a=mix(y0,y1,r/float(rows)),c=mix(y0,y1,(r+1)/float(rows));
+                b.mat=WINDOW;b.id=1000+100*side+r;b.quad({-slot,a,-5.2f},{slot,a,-5.2f},{slot,c,-5.2f},{-slot,c,-5.2f});
+                b.mat=BRONZE;b.box(-slot,slot,c-.35f,c+.35f,-5.4f,-4.3f,.1f);
+            }
+            b.mat=BRONZE;b.box(-.35f,.35f,y0,y1,-5.4f,-4.1f,.1f);
+            // Rib on the corner: a flat pier, a rounded nosing, a stepped cap.
+            const float up=b.lean((side+.5f)*PI/4,WIDE*corner,FOOT,SLIM*corner,HEAD);
+            b.mat=STONE;b.id=240+side;
+            b.box(-3.4f,3.4f,0,up+1,-9,.9f,.6f);b.box(-2.1f,2.1f,-2,up+2.6f,-9,2.4f,.9f);
+        }
+        b.yaw(0);b.O={};b.mat=STONE;b.id=300;
+        b.prism(eight(43),FOOT+4,HEAD-2,.1f,34.f/43);       // backing, never seen but through a joint
+        b.prism(eight(SLIM+1),HEAD-4.6f,HEAD-2.8f,.6f);b.prism(eight(SLIM+2.6f),HEAD-2,HEAD+1.8f,.9f);
+        // Setback: plain panels under a frieze of three chevron waves.
+        const float ledge=-133,wall=35;
+        b.prism(eight(wall-1),HEAD,ledge,.6f);b.prism(eight(wall+1.6f),HEAD+1,HEAD+5,.8f);b.prism(eight(wall+1.4f),ledge-3.6f,ledge+.8f,.9f);
+        for(int side=0;side<8;side++){
+            const float w=(wall-1)*face-2.8f;
+            b.yaw(side*PI/4);b.mat=STONE;b.id=310+side;b.box(-w+1,w-1,HEAD+7,HEAD+18,wall-3,wall-.2f,.5f);
+            for(int row=0;row<3;row++){
+                b.mat=row==1?BRASS:BRONZE;b.id=320+row;
+                const int teeth=4;const float y=HEAD+20.4f+4.3f*row,h=2.9f,t=1.5f;
+                for(int k=0;k<teeth*2;k++){
+                    const float x0=mix(-w,w,k/(2.f*teeth)),x1=mix(-w,w,(k+1)/(2.f*teeth)),a=k%2?h:0,c=k%2?0:h;
+                    b.slab({{x0,y+a},{x1,y+c},{x1,y+c+t},{x0,y+a+t}},wall-1.6f,wall+.2f);
+                }
+            }
+            b.yaw((side+.5f)*PI/4);b.mat=STONE;b.id=240+side;const float c=(wall-1)*corner;
+            b.box(-2.7f,2.7f,HEAD,ledge+.4f,c-6,c+1.2f,.6f);b.box(-1.5f,1.5f,HEAD,ledge+1.6f,c-6,c+2.1f,.6f);
+        }
+        // Watch room: one square opening in every face, dark but for its lamp.
+        b.yaw(0);b.O={};b.mat=STONE;b.id=340;
+        b.prism(eight(19),ledge,-115,.2f);b.prism(eight(27.4f),ledge,ledge+3.2f,.6f);
+        for(int side=0;side<8;side++){
+            b.yaw(side*PI/4);b.mat=WINDOW;b.id=2000+side;b.quad({-7.4f,ledge+3,19.4f},{7.4f,ledge+3,19.4f},{7.4f,-117,19.4f},{-7.4f,-117,19.4f});
+            b.yaw((side+.5f)*PI/4);b.mat=STONE;b.id=240+side;const float c=25.4f*corner;
+            b.box(-3.6f,3.6f,ledge,-115,c-7,c,.5f);b.box(-1.7f,1.7f,ledge,-114,c-5,c+1.1f,.5f);
+        }
+        b.yaw(0);b.mat=STONE;b.id=360;
+        b.prism(eight(27),-118,-113.4f,.8f);
+        b.lathe({{23,-114},{23,-110.6f},{22.2f,-109.6f},{19.4f,-109.2f},{19.4f,-106.6f},{18.4f,-105.6f},{14.6f,-105},{0,-105}},56);
+        b.mat=BRONZE;b.lathe({{12.4f,-105.4f},{12.4f,-103.8f},{10.8f,-102.6f},{7.6f,-101.4f},{6.4f,-100},{6.4f,FEET-.3f},{5.8f,float(FEET)},{0,float(FEET)}},40);
         b.yaw(0);
     }
+    // The lamp: a globe of glass in a light cage, small enough to be carried.
     void lantern(){
-        Builder b(tower);
-        b.mat=IRON;
-        b.lathe({{0,-41.4f},{39,-41.4f},{40.5f,-40.4f},{40.5f,-38.2f},{39.6f,-37.4f},{0,-37.2f}},64);
-        b.mat=BRASS;b.lathe({{40.3f,-40.2f},{41.2f,-39.6f},{40.3f,-38.9f}},64);
-        // Gallery rail: paired posts, three rails and an arc in every bay.
-        const int posts=20;
-        for(int i=0;i<posts;i++){
-            float a=TAU*i/posts;
-            auto R=[&](float f,float r,float y){return V{r*sinf(f),y,r*cosf(f)};};
-            b.mat=IRON;b.tube({R(a,38.6f,-38),R(a,38.6f,-26.6f)},.42f,.36f,6);
-            b.mat=BRASS;b.ball(R(a,38.6f,-26),.78f,10);
-            b.mat=IRON;
-            for(int s=0;s<3;s++){
-                float f=a+TAU/posts*(s+1)/4;
-                b.tube({R(f,38.6f,-37.4f),R(f,38.6f,s==1?-28.4f:-31.4f)},.17f,.17f,5);
-            }
-            vector<V> arc;
-            for(int s=0;s<=8;s++)arc.push_back(R(a+TAU/posts*s/8,38.6f,-32+4.4f*sinf(PI*s/8)));
-            b.tube(arc,.2f,.2f,5);
+        Builder b(tower);const float R=GLOBE;
+        // A plain ball of ruby glass. Cup and cap are small, so nothing crosses
+        // the band the beam leaves by.
+        const float lip=1.27f;
+        for(int s:{-1,1}){
+            vector<P> cap;for(int i=0;i<=10;i++){const float f=mix(lip,PI/2,i/10.f);cap.push_back({(R+.35f)*cosf(f)+.01f,s*(R+.35f)*sinf(f)});}
+            if(s<0)std::reverse(cap.begin(),cap.end());
+            b.mat=BRONZE;b.lathe(cap,144);
+            b.mat=BRASS;const float y=s*(R+.3f)*sinf(lip),r=(R+.3f)*cosf(lip);
+            b.lathe({{r-.3f,y-.5f},{r+.55f,y-.5f},{r+.55f,y+.5f},{r-.3f,y+.5f},{r-.3f,y-.5f}},144,{},false);
         }
-        auto ring=[&](float r,float y,float w,Mat mat){
-            b.mat=mat;b.lathe({{r-w,y-w},{r+w,y-w},{r+w,y+w},{r-w,y+w},{r-w,y-w}},72,{},false);
-        };
-        ring(38.6f,-27.2f,.36f,BRASS);ring(38.6f,-32,.22f,IRON);ring(38.6f,-37,.28f,IRON);
-        // Drum, eight standards and thin glazing bars around the optic.
-        b.mat=BRONZE;
-        b.lathe({{29.4f,-38},{29.4f,-34.4f},{28.4f,-33.4f},{28.4f,-29.4f},{29,-28.6f},{29,-27.4f},{24.6f,-27.4f}},64);
-        b.lathe({{24.6f,25.4f},{29.4f,25.4f},{30.4f,27},{30.4f,29.2f},{28.4f,30.2f},{0,30.2f}},64);
-        for(int i=0;i<8;i++){
-            b.yaw(TAU*(i+.5f)/8);b.mat=BRONZE;
-            b.box(-.95f,.95f,-28,26,25.7f,28.2f,.2f);
-            b.mat=BRASS;b.box(-.3f,.3f,-28,26,28.1f,28.8f,.1f);
-            b.mat=IRON;b.yaw(TAU*i/8);b.box(-.21f,.21f,-28,26,26.9f,27.5f,.05f);
-        }
-        b.yaw(0);
-        ring(27.3f,8.4f,.24f,IRON);ring(27.3f,-10,.24f,IRON);
-        b.mat=PANE;b.lathe({{27,-27.4f},{27,25.4f}},64);
-        // Stepped, ribbed cupola with a ventilator ball.
-        b.mat=BRONZE;
-        b.lathe({{28.6f,30},{27.6f,32.6f},{23.8f,33.4f},{22.8f,37},{18.8f,38},{17.4f,42},{12.6f,43.2f},{10.2f,47.4f},{4.6f,48.3f},{2.6f,49.6f},{1.7f,50.6f}},64);
-        for(int i=0;i<16;i++){
-            b.yaw(TAU*i/16);b.mat=BRASS;
-            b.slab({{-.45f,30.6f},{.45f,30.6f},{.45f,34},{-.45f,34}},27.4f,29.2f);
-            b.tube({{0,33.6f,23.4f},{0,37.5f,20.9f},{0,42.4f,15},{0,47.8f,7.6f}},.42f,.24f,6);
-        }
-        b.yaw(0);b.mat=BRASS;b.ball({0,51.6f,0},1.8f,20);
-        // Lamp, pedestal and mercury bath.
-        b.mat=BRASS;b.lathe({{15,-28},{15,-25.5f},{11,-24.6f},{9,-22.4f}},48);
+        b.mat=PANE;{vector<P> p;for(int i=0;i<=28;i++){const float f=mix(-lip,lip,i/28.f);p.push_back({R*cosf(f),R*sinf(f)});}b.lathe(p,96);}
+        // The socket it rests in.
+        b.mat=BRASS;b.lathe({{.1f,-R-3.5f},{1.5f,-R-3.2f},{2.0f,-R-2.3f},{1.7f,-R-1.7f},{3.4f,-R-.9f},{4.3f,-R-.1f},{4.0f,-R+.5f}},144);
+        // A yoke from wrist to wrist, so it is carried and does not float.
+        b.mat=BRONZE;{vector<V> bar;for(int i=0;i<=24;i++){const float f=mix(-1.f,1.f,i/24.f);bar.push_back({10.0f*f,-R-2.6f+.2f*(1-f*f),2.7f*f*f});}b.tube(bar,.62f,.62f,12);}
+        // Lamp, pedestal and mercury bath, at the scale of the optic.
+        b.k=OPTIC;
+        b.mat=BRASS;b.lathe({{15,-26},{15,-25.5f},{11,-24.6f},{9,-22.4f}},48);
         b.mat=FLAME;b.lathe({{.1f,-4.2f},{1.6f,-3.2f},{2.1f,0},{1.6f,3.2f},{.1f,4.2f}},20);
     }
-    // ---- Guardian --------------------------------------------------------
+    // Upright on both feet, broad at the shoulder, wrapped from the waist and
+    // tapering to the ankle, with both arms raised to the light.
     static float figure(V p){
         using namespace sdf;
-        V q=p-V{0,0,-37};
-        float x=abs(q.x);V m={x,q.y,q.z};
-        // Fluted robe, a column rather than legs.
-        float yy=clamp((q.y+62)/104);
-        float r=mix(17.5f,11.2f,ss(0,.72f,yy))+3.2f*ss(.70f,1.f,yy);
-        float ang=atan2f(q.x,q.z+2);
-        float flute=.85f*abs(sinf(ang*9))*ss(1.04f,.78f,yy);
-        float robe=max(sqrtf(sq(q.x)+sq(q.z*1.18f))-r-flute,max(-64-q.y,q.y-44))*.8f;
-        float chest=ellipsoid(m-V{6.8f,36,1.6f},{12.4f,14,9.6f});
-        float d=blend(robe,chest,7);
-        d=blend(d,ellipsoid(m-V{19.5f,45,-.6f},{8.6f,7.2f,7.8f}),6.5f);
-        // Arms come around the glass and settle on the gallery rail.
-        float arm=capsule(m,{21.5f,43,0},{35.5f,15,9},6.1f,4.5f);
-        arm=blend(arm,capsule(m,{35.5f,15,9},{33.8f,-18,31},4.6f,3),3.2f);
-        d=blend(d,arm,3.6f);
-        // Broad collar reads as armour and hides the neck joint.
-        float collar=max(sqrtf(sq(q.x)+sq(q.z*1.1f))-(21.5f-(q.y-43)*.92f),abs(q.y-49)-4.4f)*.72f;
-        d=blend(d,collar,4.2f);
-        d=blend(d,capsule(q,{0,50,0},{0,62,1.2f},5.2f,4.4f),2);
+        const V m={abs(p.x),p.y,p.z};
+        const float u=clamp((p.y-FEET)/39);                          // ankle to waist
+        const float r=2.9f+3.5f*ss(.04f,.80f,u)-1.7f*ss(.80f,1,u)+.8f*ss(.05f,0,u);
+        const float a=atan2f(p.x,p.z),fold=(.34f*abs(sinf(a*5+p.y*.10f))+.14f*abs(sinf(a*13-p.y*.06f)))*ss(1.02f,.75f,u);
+        float d=max(sqrtf(sq(p.x)+sq(p.z*1.12f))-r-fold,max(FEET-p.y,p.y+58))*.8f;
+        // One knee eases the line of the wrap.
+        d=blend(d,ellipsoid(p-V{1.7f,-78,2.6f},{2.5f,7,2.3f}),2.2f);
+        d=blend(d,ellipsoid(p-V{0,-54,.2f},{4.7f,8,3.5f}),2.2f);                  // waist
+        d=blend(d,ellipsoid(p-V{0,-44.4f,.2f},{7.0f,7.6f,4.6f}),3.f);              // rib cage
+        d=blend(d,ellipsoid(m-V{3.2f,-41.2f,3.0f},{3.5f,2.7f,1.9f}),1.2f);
+        d=blend(d,ellipsoid(m-V{8.1f,-38.4f,-.2f},{3.0f,2.9f,2.8f}),2.2f);
+        // Arms: out at the elbow, then the forearms straight up to the globe.
+        d=blend(d,capsule(m,{8.6f,-38,0},{12.6f,-27.4f,1.4f},2.35f,1.75f),1.6f);
+        d=blend(d,capsule(m,{12.6f,-27.4f,1.4f},{10.3f,-14.4f,2.7f},1.75f,1.05f),.9f);
+        d=blend(d,capsule(p,{0,-39,0},{0,-31.6f,.5f},2.2f,1.8f),1.4f);
+        // Girdle.
+        d=min(d,max(sqrtf(sq(p.x)+sq(p.z*1.10f))-5.5f,abs(p.y+59)-.95f)*.8f);
         return d;
     }
-    // An open hand resting on the rail: palm, four jointed fingers and a thumb.
+    // A hand laid along the glass: palm, four fingers and a thumb.
     static float hand(V p){
         using namespace sdf;
-        V m={abs(p.x),p.y,p.z+37};
-        float d=blend(capsule(m,{34.1f,-13,28},{33.8f,-19,31.4f},3.5f,2.7f),ellipsoid(m-V{33.7f,-23.0f,33.6f},{2.0f,4.0f,3.7f}),2.2f);
+        const V m={abs(p.x),p.y,p.z};
+        float d=blend(capsule(m,{10.45f,-15.4f,2.65f},{9.5f,-12.2f,2.9f},1.08f,.92f),ellipsoid(m-V{9.35f,-10.5f,3.2f},{.80f,1.9f,1.6f}),.7f);
+        // A plain cuff, where forearm and hand were cast together.
+        d=min(d,max(abs(sqrtf(sq(m.x-10.35f-.28f*(-15.f-m.y))+sq(m.z-2.67f))-1.15f)-.42f,abs(m.y+15.1f)-.85f)*.9f);
         for(int i=0;i<4;i++){
-            float z=30.6f+2.05f*i,l=i==0?.80f:i==3?.86f:1.f;
-            V a={33.7f,-25.2f,z},k={35.6f,-28.4f*1.f-.4f*l,z+.1f},t={35.0f,-29.2f-4.6f*l,z+.25f};
-            d=blend(d,min(capsule(m,a,k,1.12f,1.02f),capsule(m,k,t,1.0f,.74f)),.45f);
+            const float z=2.0f+.80f*i,l=i==0?.86f:i==3?.80f:1.f;
+            const V a={9.25f,-9.0f,z},k={10.55f,-9.0f+2.3f*l,z+.05f},t={11.75f,-9.0f+4.7f*l,z+.1f};
+            d=blend(d,min(capsule(m,a,k,.43f,.39f),capsule(m,k,t,.38f,.28f)),.16f);
         }
-        return blend(d,min(capsule(m,{32.8f,-21.6f,36.2f},{31.6f,-25.2f,38.4f},1.35f,1.1f),capsule(m,{31.6f,-25.2f,38.4f},{32.2f,-29.0f,39.2f},1.08f,.8f)),.8f);
+        return blend(d,min(capsule(m,{9.0f,-11.2f,4.4f},{8.5f,-9.7f,5.7f},.5f,.42f),capsule(m,{8.5f,-9.7f,5.7f},{8.7f,-8.1f,6.6f},.42f,.3f)),.3f);
     }
     static float face(V p){
         using namespace sdf;
@@ -393,71 +415,48 @@ struct World {
             d=min(d,ellipsoid(q-V{0,17.4f+i*1.9f,-1.7f-i*.8f},{.95f-.12f*i,9.6f,10.7f-i*.5f}));
         return d;
     }
-    void blade(Builder& b,V a,V tip,float w,float thick,V front){
-        // One feather: a long leaf with a raised quill and a pointed end.
-        V up=norm(tip-a),side=norm(cross(up,front)),out=norm(cross(side,up));
-        const int n=9;
-        V prev[3];
+    // One feather along a bent quill: a long leaf, raised at the rib, pointed.
+    static void feather(Builder& b,V a,V m,V tip,float w,float thick,V front){
+        const int n=14;V prev[3];vector<V> quill;
         for(int i=0;i<=n;i++){
-            float t=float(i)/n;
-            float h=w*(.16f+.84f*ss(-.03f,.30f,t))*(1-powf(max(0.f,(t-.72f)/.28f),1.7f));
-            V mid=mix(a,tip,t)+out*(2.4f*sinf(PI*t));
-            V cur[3]={mid-side*h,mid+out*(thick*(1-.6f*t)),mid+side*h};
-            if(i)for(int k=0;k<2;k++){
-                b.quad(prev[k],prev[k+1],cur[k+1],cur[k]);
-                b.quad(prev[k+1]-out*.7f,prev[k]-out*.7f,cur[k]-out*.7f,cur[k+1]-out*.7f);
+            const float t=float(i)/n,s=1-t;
+            const V mid=a*(s*s)+m*(2*s*t)+tip*(t*t),along=norm((m-a)*s+(tip-m)*t),side=norm(cross(along,front)),out=norm(cross(side,along));
+            const float h=w*(.30f+.70f*ss(-.03f,.34f,t))*(1-powf(max(0.f,(t-.66f)/.34f),1.6f));
+            const V cur[3]={mid-side*h,mid+out*(thick*(1-.55f*t)),mid+side*h},back=out*.55f;
+            if(i){
+                for(int k=0;k<2;k++){b.quad(prev[k],prev[k+1],cur[k+1],cur[k]);b.quad(prev[k+1]-back,prev[k]-back,cur[k]-back,cur[k+1]-back);}
+                for(int k:{0,2})b.quad(prev[k],cur[k],cur[k]-back,prev[k]-back);
             }
-            if(i)for(int k:{0,2})b.quad(prev[k],cur[k],cur[k]-out*.7f,prev[k]-out*.7f);
             for(int k=0;k<3;k++)prev[k]=cur[k];
+            if(t<.96f)quill.push_back(mid+out*(thick*(1-.55f*t)+.05f));
         }
-        b.tube({a+out*(thick+.1f),mix(a,tip,.5f)+out*(2.4f+thick*.7f+.1f),mix(a,tip,.94f)+out*(.5f+thick*.42f)},.55f,.22f,5);
+        b.tube(quill,.30f,.12f,5);
     }
     void guardian(){
         Builder b(tower);
         b.mat=BRONZE;b.id=900;
-        b.net(figure,{-46,-66,-60},{46,64,2},.92f);
-        b.id=901;
+        b.net(figure,{-17,-100,-9},{17,-13,9},.34f);
+        b.net(hand,{6.5f,-17,0},{14,-2.5f,8.5f},.12f);b.net(hand,{-14,-17,0},{-6.5f,-2.5f,8.5f},.12f);
+        // The head keeps the frame it was modelled in, at this scale.
+        b.id=901;b.k=.35f;b.O={0,-33.6f-59*b.k,.5f+34.6f*b.k};
         b.net(face,{-12.5f,56,-51},{12.5f,96,-20},.36f);
-        b.net(hand,{28,-36,-14},{40,-14,4},.34f);b.net(hand,{-40,-36,-14},{-28,-14,4},.34f);
+        b.k=1;b.O={};
+        // Two wings leave the small of her back, swell past the shoulders and
+        // close above the globe.
         for(int s:{-1,1}){
-            // Primaries stand nearly upright, each a step shorter than the last.
-            float base[][2]={{15,20},{20.5f,17},{26,13},{31,8},{35.4f,2},{39,-5},{41.6f,-13},{43,-21}};
-            float tips[][2]={{19,152},{27.5f,146},{36,136},{43.6f,122},{49.8f,105},{54.6f,86},{57.6f,66},{58.6f,46}};
-            for(int j=0;j<8;j++){
-                b.id=910+j;
-                V a={s*base[j][0],base[j][1],-47.f-j*1.15f},t={s*tips[j][0],tips[j][1],-52.f-j*1.5f};
-                blade(b,a,t,5.4f-.17f*j,1.6f,{.16f*s,0,1});
-            }
-            // Coverts, a second shorter rank in front.
-            for(int j=0;j<7;j++){
-                b.id=930+j;
-                V a={s*(16+4.3f*j),24.f-4.6f*j,-44.4f-j*1.1f};
-                V t=a+V{s*(3.4f+1.25f*j),62-5.6f*j,-2.5f};
-                blade(b,a,t,4.3f-.12f*j,1.3f,{.2f*s,0,1});
-            }
-            for(int j=0;j<6;j++){
-                b.id=950+j;
-                V a={s*(17+4.2f*j),26.f-4.4f*j,-42.2f-j*1.1f};
-                V t=a+V{s*(3+1.1f*j),30-2.6f*j,-1.2f};
-                blade(b,a,t,3.3f,1.1f,{.22f*s,0,1});
-            }
-            b.id=960;
-            b.tube({{s*14.f,45,-45},{s*24.f,42,-43},{s*35.f,30,-45},{s*43.f,10,-49},{s*46.f,-16,-53}},3.9f,1.5f,10);
-        }
-        // Halo: a stepped disc with sunburst relief, standing behind the helm.
-        b.mat=BRONZE;b.id=970;
-        V o={0,76,-47};
-        auto disc=[&](float r,float z0,float z1,int n){
-            vector<P> p;p.push_back({o.x,o.y});
-            for(int i=0;i<=n;i++){float a=TAU*i/n;p.push_back({o.x+r*cosf(a),o.y+r*sinf(a)});}
-            b.slab(p,z0,z1);
-        };
-        disc(20.5f,-49.4f,-48,64);disc(17.6f,-48.2f,-47,64);
-        b.mat=BRASS;
-        for(int i=0;i<36;i++){
-            float a=TAU*i/36,g=TAU*.24f/36,r=i%2?16.6f:19.6f;
-            P c={cosf(a),sinf(a)};
-            b.slab({{o.x+c.x*9,o.y+c.y*9},{o.x+r*cosf(a-g),o.y+r*sinf(a-g)},{o.x+(r+.8f)*c.x,o.y+(r+.8f)*c.y},{o.x+r*cosf(a+g),o.y+r*sinf(a+g)}},-47.2f,-46.2f);
+            auto q=[&](float x,float y,float z){return V{s*x,y,z};};
+            const V front={.16f*s,0,1};               // each lies on the next like a slate, thick at the rib
+            const float root[][2]={{3.2f,-49},{3.8f,-52.5f},{4.3f,-55.6f},{4.7f,-58.4f},{4.9f,-61},{4.8f,-63.4f}};
+            const float bend[][2]={{21,-15},{25,-19},{28,-24},{30,-30},{30.6f,-37},{29.6f,-44}};
+            const float tips[][2]={{3.0f,42},{7.0f,34},{10.6f,24.4f},{13.6f,13.6f},{16.0f,2},{17.2f,-10}};
+            for(int j=0;j<6;j++){b.id=910+j;feather(b,q(root[j][0],root[j][1],-3.6f-j*.45f),q(bend[j][0],bend[j][1],-17.f+j*.2f),q(tips[j][0],tips[j][1],-4.4f-j*.9f),2.35f-.05f*j,.95f,front);}
+            // Coverts, in two shorter ranks that overlap like tiles.
+            for(int j=0;j<6;j++){b.id=930+j;
+                const V a=q(3.4f+.35f*j,-50.f-2.4f*j,-2.9f-j*.2f);
+                feather(b,a,a+q(9.6f+.9f*j,12.5f+.8f*j,-6),a+q(13.6f+.5f*j,33.f-1.6f*j,-7.f),1.9f,.80f,front);}
+            for(int j=0;j<6;j++){b.id=950+j;
+                const V a=q(3.2f+.35f*j,-51.f-2.3f*j,-2.2f-j*.2f);
+                feather(b,a,a+q(6.f+.6f*j,7.f+.5f*j,-3),a+q(9.6f+.6f*j,19.f-.9f*j,-4.4f),1.7f,.72f,front);}
         }
     }
     // ---- The transit lock ------------------------------------------------
@@ -654,7 +653,7 @@ struct World {
     void optic(){
         // Six bull's-eye panels around the lamp. The glass itself is shaded
         // from its focal length, so a whole panel flares only on axis.
-        Builder b(lens);
+        Builder b(lens);b.k=OPTIC;
         float half=DRUM*tanf(PI/6);
         for(int i=0;i<6;i++){
             b.yaw(i*PI/3);b.mat=LENS;b.id=i;

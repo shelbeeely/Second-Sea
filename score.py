@@ -13,7 +13,7 @@ from scipy.ndimage import maximum_filter1d, uniform_filter1d
 from scipy.io import wavfile
 
 SR = 48000
-DURATION = 45
+DURATION = 51
 N = SR * DURATION
 TAU = 2 * np.pi
 BEAT = .75                       # 80 bpm; one beat is eighteen frames
@@ -24,9 +24,11 @@ LOUDNESS = -16.0                 # integrated target, LUFS
 CALL = [(6.75, 69), (7.5, 74), (9, 76)]
 REPLY = [(24, 57), (24.75, 62), (26.25, 64)]
 RETURN = [(37.5, 69), (38.25, 74), (39.75, 76)]
+# Once more at the very end, as small as a music box: the lamp in the bottle.
+KEPT = [(46.5, 69), (47.25, 74), (48.75, 76)]
 
 # Start, bass, voicing, level. D minor with the third withheld until the
-# breach; the only D major chords are the farewell and the title.
+# breach; the only D major chords are the farewell, the title and the last.
 CHORDS = [
     (0, 38, (45, 52, 57), .30),                  # D open fifth, added ninth
     (3, 34, (41, 50, 57), .34),                  # B flat major seventh
@@ -54,6 +56,10 @@ CHORDS = [
     (39.75, 31, (43, 50, 59, 66), .60),
     (40.5, 34, (41, 50, 57, 64), .82),           # the city from the surface
     (42, 38, (45, 54, 57, 62, 64, 69), .90),     # title
+    (43.5, 31, (50, 59, 66), .30),               # in the light: only a thread of it
+    (45, 34, (41, 50, 57, 65), .56),             # B flat, C, D: up and out of the bottle
+    (46.5, 36, (43, 52, 55, 64), .70),
+    (48, 38, (45, 54, 57, 62, 66), .92),         # and there it stands
 ]
 # Solo line, mostly in the cello register. (start, length, pitch, level)
 MELODY = [
@@ -64,11 +70,15 @@ MELODY = [
     (21, 1.4, 67, .42),
     (28.5, 1.5, 69, .52), (30, 1.5, 74, .62), (31.5, 1.5, 76, .74),
     (33, 1.5, 79, .82), (34.5, 1.5, 76, .60),
-    (40.5, 1.4, 65, .44), (42, 1.5, 66, .55), (43.5, 1.3, 69, .40),
+    (40.5, 1.4, 65, .44), (42, 1.45, 66, .55),
+    (45, 1.5, 65, .34), (46.5, 1.5, 67, .46), (48, 2.2, 69, .56),
 ]
 # Which side of the surface the lens is on: 0 in air, 1 under water.
 UNDER = [(0, 0), (10.48, 0), (10.52, 1), (14.98, 1), (15.02, 0), (22.48, 0), (22.52, 1),
-         (35.98, 1), (36.02, 0), (36.9, 0), (39.4, .72), (45, .72)]
+         (35.98, 1), (36.02, 0), (36.9, 0), (39.4, .72), (43.44, .72), (43.5, 0), (51, 0)]
+# Then the sea is in a bottle. The lens leaves through the glass at 45.8 s into
+# a quiet room, and the real sea is on the other side of its window.
+GLASS = 45.8
 
 
 def hz(midi):
@@ -222,7 +232,7 @@ def render(cache, output):
 
     # ---- Music ------------------------------------------------------------
     for k, (at, bass, voicing, amp) in enumerate(CHORDS):
-        length = (CHORDS[k + 1][0] if k + 1 < len(CHORDS) else 44.2) - at
+        length = (CHORDS[k + 1][0] if k + 1 < len(CHORDS) else 50.3) - at
         below = float(curve(UNDER, at + .1))
         sea = .55 * below
         lead = .10 if amp > .8 else .30
@@ -258,6 +268,12 @@ def render(cache, output):
         glass(39.65 + 1.7 * rng.random(), int(rng.choice(glow)), .006 * (.4 + rng.random()), rng.uniform(-.9, .9))
     for i, key in enumerate((74, 81, 88)):
         glass(42 + .012 * i, key, .021 - .005 * i, -.3 + .3 * i, "Title bell", .7)
+    kept = np.random.default_rng(4350)                 # its own draws, like the sign's
+    for i in range(14):                                # the inside of the lamp
+        glass(43.42 + 1.5 * kept.random() ** 1.3, int(kept.choice(glow[2:])) + 12, .0052 * (.4 + kept.random()), kept.uniform(-.8, .8), "Lamp glass", .5)
+    for at, key in KEPT:
+        glass(at, key + 12, .036 if key < 76 else .040, -.22, "Music box", .25)
+        glass(at + .006, key + 24, .011, -.12, "Music box", .25)
 
     # ---- Voices -----------------------------------------------------------
     whale("Mother", 11.0, [(0, 62), (.9, 118), (2.0, 146), (2.8, 139), (3.9, 74)], .080, -.25, 210)
@@ -269,11 +285,17 @@ def render(cache, output):
     whale("Calf", 34.0, [(0, 440), (.35, 660), (.9, 587), (1.4, 495)], .028, .55, 760, .03)
     whale("Mother", 40.9, [(0, 110), (.9, 147), (1.9, 165), (2.9, 147), (3.6, 110)], .054, .40, 260)
     whale("Calf", 42.75, [(0, 440), (.4, 587), (1.2, 660), (1.7, 587)], .022, .75, 760, .02)
+    # Through the window, and very large: she answers the music box.
+    whale("Mother outside", 48.3, [(0, 98), (.55, 146), (1.1, 147), (1.35, 164), (1.9, 165), (2.5, 112)], .034, .30, 190, .02, .95)
 
     # ---- The sea, from both sides ----------------------------------------
     calm = 1 - .80 * smooth((T - 22) / 14)
-    rain = (1 - .97 * smooth((T - 14) / 21)) * (1 - wet)
+    calm *= 1 - .9 * smooth((T - 43.42) / .14)
+    rain = (1 - .97 * smooth((T - 14) / 21)) * (1 - wet) * smooth((43.6 - T) / .2)
     glassy = smooth((T - 5.96) / .04) * smooth((10.52 - T) / .04)       # inside the lantern
+    # The same surf again, first at arm's length and then behind glass.
+    size = 1 - .62 * smooth((T - 43.42) / .14) - .34 * smooth((T - GLASS + .15) / .4)
+    room = smooth((T - GLASS + .1) / .45)
     for ch in range(2):
         swell = .62 + .26 * np.sin(1.11 * T + ch * .7) + .16 * np.sin(.59 * T + ch)
         mix[ch] += noise(N, 1500, 7600) * rain * .0135
@@ -283,7 +305,7 @@ def render(cache, output):
         gust = np.clip(.5 + drift(N, .7, .34), 0, 1.4)
         mix[ch] += noise(N, 340, 880) * gust * (1 - wet) * calm * .012       # wind
         # The farewell is calm but wide awake: surf at the tower, air over it.
-        last = smooth((T - 35.98) / .05) * (1 - wet) ** 1.4
+        last = smooth((T - 35.98) / .05) * (1 - wet) ** 1.4 * size
         mix[ch] += noise(N, 900, 9500) * last * (.0068 + .0042 * np.sin(.92 * T + 1.1 * ch))
         mix[ch] += noise(N, 240, 1300) * last * (.55 + .45 * np.sin(.92 * T - .5 + ch)) * .0085
         # Drops: on water, and close and bright on the panes.
@@ -300,11 +322,15 @@ def render(cache, output):
         mix[ch] += noise(N, 110, 420) * wet * near * (.75 + .25 * np.sin(.83 * T + ch)) * .013
         mix[ch] += noise(N, 700, 1500) * wet * near * .0016
         # The city has a voice: transformers, pumps, ventilation.
-        power = smooth((T - 28.6) / 5) * smooth((36.02 - T) / .05) + .8 * smooth((T - 37.2) / 2.2)
+        power = smooth((T - 28.6) / 5) * smooth((36.02 - T) / .05) + .8 * smooth((T - 37.2) / 2.2) * (1 - .62 * smooth((T - 43.42) / .14))
         hum = sum(a * np.sin(TAU * f * T * (1 + .0006 * ch) + ch) for f, a in
                   ((36.7, .6), (73.4, 1), (110.1, .5), (146.9, .32), (220.2, .13)))
         mix[ch] += power * hum * .0072 * (.86 + .14 * np.sin(TAU * .31 * T + ch))
         mix[ch] += power * noise(N, 160, 640) * .0058
+        # The room: a mile of water leaning on the window, and still air.
+        mix[ch] += noise(N, 28, 95) * room * .017 * (.8 + .2 * np.sin(.7 * T + 2 * ch))
+        mix[ch] += noise(N, 95, 330) * room * .0042
+        mix[ch] += noise(N, 400, 2600) * room * .0007
     # Bubbles, thickest just after anything large has passed.
     for start, length, count, level in ((10.6, 4.2, 70, .020), (22.6, 5.6, 40, .012), (28.6, 7.2, 60, .010), (39.6, 4.6, 50, .012)):
         for _ in range(count):
@@ -364,9 +390,44 @@ def render(cache, output):
         for off, level in ((0, .085), (.24, .052)):
             thump("Heartbeat", 22.72 + beat * .95 + off, 58, 41, level, .7, 8, .05, .1)
     # Reverse swells pull across the cuts out of air and into it.
-    for at, length, level, lo, hi in ((13.4, 1.6, .055, 90, 900), (27.2, 1.3, .028, 90, 600), (40.6, 1.4, .034, 120, 1500)):
+    for at, length, level, lo, hi in ((13.4, 1.6, .055, 90, 900), (27.2, 1.3, .028, 90, 600), (40.6, 1.4, .034, 120, 1500), (42.35, 1.2, .030, 700, 7000)):
         t = clock(length)
         place("Swell", at, noise(len(t), lo, hi) * (t / length) ** 2.6 * smooth((length - t) / .03), level, 0, .35)
+
+    # The sign comes out of the second sea. Its top breaks the surface at 40.3 s
+    # and its feet at 41.1 s; what it lifted falls back, then drips. The draws
+    # are its own, so every other cue keeps the numbers it had.
+    own = np.random.default_rng(4104)
+
+    def spill(length, lo, hi):
+        y = band(own.normal(size=clock(length).size), lo, hi)
+        return y / y.std()
+
+    def wander(length, rate):
+        y = low(own.normal(size=clock(length).size), rate)
+        return y / y.std()
+
+    t = clock(3.0)
+    haul = smooth(t / 1.1) * smooth((2.35 - t) / 1.0)
+    place("Sign hauled up", 39.0, (wander(3.0, 70) + spill(3.0, 60, 210) * .5) * haul, .046, .16, .25, None, .8)
+    t = clock(4.4)
+    pour = smooth(t / .55) * (np.exp(-sq(np.maximum(t - .85, 0) / .62)) + .10 * np.exp(-np.maximum(t - .85, 0) * 1.1))
+    for side in (-.30, .62):
+        wash = .62 + .38 * np.abs(wander(4.4, 7))
+        place("Water off the sign", 40.22, (spill(4.4, 260, 1700) * .60 + spill(4.4, 1500, 7600) * .42) * pour * wash, .088, side, .22)
+    t = clock(2.2)
+    place("Water off the sign", 41.0, spill(2.2, 60, 340) * smooth(t / .03) * np.exp(-t * 3.4), .105, .18, .30)
+    for _ in range(150):
+        late = own.random()
+        t, f = clock(.07), own.uniform(900, 3400)
+        drip = np.sin(TAU * (f * t + 5200 * t * t)) * np.exp(-t * own.uniform(60, 130)) * smooth(t / .0015)
+        place("Sign dripping", 41.15 + 2.0 * late ** 2.2, drip, .026 * (.25 + own.random() ** 2) * (1 - .55 * late), own.uniform(-.35, .75), .25)
+    t = clock(.5)                                      # the last heavy drop, and the ring it leaves
+    plink = np.sin(TAU * (620 * t + 900 * t * t)) * np.exp(-t * 17) + .35 * np.sin(TAU * 1730 * t) * np.exp(-t * 46)
+    place("Sign dripping", 43.02, plink * smooth(t / .002), .034, .38, .45)
+    t = clock(2.6)                                     # iron taking its own weight, under the title chord
+    groan = sum(a * np.sin(TAU * f * t * (1 - .012 * t)) * np.exp(-d * t) for f, a, d in ((87.3, 1, 1.9), (146.8, .6, 2.3), (221.5, .34, 3.1), (394, .13, 4.4)))
+    place("Sign hauled up", 41.96, groan * smooth(t / .006), .052, .16, .5)
 
     # The lock opens at 39.2 s and the bathysphere is paid out from 40.4 s.
     for at, strength in [(39.22, 1.), (39.80, .55), (40.42, .72), (41.0, .85), (41.92, .42), (42.72, .30)]:
@@ -375,11 +436,19 @@ def render(cache, output):
         ring = np.sin(TAU * 311 * t) * np.exp(-5.2 * t) + .6 * np.sin(TAU * 617 * t) * np.exp(-8.4 * t)
         clank = (body * .8 + ring * .30 + low(rng.normal(size=len(t)), 1300) * 1.1 * np.exp(-24 * t)) * smooth(t / .002)
         place("Pressure lock and cable ratchet", at, clank, .070 * strength, -.40, .2, None, .8)
-    t = clock(4.0)
+    t = clock(3.2)
     glide = 74 - 30 * smooth(t / 4)
     phase = TAU * np.cumsum(glide) / SR
     motor = .72 * np.sin(phase) + .30 * np.sin(phase * 2.013 + .4) + .15 * np.sin(phase * 3.97) + .10 * noise(len(t), 90, 460)
-    place("Bathysphere pressure motor", 40.4, motor * smooth(t / .5) * smooth((4 - t) / 1.4), .040, -.38, .15, None, .5)
+    place("Bathysphere pressure motor", 40.4, motor * smooth(t / .5) * smooth((3.2 - t) / .7), .040, -.38, .15, None, .5)
+
+    # The lens goes out through the wall of the bottle: a ring too low for a
+    # wine glass, and the air of a room on the other side.
+    t = clock(3.0)
+    ring = sum(a * np.sin(TAU * f * t + f) * np.exp(-d * t) for f, a, d in ((412, 1, 1.7), (418, .7, 1.9), (1130, .42, 2.8), (2170, .20, 4.5), (3480, .07, 7)))
+    place("Through the glass", GLASS - .04, ring * smooth(t / .05), .0125, .12, .45)
+    t = clock(1.1)
+    place("Through the glass", GLASS - .75, band(kept.normal(size=len(t)), 180, 1300) * (t / 1.1) ** 2.2 * smooth((1.1 - t) / .28), .028, .05, .2)
 
     # The bell is struck at peak excursions of Bullet's independent clapper.
     motion = np.fromfile(cache / "buoy.bin", "<f4").reshape(144, 4)
@@ -409,7 +478,7 @@ def render(cache, output):
         dull = low(mix[k], 1900, 2)
         mix[k] = mix[k] * (1 - .78 * wet) + dull * (.78 * wet)
         mix[k] = sosfilt(butter(2, 27, btype="highpass", fs=SR, output="sos"), mix[k])
-    mix *= smooth(T / .5) * smooth((44.96 - T) / 1.9)
+    mix *= smooth(T / .5) * smooth((50.96 - T) / 1.5)
 
     # ---- Master ------------------------------------------------------------------
     for _ in range(3):

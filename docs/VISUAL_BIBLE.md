@@ -1,7 +1,7 @@
 # The Second Sea — Visual Design Bible
 
 **Status:** Continuity reference, revision 1; subordinate to [Creative Direction V2](CREATIVE_DIRECTION_V2.md)  
-**Format target:** 45 s · 1,080 frames · 24 fps · 1920 × 816 (2.353:1)  
+**Format target:** 51 s · 1,224 frames · 24 fps · 1920 × 816 (2.353:1)  
 **Setting:** Open Atlantic, above and below the surface. BioShock-universe fan film  
 **Authority:** This document governs new shots and revisions. If a render conflicts with it, record the deviation in the shot review log and correct the render or explicitly approve the deviation.
 
@@ -17,7 +17,16 @@ The owner supplied a split-level reference (REF-04) and said it was close to wha
 | 6 | Mother and calf are both readable in the last wide shot | They cross at different times. The mother leaves before the title settles |
 | 7 | Sea is teal and steel blue | Steel blue above the line, emerald below it |
 
-The tower outline, guardian, Fresnel optic, warm light rationing, whale anatomy and motif rules still apply unchanged.
+On 2026-12-22 the owner decided two more, and they are not open:
+
+| Section | This document said | The owner asked for |
+|---|---|---|
+| 4 | Five receding storeys, bronze lantern housing, smoked blue-green glass | The lighthouse as it is in the game: a stepped plinth, one tall leaning shaft with a slot window in each face, a small watch room, and a slim winged figure holding a ruby globe |
+| 6 | A humpback | The species of the supplied reference model |
+
+The owner also asked for a new ending. The ocean, the lighthouse and the city stand in one corked bottle, upright so that it can hold the sea.
+
+The Fresnel optic, warm light rationing and motif rules still apply unchanged.
 
 ## 1. Creative north star
 
@@ -30,7 +39,7 @@ The lighthouse is the protagonist's visual anchor. The storm makes it vulnerable
 - This is an unofficial fan film in the BioShock universe, not an official game cinematic.
 - Preserve the project's original story/emotional core: lighthouse, storm, mother whale, calf, call-and-response and farewell.
 - The Rapture connection is the film's reinterpretation: the lighthouse is also the concealed surface entrance and bathysphere transit lock.
-- Do not add recognizable game characters, plot exposition, logos or game UI unless separately approved.
+- Do not add recognizable game characters, plot exposition, logos or game UI unless separately approved. The project's own logo is approved for the title by the owner's request of 2026-12-22.
 - Rapture should be suggested through architecture, materials, mechanical logic and sound—not a lore dump.
 
 ## 3. Composition and screen grammar
@@ -78,7 +87,7 @@ The final shot must visibly communicate all of the following in a single continu
 
 ## 6. Cetaceans
 
-**Mother:** large, calm, graceful humpback silhouette; mass and momentum should read before surface detail. Maintain coherent anatomy through the spine, pectoral roots and flukes. Avoid abrupt scale changes between shots.
+**Mother:** large, calm, graceful silhouette of the species in the owner's reference: blunt head, hooked dorsal fin, short leaf-shaped flippers; mass and momentum should read before surface detail. Maintain coherent anatomy through the spine, pectoral roots and flukes. Avoid abrupt scale changes between shots.
 
 **Calf:** distinctly smaller, follows the mother with a readable gap, and never intersects the adult's flukes or pectorals. Its motion should feel buoyant and curious, not mechanically synchronized.
 
@@ -121,12 +130,13 @@ Warm light is scarce and meaningful. Keep the Fresnel beam warm against the cold
 | Eye | intimate, stable close-up | recognition |
 | Descent | falls past the pair with clear separation | tenderness / passage |
 | Final reveal | wide enough to preserve tower + gateway; slow deliberate settle | recontextualization |
+| Bottle | one unbroken move straight back from the lamp, then still | how small it all is, and that someone kept it |
 
 No gratuitous handheld shake. Motion blur must not destroy the eye, fluke tips, guardian or lock doors. Match camera direction and subject travel at every cut.
 
 ## 10. Typography and graphics — revision-1 continuity notes
 
-The title is set in Federo, a licensed typeface pinned by hash. The drawn alphabet is gone. The title treatment still needs the owner's approval. Follow [Creative Direction V2](CREATIVE_DIRECTION_V2.md) for real licensed typefaces, font-engine integration, title composition, tests and provenance. Lettering must not obscure the guardian, optic, whale eye or bathysphere.
+The title is the owner's logo, a brass and verdigris sign hauled out of the sea in shot 07 and standing on the desk beside the bottle in shot 08. Nothing else is written on screen. The staging still needs the owner's approval. Follow [Creative Direction V2](CREATIVE_DIRECTION_V2.md) for real licensed typefaces, font-engine integration, title composition, tests and provenance. Lettering must not obscure the guardian, optic, whale eye or bathysphere.
 
 ## 11. Sound identity — revision-1 motif continuity
 

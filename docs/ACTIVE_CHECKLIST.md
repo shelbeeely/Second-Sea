@@ -45,17 +45,21 @@ This is the live execution checklist. [Creative Direction V2](CREATIVE_DIRECTION
 
 ## 4. Trailer logo and key art
 
-- [ ] Develop original *BioShock: Second Sea* logo concepts from the [logo inspiration brief](LOGO_INSPIRATION.md).
-- [ ] Create Rapture-specific title plaque and typography; do not copy the reference poster's lettering or marks.
+- [x] Choose the logo. The owner supplied it on 2026-12-22 ([OWNER-01](ASSET_REGISTER.md)).
+- [x] Build it into the last shot from its own outlines and formulas (`src/sign.h`, `src/title.h`, `tests/sign.cpp`).
+- [ ] Owner confirms where the image that the outlines were traced from came from.
+- [ ] Owner approves how the sign is staged.
 - [ ] Develop poster/key-art composition centred on the lighthouse and mother/calf.
 - [ ] Approve scalable logo variants (transparent, one-colour, stacked and small-size).
 
 ## 5. Trailer typography
 
+No typeface is on screen now: the title is the owner's logo, and the line under it was removed at the owner's request. The finished items below describe the font it used.
+
 - [x] Research candidate Art Deco / Streamline Moderne typefaces.
 - [x] Verify the exact font license permits the intended use and redistribution.
 - [x] Select and pin the font file, source, version, license text and SHA-256.
-- [x] Add deterministic font rendering. `src/type.h` reads the pinned file's outlines directly.
+- [x] Add deterministic font rendering. Removed again with the line it set.
 - [x] Replace the legacy stroke/Bezier title in the production render path.
 - [ ] Produce title proofs at delivery size and review spacing, hierarchy, legibility and safe areas.
 - [x] Verify required glyph coverage and that no system-font fallback occurs.
@@ -66,7 +70,7 @@ This is the live execution checklist. [Creative Direction V2](CREATIVE_DIRECTION
 - [x] Introduce the first muted-brass / tuned-metal and low-string / bowed-brass patches.
 - [x] Build distinct mother-whale and calf vocal timbres and envelopes.
 - [x] Design environmental ocean, storm, lighthouse mechanism and Rapture transit-lock sound with spatial perspective and motion.
-- [x] Cue and orchestrate the full score against all seven shots.
+- [x] Cue and orchestrate the full score against all eight shots.
 - [x] Render stereo WAV and machine-readable cue/event data.
 - [ ] Compare old and new score on identical picture ranges.
 - [ ] Inspect waveform, spectrum, clipping, loudness and transitions.
@@ -75,19 +79,23 @@ This is the live execution checklist. [Creative Direction V2](CREATIVE_DIRECTION
 
 ## 7. Trailer picture and sequence
 
-- [x] Render representative proof frames for all seven shots at delivery aspect ratio.
+- [x] Render representative proof frames for all eight shots at delivery aspect ratio.
 - [ ] Review lighthouse silhouette, Fresnel lens, materials, weather and lighting.
 - [ ] Review whale anatomy, motion, water interaction and mother/calf readability.
 - [ ] Review camera continuity, shot transitions, scale and visual hierarchy.
 - [ ] Review the bathysphere / Rapture transit entrance reveal for physical readability.
 - [ ] Correct defects and regenerate the affected proofs.
+- [x] Rebuild the tower, guardian and globe after the owner's pictures of the game's lighthouse.
+- [x] Rebuild the whale to the species of the owner's reference model.
+- [x] End the film on the ocean, the lighthouse and the city in an upright bottle.
+- [ ] Owner approves the tower, the whale and the ending.
 - [ ] Complete a full-sequence human review; record findings in the Review Log.
 
 ## 8. Trailer technical verification and delivery
 
 - [ ] Run the complete automated test suite on the current `main`.
 - [ ] Generate a fresh proof package and inspect its images, audio and cue data.
-- [x] Confirm the movie decodes to exactly 1,080 frames at 24 fps.
+- [x] Confirm the movie decodes to exactly 1,224 frames at 24 fps.
 - [x] Confirm 1920 × 816 delivery dimensions and stereo 48 kHz audio.
 - [ ] Verify frame hashes, audio/video synchronization, archive contents and checksums.
 - [ ] Render a new full master only after creative proof gates pass.
@@ -97,7 +105,7 @@ This is the live execution checklist. [Creative Direction V2](CREATIVE_DIRECTION
 ## 9. Release gate — 45-second trailer
 
 - [ ] Typography is licensed, integrated, deterministic and approved.
-- [ ] All seven shots pass human visual review.
+- [ ] All eight shots pass human visual review.
 - [ ] Score and sound design pass A/B and listening review.
 - [ ] Automated technical verification passes on the exact release commit.
 - [ ] Final trailer master and delivery package are independently inspected.

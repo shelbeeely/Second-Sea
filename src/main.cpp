@@ -4,7 +4,8 @@
 #include "abyss.h"
 #include "cetacean.h"
 #include "weather.h"
-#include "type.h"
+#include "title.h"
+#include "bottle.h"
 #include "optics.h"
 #include <omp.h>
 #include <unistd.h>
@@ -31,10 +32,12 @@ void Plate::draw(unsigned char* buf){
         open();birds();shaft(true);glare();
         skyline();drowned();
         shoal({1500-60*c.local,c.line+330},74,90,81,V{.03f,.20f,.13f},-1);
-        lettering();
+        hoist();
         for(const Whale& a:c.whales)whale(a);
         curtain();snow(800,.75f);meniscus();break;
+    case 7:bottle();break;
     }
+    flood();
     print(buf);
 }
 int main(int argc,char** argv){
@@ -63,14 +66,15 @@ int main(int argc,char** argv){
     int w=atoi(argv[2]),h=w*HEIGHT/WIDTH,frames=argc-3;
     if(w<160||w>7680||w%80)return 2;
     // Build what the shots need before the workers start, on every core.
-    vector<int> order(frames);bool coast=false,city=false;
+    vector<int> order(frames);bool coast=false,city=false,title=false;
     for(int i=0;i<frames;i++){
         int f=order[i]=atoi(argv[i+3]);
         if(f<0||f>=COUNT)return 2;
-        Cut c(f);coast|=c.size>0;city|=c.shot>=5;
+        Cut c(f);coast|=c.size>0||c.shot==7;city|=c.shot>=5;title|=c.shot==7||(c.shot==6&&c.t>=Hoist::FROM);
     }
     if(coast)world();
     if(city)town();
+    if(title)sign();
     cloud.data=readData<V>(std::string(argv[1])+"/sky.bin",Cloud::W*Cloud::H);
     auto t0=std::chrono::steady_clock::now();
     // One frame to a core. Each worker takes the next frame as soon as it is

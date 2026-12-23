@@ -25,14 +25,19 @@ The surrounding key art can use the reference's portrait-led poster structure, b
 - Do not treat the reference as permission to use copyrighted fonts or artwork. Any font or third-party asset selected for the project still needs its own license and provenance record.
 - Keep the final logo usable independently: transparent/background-free variant, one-colour variant, small-size legibility, and a title-safe horizontal/stacked lockup should be developed.
 
+## The logo in the film
+
+On 2026-12-22 the owner supplied a finished logo and asked for it to be integrated into the render. It reads **SECOND SEA** in cast letters of weathered brass and verdigris, with rivets, barnacles and torn plate, hauled out of the water. The film uses it as the title. It carries no BioShock wordmark. Provenance and one open question are recorded as OWNER-01 in the [asset register](ASSET_REGISTER.md).
+
 ## Logo exploration checklist
 
 - [ ] Create at least three original *BioShock: Second Sea* title-lockup concepts.
-- [ ] Test a Rapture-inspired enamel/brass sign treatment against a simpler typographic treatment.
+- [x] Test a Rapture-inspired enamel/brass sign treatment against a simpler typographic treatment. The film had the typographic one, and the owner supplied the brass sign to replace it.
 - [ ] Develop a complementary poster composition using the lighthouse and mother/calf as the central imagery.
 - [ ] Review at thumbnail, title-card and full-poster sizes.
 - [ ] Verify all typefaces and visual assets have documented usage rights.
-- [ ] Select and approve the final logo before replacing the current title treatment in the film.
+- [x] Select the logo for the film. The owner supplied it.
+- [ ] Approve how it is staged in the last shot.
 
 ## Source handling
 

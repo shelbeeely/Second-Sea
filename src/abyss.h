@@ -114,7 +114,7 @@ void Plate::skyline(){
     streets.all.push_back(Instance::turned(built.city));
     bool close=c.shot==5;
     // A dark rank close to the lens. It is kept apart, so she can pass behind.
-    streets.all.push_back(Instance::turned(built.spire,close?V{-60,0,100}:V{626,0,700}));
+    streets.all.push_back(Instance::turned(built.spire,close?V{-300,0,100}:V{626,0,700}));
     Rig g=rig;g.under=true;g.lamp=0;g.gate=0;g.dir={0,1,0};g.key={};
     g.zenith=V{.004f,.020f,.030f};g.ground=V{.006f,.120f,.055f}*c.city;g.city=c.city;g.song=c.flash;
     const float lift=close?1.f:1.45f;      // the wide needs more light to read
@@ -218,6 +218,8 @@ void Plate::shoal(P at,float size,int count,uint32_t seed,V tint,float heading){
 
 float Plate::lap(float x)const{
     float swell=ocean.ready()?ocean.height({x*.22f+cam.eye.x,c.t*9},3)*.9f:0;
+    // The sign lets go of the sea, and the ring reaches the lens.
+    const float kick=c.t-40.72f-abs(x-1246)/5200;if(kick>0)swell+=7*expf(-2.6f*kick)*sinf(8.5f*kick);
     return c.line+swell+4.5f*sinf(x*.0052f+c.t*1.35f)+2.2f*sinf(x*.0131f-c.t*2.1f);
 }
 
