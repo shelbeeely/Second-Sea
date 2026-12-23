@@ -93,6 +93,7 @@ struct Murk {
     struct Well {V at;float wide,tall;V ink;};
     static constexpr Well WELL[]={{{-190,40,-700},150,1.9f,{.035f,1.10f,.74f}},{{150,70,-860},185,2.2f,{.24f,1.45f,1.08f}},{{800,40,-640},150,1.7f,{.05f,.98f,.60f}},
         {{-640,30,-330},150,1.3f,{.03f,.80f,.48f}},{{1300,-40,-560},235,2.3f,{.05f,.80f,2.10f}}};
+    float brink=1e6f;Well deep[2]={};               // for the bottle: how far south the lamps reach, and the trenches at the foot of the mountain
     static constexpr V VENT={Rapture::at(Rapture::HEPHAESTUS).x,Rapture::CONE-22,Rapture::at(Rapture::HEPHAESTUS).y-34};
     // Searchlights on the roofs, feeling about in the water above them.
     struct Beam {V at,to;};
@@ -134,9 +135,9 @@ struct Murk {
         auto steps=[&](int o,auto count)LANES_FN{
             constexpr int M=decltype(count)::value;
             const F8 reach=step*(F8{0,1,2,3,4,5,6,7}+float(o)+jitter);
-            const F8 x=eye.x+d.x*reach,y=eye.y+d.y*reach,z=eye.z+d.z*reach,h=hi8(y,all8(0));
+            const F8 x=eye.x+d.x*reach,y=eye.y+d.y*reach,z=eye.z+d.z*reach,h=hi8(y,-.6f*y);        // and off the edge of the shelf the lamps fade again
             const F8 silt=.74f+.75f*field.f8<M>(x*.115f+z*.05f+seconds*1.3f,h*.21f-z*.07f)+.35f*field.f8<M>(x*.36f-seconds*2,h*.55f+z*.2f);
-            const F8 hx=x-World::HEART.x,hz=z-World::HEART.y,ix=x-170,near=exp8.of<M>(-(ix*ix+hz*hz)/sq(800)),mid=(.10f+.90f*near)*ss8(1100,-100,z);
+            const F8 hx=x-World::HEART.x,hz=z-World::HEART.y,ix=x-170,near=exp8.of<M>(-(ix*ix+hz*hz)/sq(800)),mid=(.10f+.90f*near)*ss8(1100,-100,z)*(brink<1e5f?ss8(brink+190,brink-90,z):all8(1));
             const F8 lamps=glow*mid*exp8.of<M>(-h/110)*3.3f,wash=glow*mid*exp8.of<M>(-h/360)*.62f,rise=glow*mid*exp8.of<M>(-h/330)*.42f;
             const F8 oy=y-150,bell=song8*exp8.of<M>(-(hx*hx+oy*oy+hz*hz)/sq(235));
             const F8 blue=(.40f+1.9f*ss8(260,ceiling,y))*(1-dim*ss8(620,240,y))*day;
@@ -144,7 +145,7 @@ struct Murk {
             F8 r=.006f*lamps+.003f*wash+1.f*bell+.003f*rise+.0022f*blue;
             F8 g=.570f*lamps+.125f*wash+.112f*rise+.60f*bell+.0175f*blue;
             F8 b=.250f*lamps+.066f*wash+.064f*rise+.24f*bell+.0275f*blue;
-            for(const Well& q:WELL){
+            for(int w=0;w<int(std::size(WELL))+(brink<1e5f?2:0);w++){const Well& q=w<int(std::size(WELL))?WELL[w]:deep[w-int(std::size(WELL))];
                 const F8 wx=x-q.at.x,wy=(y-q.at.y)*(1/q.tall),wz=z-q.at.z,on=(.95f*glow)*exp8.of<M>(-(wx*wx+wy*wy+wz*wz)*(1/sq(q.wide)));
                 r+=q.ink.x*on;g+=q.ink.y*on;b+=q.ink.z*on;
             }

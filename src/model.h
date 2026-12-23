@@ -1000,14 +1000,14 @@ struct World {
         b.mat=GLOW;for(int i=0;i<30;i++){const float a=TAU*i/30,r=BELL*(i%2?.80f:.50f);b.id=i%3?14:9;b.ball(out(a+.1f,r,i%2?166:172),1.8f,7);}
         // Lamps down both sides of the avenue, drawing the eye to the bell.
         for(int i=0;i<15;i++)for(int side:{-1,1}){
-            float z=HEART.y+BELL*1.36f+i*58;V o={HEART.x+side*42.f,-4,z};if(!fits({o.x,o.z},9))continue;
+            float z=HEART.y+BELL*1.36f+i*58;V o={HEART.x+side*42.f,-4,z};if(!fits({o.x,o.z},9)||(corked&&z>10))continue;
             b.mat=CONCRETE;turn(b,{{1.6f,0},{.9f,4},{.8f,24}},6,o);
             b.mat=PORTHOLE;b.id=0;b.ball(o+V{0,27,0},3.0f,8);
         }
         // The shelf, the mountain, the cone and the two edges: see rapture.h.
         b.mat=SEABED;b.id=0;
         constexpr int NX=250,NZ=150;const float X0=-3000,X1=3300,Z0=-2900,Z1=700;
-        auto g=[&](int i,int j){const P q={mix(X0,X1,float(i)/NX),mix(Z0,Z1,float(j)/NZ)};return V{q.x,land(q),q.y};};
+        auto g=[&](int i,int j){const P q={mix(X0,X1,float(i)/NX),mix(Z0,Z1,float(j)/NZ)};return V{q.x,land(q)-(corked&&q.y>20?4000.f:0.f),q.y};};       // in the bottle the south face is seamount.h's
         vector<V> net((NX+1)*(NZ+1)),lie(net.size());auto of=[&](int i,int j){return size_t(j)*(NX+1)+i;};
         #pragma omp parallel for schedule(static)
         for(int j=0;j<=NZ;j++)for(int i=0;i<=NX;i++)net[of(i,j)]=g(i,j);

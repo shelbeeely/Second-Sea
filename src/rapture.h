@@ -32,7 +32,7 @@ struct Rapture {
     // Houses that a walkway needs at either end. There are no bridges: people go about in
     // bathyspheres, and on foot only from one house to the next, inside a gallery of glass.
     struct Tower {P at;float half,height;Name part;};
-    static constexpr Tower TOWER[]={{{-1216,-440},46,470,ATLANTIC_EXPRESS},{{-1030,-440},42,424,ATLANTIC_EXPRESS},{{-868,-560},40,356,MINERVAS_DEN},{{-706,-560},38,330,MINERVAS_DEN},
+    static constexpr Tower TOWER[]={{{-1206,-440},46,470,ATLANTIC_EXPRESS},{{-1030,-440},42,424,ATLANTIC_EXPRESS},{{-868,-560},40,356,MINERVAS_DEN},{{-706,-560},38,330,MINERVAS_DEN},
         {{842,-560},44,270,FORT_FROLIC},{{990,-560},44,320,FORT_FROLIC},{{474,-924},42,640,OLYMPUS_HEIGHTS},{{662,-924},38,540,OLYMPUS_HEIGHTS}};
     // From house to house, how high up, and how much larger than life.
     struct Walk {int from,to;float up,grow;};

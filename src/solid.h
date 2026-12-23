@@ -440,8 +440,22 @@ struct Shader {
                 const float a=atan2f(hot.x,hot.y),wind=.20f*field.n(far*.045f,a*1.3f+4)+.07f*field.n(far*.16f,a*3),u=(a/TAU+.5f)*17+wind*2.4f,own=abs(fract(u)-.5f)*far*TAU/17,id_=floorf(u);
                 const float reach=ss(150+70*rnd(hash32(uint32_t(int(id_)+90))),110,far),heat=(.65f+.5f*field.n(far*.05f-g.seconds*.35f,id_*3));
                 emit+=V{1,.20f,.028f}*(g.city*heat*reach*(3.4f*expf(-sq(own/2.1f))+.34f*expf(-own/11)));base*=1-.4f*reach;}
+            // The face of the mountain, in the bottle: lit from the city over its brink, by a little
+            // moonlight from above, and from below by what glows in the trenches.
+            if(id==2){
+                // Columns, each cut off at its own heights, and in bundles that lean a little.
+                const float lean=q.x/12.5f+1.6f*field.n(q.x*.012f,q.y*.004f)+.0035f*q.y,col=floorf(lean),in=fract(lean)-.5f,own_=rnd(hash32(uint32_t(int(col)+977)));
+                const V lie=n;const float cut=q.y/(95+130*own_)+own_*9,joint=ss(.035f,.008f,abs(fract(cut)-.5f)),face_=rnd(hash32(uint32_t(int(col)*131+int(floorf(cut+.5f)))+5));
+                n=norm(n+V{in*1.3f,.10f-.5f*joint,.25f*(face_-.5f)});base=V{.055f,.061f,.066f}*((.70f+.6f*face_)*(1-.75f*ss(.36f,.5f,abs(in)))*(1-.45f*joint)*(.22f+1.5f*sq(clamp(.25f+.75f*dot(lie,norm(V{.80f,.35f,.42f}))))))*(1+.5f*fbm3(q*.03f,4));
+                const float bed=(FLOOR-Kept::GROUND)/Kept::CITY,up=.5f+.5f*n.y,east=ss(620,1180,q.x),cleft=expf(-sq((q.x+655)/170));
+                emit+=base*(V{.55f,3.6f,2.4f}*(expf(q.y/190)*(.25f+1.1f*up))+V{.40f,.86f,1.02f}*(1.5f*sq(up)*expf(q.y/900)*(.6f+.8f*clamp(n.x)))
+                    +V{.12f,1.35f,3.1f}*((.50f+1.6f*east+1.3f*cleft)*expf(-(q.y-bed)/430)*(.30f+.9f*(1-up)+.5f*clamp(n.z))));
+                if(q.x<120&&q.x>-900){                                // the fire of the cone finds its way down some of the clefts
+                    const float w=field.n(q.y*.011f+7,q.x*.004f)*34+field.n(q.y*.05f,3)*7,u=(q.x+440+w)/118,own=abs(fract(u)-.5f)*118,k=floorf(u),reach=380*rnd(hash32(uint32_t(int(k)+31)))+60;
+                    emit+=V{1,.20f,.028f}*(2.6f*expf(-sq(own/2.6f))+.30f*expf(-own/13))*ss(-reach-120,-reach*.4f,q.y)*ss(3.4f,1.2f,abs(k))*(.6f+.5f*field.n(q.y*.04f-g.seconds*.3f,k*5));}
+            }
             // Lamplight along the avenue.
-            emit+=V{.62f,.42f,.17f}*(g.city*.30f*expf(-sq((q.x-World::HEART.x)/46))*ss(-330,-130,q.z)*(.55f+.45f*bell((fract((q.z-World::HEART.y-258)/58+.5f)-.5f)*4)));
+            emit+=V{.62f,.42f,.17f}*(g.city*.30f*expf(-sq((q.x-World::HEART.x)/46))*ss(-330,-130,q.z)*(1-steep)*(.55f+.45f*bell((fract((q.z-World::HEART.y-258)/58+.5f)-.5f)*4)));
             break;}
         case PANE:base=V{.02f,.03f,.03f};gloss=.5f;power=90;break;
         }

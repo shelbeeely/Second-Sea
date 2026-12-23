@@ -138,9 +138,9 @@ struct Sights : Letters {
     // `aside` is how far they move over on the roofs when they grow in the bottle.
     struct Sign {const char* text;V at;float cap,r;bool down;float aside;};
     static constexpr Sign SIGNS[4]={
-        {"FINLEY",{-838,372,-262},29,2.6f,true,0},{"BELLA MIA'S",{724,360,-560},31,2.5f,false,0},
-        {"SIR PRIZE",{812,262,-330},30,2.7f,false,0},{"FLEET HALL",{1036,410,-500},32,2.3f,false,0}};
-    static constexpr float GROWN=1.42f;
+        {"FINLEY",{-838,372,-262},29,2.6f,true,0},{"BELLA MIA'S",{724,360,-560},31,2.5f,false,-90},
+        {"SIR PRIZE",{812,262,-330},30,2.7f,false,-60},{"FLEET HALL",{1026,410,-500},32,2.3f,false,-95}};
+    static constexpr float GROWN=1.30f;
     enum Gas {OWN,CYAN,GOLD,RED,VIOLET,MINT,IVORY,PINK};           // solid.h has the colours
     enum Enamel {OXBLOOD,ROSE,FAN,NAVY,STEEL,TEAL,SCARLET};
     static vector<P> arc(P o,float rx,float ry,float from,float to,int n){
@@ -231,7 +231,7 @@ struct Sights : Letters {
     void put(vector<Instance>& all,float t,float grow=1)const{
         all.push_back(Instance::turned(quarter));all.push_back(Instance::turned(route));
         for(int k=0;k<4;k++){
-            const Sign& s=SIGNS[k];const float f=(grow-1)/(GROWN-1);Instance i=Instance::turned(word[k],s.at+V{s.aside*f,.13f*s.at.y*f,0});
+            const Sign& s=SIGNS[k];const float f=(grow-1)/(GROWN-1);Instance i=Instance::turned(word[k],s.at+V{s.aside*ss(0,.35f,f),.13f*s.at.y*f,0});
             for(V* v:{&i.x,&i.y,&i.z})*v=*v*(1/grow);
             all.push_back(i);
         }
