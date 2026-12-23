@@ -10,18 +10,19 @@
 // North to south is pressed together, or half of the city would lie under the frame.
 struct Rapture {
     enum Name {ATLANTIC_EXPRESS,MINERVAS_DEN,DEPARTMENT_STORE,HEPHAESTUS,NEPTUNES_BOUNTY,SMUGGLERS_HIDEOUT,WELCOME_CENTER,
-        ARCADIA,FARMERS_MARKET,OLYMPUS_HEIGHTS,FORT_FROLIC,PERSEPHONE,FONTAINE_FUTURISTICS,PLACES};
+        ARCADIA,FARMERS_MARKET,OLYMPUS_HEIGHTS,FORT_FROLIC,PERSEPHONE,FONTAINE_FUTURISTICS,POINT_PROMETHEUS,PLACES};
     // `map` is in pixels of the owner's image, from its upper left corner. `half` is the
     // room it takes up in the plan.
     struct Place {const char* name;P map;float half;};
     static constexpr Place PLACE[PLACES]={
         {"Atlantic Express",{89,634},92},{"Minerva's Den",{140,723},62},{"Fontaine's Department Store",{162,765},62},{"Hephaestus",{186,727},104},
         {"Neptune's Bounty",{186,547},72},{"Smuggler's Hideout",{266,661},58},{"Welcome Center",{296,431},64},{"Arcadia",{349,547},216},
-        {"Farmer's Market",{398,626},58},{"Olympus Heights",{368,285},66},{"Fort Frolic",{470,457},66},{"Persephone",{507,668},58},{"Fontaine Futuristics",{515,540},74}};
+        {"Farmer's Market",{398,626},58},{"Olympus Heights",{368,285},66},{"Fort Frolic",{470,457},66},{"Persephone",{507,668},58},{"Fontaine Futuristics",{515,540},74},
+        {"Point Prometheus",{314,128},104}};
     static constexpr float rule(const P* k,int n,float v){
         int i=1;while(i+1<n&&v>k[i].x)i++;
         return k[i-1].y+(k[i].y-k[i-1].y)*(v-k[i-1].x)/(k[i].x-k[i-1].x);}
-    static constexpr float east(float x){constexpr P k[]={{89,-1010},{140,-800},{186,-440},{296,-178},{349,477},{398,745},{515,1130}};return rule(k,7,x);}
+    static constexpr float east(float x){constexpr P k[]={{89,-1010},{140,-800},{186,-440},{296,-178},{314,275},{349,477},{398,745},{515,1130}};return rule(k,8,x);}
     static constexpr float south(float y){constexpr P k[]={{126,-1230},{547,-420},{765,-64}};return rule(k,3,y);}
     static constexpr P at(Name n){return{east(PLACE[n].map.x),south(PLACE[n].map.y)};}
     // Not on the map, and placed by what is known of them: the range with the weed about

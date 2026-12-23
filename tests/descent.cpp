@@ -172,6 +172,9 @@ static void mapped(){
     }
     const P express=R::at(R::ATLANTIC_EXPRESS),futuristics=R::at(R::FONTAINE_FUTURISTICS),persephone=R::at(R::PERSEPHONE),store=R::at(R::DEPARTMENT_STORE),garden=R::at(R::ARCADIA);
     for(int i=0;i<R::PLACES;i++){const P p=R::at(R::Name(i));assert(p.x>=express.x&&p.x<=futuristics.x);}
+    // The second map: Point Prometheus is the northern end, and the vents of Hephaestus reach
+    // further south than anything else that stands here.
+    for(int i=0;i<R::PLACES;i++){const P p=R::at(R::Name(i));assert(p.y>=R::at(R::POINT_PROMETHEUS).y&&p.y+(i==R::HEPHAESTUS?0:R::PLACE[i].half)<=R::at(R::HEPHAESTUS).y+190);}
     // On the brink: a few steps on, the ground is gone.
     auto brink=[](P p,P way){return R::ground(p)>-60&&R::ground(p+way)<-400;};
     assert(brink(futuristics,{260,0})&&brink(persephone,{300,0})&&brink(store,{0,260}));

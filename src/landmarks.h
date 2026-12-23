@@ -1,11 +1,13 @@
 #pragma once
 #include "letters.h"
+#include <functional>
 // The places of the city that can be told apart, each on its own ground: see
 // rapture.h for where, and docs/RAPTURE_MAP.md for why. They are drawn only in the
 // farewell and in the bottle, with the other sights of the way down.
 struct Landmarks : Letters {
     typedef Rapture R;
     // Colours of GLOW, in solid.h.
+    static constexpr uint32_t COPPER=77;                                // the mains, and the green on their collars
     enum Light {PALE=8,AMBER,LAVA,BULB,MINT,RED,WARM,DIM};
     static void stand(Builder& b,P at,float sink=6){b.yaw(0);b.k=1;b.O={at.x,R::ground(at)-sink,at.y};}
     static vector<P> rect(float x0,float x1,float z0,float z1){return{{x0,z1},{x1,z1},{x1,z0},{x0,z0}};}
@@ -66,6 +68,51 @@ struct Landmarks : Letters {
         for(int i=0;i<5;i++)strand(b,at(.12f+.19f*i,-5,(i%2?1:-1)*8.f),22+30*rnd(hash32(seed+i)),hash32(seed*7+i),.9f);
     }
     // ---- the south ------------------------------------------------------
+    // The field of vents round it, after the owner's picture of the place: spires of rock with
+    // forked tips and veins of fire that run together at the foot, on rounded boulders; copper
+    // mains with green collars across it all; and coral, where it is not too hot.
+    static void boulder(Builder& b,V at,V size,uint32_t seed){
+        auto p=[&](int i,int j){const float a=TAU*i/14,c=PI*(.02f+.60f*j/7);const V n={sinf(a)*sinf(c),cosf(c),cosf(a)*sinf(c)};return std::pair{at+n*size*(1+.20f*field.f(n.x*2.1f+seed,n.y*2.1f+n.z*2.7f)),norm(V{n.x/size.x,n.y/size.y,n.z/size.z})};};
+        b.mat=BASALT;b.id=70+seed%18;
+        for(int j=0;j<7;j++)for(int i=0;i<14;i++){auto [a,k]=p(i,j);auto [c,l]=p(i+1,j);auto [d,m]=p(i+1,j+1);auto [e,o]=p(i,j+1);b.smoothTri(a,d,c,k,m,l);b.smoothTri(a,e,d,k,o,m);}
+    }
+    static void spire(Builder& b,V at,float h,uint32_t seed,const std::function<float(P)>& floor){
+        auto wide=[&](float y,float a){const float u=clamp(y/h);return h*(.080f+.30f*powf(1-u,3.2f)+.05f*(1-u))*(1+.26f*field.f(a*1.9f+seed*7,u*3.f));};
+        auto p=[&](float y,float a,float out=1){return at+V{sinf(a)*wide(y,a)*out,y,cosf(a)*wide(y,a)*out};};
+        b.mat=BASALT;b.id=70+seed%18;const int n=12,m=9;
+        for(int j=0;j<m;j++)for(int i=0;i<n;i++){const float y0=j?h*j/m:-9,y1=h*(j+1)/m,a=TAU*i/n,c=TAU*(i+1)/n;b.quad(p(y0,a),p(y0,c),p(y1,c),p(y1,a));}
+        const float t=TAU*rnd(hash32(seed));for(int e:{-1,1}){const V side={e*cosf(t)*.75f,0,e*sinf(t)*.3f};b.tube({at+V{0,h*.90f,0}+side*(h*.05f),at+V{0,h*1.03f,0}+side*(h*.10f),at+V{0,h*(e>0?1.20f:1.13f),0}+side*(h*.11f)},h*.062f,h*.018f,7);}
+        b.mat=GLOW;b.id=LAVA;b.ball(at+V{0,h*.99f,0},h*.062f,8);
+        for(int i=0;i<7;i++){
+            const uint32_t k=hash32(seed*31+i);float a=TAU*(i+.6f*rnd(k))/7;vector<V> run;const float top=h*(.97f-.35f*rnd(k+1)*(i%2));
+            for(int j=0;j<=6;j++){const float y=top*(1-j/6.f);run.push_back(p(y,a,1.02f)+V{0,.2f,0});a+=.34f*(rnd(hash32(k+j*13))-.5f);
+                if(j==3&&i%2==0){vector<V> fork={run.back()};float c=a;for(int l=1;l<=3;l++){c+=.17f+.12f*rnd(hash32(k+l*5));fork.push_back(p(y*(1-l/3.f),c,1.02f));}b.tube(fork,.020f*h,.014f*h,5);}}
+            const float out=wide(0,a);for(int j=1;j<=3;j++){a+=.20f*(rnd(hash32(k+j*29))-.5f);const float r=out+h*.17f*j*(.6f+.6f*rnd(k+2));const V q={at.x+sinf(a)*r,floor({at.x+sinf(a)*r,at.z+cosf(a)*r})+.5f,at.z+cosf(a)*r};if(run.back().y-q.y>h*.16f)break;run.push_back(q);}
+            b.tube(run,.014f*h,.026f*h,5);
+        }
+    }
+    static void coral(Builder& b,V at,float r,uint32_t seed){
+        b.mat=BASALT;b.id=90+seed%2;for(int i=0;i<15;i++){const uint32_t k=hash32(seed*17+i);const float a=TAU*rnd(k),u=sqrtf(rnd(k+1));b.ball(at+V{r*u*sinf(a),r*.55f*(1-u*u)+r*.18f*rnd(k+2),r*u*cosf(a)},r*(.20f+.16f*rnd(k+3)),7);}
+    }
+    static void main_(Builder& b,const vector<V>& path,float r){
+        b.mat=BRASS;b.id=COPPER;b.tube(path,r,r,12);
+        auto collar=[&](V o,V d){b.mat=BRONZE;b.id=COPPER;b.tube({o-d*(r*.55f),o+d*(r*.55f)},r*1.42f,r*1.42f,12);for(int e:{-1,1}){b.tube({o+d*(e*r*.5f),o+d*(e*r*1.5f)},r*1.30f,r*1.03f,12);b.tube({o+d*(e*r*.45f),o+d*(e*r*.70f)},r*1.56f,r*1.56f,12);}};
+        for(size_t i=1;i<path.size();i++){const V d=norm(path[i]-path[i-1]);const float l=sqrtf(dot(path[i]-path[i-1],path[i]-path[i-1]));if(i==1)collar(path[0],d);if(l>r*11)collar(path[i-1]+d*(l*.5f),d);if(l>r*4)collar(path[i]-d*(r*1.8f),d);}
+    }
+    static void field_of_fire(Builder& b){
+        const P home=R::at(R::HEPHAESTUS);auto level=[&](P p){return R::ground(home+p)-b.O.y;};auto on=[&](float a,float r,float up=0){const P p=P{sinf(a),cosf(a)}*r;return V{p.x,level(p)+up,p.y};};
+        const float hill[][4]={{-1.02f,104,27,19},{-.52f,118,24,15},{.62f,112,26,18},{1.16f,100,24,17},{.05f,150,20,11},{-1.62f,96,25,20},{1.75f,98,22,18},{-.20f,176,24,13},{.42f,172,22,12},{-.80f,168,26,14}};
+        for(int i=0;i<int(std::size(hill));i++){const auto& q=hill[i];boulder(b,on(q[0],q[1],-q[3]*.30f),{q[2]*1.15f,q[3],q[2]},uint32_t(i)*5+3);}
+        auto top=[&](P p){float y=level(p);for(const auto& q:hill){const V o=on(q[0],q[1],-q[3]*.30f);const float e=sq((p.x-o.x)/(q[2]*1.15f))+sq((p.y-o.z)/q[2]);if(e<1)y=max(y,o.y+q[3]*sqrtf(1-e));}return y;};
+        const float vent[][3]={{-1.02f,104,50},{.62f,112,46},{1.16f,102,34},{-.52f,119,30},{-1.62f,97,40},{1.75f,98,36},{.05f,151,30},{-.20f,177,34},{.42f,173,38},{-.80f,169,33},{-1.30f,140,24},{.95f,142,26},{.24f,108,19}};
+        for(int i=0;i<int(std::size(vent));i++){const auto& q=vent[i];V o=on(q[0],q[1]);o.y=top({o.x,o.z})-1.5f;spire(b,o,q[2],uint32_t(i)*3+2,top);}
+        auto line=[&](std::initializer_list<V> way,float r){vector<V> p;for(V w:way)p.push_back(on(w.x,w.y,w.z));main_(b,p,r);};
+        line({{-1.30f,50,14},{-1.24f,84,17},{-.98f,82,15},{-.66f,84,12},{-.36f,92,11},{-.30f,112,8},{-.30f,132,-6}},5.4f);
+        line({{1.36f,50,16},{1.30f,82,20},{1.00f,82,16},{.60f,86,12},{.36f,94,10},{.30f,124,9},{.52f,140,6},{.60f,158,-6}},5.0f);
+        line({{-1.70f,128,-8},{-1.52f,132,16},{-1.16f,136,14},{-.80f,140,12},{-.42f,144,12},{-.12f,140,12},{.18f,142,12},{.50f,148,11},{.82f,150,12},{1.10f,140,14},{1.36f,130,-6}},6.4f);
+        line({{.86f,44,30},{.92f,70,34},{1.10f,96,46},{1.34f,120,30},{1.38f,150,-6}},3.6f);
+        for(int i=0;i<22;i++){const uint32_t k=hash32(i*41+9);const float a=-1.5f+3.f*(i+rnd(k))/22,r=112+74*rnd(k+1);V o=on(a,r);o.y=top({o.x,o.z})-1;coral(b,o,6+5*rnd(k+2),uint32_t(i)+4);}
+    }
     // The power house, on the lip of the vent it lives off.
     static void hephaestus(Builder& b){
         stand(b,R::at(R::HEPHAESTUS),12);const V o={};
@@ -83,15 +130,13 @@ struct Landmarks : Letters {
         for(const auto& q:stack){const float r=q[3],h=q[2];const V c={q[0],0,q[1]};b.mat=CONCRETE;b.id=792;
             World::turn(b,{{r*1.35f,0},{r*1.25f,30},{r,46},{r*.80f,h-10},{r*1.05f,h-8},{r*1.05f,h}},14,c);for(float y=.35f;y<.9f;y+=.18f)World::turn(b,{{r,h*y},{r*1.08f,h*y+1},{r*1.08f,h*y+4},{r,h*y+5}},14,c);
             b.mat=GLOW;b.id=LAVA;World::turn(b,{{r*.96f,h-1.4f},{r*.6f,h+1.8f},{0,h+3}},14,c);b.id=RED;for(int e:{-1,1})b.ball(c+V{e*r*.9f,h*.72f,r*.5f},1.4f,6);}
-        // mains that go down the flank to the vents, and the vents
-        for(int i=0;i<9;i++){
-            const float a=-1.25f+.31f*i,far=108+34*rnd(hash32(i*5+3));auto on=[&](float r){const P p=P{sinf(a),cosf(a)}*r;return V{p.x,R::ground(R::at(R::HEPHAESTUS)+p)-b.O.y,p.y};};
-            vector<V> line={V{52*sinf(a),14,52*cosf(a)}};for(int k=1;k<=5;k++)line.push_back(on(mix(58.f,far,k/5.f))+V{0,4,0});b.mat=IRON;b.id=0;if(i%2==0)b.tube(line,3.2f,3.2f,7);
-            const V f=on(far+8);const float h=20+24*rnd(hash32(i*7+1));b.mat=BASALT;b.id=70+i;World::turn(b,{{10,-14},{7.5f,h*.4f},{6.2f,h*.7f},{4.6f,h}},9,f);
-            b.mat=GLOW;b.id=LAVA;World::turn(b,{{4.5f,h-.6f},{2.6f,h+1.4f},{0,h+2.2f}},9,f);
-        }
+        // The rooms of Central Control under the dome, lit all the way round.
+        b.mat=GLOW;b.id=WARM;World::turn(b,{{47.5f,81.5f},{47.5f,91}},32,o);b.mat=BRASS;b.id=0;for(float y:{80.5f,92.f})World::turn(b,{{46,y-1.6f},{50,y-1.2f},{50,y+1.2f},{46,y+1.6f}},32,o);
+        for(int i=0;i<26;i++){const float a=TAU*(i+.5f)/26;b.tube({V{48.4f*sinf(a),80,48.4f*cosf(a)},V{48.4f*sinf(a),92,48.4f*cosf(a)}},1.1f,1.1f,5);}
+        field_of_fire(b);
         b.mat=IRON;b.id=0;b.tube({{-88,122,52},{88,122,52}},1.6f,1.6f,6);for(float x:{-56.f,-20.f,20.f,56.f})b.tube({{x,20,abs(x)>40?40.f:46.f},{x,122,52}},1.4f,1.4f,6);
         b.mat=GLOW;b.id=AMBER;write(b,"HEPHAESTUS",{0,135,53},19,1.6f,AMBER,0,false,.20f);
+        write(b,"CENTRAL CONTROL",{0,113,55},9.5f,.95f,AMBER,0,false,.22f);
     }
     // A store with round corners, on the very edge. It leans a little already.
     static void store(Builder& b){
@@ -187,6 +232,18 @@ struct Landmarks : Letters {
         b.mat=GLOW;b.id=AMBER;for(int k=-4;k<=4;k++){const float a=k*.30f;b.tube({V{6*sinf(a),334,20},V{30*sinf(a),330+30*cosf(a),20}},1.1f,1.1f,5);}
         write(b,"ADONIS",{0,308,31},25,2.0f,PALE,0,false,.22f);
     }
+    // The far north end: a hall in steps, and on it a torch, for the one who stole the fire.
+    static void prometheus(Builder& b){
+        stand(b,R::at(R::POINT_PROMETHEUS));float y=-40;const float s[][3]={{100,60,176},{80,48,246},{58,36,300}};
+        for(int i=0;i<3;i++){const float w=s[i][0],z=s[i][1],h=s[i][2];rooms(b,rect(-w,w,-z,z),y,h,840+i);
+            for(int k=-3;k<=3;k++)solid(b,rect(k*w*.30f-2.6f,k*w*.30f+2.6f,z-1,z+4),y,h+7-2*abs(k),840);y=h;}
+        b.mat=IRON;b.id=0;for(float x:{-70.f,-24.f,24.f,70.f})b.tube({{x,246,46},{x,420,50}},1.7f,1.7f,6);for(float q:{366.f,402.f})b.tube({{-132,q,50},{132,q,50}},1.5f,1.5f,6);
+        b.mat=GLOW;write(b,"POINT",{0,420,54},27,2.4f,PALE,0,false,.22f);write(b,"PROMETHEUS",{0,384,54},27,2.4f,PALE,0,false,.22f);
+        b.mat=STATUE;b.id=0;World::turn(b,{{20,300},{15,350},{9,438},{8,452},{13,456},{13,461},{26,472},{37,488},{39,496},{33,496}},20,{0,0,8});
+        for(int k=0;k<10;k++){const float a=TAU*k/10;b.tube({V{15*sinf(a),458,8+15*cosf(a)},V{41*sinf(a),494,8+41*cosf(a)},V{45*sinf(a),506,8+45*cosf(a)}},2.2f,1.2f,6);}
+        b.mat=GLOW;for(int k=0;k<7;k++){const float a=TAU*k/7,h=k?46+34*rnd(hash32(k*3+1)):104.f,r=k?20.f:0.f,w=k?9.f:16.f;vector<V> p;for(int i=0;i<=7;i++){const float u=i/7.f;p.push_back({r*sinf(a)*(1-.75f*u)+5*sinf(u*5+k),492+h*u,8+r*cosf(a)*(1-.75f*u)});}
+            b.id=k?LAVA:AMBER;for(int i=0;i<7;i++){auto fat=[&](float u){return w*(.62f+1.3f*u)*powf(1-u,.9f)+.3f;};b.tube({p[i],p[i+1]},fat(i/7.f),fat((i+1)/7.f),10);}}
+    }
     // ---- the east, along the trench --------------------------------------
     static void futuristics(Builder& b){
         stand(b,R::at(R::FONTAINE_FUTURISTICS));solid(b,Builder::octagon(70,26),-60,16,825);
@@ -250,7 +307,7 @@ struct Landmarks : Letters {
         metro(b);
         for(size_t i=0;i<std::size(R::TOWER);i++)tower(b,R::TOWER[i].at,R::TOWER[i].half,R::TOWER[i].height,900+uint32_t(i)*7);
         for(size_t i=0;i<std::size(R::WALK);i++){const auto& w=R::WALK[i];const auto &p=R::TOWER[w.from],&q=R::TOWER[w.to];const P d=norm(V{q.at.x-p.at.x,q.at.y-p.at.y,0}).xy(),a=p.at+d*(p.half*.90f),c=q.at-d*(q.half*.90f);gallery(b,{a.x,w.up,a.y+8},{c.x,w.up,c.y+8},40+uint32_t(i)*13,w.grow);}
-        hephaestus(b);store(b);den(b);depot(b);wharf(b);hideout(b);tail(b);market(b);range(b);resort(b);futuristics(b);persephone(b);arcadia(b);
+        hephaestus(b);store(b);den(b);depot(b);wharf(b);hideout(b);tail(b);market(b);range(b);resort(b);prometheus(b);futuristics(b);persephone(b);arcadia(b);
         b.O={};b.yaw(0);b.k=1;
     }
 };

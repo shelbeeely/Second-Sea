@@ -254,14 +254,24 @@ static void repeatable(){
 // step is about as large as the ones beside it, and the picture never brightens.
 static void unbroken(){
     constexpr int A=LATE+1038,N=112;vector<vector<V>> near(N);
+    auto draw=[](int f,int fine){                              // drawn finer, and averaged down to 160 pixels
+        Plate p(f,160*fine,"build/cache");if(p.c.shot==7)p.bottle();else p.split();vector<V> out(size_t(160*p.h/fine));
+        for(int y=0;y<p.h/fine*fine;y++)for(int x=0;x<p.w;x++)out[size_t(y/fine*160+x/fine)]+=p.img[size_t(y)*p.w+x]/float(fine*fine);return out;};
     #pragma omp parallel for schedule(dynamic,1)
-    for(int i=0;i<N;i++){Plate p(A+i,160,"build/cache");if(p.c.shot==7)p.bottle();else p.split();near[i]=p.img;}
+    for(int i=0;i<N;i++)near[i]=draw(A+i,1);
     auto tone=[](V p){return sqrtf(min(1.f,luma(p)));};
     vector<float> mean(N),step(N);
     for(int i=0;i<N;i++)for(size_t k=0;k<near[i].size();k++){mean[i]+=tone(near[i][k])/near[i].size();if(i)step[i]+=fabsf(tone(near[i][k])-tone(near[i-1][k]))/near[i].size();}
-    float most=0;for(int i=2;i+1<N;i++){assert(step[i]<1.35f*max(step[i-1],step[i+1])+.0005f&&step[i]<1.6f*step[i-1]+.0005f);most=max(most,step[i]);}
+    // At the join two ways of drawing the city meet, and at this size every small lamp that
+    // falls between two samples would count as movement. So there it is drawn finer.
+    constexpr int JOIN=LATE+1044-A;vector<V> close[4];float at[4]={};
+    #pragma omp parallel for schedule(dynamic,1)
+    for(int k=0;k<4;k++)close[k]=draw(A+JOIN-2+k,3);
+    for(int k=1;k<4;k++)for(size_t q=0;q<close[k].size();q++)at[k]+=fabsf(tone(close[k][q])-tone(close[k-1][q]))/close[k].size();
+    assert(at[2]<1.35f*max(at[1],at[3])+.0005f&&at[2]<1.6f*at[1]+.0005f);
+    float most=0;for(int i=2;i+1<N;i++){assert(i==JOIN||(step[i]<1.35f*max(step[i-1],step[i+1])+.0005f&&step[i]<1.6f*step[i-1]+.0005f));most=max(most,step[i]);}
     for(int i=1;i<N;i++)assert(mean[i]<1.02f*mean[0]&&fabsf(mean[i]-mean[i-1])<.03f*mean[i]);
-    printf("Across the join the picture steps by %.4f, %.4f, %.4f; at most %.4f while the glass closes.\n",step[LATE+1043-A],step[LATE+1044-A],step[LATE+1045-A],most);
+    printf("Across the join the picture steps by %.4f, %.4f, %.4f; elsewhere, drawn coarser, by at most %.4f.\n",at[1],at[2],at[3],most);
 }
 // Name one or more of the checks to run only those.
 int main(int argc,char** argv){

@@ -193,6 +193,7 @@ struct Shader {
             float green=clamp(ss(-.10f,.40f,age+.6f*drip+.22f*fine)*(.80f+.35f*up));
             base=mix(V{.235f,.135f,.062f},V{.070f,.165f,.140f},green*.86f);
             base*=.80f+.5f*fine;metal=mix(.86f,.22f,green);
+            if(id==77){base=V{.036f,.205f,.150f}*(.8f+.6f*fine);metal=.15f;}
             if(id==905&&g.under)emit=V{.30f,.20f,.075f}*(.25f+.75f*sq(clamp(.5f+.5f*n.z)));       // the three fish, in the light of the lamps beside them
             if((id==910||id==911)&&g.under)emit=V{.060f,.205f,.190f}*((id==910?1.25f:.45f)*(.25f+.75f*sq(clamp(.5f+.6f*n.y))));   // the rails take the light from above
             if(id>900&&id<910){
@@ -208,6 +209,7 @@ struct Shader {
             break;}
         case BRASS:
             base=V{.46f,.27f,.10f}*(.86f+.35f*fbm3(q*1.7f,3));metal=.92f;power=60;gloss=.5f;
+            if(id==77){base=V{.60f,.185f,.060f}*(.75f+.7f*fbm3(q*.16f,3));metal=.22f;power=18;}
             break;
         case IRON:case CAGE:
             base=V{.030f,.036f,.042f}*(1+.6f*fbm3(q*.8f,3));
@@ -231,6 +233,7 @@ struct Shader {
                 float weed=fbm3(q*.045f,4),fur=rock.at[2];
                 base=mix(base*1.6f,V{.050f,.092f,.066f}*(1+.9f*fur),ss(-.25f,.35f,weed+.5f*up));
             }  // silt and growth
+            if(id==90||id==91)base=(id==90?V{.52f,.13f,.17f}:V{.56f,.46f,.37f})*(1+.6f*fine);   // coral
             gloss=.17f*g.wet;power=30;n=bump(n,q,.55f,.16f);
             break;}
         case WINDOW:{
@@ -500,6 +503,11 @@ struct Shader {
             // The bell is the brightest thing down here and models its neighbours.
             V to=V{World::HEART.x,170,World::HEART.y}-p;float l2=dot(to,to),c=clamp(.12f+.88f*dot(n,to)/sqrtf(l2));
             color+=V{1,.66f,.30f}*(g.city*(1+.85f*g.song)*c*8.5e5f/(l2+3e4f)*expf(-l2/sq(900)));
+        }
+        if(g.city>0){
+            // The vents light what stands among them, from below.
+            const V to=V{Rapture::at(Rapture::HEPHAESTUS).x,Rapture::CONE-30,Rapture::at(Rapture::HEPHAESTUS).y+130}-p;const float l2=dot(to,to);
+            if(l2<260*260&&id!=2){const V l=to/sqrtf(l2);const V w=V{1,.33f,.060f}*(g.city*3.4f*ss(260,60,sqrtf(l2))*(.82f+.18f*field.n(g.seconds*1.3f,q.x*.02f)));color+=w*(.25f+.75f*clamp(dot(n,l)));spec+=w*(powf(clamp(dot(mirror,l)),power)*(power+8)*.05f);}
         }
         if(g.spot.y>0){
             // The bathysphere's own light on whatever it comes close to: a hard beam

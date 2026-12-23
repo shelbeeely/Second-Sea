@@ -112,11 +112,11 @@ struct Murk {
         }
         return sum;
     }
-    // The vent: a hot foot and the plume over it. Both are too narrow for the steps
+    // The vent: a hot foot, the plume over it, and the amber water round about. They are too narrow for the steps
     // of `along`, so the light along the ray is summed up exactly.
     V ember(V o,V d,float far)const{
         V sum;if(glow<=.01f)return sum;
-        for(auto [wide,tall,ink]:{std::tuple{78.f,3.4f,V{4.2f,1.05f,.16f}},std::tuple{44.f,1.7f,V{10.5f,3.9f,.70f}}}){
+        for(auto [wide,tall,ink]:{std::tuple{165.f,1.5f,V{1.15f,.52f,.045f}},std::tuple{78.f,3.4f,V{4.2f,1.20f,.16f}},std::tuple{44.f,1.7f,V{10.5f,3.9f,.70f}}}){
             const V a={(o.x-VENT.x)/wide,(o.y-VENT.y)/(wide*tall),(o.z-VENT.z)/wide},b={d.x/wide,d.y/(wide*tall),d.z/wide};
             const float k=dot(b,b),s=-dot(a,b)/k,off=dot(a,a)-k*s*s;if(off>7||s<=0)continue;
             const float root=sqrtf(k),part=.5f*(erff((far-s)*root)+erff(s*root));
