@@ -6,7 +6,7 @@
 // four names in neon and a second bathysphere on its rounds. Drawn only in the
 // farewell and in the bottle, so the city she passes earlier is left alone.
 struct Sights {
-    Mesh gauge,quarter,word[4],diver,crab[2];
+    Mesh gauge,quarter,word[4],weed,diver,crab[2];
     // An alphabet of single strokes, as a glass-bender would lay them out. One
     // unit high; only the letters the film needs.
     struct Glyph {float wide;vector<vector<P>> stroke;};
@@ -297,26 +297,75 @@ struct Sights {
             all.push_back(i);
         }
         if(t>50)all.push_back(round(t));
+        for(size_t k=0;k<std::size(WEED);k++){
+            Instance i=Instance::turned(weed,{WEED[k].x,-4,WEED[k].y},k*1.7f);const float a=.085f*sinf(t*.8f+k*1.9f)+.04f*sinf(t*1.7f+k),c=cosf(a),q=sinf(a);
+            for(V* v:{&i.x,&i.y,&i.z})*v={v->x*c+v->y*q,v->y*c-v->x*q,v->z};
+            all.push_back(i);
+        }
     }
-    // Another bathysphere, built like ours, off the line and under its own screws. On
-    // its rounds: out from behind the rock, over the roofs, then about the great bell
-    // on the side away from the rock, which in the bottle stands close to it.
-    // `t` is the film's own clock, the same in the bottle, where it takes its time
-    // and so never comes round to the rock again.
+    // The city has lines of its own, with stops, and other bathyspheres on them,
+    // built like ours. This one runs over the low roofs in front of the great bell.
+    static constexpr float FIRST=-250,LAST=905;              // from one stop to the other
+    static constexpr float JOIN=FIRST+14+75*9.5f;            // where it is when the picture turns out to be a bottle
+    static V lane(float x,float side=0,float up=0){const float a=PI*(x-FIRST)/(LAST-FIRST);return{x,250+up,-40-16*sinf(a)-side};}
+    void railway(){
+        Builder b(quarter);constexpr float LOW=-26.6f;
+        auto along=[&](float z,float y,float r,int sides){vector<V> p;for(int k=0;k<=70;k++)p.push_back(lane(mix(FIRST,LAST,k/70.f),z,LOW+y));b.tube(p,r,r,sides);};
+        b.mat=BRASS;b.id=910;for(int k:{-1,1})along(k*9.f,-1.3f,1.35f,6);
+        b.mat=IRON;b.id=911;for(int k:{-1,1})along(k*9.f,-4.6f,1.6f,6);along(0,-13,1.7f,6);
+        int n=0;for(float x=FIRST;x<LAST-13;x+=13,n++){
+            b.mat=IRON;b.id=911;b.tube({lane(x,-12,LOW-3),lane(x,12,LOW-3)},1.1f,1.1f,5);
+            for(int k:{-1,1}){b.tube({lane(x,k*9.f,LOW-4.2f),lane(x+6.5f,0,LOW-13)},.8f,.8f,4);b.tube({lane(x+6.5f,0,LOW-13),lane(x+13,k*9.f,LOW-4.2f)},.8f,.8f,4);}
+            if(n%6==3){const V p=lane(x,-13.5f,LOW-1.5f);b.tube({lane(x,-11,LOW-3),p},.9f,.9f,4);b.mat=GLOW;b.id=4;b.ball(p+V{0,1.2f,0},1.7f,8);}
+        }
+        // Piers, where there is room for them between the houses.
+        float last=-1e9f;for(float x=FIRST+12;x<=LAST-6;x+=6){
+            if(x-last<130)continue;
+            const V p=lane(x);bool room=true;for(const World::Block& k:World::plan())if(k.id&&len(P{p.x,p.z}-k.at)<k.half*1.15f+22)room=false;
+            if(!room)continue;
+            last=x;b.mat=IRON;b.id=911;const float top=p.y+LOW-13;
+            auto leg=[&](int k,float y){return V{p.x,y,p.z+k*(8+14*(top-y)/200)};};
+            for(int k:{-1,1})b.tube({lane(x,-k*9.f,LOW-4.5f),leg(k,top-4),leg(k,-6)},1.8f,2.6f,6);
+            for(float y=top-8;y>30;y-=40)for(int k:{-1,1})b.tube({leg(k,y),leg(-k,y-40)},.9f,.9f,4);
+        }
+        // A stop at either end: a platform behind the line under a rounded canopy, and
+        // over it the sign of the line, a dark disc in a ring of light.
+        for(float x:{FIRST,LAST}){
+            const V p=lane(x,0,LOW);const float e=x<0?1:-1,a=p.x-8*e,c=p.x+58*e,lo=min(a,c),hi=max(a,c),z=p.z-44;
+            b.mat=CONCRETE;b.id=773;b.box(lo,hi,p.y-6,p.y-1,z-18,z+20,.8f);b.box(lo+22,hi-22,-6,p.y-6,z-10,z+10,.8f);
+            for(float q:{lo+5,hi-5}){b.mat=IRON;b.id=911;b.tube({{q,p.y-1,z+12},{q,p.y+44,z+12}},1.5f,1.5f,6);}
+            b.mat=CONCRETE;b.id=773;b.box(lo-6,hi+6,p.y+44,p.y+48,z-20,z+24,1.4f);b.box(lo+4,hi-4,p.y+48,p.y+52,z-14,z+18,1.4f);
+            b.mat=GLOW;b.id=4;b.box(lo+3,hi-3,p.y+4,p.y+40,z-17,z-15,.4f);for(float q=lo+12;q<hi;q+=14)b.ball({q,p.y+41.5f,z+14},1.6f,8);
+            const V o={(lo+hi)/2,p.y+72,z+8};b.mat=IRON;b.id=911;b.tube({o+V{0,-20,0},o+V{0,-14,0}},1.6f,1.6f,6);
+            vector<V> ring;for(int k=0;k<=36;k++)ring.push_back(o+V{14*sinf(TAU*k/36),14*cosf(TAU*k/36),0});
+            b.O=o;b.Y={0,0,1};b.X={1,0,0};b.Z={0,-1,0};b.lathe({{0,-2},{12.4f,-2},{12.4f,1},{0,1}},32);b.O={};b.yaw(0);
+            b.mat=GLOW;b.id=4;b.tube(ring,1.5f,1.5f,7);
+        }
+    }
+    // Weed, in clumps that sway from the foot.
+    static constexpr P WEED[]={{-352,-60},{-300,-150},{-238,-40},{-420,-170},{-150,-30},{640,-40},{720,-96},{1010,-60}};
+    void kelp(){
+        Builder b(weed);b.mat=CONCRETE;b.id=780;
+        for(int k=0;k<11;k++){
+            const float a=k*2.4f,far=5+3.1f*k,tall=96+58*rnd(hash32(k*31u+5)),lean=.5f+.5f*rnd(hash32(k*17u+3));vector<V> p;
+            for(int i=0;i<=9;i++){const float u=i/9.f;p.push_back({far*sinf(a)+(9*sinf(u*5+k)+16*lean*u)*u,tall*u,far*cosf(a)+7*sinf(u*4.3f+k*2)*u});}
+            b.tube(p,1.7f,.4f,5);
+            for(int i=1;i<9;i++)for(int e:{-1,1}){const V o=p[i],q=o+V{e*(13.f-i*.5f),11,(i%2?5.f:-5.f)},m=(o+q)*.5f+V{0,-2.6f,0},t=m+V{0,5.2f,0};b.tri(o,m,q);b.tri(o,q,t);b.tri(o,q,m);b.tri(o,t,q);}
+        }
+    }
+    // It leaves its stop as ours comes down, and in the bottle draws slowly up to the other.
+    // `t` is the film's own clock, the same in the bottle.
     Instance round(float t)const{
-        const float R=336,on=t-.7f*ramp(68,71,t),s=100*(on-61.6f),y=434+9*(on-56)+4*sinf(t*.8f);Instance i;i.mesh=&world().pod;
-        const V c={World::HEART.x,y,World::HEART.y};V go;
-        if(s<0){i.at=c+V{s,0,R};go={1,0,0};}
-        else{const float a=s/R;i.at=c+V{R*sinf(a),0,R*cosf(a)};go={cosf(a),0,-sinf(a)};}
-        i.z=norm(go+V{0,.09f,0});i.x=norm(cross(V{0,1,0},i.z));i.y=cross(i.z,i.x);return i;
+        const float x=t<64.5f?FIRST+14+75*ramp(54,56,t):JOIN+(LAST-24-JOIN)*(1-expf((64.5f-t)*75/(LAST-24-JOIN)));
+        Instance i;i.mesh=&world().pod;i.at=lane(x);i.z=norm(lane(x+1)-lane(x-1));i.x=norm(cross(V{0,1,0},i.z));i.y=cross(i.z,i.x);return i;
     }
     Sights(){
-        plates();crabs();suit();statue();neon();
+        plates();crabs();suit();statue();railway();kelp();neon();
         Builder b(quarter);
         bridge(b,{-1000,212,-36},{-570,212,-52},34,92,20);
         bridge(b,{694,196,-196},{1046,204,-248},30,84,18);
         bridge(b,{82,212,-846},{-186,220,-694},-26,76,16);
-        for(Mesh* m:{&gauge,&quarter,&word[0],&word[1],&word[2],&word[3],&diver,&crab[0],&crab[1]})m->build();
+        for(Mesh* m:{&gauge,&quarter,&word[0],&word[1],&word[2],&word[3],&weed,&diver,&crab[0],&crab[1]})m->build();
     }
 };
 inline const Sights& sights(){static const Sights s;return s;}

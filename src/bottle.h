@@ -87,7 +87,7 @@ struct Bottle {
         Rig& g=night;g.seconds=t;g.lamp=c.power;g.gate=1;g.berth=c.berth;g.city=1;g.dry=true;g.dir=norm(V{.62f,.60f,.35f});g.key=V{.40f,.55f,.66f}*1.8f;g.zenith={.030f,.055f,.075f};g.skyline={.085f,.140f,.165f};g.ground={.010f,.050f,.045f};
         Rig& u=deep;u=g;u.under=true;u.lamp=0;u.dir=norm(V{.25f,.95f,.30f});u.key=V{.16f,.62f,.72f}*1.5f;u.zenith=V{.030f,.150f,.180f};u.ground=V{.016f,.420f,.230f};
         Rig& k=city;k.under=true;k.dir={0,1,0};k.key={};k.zenith=V{.006f,.030f,.040f};k.ground=V{.006f,.120f,.055f};k.city=1.9f;k.seconds=t;
-        murk={1.f/1500,1.45f,t,680.f,0};
+        murk={1.f/1500,1.45f,t,680.f,0};murk.lights();
         for(int i=0;i<2&&i<int(c.whales.size());i++){
             Rorqual a(p,c.whales[i]);a.run(-1e5f,1e5f,1);if(a.W<=0||a.H<=0)continue;
             vector<V> ink(a.ink.size()),on(a.ink.size());
@@ -119,10 +119,78 @@ struct Bottle {
         return max(stem,ss(-.05f,.05f,p.y-low)*ss(-.05f,.05f,high-p.y)*ss(1.04f,.94f,lobe));
     }
     static constexpr float WEST=.042f;                        // how far round to the right the moon's path lies
+    // The window looks along the south shore of Long Island, close to Jones Beach
+    // (40°35'N 73°30'W). `a` is to the right and `e` up, both by the direction
+    // they are seen in: 1 is as far off as they are wide. The eye is 9 m above
+    // the sand, so what is at `e` on the ground is 9/-e metres away.
+    static float surfline(float a){return -.0095f-.105f*powf(clamp((.262f-a)/.262f),1.7f);}
+    // The water tower of 1930, by its height: a brick shaft with long slits on a foot
+    // of stone, and a pointed copper roof. It is floodlit. Returns how much of it covers.
+    static float tower(P p,V& ink,float edge){
+        const float x=abs(p.x);if(x>.16f||p.y<-.1f||p.y>1.06f)return 0;
+        const float shaft=min(.066f-x,min(p.y+.05f,.80f-p.y)),foot=min(.092f-x,min(p.y+.05f,.13f-p.y)),head=min(.074f-x,min(p.y-.79f,.845f-p.y));
+        const float roof=min((.985f-p.y)*.50f-x,p.y-.84f),pin=min(.0045f-x,min(p.y-.97f,1.04f-p.y));
+        const float in=max({shaft,foot,head,roof,pin});
+        const float rise=.55f+.9f*expf(-max(0.f,p.y-.1f)/.30f),side=.72f+.28f*ss(-.06f,.06f,-p.x);
+        const float slit=max(ss(.0125f+edge*.5f,.0125f-edge*.5f,x),ss(.0085f+edge*.5f,.0085f-edge*.5f,abs(x-.034f)))*ss(.17f,.19f,p.y)*ss(.755f,.735f,p.y);
+        ink=V{.235f,.128f,.068f}*(rise*side)*(1-.72f*slit);
+        ink=mix(ink,V{.29f,.225f,.145f}*(rise*side),max(ss(-edge,edge,foot),ss(-edge,edge,head)));
+        ink=mix(ink,V{.052f,.105f,.088f}*side,ss(-edge,edge,roof));
+        if(p.y>.80f&&p.y<.836f&&fract(x/.021f)<.5f&&x<.063f)ink=ink*.45f;                             // louvres under the eaves
+        return ss(-edge,edge,in);
+    }
+    V beach(float a,float e,V sea,float soft)const{
+        V view=sea;const float edge=.0011f+soft*.0009f,rim=surfline(a);
+        if(e<-.004f){
+            // Breakers come in along the curve of the shore, closer together the farther off they are.
+            const float out=(e-rim)/-e,along=a*9/-e*.35f,ragged=.055f*field.n(along*1.7f,t*.35f)+.03f*field.n(along*6,t*.6f+9);
+            for(int k=0;k<4;k++){
+                const float at=.70f*fract((k-t*.13f)/4)+ragged,near=1-at/.72f,fat=(.012f+.05f*near*near)*(.7f+.6f*field.n(along*2.3f+k*7,3));
+                view=mix(view,V{.42f,.53f,.56f},clamp(.75f*ss(0,.12f,1-at)*ss(.70f,.52f,at)*ss(-fat,0,out-at)*ss(fat*.55f,0,out-at)*ss(-.30f,.25f,field.n(along*3.1f+k*13,t*.5f)+.28f)));
+            }
+            const float wash=.045f*sinf(t*.8f)+ragged*.6f;                                              // how far up the sand the last one runs
+            const float land=ss(edge/-e,-edge/-e,out-wash);
+            V sand=V{.108f,.120f,.114f}*(.92f+.10f*field.f(a*900/(1-e*30),e*5200)+.05f*field.n(a*1500,e*5200)-.30f*ss(-.05f,-.12f,e));
+            sand=mix(sand,view*.55f+V{.010f,.014f,.015f},.85f*ss(-.42f,-.05f,out-wash));               // wet, it still holds the sky
+            view=mix(view,sand,land);view+=V{.30f,.37f,.39f}*(.55f*expf(-sq((out-wash)/.022f)));
+        }
+        // The headland, low and dark, and what stands on it.
+        const float low=-.0088f+.0052f*ss(.205f,.262f,a)+.0022f*field.n(a*85,4)*ss(.20f,.25f,a);
+        view=mix(view,V{.013f,.020f,.021f},ss(-edge,edge,low-e)*ss(-edge,edge,e-rim+.0012f)*ss(.196f,.212f,a));
+        constexpr float HIGH=.088f;const P foot={.252f,-.0105f};V ink;
+        const float in=tower({(a-foot.x)/HIGH,(e-foot.y)/HIGH},ink,edge/HIGH);
+        view+=V{.055f,.030f,.013f}*expf(-sq((a-foot.x)/.022f)-sq((e-foot.y-.018f)/.032f));view=mix(view,ink,in);
+        // The boardwalk keeps to the curve, well above the tide, with a lamp every sixty paces.
+        auto walk=[](float x){return surfline(x)*1.30f-.0052f;};
+        if(a>.085f){
+            const float g=walk(a),wide=.05f*-g+.0006f,on=ss(edge,-edge,abs(e-g)-wide);
+            view=mix(view,V{.040f,.037f,.032f}*(.8f+.35f*field.n(a*2600,3)),.9f*on);
+            view=mix(view,V{.012f,.015f,.016f},.75f*ss(edge,0,abs(e-g+wide+.0005f)));                      // its shadow
+        }
+        for(int k=0;k<11;k++){
+            const float x=.100f+.0172f*k-.00026f*k*k,g=walk(x),up=g-.40f*g,r=.0009f+soft*.0007f+.014f*-g;
+            view=mix(view,V{.012f,.015f,.016f},.8f*ss(r,.3f*r,abs(a-x)*1.6f)*ss(-edge,edge,min(e-g,up-e)));
+            const float q=sq(a-x)+sq(e-up),pool=sq((a-x)/(.010f+.14f*-g))+sq((e-g)/(.0010f+.055f*-g));
+            view+=V{1,.60f,.26f}*(1.10f*expf(-q/sq(r))+.050f*expf(-q/sq(.0070f))+.075f*expf(-pool));
+        }
+        // Dunes under the window, and the grass on them leaning off the wind.
+        const float gust=.35f+.12f*sinf(t*.9f+a*30)+.10f*sinf(t*2.3f+a*71);
+        for(int k=2;k>=0;k--){
+            const float crest=-.112f+.013f*k+.034f*ss(.02f+.03f*k,.32f,a)+.009f*field.n(a*(11+4*k)+k*9,2),high=.019f-.004f*k;
+            if(e>crest+high*1.1f)continue;
+            const float v=clamp((e-crest)/high),dens=(330.f+110*k),lean=gust*high*v*v,x=(a+lean*(.7f+.9f*field.n(a*210,k)))*dens,id=floorf(x),mid=fract(x)-.5f-.34f*sinf(id*12.9f)*(1-.6f*v);
+            const float tall=(.35f+.65f*fract(sinf(id*78.233f)*43758.5f))*ss(-.35f,.30f,field.n(a*40+k*5,7)+.12f);
+            const float x2=x*1.83f+17,id2=floorf(x2),tall2=tall*(.45f+.7f*fract(sinf(id2*41.7f)*9631.7f)),mid2=fract(x2)-.5f-.34f*sinf(id2*7.1f);
+            const float blade=e<crest?1.f:max(ss(.36f,.08f,abs(mid)+.30f*v/max(.05f,tall))*ss(0,.10f,tall-v),.8f*ss(.40f,.10f,abs(mid2)+.30f*v/max(.05f,tall2))*ss(0,.10f,tall2-v));
+            const V hue=mix(V{.015f,.021f,.021f},V{.043f,.056f,.055f},e<crest?.62f*ss(-.034f,0,e-crest)*(.75f+.35f*field.f(a*420+k*50,e*900)):.40f+.5f*v);
+            view=mix(view,hue,blade);
+        }
+        return view;
+    }
     // The room is ashore: a plain window with its curtains drawn back, and the night over the sea.
     V window(V o,V d,float soft)const{
         const float z=-62;if(d.z>=-1e-4f)return room(d);const float s=(z-o.z)/d.z;const V p=o+d*s;
-        const float X=p.x-15,Y=p.y,HALF=21,LOW=-10,TOP=26.5f,edge=.12f+soft*.07f;
+        const float X=p.x-26,Y=p.y,HALF=32,LOW=-10,TOP=26.5f,edge=.12f+soft*.07f;
         V wall=V{.0085f,.0080f,.0085f}*(.7f+.5f*ss(-40,40,p.y))+V{.046f,.026f,.011f}*expf(-(sq(p.x+62)+sq(p.y-6))/sq(46));
         wall*=.88f+.12f*ss(.10f,.42f,abs(fract(p.x/7.4f)-.5f));                       // striped paper
         // Heavy curtains, drawn back.
@@ -146,9 +214,10 @@ struct Bottle {
                 const float shape=flukes({q.x-.12f*down*q.y,q.y+down})*ss(-.05f,.05f,q.y+.10f*field.n(a*900+t*2,t*3));view=mix(view,V{.0045f,.0085f,.011f},.95f*shape*(soft<4?1.f:.6f));
                 view+=V{.17f,.23f,.26f}*(up*expf(-sq(q.y/.05f)-sq(q.x/.40f))*(.5f+.5f*field.n(a*700-t,e*2000+t*2)));
             }
+            view=beach(a,e,view,soft);
         }
-        // Three panes each way, so the horizon runs clear through the middle row.
-        const float across=(2*HALF)/3,high=(TOP-LOW)/3,mx=abs(fract((X+HALF)/across+.5f)-.5f)*across,my=abs(fract((Y-LOW)/high+.5f)-.5f)*high;
+        // Three rows of panes, so the horizon runs clear through the middle one.
+        const float across=(2*HALF)/5,high=(TOP-LOW)/3,mx=abs(fract((X+HALF)/across+.5f)-.5f)*across,my=abs(fract((Y-LOW)/high+.5f)-.5f)*high;
         const float bar=max({ss(.6f+edge,.6f-edge,mx),ss(.6f+edge,.6f-edge,my),ss(edge,-edge,in2)});
         view=mix(view,wood*mix(.55f,1.f,ss(.5f,-.5f,in2)),bar);
         // The sill under it takes the light of the panes.

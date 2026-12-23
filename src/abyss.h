@@ -11,16 +11,19 @@ inline float shafts(float x,float y,P source,float t,float spread=1){
 
 void Plate::abyss(){
     if(c.shot==2){
-        // Looking straight up at the underside of the sea. The whole sky is
-        // squeezed into Snell's window, a disc 97 degrees across; beyond its rim
-        // the surface mirrors the deep. The beacon is a direction above the
-        // water, so the swell breaks it into real glints.
+        // Looking up at the underside of the sea, all of it in motion. Real water
+        // squeezes the sky into one round window with the dark deep mirrored
+        // about it. That is true, and looked like a hole in ice; so the light here
+        // bends less than it should, and thins out evenly to the sides instead.
+        // The beacon is a direction above the water, so the swell breaks it into
+        // real glints.
+        constexpr float BEND=1.10f;
         const float F=575,H=300;const P up={905-46*c.u,-6+34*c.u};
         const float beat=.50f+.50f*c.power;
         const P lampAt={1330+40*c.u,140-20*c.u};
         auto bend=[](V v,V n,float& k){
-            float cosi=dot(v,n);k=1-1.777f*(1-cosi*cosi);
-            return norm(v*1.333f-n*(1.333f*cosi-sqrtf(max(0.f,k))));
+            float cosi=dot(v,n);k=1-BEND*BEND*(1-cosi*cosi);
+            return norm(v*BEND-n*(BEND*cosi-sqrtf(max(0.f,k))));
         };
         float k0;V aim=bend(norm(V{(lampAt.x-up.x)/F,1,(lampAt.y-up.y)/F}),{0,1,0},k0);
         const int sub=3;
@@ -38,17 +41,23 @@ void Plate::abyss(){
                 float ax=chop[0],ay=chop[1],bx=chop[2],by=chop[3];
                 V n=norm({w.x*.34f+fine*(.026f*ax+.008f*bx),1,w.z*.34f+fine*(.026f*ay+.008f*by)});
                 float k;V r=bend(norm(d),n,k);
-                float edge=ss(-.030f,.075f,k);
-                // Total internal reflection of dark water, silvered by the slopes.
-                V mirror=V{.0045f,.030f,.041f}*(1.0f+1.5f*(w.x*.5f+w.z*.4f)+.35f*bx+.8f*ss(-.35f,0,k));
-                float high=clamp(r.y),clouds=.88f+.62f*field.f(r.x/(.35f+high)*230+300,r.z/(.35f+high)*230)+.26f*field.f(r.x/(.35f+high)*620,r.z/(.35f+high)*620+90);
-                V above=V{.060f,.170f,.215f}*((.34f+.80f*high)*clouds);
-                float e=sq(r.x-aim.x)+sq(r.z-aim.z);
-                above+=V{1,.50f,.17f}*(beat*(.26f*expf(-e*6.f)+1.3f*expf(-e*34)));
-                // The rim gathers the whole horizon into one bright line.
-                above+=V{.10f,.26f,.31f}*(1.25f*sq(ss(.17f,.0f,k)));
-                above+=V{1,.76f,.44f}*(beat*9.f*expf(-e*230));
-                V col=mix(mirror,above,edge);
+                // Swell and chop tilt the surface to the light and away from it.
+                const float away=len(P{x-up.x,(y-up.y)*1.15f})/F,tilt=w.x*.62f+w.z*.50f+fine*(.10f*ax+.05f*bx);
+                // Crests run across in three trains that bend and cross, and die away and come again.
+                auto train=[&](float turn,float often,float bow,float run,float seed){
+                    const P u=rot(at,turn);const float a=u.y*often+bow*field.f(at.x*.24f+seed,at.y*.24f+c.t*2)+.35f*bow*field.f(at.x*.9f+seed,at.y*.9f)+c.t*run;
+                    const float top=.5f+.5f*sinf(a);return (.6f*sq(top)*top+.4f*sq(sq(sq(top))))*ss(-.40f,.35f,field.f(u.x*.36f+seed*3,u.y*.7f-c.t*3));};
+                const float c1=train(.30f,.060f,3.4f,1.1f,40),c2=train(-.42f,.105f,3.0f,1.5f,230),c3=train(1.05f,.170f,2.8f,-1.9f,410),crest=.75f*c1+.55f*c2+.40f*c3;
+                const float high=clamp(r.y),clouds=.90f+.40f*field.f(r.x/(.35f+high)*230+300,r.z/(.35f+high)*230)+.18f*field.f(r.x/(.35f+high)*620,r.z/(.35f+high)*620+90);
+                V above=V{.060f,.170f,.215f}*((.30f+.62f*high)*clouds*clamp(.58f+2.0f*tilt+.95f*crest,.22f,2.6f));
+                // Silver where a crest gathers the sky.
+                above+=V{.10f,.24f,.28f}*(.24f*crest*ss(.2f,.9f,crest)+.6f*sq(ss(.2f,.7f,tilt)));
+                // The lamp comes through in pieces: each wave shows its own.
+                const float gx=r.x-aim.x+.30f*tilt+.13f*(c1-.35f),gz=r.z-aim.z+.24f*tilt-.13f*(c2-.35f),e=gx*gx+gz*gz;
+                above+=V{1,.50f,.17f}*(beat*(.20f*expf(-e*5.f)+.95f*expf(-e*26))*(.55f+.75f*crest));
+                above+=V{1,.76f,.44f}*(beat*7.f*expf(-e*150)*(.35f+1.1f*crest));
+                const V mirror={.0045f,.030f,.041f};
+                V col=mix(above,mirror*(1+1.2f*tilt),.94f*ss(.25f,1.55f,away));
                 float T=expf(-depth/820);
                 V deep=V{.0026f,.0165f,.0250f}*(1+.9f*ss(640,0,y));
                 sum+=col*T+deep*(1-T);
@@ -77,6 +86,30 @@ void Plate::abyss(){
 struct Murk {
     float sigma,glow,seconds,ceiling,song=0;
     float day=1;                                    // how much of the blue from above
+    // The city is an island of light in dark water. The light stands in pools
+    // between the towers, one bright and nearly white, the others green; at its
+    // right edge the floor drops into a trench that glows blue from below, and far
+    // on the left a hot vent smoulders. `tall` is how much further up it reaches.
+    struct Well {V at;float wide,tall;V ink;};
+    static constexpr Well WELL[]={{{-190,40,-700},150,1.9f,{.16f,1.10f,.80f}},{{150,70,-860},185,2.2f,{.42f,1.45f,1.12f}},{{800,40,-640},150,1.7f,{.12f,.98f,.62f}},
+        {{-640,30,-330},150,1.3f,{.09f,.80f,.50f}},{{1190,-60,-660},210,2.4f,{.05f,.42f,1.05f}},{{-1010,10,-760},105,2.6f,{1.15f,.30f,.055f}}};
+    // Searchlights on the roofs, feeling about in the water above them.
+    struct Beam {V at,to;};
+    Beam beam[5]={};
+    void lights(){
+        static constexpr float S[][6]={{-330,250,-560,-.30f,.13f,0},{60,330,-820,.24f,.10f,2.1f},{330,290,-780,-.16f,.12f,4.4f},{900,280,-560,.34f,.11f,1.2f},{-840,300,-420,.20f,.12f,3.3f}};
+        for(int k=0;k<5;k++){const float* q=S[k];beam[k]={{q[0],q[1],q[2]},norm(V{q[3]+.34f*sinf(seconds*q[4]*2.2f+q[5]),1,.10f+.20f*cosf(seconds*q[4]*1.7f+q[5]*2)})};}
+    }
+    V searching(V o,V d,float far)const{
+        V sum;if(glow<=.01f)return sum;
+        for(const Beam& q:beam){
+            const V w=o-q.at;const float b=dot(d,q.to),dw=dot(d,w),bw=dot(q.to,w),den=max(1e-4f,1-b*b),s=(b*bw-dw)/den,a=(bw-b*dw)/den;
+            if(s<=0||a<0||a>900)continue;
+            const V m=w+d*s-q.to*a;const float r=5+a*.060f,e=sqrtf(dot(m,m))/r;if(e>=1.2f)continue;
+            sum+=V{.30f,.86f,.78f}*(glow*.26f*ss(1.2f,.25f,e)*ss(0,16,a)*expf(-a/330)*(12/(12+a*.05f))*ss(-r,r,far-s)*expf(-s*sigma*.8f));
+        }
+        return sum;
+    }
     V along(V eye,V d,float dist,float& through,float jitter)const{
         // Light and density at every step first, eight at a time, then one pass
         // front to back.
@@ -90,21 +123,25 @@ struct Murk {
             const F8 reach=step*(F8{0,1,2,3,4,5,6,7}+float(o)+jitter);
             const F8 x=eye.x+d.x*reach,y=eye.y+d.y*reach,z=eye.z+d.z*reach,h=hi8(y,all8(0));
             const F8 silt=.74f+.75f*field.f8<M>(x*.115f+z*.05f+seconds*1.3f,h*.21f-z*.07f)+.35f*field.f8<M>(x*.36f-seconds*2,h*.55f+z*.2f);
-            const F8 hx=x-World::HEART.x,hz=z-World::HEART.y,near=exp8.of<M>(-(hx*hx+hz*hz)/sq(820)),mid=(.46f+.54f*near)*ss8(1100,-100,z);
-            const F8 lamps=glow*mid*exp8.of<M>(-h/125)*2.15f,wash=glow*mid*exp8.of<M>(-h/360)*.95f,rise=glow*mid*exp8.of<M>(-h/330)*.55f;
+            const F8 hx=x-World::HEART.x,hz=z-World::HEART.y,ix=x-170,near=exp8.of<M>(-(ix*ix+hz*hz)/sq(880)),mid=(.10f+.90f*near)*ss8(1100,-100,z);
+            const F8 lamps=glow*mid*exp8.of<M>(-h/105)*1.55f,wash=glow*mid*exp8.of<M>(-h/360)*.62f,rise=glow*mid*exp8.of<M>(-h/330)*.42f;
             const F8 oy=y-150,bell=song8*exp8.of<M>(-(hx*hx+oy*oy+hz*hz)/sq(235));
             const F8 blue=(.40f+1.9f*ss8(260,ceiling,y))*(1-dim*ss8(620,240,y))*day;
             const F8 fade=exp8.of<M>(-step*sigma*(.8f+.4f*silt)),thick=hi8(all8(.12f),silt);
-            const F8 r=.006f*lamps+.003f*wash+1.f*bell+.003f*rise+.0022f*blue;
-            const F8 g=.570f*lamps+.125f*wash+.112f*rise+.60f*bell+.0175f*blue;
-            const F8 b=.235f*lamps+.058f*wash+.056f*rise+.24f*bell+.0262f*blue;
+            F8 r=.006f*lamps+.003f*wash+1.f*bell+.003f*rise+.0022f*blue;
+            F8 g=.570f*lamps+.125f*wash+.112f*rise+.60f*bell+.0175f*blue;
+            F8 b=.250f*lamps+.066f*wash+.064f*rise+.24f*bell+.0275f*blue;
+            for(const Well& q:WELL){
+                const F8 wx=x-q.at.x,wy=(y-q.at.y)*(1/q.tall),wz=z-q.at.z,on=(.95f*glow)*exp8.of<M>(-(wx*wx+wy*wy+wz*wz)*(1/sq(q.wide)));
+                r+=q.ink.x*on;g+=q.ink.y*on;b+=q.ink.z*on;
+            }
             memcpy(R+o,&r,32);memcpy(G+o,&g,32);memcpy(B+o,&b,32);memcpy(T+o,&fade,32);memcpy(S+o,&thick,32);
         };
         steps(0,std::integral_constant<int,8>{});steps(8,std::integral_constant<int,n-8>{});
         for(int k=0;k<n;k++){
             sum+=V{R[k],G[k],B[k]}*(through*(1-T[k])*S[k]);through*=T[k];
         }
-        return sum;
+        return sum+searching(eye,d,dist);
     }
 };
 
@@ -121,7 +158,7 @@ void Plate::skyline(){
     const float lift=1.45f;                // the wide needs more light to read
     g.city*=lift;
     Murk murk{1.f/1250,c.city*lift*1.30f,c.t,1080.f,c.flash};
-    murk.day=day;
+    murk.day=day;murk.lights();
     Rig shade=g;shade.city*=.55f;shade.zenith=V{.010f,.052f,.070f};
     veil.assign(img.size(),{});cover.assign(img.size(),0);
     const int spp=5;

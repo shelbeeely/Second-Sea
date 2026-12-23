@@ -977,9 +977,10 @@ struct World {
         }
         b.mat=SEABED;
         for(int j=0;j<60;j++)for(int i=0;i<80;i++){
+            // At the right edge of the city the floor drops off into the deep.
             auto g=[&](int a,int c){float x=mix(-3000.f,3300.f,a/80.f),z=mix(-2900.f,700.f,c/60.f);
                 float lane=ss(60,150,abs(x-HEART.x));
-                return V{x,-6+18*lane*field.f(x*.3f,z*.3f),z};};
+                return V{x,-6+18*lane*field.f(x*.3f,z*.3f)-900*ss(1090,1330,x+60*field.f(z*.4f,7))*ss(-200,-420,z),z};};
             b.quad(g(i,j+1),g(i+1,j+1),g(i+1,j),g(i,j));
         }
         // One rank stands close to the lens, dark, so that she passes behind it.
