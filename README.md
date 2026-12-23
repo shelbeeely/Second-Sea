@@ -4,13 +4,13 @@
 >
 > It is free and strictly non-commercial: never sold, never monetized, no ads, no donations, no merchandise. If you share it, keep it that way and keep this notice with it. The full wording is in [DISCLAIMER.md](DISCLAIMER.md).
 
-A lighthouse calls into an Atlantic storm, and a whale answers. The camera follows her under, up to the breach and close to her eye, where the lights of a city show. Then both seas share one frame, the light above the water line and the dark below it. A lock opens in the rock, and a bathysphere swims out of it and down: past the depth plates, past crabs in its searchlight, past the whale and her calf and out over the drowned city, until it goes in under four lit arches, ALL GOOD THINGS / OF THIS EARTH / FLOW / INTO THE CITY. A sign rises out of the sea: SECOND SEA. Then, without a cut, the camera draws back, and walls of glass close in around that frame from its edges. The ocean, the tower, the sign, the whole city and the mountain it stands on are in an Art Deco bottle, in a room by the window, close to Jones Beach, New York.
+A lighthouse calls into an Atlantic storm, and a whale answers. The camera follows her under and comes close to her eye, where the lights of a city show. She is never seen above the water. Then both seas share one frame, the light above the water line and the dark below it. A lock opens in the rock, and a bathysphere swims out of it and down: past the depth plates, past crabs in its searchlight, past the whale and her calf and out over the drowned city, until it goes in under four lit arches, ALL GOOD THINGS / OF THIS EARTH / FLOW / INTO THE CITY. A sign rises out of the sea: SECOND SEA. Then, without a cut, the camera draws back, and walls of glass close in around that frame from its edges. The ocean, the tower, the sign, the whole city and the mountain it stands on are in an Art Deco bottle, in a room by the window, close to Jones Beach, New York.
 
-**Trailer: 70.5 seconds · 1,692 frames · 1920 × 816 · 24 fps · stereo 48 kHz**
+**Trailer: 63 seconds · 1,512 frames · 24 fps · from 1280 × 544 to 3840 × 1632 · stereo, or surround in Dolby Digital 5.1 and DTS 5.0**
 
 This repository contains the source and production pipeline for the trailer, which also serves as a visual prologue. A separate **narrative short of about five minutes**, set in the same *Second Sea* world, is in development. The trailer is not the five-minute film and should remain a distinct deliverable.
 
-Every frame of the trailer is computed by the source in this repository. A small C++ program on the CPU ray traces the lighthouse, the city and the bottle, rasterises the whales, marches the sea and the murk, and writes raw pixels to FFmpeg. NumPy and SciPy synthesise the music and sound. Blender supplies simulation data only: waves, rain, spray and a buoy. It never renders a picture.
+Every frame of the trailer is computed by the source in this repository. A small C++ program on the CPU ray traces the lighthouse, the city and the bottle, rasterises the whales, marches the sea and the murk, and writes raw pixels to FFmpeg. NumPy and SciPy synthesise the music and sound. Blender supplies simulation data only: waves, rain and a buoy. It never renders a picture.
 
 A language model helped write the source. The build uses no image, video, speech or music generation model, and reads no footage, textures, samples or recordings. The title is the project owner's own logo, drawn by the renderer from its outlines and formulas. The badge on the neck of the bottle is the BIOSHOCK badge, drawn by formula after pictures the owner supplied ([record](docs/ASSET_REGISTER.md)). The build bundles one third-party asset, the figure of the statue in the city, credited below. After dependencies are installed, rendering works offline.
 
@@ -20,7 +20,7 @@ The film is set in the BioShock universe. It contains no file from the games: no
 
 ## Story and world documents
 
-- [Five-Minute Short Film Brief](docs/SHORT_FILM_BRIEF.md) — separates the planned five-minute narrative short from the existing 70.5-second trailer and proposes a focused story structure.
+- [Five-Minute Short Film Brief](docs/SHORT_FILM_BRIEF.md) — separates the planned five-minute narrative short from the existing 63-second trailer and proposes a focused story structure.
 - [Robotics Bible](docs/ROBOTICS_BIBLE.md) — McClendon's robotics program, MAIA consciousness, complete model catalog, manufacturing history and the siphonophore-inspired biomechanical Big Daddy program.
 - [Active Production Checklist](docs/ACTIVE_CHECKLIST.md) — live task-by-task checklist on `main`; update it as work is completed.
 
@@ -29,41 +29,53 @@ The film is set in the BioShock universe. It contains no file from the games: no
 - [Creative Direction V2](docs/CREATIVE_DIRECTION_V2.md) — active creative authority for the existing trailer's Rapture aesthetic, typography, new score, picture quality and creative acceptance.
 - [Production Status](docs/PRODUCTION_STATUS.md) — concise current state, blockers and release readiness.
 - [Visual Design Bible](docs/VISUAL_BIBLE.md) — lighthouse silhouette, guardian, materials, palette, cetacean design, camera grammar, lighting and sound identity.
-- [Storyboard and Shot Specification](docs/STORYBOARD.md) — seven timed shots, frame ranges, dramatic purpose, camera/action/sound notes and required review frames.
+- [Storyboard and Shot Specification](docs/STORYBOARD.md) — six timed shots, frame ranges, dramatic purpose, camera/action/sound notes and required review frames.
 - [Where Things Are](docs/RAPTURE_MAP.md) — which place of Rapture stands where in the city, and why; the rock under it; how people get about.
 - [Asset and Reference Register](docs/ASSET_REGISTER.md) — provenance and distinction between supplied references and procedural runtime assets.
 - [Review Log and Acceptance Gates](docs/REVIEW_LOG.md) — observed defects, required evidence and delivery sign-off.
 
-**Continuity rule:** Creative Direction V2 and the seven-shot storyboard govern the 70.5-second trailer. The Robotics Bible and Five-Minute Short Film Brief govern development of the wider world and planned narrative short. Do not overwrite one deliverable's runtime or story with the other's.
+**Continuity rule:** Creative Direction V2 and the six-shot storyboard govern the 63-second trailer. The Robotics Bible and Five-Minute Short Film Brief govern development of the wider world and planned narrative short. Do not overwrite one deliverable's runtime or story with the other's.
 
 ## Render the trailer in GitHub Actions
 
-Open [Render film](https://github.com/shelbeeely/Second-Sea/actions/workflows/render.yml), select **Run workflow** on `main`, pick the cut and choose a quality. After the run passes, follow **Download it** in its summary. The download is `The-Second-Sea.mp4` itself, not a ZIP. Every push to `main` that changes more than Markdown requests a full master. Pull requests that change more than Markdown run the tests and draw the stills. The workflow can read the repository but not write to it, and needs no custom secrets.
+Open [Render film](https://github.com/shelbeeely/Second-Sea/actions/workflows/render.yml), select **Run workflow** on `main`, pick the cut and choose a quality. After the run passes, follow **Download it** in its summary. The download is `The-Second-Sea.mp4` itself, not a ZIP. Every push to `main` that changes more than Markdown requests the `fast` film. Anything larger is rendered only when someone picks it here. Pull requests that change more than Markdown run the tests and draw the stills. The workflow can read the repository but not write to it, and needs no custom secrets.
 
-The work is spread over several machines. One job bakes the physics, clouds and score. Up to eighteen jobs then render a part of the film each, one more draws the twelve stills, and another runs the tests. The `package` job starts only if all of them passed. It encodes the parts as one film, checks the result, prints the fingerprint of every frame to its log and uploads the film. Solved physics is kept between runs until a solver script changes. A full master takes about twelve minutes, or about fourteen when the physics has to be solved again. Artifacts named `work-film` and `part-` only pass files between the jobs. The last job removes them. After a failure they expire in a day.
+The work is spread over several machines. One job bakes the physics, clouds and score. Up to eighteen jobs then render a part of the film each, one more draws the twelve stills, and another runs the tests. The `package` job starts only if all of them passed. It encodes the parts as one film, checks the result, prints the fingerprint of every frame to its log and uploads the film. Solved physics is kept between runs until a solver script changes. Expect about ten minutes for `fast`, about twenty for `master` and about forty-five for `all`. These are estimates from earlier runs. Artifacts named `work-film` and `part-` only pass files between the jobs. The last job removes them. After a failure they expire in a day.
 
 | Quality | Output | Internal render |
 |---|---|---|
 | `proofs` | Twelve PNGs, and no film | 1280 × 544 |
-| `preview` | Full 70.5-second trailer at 960 × 408 | 960 × 408 |
-| `master` | Full 70.5-second trailer at 1920 × 816 | 2560 × 1088 |
-| `uhd` | Full 70.5-second trailer at 3840 × 1632 | 3840 × 1632 |
+| `fast` | The whole film at 1280 × 544, stereo. The usual choice | 1280 × 544 |
+| `master` | The whole film at 1920 × 816, stereo | 2560 × 1088 |
+| `uhd` | The whole film at 3840 × 1632, stereo | 3840 × 1632 |
+| `all` | Eight files: the whole film in four sizes, each in stereo and in surround | 3840 × 1632 |
 
-Choose `current` to render the selected branch, or `original` to render the [original cut](https://github.com/shelbeeely/Second-Sea/tree/original-cut) with the current packaging tools. The original is 45 seconds long, or 1,080 frames, and eight of the stills fall inside it. Each movie must decode, contain every frame, pass timing checks and match the independent stills before upload. A run leaves one download: the MP4, or a ZIP of the stills for `proofs`. It expires after 30 days. Save a copy to keep a particular render.
+`all` draws every frame once, in 4K, and makes the other sizes from that:
 
-For a local package run `make test && python3 deliver.py master`. Substitute any quality from the table. It writes the video, the disclaimer, a contact sheet, a pre-encode hash for every frame, the source inspector, twelve separately rendered PNGs, stereo WAV, cue list, tool versions and checksums to `build/delivery/`. With `proofs` there is no video, contact sheet or list of hashes. Each success replaces the previous package. To spread a render over your own machines, see the notes at the top of [deliver.py](deliver.py).
+| Size | `.mp4`, plays everywhere | `.mkv`, for a home cinema |
+|---|---|---|
+| 4K · 3840 × 1632 | Stereo | Dolby Digital 5.1, DTS 5.0 and stereo, to be chosen in the player |
+| 1440p · 2560 × 1088 | Stereo | The same three |
+| 1080p · 1920 × 816 | Stereo | The same three |
+| 720p · 1280 × 544 | Stereo | The same three |
 
-To check a download, compare `sha256sum The-Second-Sea.mp4` with the MP4 SHA-256 in the run summary. To check a local package, run `sha256sum -c SHA256SUMS` inside `build/delivery/`.
+The two files of a size show the very same pictures. The 5.1 mix is a mix of its own, not stereo spread out: the sea is all round the listener until the bottle closes over it. DTS is in 5.0 because the free encoder spoils the subwoofer channel. The front speakers have that sound instead, and a receiver sends it on to the subwoofer. `theatre()` in [deliver.py](deliver.py) has the details. DTS-HD, DTS:X and Dolby Atmos cannot be made with free tools.
+
+Choose `current` to render the selected branch, or `original` to render the [original cut](https://github.com/shelbeeely/Second-Sea/tree/original-cut) with the current packaging tools. The original is 45 seconds long, or 1,080 frames, and eight of the stills fall inside it. It has stereo sound only. Each movie must decode, contain every frame, pass timing checks and match the independent stills before upload. A run leaves one download, the MP4. `all` leaves its eight files, and `proofs` a ZIP of the stills. They expire after 30 days. Save a copy to keep a particular render.
+
+For a local package run `make test && python3 deliver.py fast`. Substitute any quality from the table. It writes the video, the disclaimer, a contact sheet, a pre-encode hash for every frame, the source inspector, twelve separately rendered PNGs, the WAVs in stereo and 5.1, cue list, tool versions and checksums to `build/delivery/`. With `proofs` there is no video, contact sheet or list of hashes. Each success replaces the previous package. To spread a render over your own machines, see the notes at the top of [deliver.py](deliver.py).
+
+To check a download, compare its `sha256sum` with the one in the run summary. To check a local package, run `sha256sum -c SHA256SUMS` inside `build/delivery/`.
 
 ## Watch and inspect the trailer
 
 `make movie` and `make inspector` put `The-Second-Sea.mp4` and `Frame-Inspector.html` side by side in `build/`. A local package holds both too. The workflow leaves only the MP4. Open the HTML in a browser and use **Open local MP4** if automatic loading fails. The inspector also works as a source reader without video. It includes every shot state, the timed score events, the film source and the frame fingerprints. The HTML snapshot is for reading. Edit the files in the project to change the film.
 
-Try frame **162** for the call, **475** for the breach, **595** for the eye's answer, **1104** for the city, **1210** for the arches, **1412** for the glass closing in, **1520** for the city in the bottle or **1658** for the whole of it. The numbered buttons jump between shots. The arrow keys step frames with the page focused, Shift moves a second, and Space plays or pauses. For pixel comparisons use the lossless PNG command below. Browsers seek in the compressed preview and can round presentation timestamps.
+Try frame **162** for the call, **300** for her rise, **415** for the eye's answer, **924** for the city, **1030** for the arches, **1232** for the glass closing in, **1340** for the city in the bottle or **1478** for the whole of it. The numbered buttons jump between shots. The arrow keys step frames with the page focused, Shift moves a second, and Space plays or pauses. For pixel comparisons use the lossless PNG command below. Browsers seek in the compressed preview and can round presentation timestamps.
 
 ## Build on Linux or WSL2
 
-The reference frame hashes in `review/reference.frames` come from the render workflow. It uses Debian 13 on x86-64 with GCC 14.2, Blender 4.3.2, FFmpeg 7.1.6, Python 3.13.5, NumPy 2.2.4 and SciPy 1.15.3. On another machine the last bit can differ, so expect some hashes to differ while the picture looks the same. The first bake needs about 1.2 GiB of cache. Allow 2 GiB of free disk and several GiB of RAM. The renderer uses every core and, where the processor has it, AVX2. The pixels are the same without.
+The render workflow is the reference for frame hashes. A list of them can be kept in `review/reference.frames`; there is none for this cut until a `master` of it has been asked for. The workflow uses Debian 13 on x86-64 with GCC 14.2, Blender 4.3.2, FFmpeg 7.1.6, Python 3.13.5, NumPy 2.2.4 and SciPy 1.15.3. On another machine the last bit can differ, so expect some hashes to differ while the picture looks the same. The first bake needs about 1.2 GiB of cache. Allow 2 GiB of free disk and several GiB of RAM. The renderer uses every core and, where the processor has it, AVX2. The pixels are the same without.
 
 A distribution-package build uses these commands.
 
@@ -80,16 +92,16 @@ To use NumPy 2.3.5 and SciPy 1.17.0 on an existing Python 3.12 installation, act
 ## Work on a trailer shot
 
 ```sh
-python3 film.py inspect 475
-python3 film.py frame 475
-python3 film.py movie --start 360 --end 540 -o build/breach.mp4
+python3 film.py inspect 415
+python3 film.py frame 415
+python3 film.py movie --start 360 --end 504 -o build/iris.mp4
 make preview
 python3 review.py sheet
 ```
 
-The frame command writes `build/frame-0475.png`. Frame indices start at zero. The end of a clip is exclusive. Frame 475 covers samples 950000 through 951999 in each audio channel. The inspect command prints the camera, whale pose and lighting state, and needs no bake for that. Once the score has been built it adds the active cue list.
+The frame command writes `build/frame-0415.png`. Frame indices start at zero. The end of a clip is exclusive. Frame 415 covers samples 830000 through 831999 in each audio channel. The inspect command prints the camera, whale pose and lighting state, and needs no bake for that. Once the score has been built it adds the active cue list.
 
-`make preview` produces a 960 × 408 review movie. `make movie` renders at 2560 × 1088 internally and downsamples to 1920 × 816 with Lanczos filtering. Use `--width 3840 --internal 3840` for a larger 3840 × 1632 render. The cloud field and physics grids have fixed resolution. Master and preview renders can differ in fine grain, bloom and subpixel coverage.
+`make preview` produces a 960 × 408 review movie. `make movie` renders at 2560 × 1088 internally and downsamples to 1920 × 816 with Lanczos filtering. Use `--width 3840 --internal 3840` for a larger 3840 × 1632 render. The cloud field and physics grids have fixed resolution. Renders of different sizes can differ in fine grain, bloom and subpixel coverage.
 
 ## Read the trailer
 
@@ -98,10 +110,9 @@ The frame command writes `build/frame-0475.png`. Frame indices start at zero. Th
 | 0–143 | Open water | [Tower and beam](src/lighthouse.h), [sea](src/sea.h), [buoy and clapper](buoy.py) |
 | 144–251 | The call | [Fresnel optic and guardian](src/model.h), [ray tracer](src/trace.h), [rain](src/weather.h) |
 | 252–359 | Undertow | [Looking up through the surface](src/abyss.h), [whale](src/cetacean.h) |
-| 360–539 | Breach | [Whale](src/cetacean.h), [spray](src/weather.h), [droplet solver](splash.py) |
-| 540–683 | Iris | [Eye and hide](src/cetacean.h), [her reply](score.py) |
-| 684–1367 | The second sea | [Camera and staging](src/cut.h), [split water line](src/abyss.h), [the bathysphere and its searchlight](src/dive.h), [what it passes on the way down](src/sights.h), [the plan of the city](src/rapture.h), [its landmarks](src/landmarks.h), [the arches and the station](src/entrance.h), [what must hold on that way](tests/descent.cpp), [the sign](src/sign.h), [its rise and the water coming off it](src/title.h) |
-| 1368–1691 | The bottle | [Glass, water, room and desk](src/bottle.h), [the shape of the glass](src/flask.h), [the mountain](src/seamount.h), [the move](src/cut.h), [what must fit inside](tests/bottle.cpp) |
+| 360–503 | Iris | [Eye and hide](src/cetacean.h), [her reply](score.py) |
+| 504–1187 | The second sea | [Camera and staging](src/cut.h), [split water line](src/abyss.h), [the bathysphere and its searchlight](src/dive.h), [what it passes on the way down](src/sights.h), [the plan of the city](src/rapture.h), [its landmarks](src/landmarks.h), [the arches and the station](src/entrance.h), [what must hold on that way](tests/descent.cpp), [the sign](src/sign.h), [its rise and the water coming off it](src/title.h) |
+| 1188–1511 | The bottle | [Glass, water, room and desk](src/bottle.h), [the shape of the glass](src/flask.h), [the mountain](src/seamount.h), [the move](src/cut.h), [what must fit inside](tests/bottle.cpp) |
 
 The render order is in [main.cpp](src/main.cpp). [Production notes](PRODUCTION.md) document the physics, the artistic approximations and the checks. The [score map](docs/SCORE_MAP_V2.md) describes the music.
 
@@ -110,7 +121,7 @@ The render order is in [main.cpp](src/main.cpp). [Production notes](PRODUCTION.m
 ```sh
 make test
 make verify
-python3 review.py verify 475 744 1390
+python3 review.py verify 415 564 1210
 python3 review.py diff build/The-Second-Sea.frames
 git diff -- src/cut.h src/cetacean.h score.py
 ```
@@ -123,4 +134,4 @@ The strict check targets the reference toolchain, which is the workflow's own. O
 
 Keep the source and reference manifest in Git. The ignored `build/` directory holds generated caches, binaries and exports. Attach the trailer to a release for convenient playback. If the distribution includes `The-Second-Sea.bundle`, restore its history with `git clone The-Second-Sea.bundle the-second-sea`. The separate source directory contains the same tracked files.
 
-Local builds stay on disk. Actions uploads the film as a run artifact, or the stills for `proofs`. Generated media and simulation caches stay out of Git.
+Local builds stay on disk. Actions uploads the films as run artifacts, or the stills for `proofs`. Generated media and simulation caches stay out of Git.

@@ -1,5 +1,36 @@
 # Render Review Log and Acceptance Gates
 
+## The whale stays under water, Hephaestus, surround sound — 23 December 2026
+
+The owner asked for the whale never to come out of the water, for the three flaws of the cut before to be fixed, for several sizes and kinds of sound, and for fast renders by default. During the work they sent the game's painted surroundings of Hephaestus and a second map of the districts. The film is now 63 seconds, 1,512 frames, in six shots.
+
+| Point | Now | State |
+|---|---|---|
+| The leap at 0:15 | Gone, with its spray, its music and its solver. The film cuts from her rising to her eye | Done. A test keeps both whales at least 8 px under the surface |
+| The tail beyond the window | Gone | Done |
+| Weed over NEPTUNE'S BOUNTY | The stands by the wharf are further off and shorter | Done, tested |
+| FLEET HALL lit while she hides it | She passes behind every name in neon | Done, tested |
+| Dark tower across FLEET HALL as the glass closes | It stands at the far edge of the shelf now | Done, tested |
+| Hephaestus | Veined vent spires on boulders, copper mains with green collars, coral, amber water, the lit rooms of Central Control. At the southern end of the city | Done, tested for its place |
+| Point Prometheus | The one district of the second map that was missing. A hall with a torch, in the north. Its look is our own idea | Done, tested for its place |
+| Surround | A second mix in 5.1 with its own place for every sound. Folded down it is the stereo mix within 2.5 dB in every second | Done, tested, **not yet listened to** |
+| Files | `fast` is 1280 × 544 and what a push renders. `all` makes four sizes, each in stereo and in surround | Done. The eight files were rehearsed at small size with test pictures. **No real 4K run has been made** |
+
+Names in lights, from the moment each is lit until the bottle is held: at least 91% of the letters of FINLEY can be seen, 97% of NEPTUNE'S BOUNTY, and all of BELLA MIA'S, SIR PRIZE and FLEET HALL.
+
+Found on the way:
+
+- FFmpeg's DTS encoder spoils the subwoofer channel. A tone of 40 Hz came back at less than half its strength, with false tones at 54 and 134 Hz. Its source shows why: it keeps the past of the wrong channel. The five other channels came back with errors 58 dB below the sound, against 36 dB for Dolby Digital. So the DTS track is 5.0, and the front speakers have the sound of the subwoofer.
+- The check of the unbroken join failed when Hephaestus was rebuilt. The step across the join had not changed (0.00256 against 0.00254, measured at 960 pixels). At 160 pixels small lamps fall between two samples and count as movement. The check now draws the join three times finer and keeps its limits.
+
+Still open:
+
+- **The owner's verdict on all of it, in motion and with sound.**
+- The surround mix has been measured and not heard. It needs a real 5.1 system.
+- A check of all 1,512 frames for sudden jumps is still running. Its result goes here.
+- The walkways in the picture of Hephaestus were left out, because the owner decided against bridges.
+- There is no `review/reference.frames` for this cut. The old one was taken out. A new one can go in once a `master` has been asked for.
+
 ## Rapture by the map, from the dock to the station — 23 December 2026
 
 The owner asked for the city, the way down and the bottle to follow the lore of the games, and sent a map, a video of the descent and pictures of the arches, the station, the glass walkways, the dome, the whale and the badge. The film keeps its length, 70.5 seconds or 1,692 frames, and its seven shots.

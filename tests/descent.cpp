@@ -73,7 +73,9 @@ static void reveal(){
     const Cut eye(GAPS[1]-1),next(GAPS[1]+SKIPPED);assert(eye.shot==4&&next.shot==6&&eye.city>.9f&&next.city>.65f);
     for(int f=GAPS[1]+SKIPPED+1;f<1548;f++){
         const Cut c(f),was(f-1);
-        if(c.t>39.5f&&c.t<47.8f)assert(c.neon==0);if(c.t>49.4f&&c.t<52.4f)assert(fabsf(c.neon-.246f)<1e-3f);if(c.t>Dive::ARCH[0])assert(c.neon==1);
+        if(c.t>39.5f&&c.t<47.8f)assert(c.neon==0);
+        if(c.t>49.4f&&c.t<52.4f)assert(fabsf(c.neon-.246f)<1e-3f);
+        if(c.t>Dive::ARCH[0])assert(c.neon==1);
         assert(c.city>.65f&&c.city>=was.city-1e-6f&&c.city-was.city<.02f);        // up, slowly, and never back
     }
     const Cut whole(int(60*FPS));

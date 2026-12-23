@@ -1,6 +1,6 @@
 # Where Things Are
 
-The city of the film follows the owner's map of Rapture and the notes that came with it (REF-14 in the [asset register](ASSET_REGISTER.md)). This page says what stands where, and why. The same table is in [src/rapture.h](../src/rapture.h), which places the houses.
+The city of the film follows the owner's map of Rapture and the notes that came with it (REF-14 in the [asset register](ASSET_REGISTER.md)). A second map, of seven districts, came later (REF-20). The six the film had already stand on it in the same order, and the seventh, Point Prometheus, was added. This page says what stands where, and why. The same table is in [src/rapture.h](../src/rapture.h), which places the houses.
 
 ## The rock
 
@@ -19,7 +19,7 @@ The lens looks north, so west is on the left and what is south is near. Every pl
 
 | Place | Where, and what shows it |
 |---|---|
-| Hephaestus | In the south-west, on a young cone with open vents: running lava, chimneys, a furnace door |
+| Hephaestus | The power house of the city, at its southern end, in the west. It stands on a young cone among open vents, as in the owner's picture of the place (REF-19): spires of rock with veins of fire, on rounded boulders; copper mains with green collars; coral; amber water. Chimneys, a furnace door, and under the dome the lit rooms of Central Control, where the power is watched and shared out. The walkways in that picture are left out, as there are no bridges in the film |
 | Arcadia | In the middle: the great glass bell, thick with weed |
 | Farmer's Market, Firing Range | Beside Arcadia, in the same weed. The range is not on the map and stands by the market |
 | Neptune's Bounty | West of Arcadia, by a wharf |
@@ -31,10 +31,11 @@ The lens looks north, so west is on the left and what is south is near. Every pl
 | Persephone | On the same edge, over the same trench |
 | Fontaine's Department Store | In the south-west, on the brink of the drop it was sunk into |
 | Minerva's Den | In the south-west, set apart |
+| Point Prometheus | The northern end: a hall in steps, with a torch on it. No picture of the place was at hand. The torch is our own idea, for the one who stole the fire |
 | Olympus Heights, Adonis | In the north. The notes put Adonis near both Olympus Heights and the Welcome Center |
 | Flight DF-0301 | Its tail lies between Adonis and the Welcome Center |
 
-Two things depart from the map. The **lighthouse** stands north of the city, because the picture needs it behind the roofs. The **four names** in neon stand where they can be read: FINLEY in the west, BELLA MIA'S, SIR PRIZE and FLEET HALL in the east. No source was found for the districts of all four.
+Three things depart from the maps. Fontaine's **Department Store** stands on the southern brink as well, a little west of Hephaestus, though the vents reach further south. The **lighthouse** stands north of the city, because the picture needs it behind the roofs. The **four names** in neon stand where they can be read: FINLEY in the west, BELLA MIA'S, SIR PRIZE and FLEET HALL in the east. No source was found for the districts of all four.
 
 ## How people get about
 

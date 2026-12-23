@@ -2,7 +2,7 @@
 
 **Status:** active development brief; supersedes conflicting creative restrictions in revision-1 documents.  
 **Branch:** `creative-direction-v2`  
-**Target cut:** 70.5 s / 1,692 frames / 24 fps. The first five beats keep the timing of the 45-second cut. The sixth lasts as long as the bathysphere's way down needs. The seventh, the bottle, was asked for on 2026-12-22 and slowed down on 2026-12-23, when the owner also asked for the whale scene over the city to be merged with the descent.
+**Target cut:** 63 s / 1,512 frames / 24 fps. The first three beats keep the timing of the 45-second cut. The whale's leap after them is gone: on 2026-12-23 the owner asked for her never to come out of the water. The fifth beat lasts as long as the bathysphere's way down needs. The sixth, the bottle, was asked for on 2026-12-22 and slowed down on 2026-12-23, when the owner also asked for the whale scene over the city to be merged with the descent.
 
 ## 1. Creative mandate
 
@@ -46,7 +46,7 @@ Create a new, original score with a clear dramatic arc and a distinct Rapture-er
 - **Surface world:** sparse, intimate, fragile. Wind, low ocean pressure and a distant maritime signal leave real negative space.
 - **The call:** the lighthouse's three-note identity is clear, deliberate and acoustically distant. Preserve its recognizable contour (A4–D5–E5) unless a later motif study documents a better reason to change it.
 - **The answer:** the whale answers the same contour in a lower register (A3–D4–E4), but with a breath-like, vocal and non-mechanical timbre.
-- **Breach / recognition:** the score grows through orchestration and harmony, not simply increased volume. The whale should remain emotionally legible; avoid horror stingers.
+- **Recognition** (there was a breach here; see the target cut above): the score grows through orchestration and harmony, not simply increased volume. The whale should remain emotionally legible; avoid horror stingers.
 - **Mother and calf:** reduce density and allow the two voices to have distinct registers and phrases. The calf is not a duplicate of the mother.
 - **Rapture reveal:** introduce a new harmonic world and unmistakable musical transformation. Use original synthesized/algorithmic timbres suggesting bowed metal, muted brass, low strings, mechanical resonance, distant phonograph coloration and submerged room acoustics. The reveal must feel awe-filled, mournful and slightly uncanny—not a generic bass drop or action hit.
 - **Farewell:** bring back the lighthouse/whale motif with changed harmony and orchestration so the ending resolves emotionally while leaving the hidden city mysterious.
@@ -81,14 +81,13 @@ Retain the story and shot grammar while raising the authored quality:
 
 ## 6. Story and runtime
 
-The first five beats start where they always did. Two of them were restaged and renamed after the owner's split-level reference:
+The first three beats start where they always did. Two of them were restaged and renamed after the owner's split-level reference:
 1. Open water (0–143), formerly Headland
 2. The call (144–251)
 3. Undertow (252–359)
-4. Breach (360–539)
-5. Iris (540–683)
-6. The second sea (684–1367), with the bathysphere's whole way from the dock in the lighthouse to the arches of the station, and the whales on it
-7. The bottle (1368–1691), added at the owner's request
+4. Iris (360–503)
+5. The second sea (504–1187), with the bathysphere's whole way from the dock in the lighthouse to the arches of the station, and the whales on it
+6. The bottle (1188–1511), added at the owner's request
 
 Do not change timings just to fit the old score. If the new composition needs a different phrase length, propose a timing adjustment with an animatic and update every frame-based cue, physics bake range, storyboard and test together.
 
@@ -98,7 +97,7 @@ Do not change timings just to fit the old score. If the new composition needs a 
 2. **Creative preproduction:** typography specimen, score section map and motif sketches, revised storyboard notes, final-shot composition study.
 3. **Proof pass:** render representative stills and short audio excerpts; compare old/new. No full master yet.
 4. **Implementation:** integrate typography and new score, update code and tests, keep all renders deterministic.
-5. **Shot review:** review all eight shots at delivery resolution; specifically inspect established regression frames and every cut boundary.
+5. **Shot review:** review all six shots at delivery resolution; specifically inspect established regression frames and every cut boundary.
 6. **Audio review:** review isolated score, Foley, ambience and final mix on headphones and speakers.
 7. **Master:** only after creative gates pass, run full render, decode, frame hashes, checksum package and human sign-off.
 
@@ -110,7 +109,7 @@ A new master is approved only when all are true:
 - [ ] The score is a substantially new composition and timbral design, not a re-export or mix revision.
 - [ ] Old/new audio A/B evidence and a cue sheet are included.
 - [ ] The lighthouse, guardian, whale/calf and Rapture lock satisfy the Visual Bible.
-- [ ] All eight shots and cut transitions receive human visual review.
+- [ ] All six shots and cut transitions receive human visual review.
 - [ ] Audio receives human listening review on two playback contexts.
 - [ ] Tests, deterministic render checks, decode, timing and hashes pass.
 - [x] Asset and font provenance/licensing is documented.

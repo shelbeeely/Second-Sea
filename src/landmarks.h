@@ -236,7 +236,8 @@ struct Landmarks : Letters {
     static void prometheus(Builder& b){
         stand(b,R::at(R::POINT_PROMETHEUS));float y=-40;const float s[][3]={{100,60,176},{80,48,246},{58,36,300}};
         for(int i=0;i<3;i++){const float w=s[i][0],z=s[i][1],h=s[i][2];rooms(b,rect(-w,w,-z,z),y,h,840+i);
-            for(int k=-3;k<=3;k++)solid(b,rect(k*w*.30f-2.6f,k*w*.30f+2.6f,z-1,z+4),y,h+7-2*abs(k),840);y=h;}
+            for(int k=-3;k<=3;k++)solid(b,rect(k*w*.30f-2.6f,k*w*.30f+2.6f,z-1,z+4),y,h+7-2*abs(k),840);
+            y=h;}
         b.mat=IRON;b.id=0;for(float x:{-70.f,-24.f,24.f,70.f})b.tube({{x,246,46},{x,420,50}},1.7f,1.7f,6);for(float q:{366.f,402.f})b.tube({{-132,q,50},{132,q,50}},1.5f,1.5f,6);
         b.mat=GLOW;write(b,"POINT",{0,420,54},27,2.4f,PALE,0,false,.22f);write(b,"PROMETHEUS",{0,384,54},27,2.4f,PALE,0,false,.22f);
         b.mat=STATUE;b.id=0;World::turn(b,{{20,300},{15,350},{9,438},{8,452},{13,456},{13,461},{26,472},{37,488},{39,496},{33,496}},20,{0,0,8});

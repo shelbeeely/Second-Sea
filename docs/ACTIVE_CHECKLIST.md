@@ -1,19 +1,19 @@
 # Active Production Checklist
 
 **Branch:** `main`  
-**Project state:** The 70.5-second trailer remains in V2 creative redevelopment; a separate approximately five-minute narrative short is in story development. No final master is approved.  
+**Project state:** The 63-second trailer remains in V2 creative redevelopment; a separate approximately five-minute narrative short is in story development. No final master is approved.  
 **Rule:** Keep this checklist current in the same commit as meaningful production changes. A checked item needs a verifiable artifact or human approval; code existing by itself is not proof.
 
 This is the live execution checklist. [Creative Direction V2](CREATIVE_DIRECTION_V2.md) defines the target for the existing trailer; [Robotics Bible](ROBOTICS_BIBLE.md) and [Five-Minute Short Film Brief](SHORT_FILM_BRIEF.md) govern the wider setting and planned narrative short. [Logo Inspiration](LOGO_INSPIRATION.md) records the poster reference and design guardrails; [Production Status](PRODUCTION_STATUS.md) is the concise status summary; [Review Log](REVIEW_LOG.md) records evidence and decisions.
 
 ## 1. Creative and production foundation
 
-- [x] Establish Rapture-era creative direction and acceptance criteria for the 70.5-second trailer.
+- [x] Establish Rapture-era creative direction and acceptance criteria for the 63-second trailer.
 - [x] Align the trailer production documents with the V2 direction.
 - [x] Preserve the previous master as a comparison baseline.
 - [ ] Complete a fresh end-to-end repository audit against the V2 brief.
 - [ ] Resolve every documentation/code mismatch found in that audit.
-- [x] Separate the existing 70.5-second trailer from the planned five-minute narrative short in project documentation.
+- [x] Separate the existing 63-second trailer from the planned five-minute narrative short in project documentation.
 - [x] Establish the initial robotics bible and siphonophore-inspired biomechanical Big Daddy concept.
 
 ## 2. Five-minute narrative short
@@ -46,7 +46,7 @@ This is the live execution checklist. [Creative Direction V2](CREATIVE_DIRECTION
 ## 4. Trailer logo and key art
 
 - [x] Choose the logo. The owner supplied it on 2026-12-22 ([OWNER-01](ASSET_REGISTER.md)).
-- [x] Build it into shot 07 from its own outlines and formulas (`src/sign.h`, `src/title.h`, `tests/sign.cpp`).
+- [x] Build it into shot 05 from its own outlines and formulas (`src/sign.h`, `src/title.h`, `tests/sign.cpp`).
 - [ ] Owner confirms where the image that the outlines were traced from came from.
 - [ ] Owner approves how the sign is staged.
 - [ ] Develop poster/key-art composition centred on the lighthouse and mother/calf.
@@ -89,7 +89,7 @@ No typeface is on screen now: the title is the owner's logo, and the line under 
 - [x] Rebuild the tower, guardian and globe after the owner's pictures of the game's lighthouse.
 - [x] Rebuild the whale to the species of the owner's reference model.
 - [x] End the film on the ocean, the lighthouse and the city in an upright bottle.
-- [x] Play out the bathysphere's way down in shot 06, from outside. It swims free: the track and the bridges are gone, at the owner's request.
+- [x] Play out the bathysphere's way down in shot 05, from outside. It swims free: the track and the bridges are gone, at the owner's request.
 - [x] Lay the city out after the owner's map, on a volcanic seamount ([plan](RAPTURE_MAP.md)).
 - [x] Begin the way down at the dock in the lighthouse and end it at the arches of the Bathysphere Station.
 - [x] Give the bottle the owner's proportions and the BIOSHOCK badge on its neck.
@@ -104,19 +104,22 @@ No typeface is on screen now: the title is the owner's logo, and the line under 
 
 - [ ] Run the complete automated test suite on the current `main`.
 - [ ] Generate a fresh proof package and inspect its images, audio and cue data.
-- [x] Confirm the movie decodes to exactly 1,692 frames at 24 fps ([run 51380019654](https://github.com/shelbeeely/Second-Sea/actions/runs/51380019654)).
+- [x] Confirm a movie of this cut decodes to exactly 1,512 frames at 24 fps ([Review Log](REVIEW_LOG.md)).
+- [x] Mix for 5.1 and build the files for a home cinema, tested.
+- [ ] Hear the surround files on a real 5.1 system.
+- [ ] Render `all`, the eight files, when the owner asks for it.
 - [x] Confirm 1920 × 816 delivery dimensions and stereo 48 kHz audio.
 - [ ] Verify frame hashes, audio/video synchronization, archive contents and checksums.
 - [ ] Render a new full master only after creative proof gates pass.
 - [ ] Watch and listen to the complete master; document final approval.
 - [ ] Archive the approved trailer, review materials, tool versions and checksums.
 
-## 9. Release gate — 70.5-second trailer
+## 9. Release gate — 63-second trailer
 
 - [x] The disclaimer is in the README, the video file, the download package and the inspector, and a test checks the wording.
 - [ ] Every page that shows the film carries the disclaimer, and monetization is off on each platform.
 - [ ] Typography is licensed, integrated, deterministic and approved.
-- [ ] All eight shots pass human visual review.
+- [ ] All six shots pass human visual review.
 - [ ] Score and sound design pass A/B and listening review.
 - [ ] Automated technical verification passes on the exact release commit.
 - [ ] Final trailer master and delivery package are independently inspected.

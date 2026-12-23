@@ -1,6 +1,6 @@
 # Production Status
 
-**Status:** The current cut is 70.5 seconds long, 1,692 frames. It has no creative approval, and no final master is approved.  
+**Status:** The current cut is 63 seconds long, 1,512 frames. It has no creative approval, and no final master is approved.  
 **Branch:** `main`  
 **Live checklist:** [Active Production Checklist](ACTIVE_CHECKLIST.md)  
 **Creative authority:** [Creative Direction V2](CREATIVE_DIRECTION_V2.md)  
@@ -9,19 +9,20 @@
 | Workstream | Technical | Creative approval |
 |---|---|---|
 | Typeface | None on screen | — |
-| Title | PASS — the owner's logo, cast and hauled up in shot 06, and still up inside the bottle in shot 07, tested | OPEN |
-| Score and sound | PASS — duration, loudness, peak, cue times | OPEN — rewritten on 2026-12-23 at the owner's request. No listening of the present score is recorded |
-| Picture, all seven shots | PASS — staging, exposure, determinism | OPEN |
-| City after the owner's map, dock, arches and station | PASS — order of the places, legibility and timing of the inscriptions, clearances, tested ([plan](RAPTURE_MAP.md)) | OPEN |
+| Title | PASS — the owner's logo, cast and hauled up in shot 05, and still up inside the bottle in shot 06, tested | OPEN |
+| Score and sound | PASS — duration, loudness, peak, cue times, in stereo and in 5.1 | OPEN — rewritten on 2026-12-23 at the owner's request, and mixed for 5.1. No listening is recorded |
+| Surround files | PASS — Dolby Digital 5.1 and DTS 5.0, decoded and held against the source. The free DTS encoder spoils the subwoofer channel, so its sound is in front there | OPEN — not yet heard on a real system |
+| Picture, all six shots | PASS — staging, exposure, determinism | OPEN |
+| City after the owner's map, dock, arches and station | PASS — order of the places, legibility of the names, timing of the inscriptions, clearances, tested ([plan](RAPTURE_MAP.md)) | OPEN |
 | Bottle in the owner's proportions | PASS — 1:3, walls 0.015 and foot 0.06 of the height, measured on the shape | OPEN |
 | Deviations from the Visual Bible | Recorded in its section 0 | OPEN |
-| Unbroken last shot | PASS — no cut or flash across 1367/1368, and no isolated step until the glass has closed | OPEN |
+| Unbroken last shot | PASS — no cut or flash across 1187/1188, and no isolated step until the glass has closed | OPEN |
 | Disclaimer and non-commercial rule | PASS — README, video file, package and inspector, tested | Set by the owner, 2026-12-23 |
 | BIOSHOCK badge on the bottle | Drawn anew by formula at the owner's request. A trademark of 2K / Take-Two, no permission recorded | OPEN — the owner should decide knowingly before publishing |
 | Likeness to the game's lighthouse, statue, whale, bathysphere and station | Built from code, no game files. The figure of the statue in the city is a model by JlJ (CC BY), whose design is the game's. The disclaimer does not remove this risk | OPEN — the owner should decide knowingly before publishing |
 | Logo | Supplied by the owner and built into the film. Origin of the traced image is unconfirmed | OPEN |
 | Key art | Not started | OPEN |
-| Render in GitHub Actions | PASS — [run 51380019654](https://github.com/shelbeeely/Second-Sea/actions/runs/51380019654) of `81f687c`, 23 December 2026: all tests, and a master of the present cut. 1,692 frames, 70.5 s, 1,920 × 816, −16.0 LUFS, peak −1.6 dBFS. Disclaimer and statue credit are in the file. The film is the only download |
+| Render in GitHub Actions | The present cut: see the top of the [Review Log](REVIEW_LOG.md). A push renders the `fast` film; `master`, `uhd` and `all` only on request. The cut before: PASS — [run 51380019654](https://github.com/shelbeeely/Second-Sea/actions/runs/51380019654) of `81f687c`, 23 December 2026: all tests, and a master. 1,692 frames, 70.5 s, 1,920 × 816, −16.0 LUFS, peak −1.6 dBFS. Disclaimer and statue credit are in the file. The film is the only download |
 
 Technical checks show that the film builds and repeats. They do not show that it is good. Approval needs a person to watch all of it and to listen on headphones and ordinary speakers.
 

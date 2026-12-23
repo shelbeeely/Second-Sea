@@ -37,7 +37,7 @@ On 2026-12-22 the owner supplied a finished logo and asked for it to be integrat
 - [ ] Review at thumbnail, title-card and full-poster sizes.
 - [ ] Verify all typefaces and visual assets have documented usage rights.
 - [x] Select the logo for the film. The owner supplied it.
-- [ ] Approve how it is staged in shot 07.
+- [ ] Approve how it is staged in shot 05.
 
 ## Source handling
 

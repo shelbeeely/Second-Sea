@@ -1,7 +1,7 @@
 # The Second Sea — Visual Design Bible
 
 **Status:** Continuity reference, revision 1; subordinate to [Creative Direction V2](CREATIVE_DIRECTION_V2.md)  
-**Format target:** 70.5 s · 1,692 frames · 24 fps · 1920 × 816 (2.353:1)  
+**Format target:** 63 s · 1,512 frames · 24 fps · 1920 × 816 (2.353:1), and the same picture at 1280, 2560 and 3840  
 **Setting:** Open Atlantic, above and below the surface. BioShock-universe fan film  
 **Authority:** This document governs new shots and revisions. If a render conflicts with it, record the deviation in the shot review log and correct the render or explicitly approve the deviation.
 
@@ -48,9 +48,9 @@ The lighthouse is the protagonist's visual anchor. The storm makes it vulnerable
 - Positive Y points down; positive Z points toward camera in the plate renderer.
 - Maintain a readable horizon and a stable screen direction across cuts.
 - Lighthouse remains a recurring visual landmark. Do not crop its crown/guardian in establishing or reveal views.
-- Keep the whale silhouette legible against water/sky; avoid tangencies between flukes, pectorals, spray and island.
+- Keep the whale silhouette legible against water/sky; avoid tangencies between flukes, pectorals, names and rock.
 - Protect negative space around the beacon beam and around the mother/calf pair.
-- In shot 07, reserve the lower tower/base area for the entrance mechanism; do not let foam, rock silhouette or title lettering obscure it.
+- In shot 05, reserve the lower tower/base area for the entrance mechanism; do not let foam, rock silhouette or title lettering obscure it.
 - Titles must never cover the guardian, Fresnel optic, whale eye or bathysphere.
 
 ## 4. Lighthouse — canonical silhouette
@@ -83,11 +83,13 @@ Shot 07 must visibly communicate all of the following in a single continuous com
 
 **Readability gate:** At 1920 × 816, a viewer unfamiliar with the code must identify the opening as an engineered underwater transit entrance, not a decorative arch or tiny detail. The bathysphere silhouette and door separation must survive a 50%-scale review. The reveal is not approved if it is hidden by the horizon, clipped by the frame, crushed into the rock silhouette or visible only in a zoomed crop.
 
-**Timing:** conceal the function early in shot 07; progressively reveal the lock, door movement and bathysphere. Keep the lighthouse in frame throughout.
+**Timing:** conceal the function early in shot 05; progressively reveal the lock, door movement and bathysphere. Keep the lighthouse in frame throughout.
 
-**The way down** (owner's request, 2026-12-23): one bathysphere, one continuous trip, seen from outside in the wide picture with the lighthouse above and the city below. Never from inside, and never with a lens that follows it. It is dark at first. The searchlight is a pale blue-white and shows massive, uneven rock close by. The city must not be readable until the ball is past the rock, and then it is revealed gradually, from the great bell outward. The whale in this scene is the mother of the film, with her calf. It ends under four arches, ALL GOOD THINGS / OF THIS EARTH / FLOW / INTO THE CITY, which light one after another as the ball goes in, and in a ring of pale lamps with a green hall behind it: the Bathysphere Station.
+**The way down** (owner's request, 2026-12-23): one bathysphere, one continuous trip, seen from outside in the wide picture with the lighthouse above and the city below. Never from inside, and never with a lens that follows it. It is dark at first. The searchlight is a pale blue-white and shows massive, uneven rock close by. The city must not be readable until the ball is past the rock, and then it is revealed gradually, from the great bell outward. The whale in this scene is the mother of the film, with her calf. She swims behind the names in neon, so that they shine before her dark side. It ends under four arches, ALL GOOD THINGS / OF THIS EARTH / FLOW / INTO THE CITY, which light one after another as the ball goes in, and in a ring of pale lamps with a green hall behind it: the Bathysphere Station.
 
 ## 6. Cetaceans
+
+**Never above the water** (owner's decision, 2026-12-23): no leap, no back or flukes breaking the surface, and none beyond the window of the last room. A test keeps both whales under it.
 
 **Mother:** large, calm, graceful silhouette of the species in the owner's reference: blunt head, hooked dorsal fin, short leaf-shaped flippers; mass and momentum should read before surface detail. Maintain coherent anatomy through the spine, pectoral roots and flukes. Avoid abrupt scale changes between shots.
 
@@ -128,16 +130,15 @@ Warm light is scarce and meaningful. Keep the Fresnel beam warm against the cold
 | Establishing | restrained wide, slow drift | isolation and scale |
 | Beacon | measured push or locked-off hold | intention / call |
 | Undertow | low, close, fluid movement | anticipation |
-| Breach | controlled reveal with readable silhouette | wonder |
 | Eye | intimate, stable close-up | recognition |
-| The reveal (shot 06) | wide enough to preserve tower + gateway; slow deliberate settle | recontextualization |
+| The reveal (shot 05) | wide enough to preserve tower + gateway; slow deliberate settle | recontextualization |
 | Bottle | one unbroken move straight back from the lamp: it rests close, to be read, then lets go of the whole bottle | how small it all is, and that someone kept it |
 
 No gratuitous handheld shake. Motion blur must not destroy the eye, fluke tips, guardian or lock doors. Match camera direction and subject travel at every cut.
 
 ## 10. Typography and graphics — revision-1 continuity notes
 
-The title is the owner's logo, a brass and verdigris sign hauled out of the sea in shot 06. It stays up over the water and ends inside the bottle in shot 07. There is only the one. What else is written on screen belongs to the place: RAPTURE METRO at the dock, two depth plates, 10 FATHOMS and 18 FATHOMS, four inscriptions over the way in, the names of the districts, and four names in neon, FINLEY, BELLA MIA'S, SIR PRIZE and FLEET HALL. The owner chose the names. The letters are drawn stroke by stroke in `src/letters.h`. The one mark of the games is the badge on the bottle. The staging still needs the owner's approval. Follow [Creative Direction V2](CREATIVE_DIRECTION_V2.md) for real licensed typefaces, font-engine integration, title composition, tests and provenance. Lettering must not obscure the guardian, optic, whale eye or bathysphere.
+The title is the owner's logo, a brass and verdigris sign hauled out of the sea in shot 05. It stays up over the water and ends inside the bottle in shot 06. There is only the one. What else is written on screen belongs to the place: RAPTURE METRO at the dock, two depth plates, 10 FATHOMS and 18 FATHOMS, four inscriptions over the way in, the names of the districts, and four names in neon, FINLEY, BELLA MIA'S, SIR PRIZE and FLEET HALL. The owner chose the names. The letters are drawn stroke by stroke in `src/letters.h`. The one mark of the games is the badge on the bottle. The staging still needs the owner's approval. Follow [Creative Direction V2](CREATIVE_DIRECTION_V2.md) for real licensed typefaces, font-engine integration, title composition, tests and provenance. Lettering must not obscure the guardian, optic, whale eye or bathysphere.
 
 ## 11. Sound identity — revision-1 motif continuity
 

@@ -256,7 +256,8 @@ static void unbroken(){
     constexpr int A=LATE+1038,N=112;vector<vector<V>> near(N);
     auto draw=[](int f,int fine){                              // drawn finer, and averaged down to 160 pixels
         Plate p(f,160*fine,"build/cache");if(p.c.shot==7)p.bottle();else p.split();vector<V> out(size_t(160*p.h/fine));
-        for(int y=0;y<p.h/fine*fine;y++)for(int x=0;x<p.w;x++)out[size_t(y/fine*160+x/fine)]+=p.img[size_t(y)*p.w+x]/float(fine*fine);return out;};
+        for(int y=0;y<p.h/fine*fine;y++)for(int x=0;x<p.w;x++)out[size_t(y/fine*160+x/fine)]+=p.img[size_t(y)*p.w+x]/float(fine*fine);
+        return out;};
     #pragma omp parallel for schedule(dynamic,1)
     for(int i=0;i<N;i++)near[i]=draw(A+i,1);
     auto tone=[](V p){return sqrtf(min(1.f,luma(p)));};
