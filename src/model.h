@@ -528,7 +528,10 @@ struct World {
                 b.quad({x,floor,s>0?z1:z0},{x,floor,s>0?z0:z1},{x,top,s>0?z0:z1},{x,top,s>0?z1:z0});
                 b.quad({s*open,floor,z0},{s*open,floor,z1},{s*open,spring,z1},{s*open,spring,z0});
             }
-            b.quad({-half,top,z1},{half,top,z1},{half,top,z0},{-half,top,z0});
+            // Where the opening goes up through the top there is no lid: it would lie across the vault.
+            const float bare=spring+openRise>top?open*sqrtf(1-sq((top-spring)/openRise)):0;
+            if(bare>0)for(int s:{-1,1})b.quad({min(s*bare,s*half),top,z1},{max(s*bare,s*half),top,z1},{max(s*bare,s*half),top,z0},{min(s*bare,s*half),top,z0});
+            else b.quad({-half,top,z1},{half,top,z1},{half,top,z0},{-half,top,z0});
         };
         // Ziggurat gatehouse. Each layer is taller, narrower and further back.
         b.mat=STONE;b.id=800;
