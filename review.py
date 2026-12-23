@@ -49,8 +49,9 @@ def verify(ref, frames):
 
 
 def sheet(movie, output):
-    # Three positions per shot, preserving the film aspect ratio. Keep this
-    # proof outside the source tree, just like the rendered master.
+    # Thirty-two positions, three to a shot and eleven down the long ride of
+    # shot 7, preserving the film aspect ratio. Keep this proof outside the
+    # source tree, just like the rendered master.
     frames = (41, 85, 128, 153, 183, 219, 262, 314, 353, 410, 475, 525,
               552, 595, 636, 717, 769, 846, 875, 957, 1040, 1110, 1190, 1250, 1300, 1350, 1410, 1440, 1534, 1600, 1704, 1838)
     expr = "+".join(f"eq(n\\,{i})" for i in frames)
@@ -65,7 +66,7 @@ def sheet(movie, output):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="action", required=True)
-    proof = sub.add_parser("sheet", help="Make a 21-still contact sheet from a full render")
+    proof = sub.add_parser("sheet", help="Make a 32-still contact sheet from a full render")
     proof.add_argument("movie", type=Path, nargs="?", default=Path("build/The-Second-Sea.mp4"))
     proof.add_argument("-o", type=Path, default=Path("build/contact.png"))
     check = sub.add_parser("verify", help="Rebuild frames and verify pre-encode hashes")

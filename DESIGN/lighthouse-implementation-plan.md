@@ -24,6 +24,8 @@ Use scale-relative coordinates in the existing lamp-local coordinate system, mat
 Before implementation, inspect every draw call in beacon.h and the tower scale ranges in Cut. The original tower uses local y coordinates approximately -80 to 266 and a scale from 0.584 to 15.01 depending on shot, so high-detail marks need scale-aware minimum widths and must not overdraw at wide distance.
 
 ## Validation frames
+> **Historical.** These numbers belong to the 45-second cut. For the present film use the review frames in the [storyboard](../docs/STORYBOARD.md).
+
 Render at least frames 41, 183, 265, 475, 595, 744 and 980, plus both sides of each shot cut where the lighthouse is visible. Compare the original baseline from `original-cut` or the existing review manifest where available.
 
 ## Acceptance criteria

@@ -2,7 +2,7 @@
 
 **Status:** active development brief; supersedes conflicting creative restrictions in revision-1 documents.  
 **Branch:** `creative-direction-v2`  
-**Target cut:** 72 s / 1,728 frames / 24 fps. The first seven beats keep the timing of the 45-second cut. The owner asked for an eighth on 2026-12-22, and on 2026-12-23 for a seventh that lasts as long as the bathysphere's way down needs.
+**Target cut:** 78 s / 1,872 frames / 24 fps. The first six beats keep the timing of the 45-second cut. The owner asked for an eighth on 2026-12-22, and on 2026-12-23 for a seventh that lasts as long as the bathysphere's way down needs and for a slower move back in the eighth.
 
 ## 1. Creative mandate
 
@@ -37,7 +37,7 @@ The current master is a technical baseline, not an approved creative final. The 
 
 ## 4. Soundtrack — new composition, not another mix
 
-**Implemented, not yet heard by a person.** `score.py` is now a new composition, described in the [score map](SCORE_MAP_V2.md). The note below refers to the score it replaced.
+**Implemented, not yet approved by ear.** `score.py` is now a new composition, described in the [score map](SCORE_MAP_V2.md). On 2026-12-23 its cheerful passage for the way down was replaced at the owner's request. The note below refers to the score it replaced.
 
 The earlier `score.py` was a procedural sketch. Its bowed-harmonic chord bed, felt-key/piano synthesis, melody and current chord progression are not protected creative decisions. They must not simply be normalized, re-EQ'd, or given more Foley and called a new score.
 
@@ -89,7 +89,7 @@ The first seven beats start where they always did. Two of them were restaged and
 5. Iris (540–683)
 6. The passing (684–863), formerly Transit, then Descent
 7. The second sea (864–1547), with the bathysphere's whole way down
-8. The bottle (1548–1727), added at the owner's request
+8. The bottle (1548–1871), added at the owner's request
 
 Do not change timings just to fit the old score. If the new composition needs a different phrase length, propose a timing adjustment with an animatic and update every frame-based cue, physics bake range, storyboard and test together.
 
