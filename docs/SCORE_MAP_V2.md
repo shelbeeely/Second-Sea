@@ -7,9 +7,9 @@ Everything is synthesised in NumPy and SciPy from fixed seeds. There are no samp
 
 ## Idea
 
-The signal is three notes, A–D–E: a fourth, then a step. The light asks (A4, D5, E5). The whale sings the same shape an octave lower (A3, D4, E4). The light says it once more as she leaves. The harmony withholds the third of D until the breach, where it arrives as D minor, and saves D major for the farewell and the title.
+The signal is three notes, A–D–E: a fourth, then a step. The light asks (A4, D5, E5). The whale sings the same shape an octave lower (A3, D4, E4). The light says it once more as she leaves. The harmony withholds the third of D until the breach, where it arrives as D minor, and saves D major for the farewell, the title and the bottle.
 
-The picture cuts between two worlds, so the sound does too. Each ambience exists above and below the water, and one curve (`UNDER`) decides which side the lens is on. The final shot settles between them.
+The picture cuts between two worlds, so the sound does too. Each ambience exists above and below the water, and one curve (`UNDER`) decides which side the lens is on. Shot 7 settles between them. The last shot puts both of them behind glass.
 
 ## Map
 
@@ -23,7 +23,8 @@ The picture cuts between two worlds, so the sound does too. Each ambience exists
 | 15–22.5 s | Breach | D minor lands. Horns carry the counter-line | Break of the surface at 15.0 s, body slap at 19.5 s on the beat, flukes under at 21.35 s |
 | 22.5–28.5 s | Iris | Nearly silent, then the reply at 24.00, 24.75 and 26.25 s | Two-stroke heartbeat, close water |
 | 28.5–36 s | Descent | F major ninth, climbing to the widest chord in the film | City hum, glass notes for the lights, calf answering high |
-| 36–45 s | The second sea | D major. Farewell at 37.50, 38.25 and 39.75 s. Title chord at 42.0 s | Lock opens at 39.2 s, hoist and motor from 40.4 s. The sign is hauled from 39 s, pours from 40.3 s, drips from 41.1 s and takes its weight at 42 s. The last drop lands at 43.77 s |
+| 36–43.5 s | The second sea | D major. Farewell at 37.50, 38.25 and 39.75 s. Title chord at 42.0 s | Lock opens at 39.2 s, hoist and motor from 40.4 s. The sign is hauled from 39 s, pours from 40.3 s, drips from 41.1 s and takes its weight at 42 s. The last drop lands at 43.02 s |
+| 43.5–51 s | The bottle | A thread of G, then B flat, C and D major. The signal as a music box, an octave up, at 46.50, 47.25 and 48.75 s | The surf shrinks. A low glass ring as the lens leaves the bottle at 45.8 s, then a still room. The mother, outside the window, from 48.3 s |
 
 ## Voices
 

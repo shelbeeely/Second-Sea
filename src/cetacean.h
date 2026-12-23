@@ -3,7 +3,7 @@
 // A swept body with a moving spine, two pectorals, dorsal fin and two
 // independently flexing flukes. World Z points toward the lens. The (u,v)
 // coordinates survive rasterization and drive the same material at every scale.
-struct Humpback {
+struct Rorqual {
     Plate& p;
     Whale a;
     const Cut& c;
@@ -18,14 +18,14 @@ struct Humpback {
     vector<V> ink;
     enum Part { BODY, FLIPPER, FLUKE, DORSAL };
     struct Vertex { V pos,n; P uv; };
-    Humpback(Plate& plate,Whale model):p(plate),a(model),c(plate.c),t(c.t),phase(a.phase),L(a.length){}
+    Rorqual(Plate& plate,Whale model):p(plate),a(model),c(plate.c),t(c.t),phase(a.phase),L(a.length){}
     // Length station, dorsal height, belly height, half width (in body lengths).
     static constexpr float stations[][4]={
-        {0,-.004f,.002f,.003f},{.009f,-.013f,.021f,.026f},{.032f,-.021f,.042f,.057f},
-        {.08f,-.031f,.059f,.076f},{.154f,-.054f,.075f,.091f},{.227f,-.081f,.089f,.099f},
-        {.32f,-.093f,.101f,.099f},{.438f,-.091f,.097f,.089f},{.56f,-.078f,.072f,.066f},
-        {.65f,-.065f,.049f,.049f},{.73f,-.045f,.034f,.034f},{.812f,-.027f,.022f,.017f},
-        {.875f,-.018f,.017f,.013f},{.905f,-.011f,.012f,.012f},{.931f,-.003f,.003f,.005f},
+        {0,-.009f,.012f,.008f},{.009f,-.019f,.030f,.032f},{.032f,-.028f,.047f,.057f},
+        {.08f,-.041f,.066f,.080f},{.154f,-.060f,.086f,.104f},{.227f,-.071f,.100f,.118f},
+        {.32f,-.073f,.108f,.122f},{.438f,-.075f,.110f,.116f},{.56f,-.071f,.090f,.092f},
+        {.65f,-.064f,.069f,.070f},{.73f,-.054f,.053f,.050f},{.812f,-.042f,.039f,.032f},
+        {.875f,-.032f,.029f,.021f},{.905f,-.024f,.022f,.016f},{.931f,-.009f,.009f,.007f},
         {.939f,0,0,.001f}
     };
     float profile(float u,int n)const{
@@ -66,24 +66,32 @@ struct Humpback {
         float ca=cosf(angle),sa=sinf(angle);
         float papilla=ss(.246f,.112f,u)*ss(.001f,.016f,u);
         float node=field.n(57*u+3,angle*4.9f+7);
-        float bumps=papilla*(.0034f*ss(.34f,.95f,node)*ss(1.1f,.2f,abs(facing(angle)+.55f))+.00016f*field.n(u*158,angle*11));
+        float bumps=papilla*(.0007f*ss(.34f,.95f,node)*ss(1.1f,.2f,abs(facing(angle)+.55f))+.00016f*field.n(u*158,angle*11));
         float lipDelta=facing(angle)-lip(u);
         float margin=ss(.244f,.18f,u);
-        float extra=bumps+.002f*margin*bell((lipDelta-.09f)*11);
+        // A heavy lower lip, a little ahead of the upper jaw. Along the top the
+        // rostrum rises to the splash guard of the blowhole, then dips.
+        float extra=bumps+.0042f*margin*bell((lipDelta-.12f)*8);
+        extra+=(.0065f*bell((u-.190f)/.032f)-.0035f*bell((u-.250f)/.026f)+.0022f*ss(.02f,.06f,u)*ss(.19f,.14f,u))*bell((1+sa)/.16f);
+        u-=.0085f*ss(.0f,.10f,lipDelta)*ss(.075f,.0f,u);
         float y=mix(hi,lo,.5f+.5f*sa)+extra*sa;
         float z=r*ca+extra*ca;
         return place(u,y,z);
     }
-    V fin(float r,float v,int side)const{
+    // A short leaf of a flipper, set low behind the jaw and swept back.
+    // `face` picks the upper or lower skin: it has the section of a wing and
+    // grows out of the flank through a broad shoulder.
+    V fin(float r,float v,int side,int face=0)const{
         float move=.23f*sinf(phase*.82f+side*.42f-.91f*r);
-        float u=.304f+.137f*r+.121f*r*r;
-        float width=(.024f+.0085f*sinf(PI*powf(r,.82f)))*(1-powf(r,3.3f));
-        float bumps=(.0010f*sinf(r*47)+.0005f*sinf(83*r+1))*ss(.1f,.26f,r)*ss(1,.9f,r);
-        float y=.022f+(mix(.218f,.045f,a.fan)+move*.51f)*r-.060f*r*r;
-        float z=(.083f+.014f*ss(0,.21f,r)+(mix(.133f,.285f,a.fan)-.32f*move)*r-.018f*r*r)*side;
-        if(side<0){u-=.125f*r;y-=.057f*r;}
-        return place(u+v*width+bumps*ss(.5f,-1,v),y-mix(.72f,-.12f,a.fan)*v*width+.014f*sinf(3*r),
-                     z+.014f*(1-v*v)*(1-r)+v*width*.31f);
+        float u=.352f+.098f*r+.030f*r*r;
+        float width=(.0235f+.0095f*sinf(PI*powf(r,.62f)))*powf(max(0.f,1-powf(r,2.6f)),.72f)+.021f*sq(max(0.f,1-r/.20f));
+        const float ly=mix(.105f,.030f,a.fan)+move*.34f,lz=mix(.074f,.150f,a.fan)-.20f*move,li=1/sqrtf(ly*ly+lz*lz);
+        const float thick=face*(.0125f*(1-.70f*r)+.012f*sq(max(0.f,1-r/.20f)))*sqrtf(max(0.f,1-v*v))*sqrtf(max(0.f,1-powf(r,6.f)));
+        float y=.066f+(mix(.105f,.030f,a.fan)+move*.34f)*r-.012f*r*r;
+        float z=(.096f+.012f*ss(0,.21f,r)+(mix(.074f,.150f,a.fan)-.20f*move)*r-.010f*r*r)*side;
+        if(side<0){u-=.040f*r;y-=.022f*r;}
+        return place(u+v*width,y-mix(.62f,-.12f,a.fan)*v*width+.006f*sinf(3*r)-thick*lz*li,
+                     z+v*width*.31f+thick*ly*li*side);
     }
     V fluke(float r,float v,int side)const{
         // Fan about a single caudal joint. Every chord shares the tangent at
@@ -93,9 +101,9 @@ struct Humpback {
         // A swept crescent: the chord closes to a point at tips that trail well
         // behind the joint, with a shallow notch and a lightly worn hind edge.
         float leading=.852f+.030f*r+.122f*powf(r,1.8f);
-        float trailing=leading+.091f*powf(max(0.f,1-powf(r,1.55f)),.80f)+.010f*sinf(PI*r)*r-.006f*bell((r-.055f)/.05f);
+        float trailing=leading+.091f*powf(max(0.f,1-powf(r,1.55f)),.80f)+.010f*sinf(PI*r)*r-.024f*expf(-r/.045f);
         trailing+=(.0004f*sinf(83*r)+.0007f*sinf(41*r+1))*ss(.10f,.24f,r)*ss(1,.80f,r);
-        float reach=side*.170f*r;
+        float reach=side*.152f*r;
         float chord=mix(leading,trailing,v);
         float taper=1-r*r;
         // The tips droop on the upstroke and lift on the down.
@@ -103,10 +111,14 @@ struct Humpback {
         P offset=rot(P{op-chord,reach*sinf(theta)+arc},-alpha);
         return stand({offset.x-op,offset.y+spine(op),reach*cosf(theta)});
     }
-    V dorsal(float r,float v)const{
-        float u=.565f+.133f*r+.025f*v;
-        float height=.032f*powf(ss(0,.73f,r),1.5f)*ss(.94f,.71f,r);
-        return place(u,profile(u,1)+.012f-(.012f+height)*v,.009f*sinf(PI*r)*(1-v));
+    // A tall hooked fin two thirds of the way back: long rising front edge,
+    // hollow hind edge, the tip trailing behind its own root.
+    // Both edges flare into the back, so it grows out of her.
+    V dorsal(float r,float v,int face=0)const{
+        const float foot=sq(clamp(1-(v-.12f)/.50f));
+        const float front=.600f+.050f*powf(v,.75f)+.046f*v*v*v-.030f*foot,rear=.664f+.028f*sq(v)-.010f*sinf(PI*v)+.046f*foot;
+        const float u=mix(front,max(front,rear),r);
+        return place(u,profile(u,1)+.020f-.068f*v,.0f+face*(.0080f*(1-v)+.016f*foot)*sinf(PI*r));
     }
     // Raised round growths: a jittered cell pattern. Returns ring and centre.
     static P barnacle(P q,uint32_t seed,float chance){
@@ -185,7 +197,7 @@ struct Humpback {
         float low=.50f*B[B7]+.30f*B[B17]+.20f*B[B41];
         float mid=.50f*B[B92]+.30f*B[B214]+.20f*B[B490];
         float tiny=.55f*B[B1050]+.45f*B[B2400];
-        V pigment=mix(V{.0095f,.0165f,.0235f},V{.047f,.066f,.080f},clamp(.40f+.85f*low+.42f*mid+.18f*tiny));
+        V pigment=mix(V{.0125f,.0155f,.0255f},V{.050f,.058f,.080f},clamp(.40f+.85f*low+.42f*mid+.18f*tiny));
         // Close to the lens the hide resolves into fine ridges, pits and nicks.
         float ridge=(B[B3600]+.6f*B[B5600])*.5f,pit=ss(.30f,.85f,rest[3]*.7f+.5f*B[B3300])*.45f*ss(.75f,.28f,1990*fp);
         float grainy=cuts[0]*ss(.75f,.28f,2900*fp);
@@ -195,16 +207,25 @@ struct Humpback {
         n.x+=.10f*mid+.055f*tiny+.10f*B[B33];n.y+=.10f*B[B120b]+.055f*B[B1300]+.10f*B[B37];
         if(part==BODY){
             float seam=v-lip(u),mouth=ss(.235f,.195f,u);
-            float margin=mix(1.19f,lip(u)+.21f,ss(.31f,.095f,u));
-            float boundary=margin+.045f*sinf(31*u)+.16f*low+.05f*mid;
-            plates=ss(boundary-.03f,boundary+.09f,v)*ss(.69f,.46f,u)*ss(.007f,.045f,u);
-            float groove=fract((v-margin*.54f+u*1.37f+.032f*sinf(21*u)+.012f*low)*12.1f);
-            groovy=ss(.24f,.02f,abs(groove-.5f))*plates;
-            V belly=mix(V{.050f,.074f,.086f},V{.245f,.285f,.285f},clamp(.46f+.85f*low+.45f*mid+.25f*tiny+.3f*grainy));
-            belly*=1-.74f*groovy;
+            // White below: it follows the jaw, climbs the flank behind the
+            // flipper and runs out along the keel. Its edge is torn, not drawn.
+            float flank=1.13f-1.10f*expf(-sq((u-.365f)/.125f));
+            float margin=mix(lip(u)+.17f,flank,ss(.165f,.27f,u));
+            float tear=abs(field.n(u*150+v*9,3.1f+v*5.f))+.6f*abs(field.n(u*390-v*14+9,v*11))+.35f*abs(field.n(u*900,v*26));
+            float boundary=margin+.05f*sinf(31*u)+.20f*low+.09f*mid-(.080f*tear-.035f)*ss(.20f,.30f,u);
+            plates=ss(boundary-.022f,boundary+.040f+.10f*ss(.30f,.17f,u),v)*ss(.93f,.80f,u)*ss(.004f,.03f,u);
+            // Pleats are uneven: they wander, crowd, run into each other and give
+            // out toward the navel. Finer than three pixels they are only a tone.
+            const float run=(v-(1.19f-.55f*ss(.31f,.095f,u))*.54f+u*1.37f+.032f*sinf(21*u)+.012f*low)*17.f;
+            const float groove=fract(run+.62f*field.n(u*6.5f+2,run*.23f)+.30f*field.n(u*17+9,run*.51f));
+            const float last=.36f+.13f*rnd(hash32(uint32_t(int(floorf(run*.5f))+400))),keep=ss(last+.07f,last-.05f,u)*ss(1.7f,4.2f,.0059f/fp);
+            const float deep=keep*plates*(.60f+.55f*field.f(run*.37f,u*3));
+            groovy=ss(.24f,.02f,abs(groove-.5f))*deep;
+            V belly=mix(V{.080f,.098f,.106f},V{.235f,.265f,.262f},clamp(.46f+.85f*low+.45f*mid+.25f*tiny+.3f*grainy));
+            belly*=1-.50f*groovy-.10f*plates*ss(.42f,.30f,u)*ss(4.2f,1.7f,.0059f/fp);
             pigment=mix(pigment,belly,plates);
-            n.y+=plates*.62f*sinf(TAU*groove)*(1-.3f*groovy);
-            line=mouth*bell((seam+.0035f)*42);
+            n.y+=deep*.46f*sinf(TAU*groove)*(1-.3f*groovy);
+            line=mouth*(bell((seam+.0035f)*42)+.35f*bell((seam-.045f)*22));
             pigment*=1-.9f*line;
             n.y-=mouth*.55f*bell((seam-.07f)*26);
             // Growths gather on the chin, the rostrum and behind the blowhole.
@@ -214,8 +235,16 @@ struct Humpback {
                 float colony=ss(.05f,.42f,field.n(q.x*52+5,q.y*52+2)+.5f*N(120,7));
                 P w=P{q.x,q.y}*215+P{N(310,3),N(310,8)}*.30f;
                 P g=barnacle(w,11,.80f*clamp(place)*colony);float chalk=.45f+.55f*clamp(.5f+N(700,2));
-                pigment=mix(pigment,V{.150f,.172f,.168f}*chalk,.80f*g.x);pigment=mix(pigment,V{.012f,.016f,.020f},.8f*g.y);
-                n.y-=.55f*(g.x-g.y)*(.5f+N(400,9));
+                pigment=mix(pigment,V{.185f,.172f,.112f}*chalk,.80f*max(g.x,g.y));pigment*=1-.30f*g.y;
+                n.y-=.55f*(g.x-.5f*g.y)*(.5f+N(400,9));
+            }
+            // Lone round barnacles, scattered over the head and the back.
+            if(v<.05f&&u<.72f){
+                const float cling=ss(.05f,-.35f,v)*ss(.72f,.45f,u)*ss(-.10f,.35f,field.n(q.x*17+4,q.y*17+9))*(1-.9f*bell((u-.231f)/.03f)*ss(-.6f,-.1f,v));
+                P g=barnacle(P{q.x*150+.20f*N(300,3),q.y*150+.20f*N(300,8)},77,.34f*cling);
+                const float crust=max(g.x,g.y),pock=ss(.1f,.5f,N(620,7)+.5f*N(1500,2));
+                pigment=mix(pigment,V{.200f,.182f,.105f}*(.60f+.7f*clamp(.5f+N(410,2))),.78f*crust*(1-.35f*pock));
+                pigment*=1-.22f*g.y;n.y-=.40f*(g.x-.4f*g.y)+.25f*crust*pock;
             }
             edge=ss(-.48f,-1.33f,v)*ss(.18f,.39f,u);
             P e=eyeAt(x,y);float far=e.x*e.x*.4f+e.y*e.y;
@@ -228,13 +257,17 @@ struct Humpback {
                 pigment*=1-.62f*on*clamp(lid.fold);
             }
         }else{
-            float white=ss(.10f,.46f,.55f*low+v*.30f+.20f*mid+.22f*u);
-            if(part==DORSAL)white=0;
-            if(part==FLUKE)white*=.10f;
-            if(part==FLIPPER)white*=.80f*ss(.16f,.46f,u);
-            pigment=mix(pigment,V{.33f,.42f,.44f}*(.72f+.5f*mid),white);
+            float white=0;
+            if(part==FLIPPER){
+                // Pale leaf, dark at the root, with ink blots down the middle.
+                float blot=ss(.02f,.20f,field.n(u*13+a.phase*0+2,v*2.1f+5)+.5f*field.n(u*31,v*4.6f)-.34f+.42f*expf(-sq((u-.52f)/.26f)-sq((v+.05f)/.42f)));
+                white=(.92f-.9f*blot)*ss(.02f,.17f,u+.10f*mid);
+            }
+            if(part==FLUKE)white=.75f*ss(.22f,.42f,field.n(u*7+3,v*3+1)+.4f*mid)*ss(.10f,.35f,u)*ss(.98f,.80f,u);
+            pigment=mix(pigment,V{.235f,.265f,.262f}*(.80f+.4f*mid),white);
             if(n.z<0)n=n*(-1);
-            if(part==FLIPPER){V root=turned({0,.39f,.92f});if(root.z<0)root=root*(-1);n=norm(mix(root,n,ss(.03f,.22f,u)));}
+            if(part==FLIPPER){V root=turned({0,.39f,.92f});if(root.z<0)root=root*(-1);n=norm(mix(root,n,ss(.02f,.26f,u)));}
+            if(part==DORSAL){V back=turned({0,-.92f,.39f});if(back.z<0)back=turned({0,-.92f,-.39f});n=norm(mix(back,n,ss(.26f,.72f,v)));pigment*=.86f+.14f*ss(.9f,.3f,v);}
         }
         // Healed scratches: long, thin and in families of a common direction.
         for(int k=0;k<3;k++){
@@ -243,7 +276,7 @@ struct Humpback {
             float scar=ss(.93f,1.f,cut)*ss(.30f,.62f,where)*fade;
             pigment+=V{.050f,.066f,.072f}*(scar*(1-plates*.7f));
         }
-        float patch=ss(.30f,.62f,low+.45f*mid+.25f*B[B63])*(1-plates);
+        float patch=.35f*ss(.30f,.62f,low+.45f*mid+.25f*B[B63])*(1-plates);
         pigment+=V{.055f,.078f,.086f}*patch;
         n=norm(n);if(n.z<0)n.z=-n.z;
         return light(part,n,uv,pigment,x,y,rough,groovy,line,edge);
@@ -316,7 +349,7 @@ struct Humpback {
             if(z<depth[id])continue;
             P uv=a.uv*q+b.uv*l+d.uv*r;
             V shade=material(part,norm(a.n*q+b.n*l+d.n*r),uv,(i+X0)/S,(j+Y0)/S);
-            if(part==FLIPPER&&z>0&&uv.x<.09f&&depth[id]>-1e5f)shade=mix(ink[id],shade,ss(.03f,.09f,uv.x));
+            if(part==FLIPPER&&z>0&&uv.x<.09f&&depth[id]>-1e5f)shade=mix(ink[id],shade,ss(.01f,.09f,uv.x));
             depth[id]=z;ink[id]=shade;
         }
     }
@@ -338,7 +371,7 @@ struct Humpback {
             }
         }
     }
-    // A real humpback eye: small, dark, deep in folded skin, with a broad
+    // A whale's eye: small, dark, deep in folded skin, with a broad
     // horizontal pupil. In close-up its wet surface carries the whole story:
     // the bright sea above, the beacon's flash, and the first city lights.
     void eye(){
@@ -366,8 +399,8 @@ struct Humpback {
                 P f=v-gaze;f.y-=mid*.4f;
                 float r=len(f)/.70f,ang=atan2f(f.y,f.x);
                 float fibre=.5f+.5f*field.n(ang*23,r*2.2f+3)+.35f*field.n(ang*61+5,r*4);
-                V iris=mix(V{.030f,.016f,.009f},V{.125f,.066f,.028f},clamp(fibre))*(.55f+.75f*ss(.3f,.95f,r));
-                iris=iris*(V{1,1,1}+V{2.5f,1.35f,.55f}*c.answer)+V{.004f,.018f,.014f}*(c.city*fibre);
+                V iris=mix(V{.022f,.018f,.015f},V{.098f,.080f,.060f},clamp(fibre))*(.55f+.75f*ss(.3f,.95f,r));
+                iris=iris*(V{1,1,1}+V{3.0f,1.15f,.10f}*c.answer)+V{.004f,.018f,.014f}*(c.city*fibre);
                 float limbus=ss(.80f,1.0f,r);
                 V sclera=V{.016f,.013f,.012f}*(1-.4f*abs(v.x));
                 V ball=mix(iris*(1-.75f*limbus),sclera*.55f,ss(.95f,1.04f,r));
@@ -417,7 +450,7 @@ struct Humpback {
             if(seen<1)col=mix(skin,col,seen);
         }
     }
-    void run(float ceiling=-1e5f,float floorY=1e5f){
+    void run(float ceiling=-1e5f,float floorY=1e5f,float scale=0){
         // Bounds from the spine and both sets of fins.
         P lo={1e6f,1e6f},hi={-1e6f,-1e6f};
         auto grow=[&](V q){lo={min(lo.x,q.x),min(lo.y,q.y)};hi={max(hi.x,q.x),max(hi.y,q.y)};};
@@ -428,16 +461,16 @@ struct Humpback {
         orbit=body(.231f,.158f).xy();
         seen=ss(.10f,.45f,turned({0,-.12f,.99f}).z);squash=max(.35f,turned({1,0,0}).x);
         lo.y=max(lo.y,ceiling);hi.y=min(hi.y,floorY);
-        float q=c.shot==4?1.35f:2;S=p.s*q;fp=1/(L*S);bands();
+        float q=c.shot==4?1.35f:2;S=scale>0?scale:p.s*q;fp=1/(L*S);bands();
         X0=max(0,int((lo.x-6)*S));Y0=max(0,int((lo.y-6)*S));
         W=min(int(WIDTH*S),int((hi.x+6)*S))-X0;H=min(int(HEIGHT*S),int((hi.y+6)*S))-Y0;
         if(W<=0||H<=0)return;
         depth.assign(size_t(W)*H,-1e6f);ink.assign(size_t(W)*H,V{});
-        mesh(FLIPPER,96,15,0,1,-1,1,[&](float u,float v){return fin(u,v,-1);});
-        mesh(DORSAL,56,8,0,1,0,1,[&](float u,float v){return dorsal(u,v);});
+        for(int face:{-1,1})mesh(FLIPPER,96,20,0,1,-1,1,[&](float u,float v){return fin(u,v,-1,face);});
+        for(int face:{-1,1})mesh(DORSAL,40,24,0,1,0,1,[&](float u,float v){return dorsal(u,v,face);});
         for(int side:{-1,1})mesh(FLUKE,96,18,0,1,0,1,[&](float u,float v){return fluke(u,v,side);});
         mesh(BODY,420,220,0,.939f,-PI*.5f,PI*1.5f,[&](float u,float v){return body(u,v);});
-        mesh(FLIPPER,120,18,0,1,-1,1,[&](float u,float v){return fin(u,v,1);});
+        for(int face:{-1,1})mesh(FLIPPER,120,24,0,1,-1,1,[&](float u,float v){return fin(u,v,1,face);});
         eye();
     }
     // Area-average the layer onto the plate. `keep` can clip at a waterline.
@@ -464,7 +497,7 @@ struct Humpback {
 void Plate::whale(Whale a){
     if(c.shot==3){
         // Clip at the sea, which heaps up around the body.
-        Humpback animal(*this,a);animal.run(-1e5f,Cut::line_y()+40);
+        Rorqual animal(*this,a);animal.run(-1e5f,Cut::line_y()+40);
         auto lineAt=[&](float x){return Cut::line_y()+6*sinf(x*.021f+c.t*2.3f)+9*field.f(x*.9f+c.t*30,c.t*21);};
         // Mirror image first, stretched and broken by the swell.
         Canvas image(w);
@@ -491,7 +524,7 @@ void Plate::whale(Whale a){
         vector<float> churn(WIDTH/4+1);
         for(int back=0;back<=36;back+=4){
             if(c.frame-back<Cut::marks[3])break;
-            Humpback past(*this,Cut(c.frame-back).whales[0]);
+            Rorqual past(*this,Cut(c.frame-back).whales[0]);
             float w=expf(-back/15.f);
             auto touch=[&](V q){
                 float near=ss(24,4,abs(q.y-Cut::line_y()));if(near<=0)return;
@@ -516,7 +549,7 @@ void Plate::whale(Whale a){
         });
         return;
     }
-    Humpback animal(*this,a);animal.run();
+    Rorqual animal(*this,a);animal.run();
     if(c.shot==6)animal.lay([&](float x,float y){return ss(-2,10,y-lap(x));});
     else animal.lay([](float,float){return 1.f;});
 }
@@ -527,7 +560,7 @@ void Plate::whale(Whale a){
 void Plate::runoff(){
     if(c.shot!=3)return;
     RNG rng{3871u};
-    Humpback source(*this,c.whales[0]);
+    Rorqual source(*this,c.whales[0]);
     auto pose=[&](int frame){source.a=Cut(frame).whales[0];source.phase=source.a.phase;source.L=source.a.length;};
     const float g=620,level=Cut::line_y();
     vector<V> cloud(img.size());

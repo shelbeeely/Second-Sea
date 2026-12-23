@@ -17,7 +17,7 @@ using std::min;
 using std::max;
 using std::abs;
 constexpr float PI=3.141592653589793f, TAU=2*PI;
-constexpr int WIDTH=1920, HEIGHT=816, FPS=24, COUNT=45*FPS;
+constexpr int WIDTH=1920, HEIGHT=816, FPS=24, COUNT=51*FPS;
 constexpr float sq(float x){return x*x;}
 inline float clamp(float x,float lo=0,float hi=1){return min(hi,max(lo,x));}
 inline float smooth(float x){x=clamp(x);return x*x*(3-2*x);}

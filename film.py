@@ -14,7 +14,8 @@ os.chdir(ROOT)
 BUILD = Path("build")
 CACHE = BUILD / "cache"
 RENDERER = BUILD / "renderer"
-FPS, FRAMES = 24, 1080
+FPS, FRAMES = 24, 1224
+SWELL = 1080                     # frames of open sea the solver writes; the last shot carries its own
 BLENDER = os.environ.get("BLENDER", "blender")
 JOBS = max(1, int(os.environ.get("JOBS", os.cpu_count() or 1)))
 os.environ.update(OMP_NUM_THREADS=str(JOBS), OPENBLAS_NUM_THREADS="1")
@@ -45,7 +46,7 @@ def bake():
     scripts = ["physics.py", "buoy.py", "splash.py"]
     fingerprint = hashlib.sha256(version.encode()+b"".join(Path(p).read_bytes() for p in scripts)).hexdigest()
     stamp = CACHE / "solver.id"
-    expected = ([f"sea{i:04d}.bin" for i in range(FRAMES) if not 144 <= i < 252 and not 540 <= i < 684]
+    expected = ([f"sea{i:04d}.bin" for i in range(SWELL) if not 144 <= i < 252 and not 540 <= i < 684]
                 + [f"rain{i:03d}.bin" for i in range(288)]
                 + [f"foam{i:03d}.bin" for i in range(9,161)] + ["buoy.bin"])
     stale = not stamp.exists() or stamp.read_text().split("\n")[0] != fingerprint or not all(
@@ -99,7 +100,7 @@ COST = ((0, .74), (143, .74), (144, 3.1), (163, 2.9), (202, 1.85), (251, 1.05), 
 def checked_index(value):
     n = int(value)
     if not 0 <= n < FRAMES:
-        raise argparse.ArgumentTypeError("Choose frame 0 through 1079")
+        raise argparse.ArgumentTypeError(f"Choose frame 0 through {FRAMES-1}")
     return n
 
 
@@ -122,7 +123,8 @@ def describe(n):
         "Breach": [*whale, "splash.py", *tower, "src/sea.h", "src/weather.h"],
         "Iris": [*whale, "src/abyss.h"],
         "Descent": [*city, *whale],
-        "The second sea": [*tower, *city, *whale, "src/sea.h", "src/title.h", "src/sign.h"]
+        "The second sea": [*tower, *city, *whale, "src/sea.h", "src/title.h", "src/sign.h"],
+        "The bottle": ["src/bottle.h", *tower, *city, *whale, "src/sign.h"]
     }
     state["sources"] = ["src/cut.h", "src/main.cpp", "src/sky.h", "src/volume.h",
                         "physics.py", "src/optics.h", "score.py", *maps[state["shot"]]]
@@ -212,7 +214,7 @@ def cli():
     still = args.command == "frame"
     first, end = (args.frame, args.frame+1) if still else (args.start, args.end)
     if not first < end <= FRAMES:
-        parser.error("Choose an end after the first frame, up to 1080")
+        parser.error(f"Choose an end after the first frame, up to {FRAMES}")
     out = args.output or BUILD / (f"frame-{first:04d}.png" if still else "The-Second-Sea.mp4")
     if out.suffix.lower() != (".png" if still else ".mp4"):
         parser.error("Use a .png for a frame or .mp4 for a movie")

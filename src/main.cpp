@@ -5,6 +5,7 @@
 #include "cetacean.h"
 #include "weather.h"
 #include "title.h"
+#include "bottle.h"
 #include "optics.h"
 #include <omp.h>
 #include <unistd.h>
@@ -34,7 +35,9 @@ void Plate::draw(unsigned char* buf){
         hoist();
         for(const Whale& a:c.whales)whale(a);
         curtain();snow(800,.75f);meniscus();break;
+    case 7:bottle();break;
     }
+    flood();
     print(buf);
 }
 int main(int argc,char** argv){
@@ -67,7 +70,7 @@ int main(int argc,char** argv){
     for(int i=0;i<frames;i++){
         int f=order[i]=atoi(argv[i+3]);
         if(f<0||f>=COUNT)return 2;
-        Cut c(f);coast|=c.size>0;city|=c.shot>=5;title|=c.shot==6&&c.t>=Hoist::FROM;
+        Cut c(f);coast|=c.size>0||c.shot==7;city|=c.shot>=5;title|=c.shot==7||(c.shot==6&&c.t>=Hoist::FROM);
     }
     if(coast)world();
     if(city)town();

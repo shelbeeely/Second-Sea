@@ -11,8 +11,9 @@
 | Typeface | None on screen | — |
 | Title | PASS — the owner's logo, cast, hauled up and held, tested | OPEN |
 | Score and sound | PASS — duration, loudness, peak, cue times | OPEN — nobody has listened to it |
-| Picture, all seven shots | PASS — staging, exposure, determinism | OPEN |
+| Picture, all eight shots | PASS — staging, exposure, determinism | OPEN |
 | Deviations from the Visual Bible | Recorded in its section 0 | OPEN |
+| Likeness to the game's lighthouse and whale | Built from code, no game files | OPEN — the owner should decide knowingly before publishing |
 | Logo | Supplied by the owner and built into the film. Origin of the traced image is unconfirmed | OPEN |
 | Key art | Not started | OPEN |
 | Render in GitHub Actions | PASS — [run #37](https://github.com/shelbeeely/Second-Sea/actions/runs/51174464290), full master with the title sign, tests and package | — |

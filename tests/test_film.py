@@ -22,9 +22,9 @@ def render_raw(ids, jobs, width=480):
 
 
 class Edit(unittest.TestCase):
-    def test_seven_cuts(self):
-        for n, name in zip((0, 144, 252, 360, 540, 684, 864),
-                           ("Open water", "The call", "Undertow", "Breach", "Iris", "Descent", "The second sea")):
+    def test_eight_cuts(self):
+        for n, name in zip((0, 144, 252, 360, 540, 684, 864, 1044),
+                           ("Open water", "The call", "Undertow", "Breach", "Iris", "Descent", "The second sea", "The bottle")):
             state = film.describe(n)
             self.assertEqual(state["shot"], name)
             self.assertEqual(state["local"], 0)
@@ -41,13 +41,13 @@ class Edit(unittest.TestCase):
                                            if e["source"] == "Signal"])
 
     def test_endpoints_and_range(self):
-        self.assertFalse(render_raw([0, 1079], 2).any())
-        for n in (-1, 1080):
+        self.assertFalse(render_raw([0, film.FRAMES-1], 2).any())
+        for n in (-1, film.FRAMES):
             bad = sp.run([film.RENDERER, "--inspect", str(n)], stdout=sp.DEVNULL)
             self.assertNotEqual(bad.returncode, 0)
 
     def test_out_of_order_and_thread_count(self):
-        ids = [41, 183, 317, 455, 595, 744, 993]
+        ids = [41, 183, 317, 455, 595, 744, 993, 1130]
         chronological = render_raw(ids, 1)
         np.testing.assert_array_equal(chronological, render_raw(ids[::-1], 3)[::-1])
         for frame in chronological:
@@ -57,7 +57,7 @@ class Edit(unittest.TestCase):
 
     def test_every_shot_at_any_size(self):
         # A small proof has to be the same picture as a large one, glow included.
-        ids = [60, 200, 330, 474, 640, 800, 1030]
+        ids = [60, 200, 330, 474, 640, 800, 1030, 1190]
         self.assertGreater(render_raw(ids, 4, 160).std(), 9)
         small, large = render_raw(ids, 4, 320).astype(float), render_raw(ids, 4, 960).astype(float)
         large = large.reshape(len(ids), 136, 3, 320, 3, 3).mean(axis=(2, 4))
@@ -66,7 +66,7 @@ class Edit(unittest.TestCase):
 
     def test_exposure_is_continuous(self):
         # Away from cuts, notes and lightning, no shot may flicker.
-        for first in (100, 300, 440, 672, 800, 978, 1010):
+        for first in (100, 300, 440, 672, 800, 978, 1010, 1086, 1180):
             frames = render_raw(range(first, first+4), 4).astype(float)
             self.assertLess(abs(np.diff(frames.mean(axis=(1,2,3)))).max(), 1.5, first)
 
@@ -91,11 +91,32 @@ class Edit(unittest.TestCase):
         self.assertGreater(ink[1], .15)
         self.assertAlmostEqual(ink[1], ink[2], delta=.03)
 
+    def test_world_in_a_bottle(self):
+        # Out of the light, through the glass, and everything is standing in it:
+        # a blue night over a green sea, a gold bell, brass letters on the desk.
+        flood, frame = render_raw([1044, 1190], 2).astype(float)
+        self.assertGreater(flood.min(), 170)
+        night, sea = frame[88:104, 124:140], frame[126:146, 146:160]
+        self.assertGreater(night[..., 2].mean(), 1.15*night[..., 0].mean())
+        self.assertGreater(sea[..., 1].mean(), 1.2*sea[..., 2].mean())
+        self.assertGreater(sea[..., 1].mean(), 2*sea[..., 0].mean())
+        bell, title = frame[154:168, 176:192], frame[164:194, 258:444]
+        self.assertGreater(bell[..., 0].mean(), 1.3*bell[..., 2].mean())
+        ink = (title[..., 0] > 80) & (title[..., 0] > title[..., 2]+12)
+        self.assertGreater(ink.mean(), .10)
+
+    def test_music_box_meets_picture(self):
+        for onset, midi in score.KEPT:
+            state = film.describe(round(onset*film.FPS))
+            self.assertGreater(state["call"], .6)
+            self.assertIn((onset, midi+12), [(e["start"], e["midi"]) for e in state["active_events"]
+                                             if e["source"] == "Music box"])
+
     def test_timeline(self):
         states = [json.loads(row) for row in sp.check_output(
             [film.RENDERER, "--timeline"], text=True).splitlines()]
-        self.assertEqual([s["frame"] for s in states], list(range(1080)))
-        self.assertEqual(sum(s["local"] == 0 for s in states), 7)
+        self.assertEqual([s["frame"] for s in states], list(range(film.FRAMES)))
+        self.assertEqual(sum(s["local"] == 0 for s in states), 8)
 
     def test_plate_moves(self):
         first, second = render_raw([472, 480], 2).astype(float)
@@ -120,8 +141,8 @@ class Edit(unittest.TestCase):
         if ref.exists():
             hashes = film.frame_hashes(ref)
             self.assertEqual(list(hashes), list(range(film.FRAMES)))
-            self.assertEqual(hashes[0], hashes[1079])
-            self.assertGreater(len(set(hashes.values())), 1065)
+            self.assertEqual(hashes[0], hashes[film.FRAMES-1])
+            self.assertGreater(len(set(hashes.values())), film.FRAMES-15)
 
 
 class Solvers(unittest.TestCase):
@@ -155,7 +176,7 @@ class Solvers(unittest.TestCase):
         events = json.loads((film.BUILD/"score.json").read_text())
         self.assertTrue(any(e["source"] == "Buoy bell" for e in events))
         self.assertTrue(any(e["source"] == "Bathysphere pressure motor" for e in events))
-        for voice in ("Mother sings the signal", "Calf", "Breach", "Title bell"):
+        for voice in ("Mother sings the signal", "Calf", "Breach", "Title bell", "Mother outside"):
             self.assertTrue(any(e["source"] == voice for e in events), voice)
         self.assertGreaterEqual(sum(e["source"] == "Pressure lock and cable ratchet" for e in events), 5)
 

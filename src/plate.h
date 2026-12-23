@@ -174,11 +174,11 @@ struct Plate : Canvas {
     float squall;
     Plate(int f,int width,const std::string& dir):Canvas(width),c(f),cache(dir){
         char buf[64];
-        if(!c.under()){
+        if(!c.under()&&c.shot!=7){
             snprintf(buf,sizeof buf,"/rain%03d.bin",(f-Cut::marks[c.shot]+13*c.shot)%288);
             drops=readData<Drop>(cache+buf);
         }
-        if(c.shot!=1&&c.shot!=4&&c.shot!=5){
+        if(c.shot!=1&&c.shot!=4&&c.shot!=5&&c.shot!=7){
             snprintf(buf,sizeof buf,"/sea%04d.bin",f);
             ocean.load(readData<V>(cache+buf,65536),c.t);
         }
@@ -190,6 +190,8 @@ struct Plate : Canvas {
     }
     template<class Keep> void trace(const Scene& scene,const View& view,const Rig& g,float x0,float y0,float x1,float y1,int spp,Keep keep);
     void stage();
+    void bottle();
+    void flood();
     void sky();
     void mirror();
     void lighthouse();

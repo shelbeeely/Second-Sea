@@ -8,6 +8,7 @@ struct Rig {
     V dir={-.62f,.50f,.42f},key,zenith,skyline,ground,haze;
     float thin=1.f/9000,lamp=0,gate=0,wet=1,seconds=0,city=0,song=0;
     bool under=false;
+    bool dry=false;                                       // no rain on the lamp glass
 };
 struct Shader {
     const Scene& scene;
@@ -92,9 +93,10 @@ struct Shader {
             P uv=s.uv[0]*w0+s.uv[1]*h.u+s.uv[2]*h.v;
             Mat m=s.mat;
             if(m==PANE&&pass<2){
+                n=I.out(norm(q));if(dot(n,flat)<0)n=n*-1;      // a true ball: no facets in its highlight
                 float c1=abs(dot(n,d)),fr=.04f+.96f*powf(1-c1,5);
                 glare+=tint*env(d-n*(2*dot(d,n)))*(fr*.9f);
-                P bend;float drop=beads({atan2f(q.x,q.z)*27,q.y},g.seconds,bend);
+                P bend;const float drop=g.dry?0:beads({atan2f(q.x,q.z)*World::GLOBE,q.y},g.seconds,bend);
                 V side=norm(cross({0,1,0},n));
                 if(drop>0&&dot(n,d)<0){
                     glare+=tint*V{.55f,.70f,.74f}*(drop*.10f*bell((bend.y-.52f)*5)*bell((bend.x+.25f)*3));
@@ -102,7 +104,15 @@ struct Shader {
                     d=norm(d+(side*bend.x+V{0,bend.y,0})*(-.55f*drop));
                     tint*=1-.22f*drop;
                 }
-                tint*=1-.55f*fr;past+=h.t;
+                // Ruby in the glass: deepest at the limb, where the path is longest.
+                tint*=(1-.55f*fr);tint=tint*mix(V{1,.62f,.34f},V{.50f,.045f,.020f},powf(1-c1,1.3f));past+=h.t;
+                // The lamp fills the whole ball with a coal glow, and the storm
+                // leaves one hard highlight on it.
+                if(pass==0){
+                    glare+=V{1,.115f,.028f}*(g.lamp*(.09f+.22f*powf(c1,2.2f))+.012f);
+                    const V m=d-n*(2*dot(d,n));const float hot=clamp(dot(m,norm(g.dir+V{0,.35f,0}-d*.55f)));
+                    glare+=(g.key+V{.10f,.12f,.13f})*(1.6f*powf(hot,260)+.07f*powf(hot,22));
+                }
                 o=p+d*.02f;h=Hit{};
                 if(!scene.nearest(o,d,h))return glare+tint*env(d);
                 continue;
@@ -139,7 +149,8 @@ struct Shader {
             base=mix(base,V{.050f,.060f,.058f},clamp(ss(-.08f,.42f,run)*(wall?.80f:.35f)));
             // Copper wash bleeds down from the bronze, algae climbs from the sea.
             base=mix(base,V{.075f,.140f,.120f},.55f*ss(.12f,.5f,wear.at[3])*(wall?1.f:0.f));
-            if(m==STONE)base=mix(base,V{.028f,.042f,.030f},ss(-306,-360,q.y+22*broad)*.9f);
+            if(m==STONE)base=mix(base,V{.028f,.042f,.030f},ss(-342,-372,q.y+18*broad)*.9f);
+            if(m==STONE&&id>=240&&id<=248)base*=1.5f;          // ribs and porch are dressed stone
             base*=1-.55f*joint;
             if(m==STONE&&!g.under&&q.y<SEA+30&&wall){
                 // White water runs up the wall and drains back between swells.
@@ -157,6 +168,7 @@ struct Shader {
             float green=clamp(ss(-.10f,.40f,age+.6f*drip+.22f*fine)*(.80f+.35f*up));
             base=mix(V{.235f,.135f,.062f},V{.070f,.165f,.140f},green*.86f);
             base*=.80f+.5f*fine;metal=mix(.86f,.22f,green);
+            if(id>110&&id<118)base=mix(base,V{.17f,.34f,.31f}*(1+.5f*fine),.72f);   // the pale panels of the base
             power=mix(38.f,9.f,green);gloss=.4f;
             n=bump(n,q,.55f,.09f);
             if(m==DOOR){base=mix(base,V{.055f,.075f,.080f},.6f);metal*=.7f;}
@@ -190,10 +202,10 @@ struct Shader {
             break;}
         case WINDOW:{
             uint32_t k=hash32(id*331+7);
-            bool lit=rnd(k)<.26f;
-            float fy=fract(uv.y*4),room=.55f+.45f*rnd(k+1);
-            float mull=.75f+.25f*ss(0,.2f,min(fy,1-fy));
-            if(lit&&!g.under)emit=V{1,.50f,.16f}*(.52f*room*mull*(1-.45f*uv.y));
+            // The hall is lit, and its light climbs the slots. The watch room
+            // under the crown keeps a lamp of its own.
+            const float glow=id>=2000?.62f:.50f*expf(-max(0.f,q.y-World::FOOT)/44)*(.75f+.5f*rnd(k+1))+.022f;
+            if(!g.under)emit=V{1,.50f,.16f}*glow;
             base=V{.010f,.015f,.018f};metal=.0f;gloss=.55f;power=90;
             break;}
         case PORTHOLE:{
@@ -296,11 +308,11 @@ struct Shader {
             }
         }
         if(g.lamp>0&&q.y>-90&&m!=CITY&&dot(p,p)<240*240){
-            V to=p*-1;to.y+=(r()-.5f)*34;to.x+=(r()-.5f)*22;to.z+=(r()-.5f)*22;
+            V to=p*-1;to.y+=(r()-.5f)*15;to.x+=(r()-.5f)*10;to.z+=(r()-.5f)*10;
             float l2=dot(to,to);V l=to/sqrtf(l2);float c=clamp(dot(n,l));
             if(c>0){
                 float k=1500*g.lamp/(l2+500);
-                float seen=scene.blocked(from,l,max(1.f,sqrtf(l2)-31))?0.f:1.f;
+                float seen=scene.blocked(from,l,max(1.f,sqrtf(l2)-World::GLOBE-1.8f))?0.f:1.f;
                 V w=V{1,.52f,.18f}*(k*seen);
                 color+=w*(c*.55f);
                 spec+=w*(.35f*powf(clamp(dot(mirror,l)),power*.6f)*(power+8)*.08f);

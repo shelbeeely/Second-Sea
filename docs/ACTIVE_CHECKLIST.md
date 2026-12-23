@@ -41,7 +41,7 @@ No typeface is on screen now: the title is the owner's logo, and the line under 
 - [x] Introduce the first muted-brass / tuned-metal and low-string / bowed-brass patches.
 - [x] Build distinct mother-whale and calf vocal timbres and envelopes.
 - [x] Design environmental ocean, storm, lighthouse mechanism and Rapture transit-lock sound with spatial perspective and motion.
-- [x] Cue and orchestrate the full score against all seven shots.
+- [x] Cue and orchestrate the full score against all eight shots.
 - [x] Render stereo WAV and machine-readable cue/event data.
 - [ ] Compare old and new score on identical picture ranges.
 - [ ] Inspect waveform, spectrum, clipping, loudness and transitions.
@@ -50,19 +50,23 @@ No typeface is on screen now: the title is the owner's logo, and the line under 
 
 ## 5. Picture and sequence
 
-- [x] Render representative proof frames for all seven shots at delivery aspect ratio.
+- [x] Render representative proof frames for all eight shots at delivery aspect ratio.
 - [ ] Review lighthouse silhouette, Fresnel lens, materials, weather and lighting.
 - [ ] Review whale anatomy, motion, water interaction and mother/calf readability.
 - [ ] Review camera continuity, shot transitions, scale and visual hierarchy.
 - [ ] Review the bathysphere / Rapture transit entrance reveal for physical readability.
 - [ ] Correct defects and regenerate the affected proofs.
+- [x] Rebuild the tower, guardian and globe after the owner's pictures of the game's lighthouse.
+- [x] Rebuild the whale to the species of the owner's reference model.
+- [x] End the film on the ocean, the lighthouse and the city in an upright bottle.
+- [ ] Owner approves the tower, the whale and the ending.
 - [ ] Complete a full-sequence human review; record findings in the Review Log.
 
 ## 6. Technical verification and delivery
 
 - [ ] Run the complete automated test suite on the current `main`.
 - [ ] Generate a fresh proof package and inspect its images, audio and cue data.
-- [x] Confirm the movie decodes to exactly 1,080 frames at 24 fps.
+- [x] Confirm the movie decodes to exactly 1,224 frames at 24 fps.
 - [x] Confirm 1920 × 816 delivery dimensions and stereo 48 kHz audio.
 - [ ] Verify frame hashes, audio/video synchronization, archive contents and checksums.
 - [ ] Render a new full master only after creative proof gates pass.
@@ -72,7 +76,7 @@ No typeface is on screen now: the title is the owner's logo, and the line under 
 ## 7. Release gate
 
 - [ ] Typography is licensed, integrated, deterministic and approved.
-- [ ] All seven shots pass human visual review.
+- [ ] All eight shots pass human visual review.
 - [ ] Score and sound design pass A/B and listening review.
 - [ ] Automated technical verification passes on the exact release commit.
 - [ ] Final master and delivery package are independently inspected.

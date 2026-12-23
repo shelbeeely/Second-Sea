@@ -1,9 +1,9 @@
 # The Second Sea — Storyboard and Shot Specification
 
-**Cut:** 45 seconds / 1,080 frames / 24 fps  
+**Cut:** 51 seconds / 1,224 frames / 24 fps  
 **Creative authority:** [Creative Direction V2](CREATIVE_DIRECTION_V2.md). This storyboard describes the current cut. It is not creative sign-off.  
 **Frame ranges:** zero-based. Timecodes use frame ÷ 24.  
-**Story rule:** The lighthouse is the anchor. The film goes under it and comes back to it.
+**Story rule:** The lighthouse is the anchor. The film goes under it and comes back to it. Then it backs away until the whole world is small enough to hold.
 
 ## Sequence overview
 
@@ -15,9 +15,10 @@
 | 04 | 360–539 | 00:15–00:22.5 | Breach | She breaks the surface and falls |
 | 05 | 540–683 | 00:22.5–00:28.5 | Iris | Near silence, then she answers. A city lights her eye |
 | 06 | 684–863 | 00:28.5–00:36 | Descent | Past mother and calf, down to the city |
-| 07 | 864–1079 | 00:36–00:45 | The second sea | Both seas in one frame. The lock opens. Title |
+| 07 | 864–1043 | 00:36–00:43.5 | The second sea | Both seas in one frame. The lock opens. Title |
+| 08 | 1044–1223 | 00:43.5–00:51 | The bottle | One move from the lamp out through the glass. All of it stands in a bottle |
 
-Shots 01, 06 and 07 were restaged after the owner supplied a split-level reference (REF-04 in the [asset register](ASSET_REGISTER.md)). The earlier headland and storm transit are in Git history and in the `original-cut` branch.
+Shots 01, 06 and 07 were restaged after the owner supplied a split-level reference (REF-04 in the [asset register](ASSET_REGISTER.md)). Shot 08 was added at the owner's request on 2026-12-22 and made the film six seconds longer. The earlier headland and storm transit are in Git history and in the `original-cut` branch.
 
 ## Shot cards
 
@@ -59,7 +60,7 @@ Shots 01, 06 and 07 were restaged after the owner supplied a split-level referen
 - **Sound:** City hum, struck glass as lights appear, the calf answering high.
 - **Review frames:** 684, 744, 772, 812, 846, 863.
 
-### 07 — The second sea (864–1079)
+### 07 — The second sea (864–1043)
 
 - **Picture and timing:**
   1. 864–900: Farewell above the surface. Lamp, moon and storm clearing.
@@ -68,10 +69,24 @@ Shots 01, 06 and 07 were restaged after the owner supplied a split-level referen
   4. 941–975: The lock under the tower opens.
   5. 924–965: The sign rises in front of the great bell, first as a black shape. She crosses it and leaves behind the near tower.
   6. 956–1008: The sea heaps up over it. It breaks the surface at 966–970, S first, drags, then tears free with its feet clear at 986. It swings past its rest and settles on the title chord at 42 s, the moon over the space between its two words. The lamp crosses the letters on that chord.
-  7. 970–1079: The bathysphere is let down on its cable. The calf crosses the great bell.
-  8. 1008–1058: Title held with nothing in front of it. The drips thin out to one last heavy drop, which lands at 1050. Fade to black, the lantern last.
+  7. 970–1043: The bathysphere is let down on its cable. The calf crosses the great bell.
+  8. 1008–1036: Title held with nothing in front of it. The drips thin out to one last heavy drop.
+  9. 1036–1043: The lamp comes round and looks into the lens. The cut is made inside its light.
 - **Acceptance gate:** At 50% scale the late frames must still show the lighthouse, the open lock, the lit bathysphere and its cable.
-- **Review frames:** 864, 900, 930, 948, 962, 970, 985, 1000, 1015, 1040, 1058.
+- **Review frames:** 864, 900, 930, 948, 962, 970, 985, 1000, 1015, 1036, 1043.
+
+### 08 — The bottle (1044–1223)
+
+- **Picture and timing:**
+  1. 1044–1064: Out of the light, close on the ruby globe, an echo of shot 02.
+  2. 1045–1165: One move straight back. The distance grows by equal ratios, so the globe, the guardian, the tower and the sea each get their time.
+  3. 1099: The lens passes through the wall of the bottle, at 45.8 s.
+  4. 1116, 1134, 1170: The light plays its three notes once more, tiny.
+  5. 1120–1165: Water line, city, whales, stand, desk and the owner's letters come into frame.
+  6. 1166–1202: Held. Cork, glass and letters inside the safe area. A whale far larger than the room passes the window, and her eye catches the light.
+  7. 1202–1222: Fade to black, the lantern last.
+- **Acceptance gate:** The bottle stands upright. At 50% scale the held frame must show the ocean, the lighthouse and the city as three things inside one bottle.
+- **Review frames:** 1044, 1052, 1066, 1080, 1099, 1122, 1140, 1190.
 
 ## Storyboard review protocol
 

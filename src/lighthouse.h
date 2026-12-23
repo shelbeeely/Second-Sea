@@ -36,8 +36,8 @@ void Plate::stage(){
         rig.dir=aim({.66f,.42f,.10f});rig.key=V{.40f,.55f,.66f}*1.15f;
         rig.zenith={.018f,.040f,.066f};rig.skyline={.080f,.150f,.190f};rig.ground={.010f,.026f,.036f};rig.thin=1.f/11000;
     }else if(c.shot==1){
-        rig.dir=aim({-.66f,.56f,-.50f});rig.key=V{.34f,.47f,.54f}*(1.05f+2.6f*squall);
-        rig.zenith={.030f,.052f,.066f};rig.skyline={.070f,.112f,.132f};rig.ground={.012f,.022f,.028f};rig.thin=1.f/26000;
+        rig.dir=aim({-.70f,.50f,-.50f});rig.key=V{.40f,.55f,.63f}*(1.75f+2.6f*squall);
+        rig.zenith={.045f,.078f,.098f};rig.skyline={.120f,.185f,.215f};rig.ground={.012f,.022f,.028f};rig.thin=1.f/26000;
     }else{
         rig.dir=aim({-.74f,.46f,-.12f});rig.key=V{.42f,.58f,.66f}*(.80f+2.2f*squall);
         rig.zenith={.040f,.072f,.094f};rig.skyline={.120f,.180f,.205f};rig.ground={.014f,.030f,.038f};rig.thin=1.f/7600;
@@ -172,7 +172,7 @@ void Plate::glare(){
     P o=c.lamp;
     if(c.shot==1){
         float a=c.power*(.10f+.90f*on);
-        glow(o,150+26*k,130+22*k,V{1,.56f,.20f}*(.11f*a));
+        glow(o,150+11*k,130+10*k,V{1,.56f,.20f}*(.11f*a));
         glow(o,1500,900,V{1,.50f,.18f}*(.028f*a));
         glow(o,1700,7+1.6f*k,V{1,.66f,.34f}*(.10f*a));
         return;

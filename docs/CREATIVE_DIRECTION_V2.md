@@ -2,7 +2,7 @@
 
 **Status:** active development brief; supersedes conflicting creative restrictions in revision-1 documents.  
 **Branch:** `creative-direction-v2`  
-**Target cut:** preserve the 45 s / 1,080 frame / 24 fps story structure unless a reviewed animatic proves a timing change is necessary.
+**Target cut:** 51 s / 1,224 frames / 24 fps. The first seven beats keep the timing of the 45-second cut. The owner asked for an eighth on 2026-12-22.
 
 ## 1. Creative mandate
 
@@ -81,14 +81,15 @@ Retain the story and shot grammar while raising the authored quality:
 
 ## 6. Story and runtime
 
-The seven frame ranges are unchanged. Two beats were restaged and renamed after the owner's split-level reference:
+The first seven beats start where they always did. Two of them were restaged and renamed after the owner's split-level reference:
 1. Open water (0–143), formerly Headland
 2. The call (144–251)
 3. Undertow (252–359)
 4. Breach (360–539)
 5. Iris (540–683)
 6. Descent (684–863), formerly Transit
-7. The second sea (864–1079)
+7. The second sea (864–1043)
+8. The bottle (1044–1223), added at the owner's request
 
 Do not change timings just to fit the old score. If the new composition needs a different phrase length, propose a timing adjustment with an animatic and update every frame-based cue, physics bake range, storyboard and test together.
 
@@ -98,7 +99,7 @@ Do not change timings just to fit the old score. If the new composition needs a 
 2. **Creative preproduction:** typography specimen, score section map and motif sketches, revised storyboard notes, final-shot composition study.
 3. **Proof pass:** render representative stills and short audio excerpts; compare old/new. No full master yet.
 4. **Implementation:** integrate typography and new score, update code and tests, keep all renders deterministic.
-5. **Shot review:** review all seven shots at delivery resolution; specifically inspect established regression frames and every cut boundary.
+5. **Shot review:** review all eight shots at delivery resolution; specifically inspect established regression frames and every cut boundary.
 6. **Audio review:** review isolated score, Foley, ambience and final mix on headphones and speakers.
 7. **Master:** only after creative gates pass, run full render, decode, frame hashes, checksum package and human sign-off.
 
@@ -110,7 +111,7 @@ A new master is approved only when all are true:
 - [ ] The score is a substantially new composition and timbral design, not a re-export or mix revision.
 - [ ] Old/new audio A/B evidence and a cue sheet are included.
 - [ ] The lighthouse, guardian, whale/calf and Rapture lock satisfy the Visual Bible.
-- [ ] All seven shots and cut transitions receive human visual review.
+- [ ] All eight shots and cut transitions receive human visual review.
 - [ ] Audio receives human listening review on two playback contexts.
 - [ ] Tests, deterministic render checks, decode, timing and hashes pass.
 - [x] Asset and font provenance/licensing is documented.
