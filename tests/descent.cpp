@@ -4,7 +4,6 @@
 // The way down, as it is seen from outside: what the searchlight falls on, how
 // the city is lit all the way, and the arm that feels the window.
 static const World& W=world();
-static float across(V p){return sqrtf(p.x*p.x+p.z*p.z);}
 static float apart(V p,const Mesh::Face& q){
     const V w=p-q.a;const float A=dot(q.e,q.e),B=dot(q.e,q.f),C=dot(q.f,q.f),d=dot(w,q.e),e=dot(w,q.f),D=max(1e-9f,A*C-B*B),s=(C*d-B*e)/D,t=(A*e-B*d)/D;
     if(s>=0&&t>=0&&s+t<=1){const V r=w-q.e*s-q.f*t;return sqrtf(dot(r,r));}
@@ -102,7 +101,7 @@ static void touch(){
     }
     printf("The arm comes within %.1f of the middle of the ball and stays within %.1f; the hull is %.1f.\n",least,held,World::HULL);
 }
-// The submersible keeps clear of the roofs, the bell and the bathysphere, and
+// The second bathysphere keeps clear of the roofs, the bell and the first, and
 // the whale is long gone when it comes.
 static void rounds(){
     float roof=1e9f,ball=1e9f;const int N=38;
@@ -113,15 +112,16 @@ static void rounds(){
         const Cut c(min(COUNT-1,int(t*FPS)));if(c.shot==6)ball=min(ball,len(c.town.project(i.at)-c.view().project(Dive(c.t).at)));
     }
     // In the bottle the rock and the wall are close to the city.
-    float rock=1e9f,wall=1e9f;const float half=54;
-    #pragma omp parallel for schedule(dynamic,1) reduction(min:rock,wall)
+    float rock=1e9f,wall=1e9f,name=1e9f;const float half=54;
+    #pragma omp parallel for schedule(dynamic,1) reduction(min:rock,wall,name)
     for(int f=1578;f<COUNT;f+=14){
-        const Cut c(f);Plate p(f,160,"build/cache");const Bottle B(p);const Instance i=sights().round(c.t);float slope;
-        const V g=i.at*B.KC+B.C;wall=min(wall,(GLASS.r(g.y,slope)-WALL-across(g))/B.KC);
+        const Cut c(f);Plate p(f,160,"build/cache");const Bottle B(p);const Instance i=sights().round(c.t);
+        const V g=i.at*B.KC+B.C;wall=min(wall,Flask::room(g)/B.KC);
+        for(const Instance& k:B.streets.all)for(const Mesh& m:sights().word)if(k.mesh==&m)for(const Mesh::Face& q:m.face){const V d=(k.grown(q.a)+k.at-i.at);name=min(name,sqrtf(dot(d,d)));}
         for(const Instance& k:B.coast.all)if(k.mesh==&W.rock||k.mesh==&W.tower||k.mesh==&sights().gauge)for(const Mesh::Face& q:k.mesh->face){const V d=((k.out(q.a)+k.at)*B.KT+B.T-g)*(1/B.KC);rock=min(rock,sqrtf(dot(d,d)));}
     }
-    printf("The submersible passes %.0f from the nearest roof and %.0f px from the bathysphere; in the bottle %.0f from the rock and %.0f from the glass.\n",roof,ball,rock,wall);
-    assert(roof>20&&ball>60&&rock>half+10&&wall>half+10);
+    printf("The second bathysphere passes %.0f from the nearest roof and %.0f px from the first; in the bottle %.0f from the rock, %.0f from the glass and %.0f from the names.\n",roof,ball,rock,wall,name);
+    assert(roof>World::HULL*1.32f+4&&ball>60&&rock>half+10&&wall>half+10&&name>half+10);
 }
 int main(int argc,char** argv){
     setvbuf(stdout,nullptr,_IOLBF,0);cloud.data=readData<V>("build/cache/sky.bin",Cloud::W*Cloud::H);

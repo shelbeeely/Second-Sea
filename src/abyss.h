@@ -115,7 +115,7 @@ void Plate::skyline(){
     streets.all.push_back(Instance::turned(built.city));
     // A dark rank close to the lens. It is kept apart, so she can pass behind.
     streets.all.push_back(Instance::turned(built.spire,{626,0,700}));
-    sights().put(streets.all,c.t,false);
+    sights().put(streets.all,c.t);
     Rig g=rig;g.under=true;g.lamp=0;g.gate=0;g.dir={0,1,0};g.key={};
     g.zenith=V{.004f,.020f,.030f};g.ground=V{.006f,.120f,.055f}*c.city;g.city=c.city;g.song=c.flash;g.neon=c.neon;
     const float lift=1.45f;                // the wide needs more light to read

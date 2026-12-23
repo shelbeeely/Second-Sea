@@ -1,11 +1,12 @@
 #pragma once
 #include "dive.h"
+#include "colossus.h"
 // What there is to see on the way down: two depth plates on the rock, the crabs,
-// a diver, an arm out of the dark, and in the city three bridges, the keeper with
-// his lantern, four names in neon and a submersible on its rounds. Drawn only in
-// the farewell and in the bottle, so the city she passes earlier is left alone.
+// a diver, an arm out of the dark, and in the city three bridges, a colossus,
+// four names in neon and a second bathysphere on its rounds. Drawn only in the
+// farewell and in the bottle, so the city she passes earlier is left alone.
 struct Sights {
-    Mesh gauge,quarter,word[4],sub,diver,crab[2];
+    Mesh gauge,quarter,word[4],diver,crab[2];
     // An alphabet of single strokes, as a glass-bender would lay them out. One
     // unit high; only the letters the film needs.
     struct Glyph {float wide;vector<vector<P>> stroke;};
@@ -40,11 +41,11 @@ struct Sights {
     static float width(const char* s,float cap,float gap){float w=0;for(;*s;s++)w+=(glyph(*s).wide+gap)*cap;return w-gap*cap;}
     // A word in bent tube, centred at `o` and facing the lens. `id` counts letters
     // on from the first, for the ones that come on in turn; `step` keeps it still.
-    static void write(Builder& b,const char* s,V o,float cap,float r,uint32_t id,int step=1,bool down=false,float gap=.26f){
-        const int count=int(strlen(s));float x=-width(s,cap,gap)/2;
+    static void write(Builder& b,const char* s,V o,float cap,float r,uint32_t id,int step=1,bool down=false,float gap=.26f,float arch=0){
+        const int count=int(strlen(s));const float half=width(s,cap,gap)/2;float x=-half;
         for(int i=0;i<count;i++){
             const Glyph g=glyph(s[i]);b.id=id+i*step;
-            const P at=down?P{-g.wide*cap/2,(count-1)*cap*.62f-i*cap*1.24f-cap/2}:P{x,-cap/2};
+            const P at=down?P{-g.wide*cap/2,(count-1)*cap*.62f-i*cap*1.24f-cap/2}:P{x,-cap/2-arch*sq((x+g.wide*cap/2)/half)};
             for(const auto& line:g.stroke){vector<V> p;for(P q:line)p.push_back(o+V{at.x+q.x*cap,at.y+q.y*cap,0});for(size_t n=0;n<p.size();n++){if(n)b.tube({p[n-1],p[n]},r,r,8);b.ball(p[n],r,8);}}
             x+=(g.wide+gap)*cap;
         }
@@ -166,94 +167,156 @@ struct Sights {
             b.mat=GLOW;b.id=0;b.ball(p+V{0,h-p.y+6,0},4.2f,10);
         }
     }
-    // The keeper: robe like a fluted column, a lantern held up over the roofs.
-    void keeper(){
-        Builder b(quarter);b.mat=CONCRETE;b.id=780;
-        float y=0;for(P s:{P{54,26},P{46,62},P{38,92},P{32,112}}){b.box(World::KEEPER.x-s.x,World::KEEPER.x+s.x,y,s.y,World::KEEPER.z-s.x,World::KEEPER.z+s.x,1.6f);y=s.y;}
-        b.O=World::KEEPER+V{0,112,0};b.k=2.25f;b.yaw(-.16f);b.mat=STATUE;b.id=0;
-        b.net([](V p){
-            using namespace sdf;
-            const float turn=atan2f(p.x,p.z),low=ss(66,8,p.y);
-            V r=p;const float swell=1+.085f*cosf(turn*13)*low;r.x/=swell;r.z/=swell;
-            float d=capsule({r.x*.86f,r.y,r.z},{0,-6,0},{0,58,0},17.5f,9.2f);
-            d=blend(d,ellipsoid(p-V{0,68,0},{13,15,8.6f}),7);
-            for(int s:{-1,1})d=blend(d,ellipsoid(p-V{s*11.5f,76,-.5f},{5.6f,5,5.4f}),5);
-            // The cloak falls behind, wider than the robe.
-            const float f=ss(82,0,p.y);d=blend(d,slab({p.x,p.y-38,p.z+7+4*f+1.1f*cosf(p.x*.9f)},{mix(11.5f,25.f,f),42,2.6f},1.8f),4);
-            d=blend(d,capsule(p,{0,80,0},{0,87,.6f},4.3f,3.6f),2.5f);
-            d=blend(d,ellipsoid(p-V{0,93.5f,1.2f},{5.2f,7,6}),1.6f);
-            d=blend(d,ellipsoid(p-V{0,96.5f,-.4f},{6.9f,5.6f,7}),1.2f);                 // a sou'wester
-            d=min(d,ellipsoid(p-V{0,94.4f,-1.6f},{8.6f,1.5f,9.4f}));
-            d=blend(d,capsule(p,{0,94.6f,6.6f},{0,91.2f,8.6f},.8f,1.3f),.8f);            // nose, brow, beard
-            d=blend(d,capsule(p,{-3.2f,95.2f,6.2f},{3.2f,95.2f,6.2f},.9f,.9f),.7f);
-            d=blend(d,ellipsoid(p-V{0,86.2f,5.4f},{4.0f,5.6f,3.0f}),1.2f);
-            d=blend(d,capsule(p,{12.5f,77,0},{18.5f,90,3},4.6f,3.9f),3);d=blend(d,capsule(p,{18.5f,90,3},{15.5f,108,6},3.8f,2.8f),2.4f);
-            d=blend(d,capsule(p,{-12.5f,76,0},{-17,60,4},4.5f,3.8f),3);d=blend(d,capsule(p,{-17,60,4},{-6,54,11.5f},3.7f,2.8f),2.4f);
-            return min(d,capsule(p,{-5,66,12.5f},{-5,40,12.5f},2.2f,2.2f));},{-28,-1,-18},{28,114,20},.62f);
-        const V l={15.2f,113,6.4f};b.mat=BRASS;b.lathe({{.8f,-3},{4.6f,-2},{4.6f,0},{4.2f,.4f}},12,l);b.lathe({{4.8f,10},{4.8f,11.4f},{1.2f,15.5f},{.6f,18}},12,l);
-        for(int k=0;k<6;k++){const float a=TAU*k/6;b.tube({l+V{4.2f*cosf(a),0,4.2f*sinf(a)},l+V{4.2f*cosf(a),10,4.2f*sinf(a)}},.42f,.42f,5);}
-        b.mat=GLOW;b.id=1;b.lathe({{.1f,.5f},{3.2f,1.5f},{3.6f,5},{3.0f,9},{.1f,10}},12,l);
-    }
-    struct Sign {const char* text;V at;float cap,r;bool down;};
-    static constexpr Sign SIGNS[4]={
-        {"FINLEY",{1022,330,-242},29,2.7f,true},{"BELLA MIA'S",{694,292,-520},31,2.9f,false},
-        {"SIR PRIZE",{-30,292,-122},28,2.5f,false},{"FLEET HALL",{-778,318,-34},31,2.7f,false}};
-    void neon(){
-        int k=0;for(const Sign& s:SIGNS){
-            Builder b(word[k]);b.mat=NEON;b.id=0;write(b,s.text,s.at,s.cap,s.r,uint32_t(k*16),1,s.down);
-            // What holds it up: rails behind the letters and legs down to the roofs.
-            b.mat=IRON;b.id=0;const float w=s.down?s.cap*.52f:width(s.text,s.cap,.26f)/2+8,h=s.down?6*s.cap*.62f+6:s.cap*.5f+7;const V o=s.at-V{0,0,6};
-            for(float y:{-h,h})b.tube({o+V{-w,y,0},o+V{w,y,0}},1.5f,1.5f,6);
-            if(s.down)for(float x:{-w,w})b.tube({o+V{x,-h,0},o+V{x,h,0}},1.5f,1.5f,6);
-            else b.tube({o+V{-w,0,0},o+V{w,0,0}},1.0f,1.0f,6);
-            if(s.down)for(float y=-h*.8f;y<=h*.8f;y+=h*.4f)b.tube({o+V{0,y,0},o+V{34,y,-30}},1.4f,1.4f,6);
-            else{const int legs=5;for(int i=0;i<legs;i++){const float x=mix(-w*.94f,w*.94f,float(i)/(legs-1));b.tube({o+V{x,h,0},o+V{x,-s.at.y,0}},1.5f,1.5f,6);
-                if(i+1<legs){const float z=mix(-w*.94f,w*.94f,float(i+1)/(legs-1));for(float y=-h;y>-s.at.y+40;y-=58){b.tube({o+V{x,y,0},o+V{z,y-58,0}},.8f,.8f,5);b.tube({o+V{z,y,0},o+V{x,y-58,0}},.8f,.8f,5);}}}}
-            k++;
+    // The colossus: a slim figure drawn up to its full height, arms raised and hands
+    // joined overhead, before a fan of bronze that springs from its feet. The figure
+    // is not ours: see colossus.h.
+    void figure(Builder& b){
+        const int n=int(std::size(colossus::face));auto at=[](int i){const auto& p=colossus::corner[i];return V{p[0]*.01f,p[1]*.01f,p[2]*.01f};};
+        vector<V> flat(n);vector<vector<int>> round(std::size(colossus::corner));
+        for(int k=0;k<n;k++){const auto& f=colossus::face[k];const V a=at(f[0]);flat[k]=cross(at(f[1])-a,at(f[2])-a);for(int c:f)round[c].push_back(k);}
+        // Shaded smooth where it is rounded, and with an edge where it has one.
+        for(int k=0;k<n;k++){
+            const auto& f=colossus::face[k];V soft[3];
+            for(int c=0;c<3;c++){V s;for(int o:round[f[c]])if(dot(norm(flat[o]),norm(flat[k]))>.74f)s+=flat[o];soft[c]=norm(s);}
+            b.smoothTri(at(f[0]),at(f[1]),at(f[2]),soft[0],soft[1],soft[2]);
         }
     }
-    void boat(){
-        Builder b(sub);b.X={0,0,1};b.Y={1,0,0};b.Z={0,1,0};          // its long way is +X, nose first
-        b.mat=BRONZE;b.id=905;
-        b.lathe({{1.5f,-50},{4,-48},{7.5f,-40},{12.5f,-25},{15.6f,-6},{16,8},{15,22},{13.2f,29}},26);
-        b.mat=BRASS;b.id=0;for(float x:{-25.f,-6.f,10.f,29.f}){const float r=x<-20?12.9f:x<0?16.1f:x<20?16.3f:13.7f;b.lathe({{r-.8f,x-1.1f},{r,x-1.1f},{r,x+1.1f},{r-.8f,x+1.1f}},26);}
-        b.mat=GLOW;b.id=4;b.lathe({{12.6f,29.5f},{11.4f,34},{8.4f,38.4f},{4.4f,41},{.1f,42}},20);
-        b.mat=IRON;for(int k=0;k<6;k++){const float a=TAU*k/6;vector<V> p;for(P q:{P{13,29},P{12,34},P{8.9f,38.8f},P{4.6f,41.6f},P{.6f,42.6f}})p.push_back({q.x*cosf(a),q.y,q.x*sinf(a)});b.tube(p,.7f,.7f,5);}
-        b.X={1,0,0};b.Y={0,1,0};b.Z={0,0,1};
-        b.mat=BRONZE;b.id=905;b.lathe({{7.4f,11},{7,20},{6.4f,24},{3,26},{.2f,26.4f}},18,{1,0,0});
-        b.mat=IRON;b.id=0;b.tube({{-3,24,0},{-3,37,0},{1.5f,38.5f,0}},.8f,.8f,6);
-        b.mat=GLOW;b.id=4;for(int s:{-1,1}){for(float x:{-17.f,-6.f,5.f,16.f})b.ball({x,2.5f,s*(x<-10?13.2f:15.f)},2.3f,10);b.ball({1.f+3,18,s*6.2f},1.5f,8);}
-        b.id=5;b.ball({38,-10,0},2.7f,12);b.id=6;b.ball({-3,38.6f,0},1.3f,8);
-        b.mat=BRONZE;b.id=905;b.slab({{-44,0},{-30,3},{-41,21},{-52,23},{-53,3}},-1.1f,1.1f);b.slab({{-44,0},{-53,-3},{-52,-19},{-43,-18},{-31,-3}},-1.1f,1.1f);
-        b.Y={0,0,1};b.Z={0,-1,0};for(int s:{-1,1}){vector<P> f={{-42,s*4.f},{-30,s*5.f},{-41,s*22.f},{-51,s*23.f},{-52,s*4.f}};if(s<0)std::reverse(f.begin()+1,f.end());b.slab(f,-1,1);}
-        b.Y={0,1,0};b.Z={0,0,1};b.mat=IRON;for(int s:{-1,1})b.tube({{-26,-15,s*7.f},{24,-15.5f,s*7.f}},1.6f,1.6f,7);
-        b.mat=BRASS;for(int k=0;k<4;k++){const float a=TAU*k/4+.4f;b.tube({{-52,0,0},{-53.5f,5*cosf(a),5*sinf(a)},{-52.5f,10*cosf(a),10*sinf(a)}},2.2f,1.0f,6);}
+    void statue(){
+        Builder b(quarter);b.mat=CONCRETE;b.id=780;const V at=World::COLOSSUS;
+        float y=0;for(P s:{P{64,26},P{54,58},P{45,84},P{37,World::PLINTH}}){b.box(at.x-s.x,at.x+s.x,y,s.y,at.z-s.x,at.z+s.x,1.6f);y=s.y;}
+        b.O=at+V{0,World::PLINTH,0};b.k=1.66f;b.yaw(-.13f);b.mat=STATUE;b.id=1;figure(b);b.k=3.3f;
+        // The fan: three blades to a side, straight up at first and then thrown wide, each with a lit edge.
+        for(int s:{-1,1})for(int k=0;k<3;k++){
+            const float x=5.2f+2.7f*k,z=-5.2f-1.0f*k,bend=47.f-6*k,out=9.5f+7.5f*k,up=25.f-7*k;const V dir=norm(V{out,up,0});vector<V> edge;
+            auto put=[&](P a,P c,P e,P g){vector<P> f={{s*a.x,a.y},{s*c.x,c.y},{s*e.x,e.y},{s*g.x,g.y}};if(s<0)std::reverse(f.begin(),f.end());b.mat=STATUE;b.id=0;b.slab(f,z-.8f,z);};
+            const float w=1.0f+.3f*k;const P n={dir.y*w,-dir.x*w},tip={x+out,bend+up},knee={x,bend};
+            put({x-w,0},{x+w,0},{x+w,bend-1},{x-w,bend+1});put({knee.x-w,knee.y+1},{knee.x+w,knee.y-1},tip+n*1.9f,tip-n*1.9f);
+            b.mat=GLOW;b.id=0;b.tube({{s*x,1,z+.2f},{s*x,bend,z+.2f},{s*tip.x,tip.y,z+.2f}},.30f,.42f,6);
+        }
+        b.O={};b.k=1;b.yaw(0);b.mat=GLOW;b.id=0;for(int e:{-1,1})b.ball(at+V{e*30.f,World::PLINTH+3,30},4,10);    // the lamps at its feet
     }
-    // The quarter, its names and the submersible. The bottle is narrower than the
-    // view, so it keeps the two names that fit.
-    void put(vector<Instance>& all,float t,bool kept)const{
+    // Four names, each on a front of its own. They are built about their middle, and
+    // `aside` is how far they move over on the roofs when they grow in the bottle.
+    struct Sign {const char* text;V at;float cap,r;bool down;float aside;};
+    static constexpr Sign SIGNS[4]={
+        {"FINLEY",{1014,344,-236},29,2.6f,true,-40},{"BELLA MIA'S",{716,330,-520},31,2.5f,false,-16},
+        {"SIR PRIZE",{-34,296,-122},30,2.7f,false,-92},{"FLEET HALL",{-731,352,30},32,2.3f,false,36}};
+    static constexpr float GROWN=1.42f;
+    enum Gas {OWN,CYAN,GOLD,RED,VIOLET,MINT,IVORY,PINK};           // solid.h has the colours
+    enum Enamel {OXBLOOD,ROSE,FAN,NAVY,STEEL,TEAL,SCARLET};
+    static vector<P> arc(P o,float rx,float ry,float from,float to,int n){
+        vector<P> p;for(int i=0;i<=n;i++){const float a=mix(from,to,float(i)/n);p.push_back({o.x+rx*sinf(a),o.y+ry*cosf(a)});}return p;}       // 0 is up, and round to the right
+    void neon(){
+        for(int k=0;k<4;k++){
+            const Sign& s=SIGNS[k];Builder b(word[k]);
+            // A tube bent through these points; the lower the slot the sooner it lights.
+            auto tube=[&](const vector<P>& p,Gas gas,int slot,float r,float z){
+                b.mat=NEON;b.id=gas*64+k*16+slot;
+                for(size_t i=0;i<p.size();i++){if(i)b.tube({{p[i-1].x,p[i-1].y,z},{p[i].x,p[i].y,z}},r,r,7);b.ball({p[i].x,p[i].y,z},r,7);}};
+            auto both=[&](vector<P> p,Gas gas,int slot,float r,float z){tube(p,gas,slot,r,z);for(P& q:p)q.x=-q.x;tube(p,gas,slot,r,z);};
+            auto board=[&](const vector<P>& p,Enamel e,float z){b.mat=BOARD;b.id=k*16+e;b.slab(p,z-2.5f,z);};
+            // A strip between two curves over the same stretch.
+            auto strip=[&](float x0,float x1,int n,auto low,auto high,Enamel e,float z){
+                b.mat=BOARD;b.id=k*16+e;
+                for(int i=0;i<n;i++){const float u=mix(x0,x1,float(i)/n),v=mix(x0,x1,float(i+1)/n);
+                    b.quad({u,low(u),z},{v,low(v),z},{v,high(v),z},{u,high(u),z});b.quad({v,low(v),z-2.5f},{u,low(u),z-2.5f},{u,high(u),z-2.5f},{v,high(v),z-2.5f});
+                    b.quad({u,high(u),z},{v,high(v),z},{v,high(v),z-2.5f},{u,high(u),z-2.5f});b.quad({v,low(v),z},{u,low(u),z},{u,low(u),z-2.5f},{v,low(v),z-2.5f});}};
+            auto closed=[](vector<P> p){p.push_back(p[0]);return p;};
+            auto rounded=[&](float w,float lo,float hi,float r){                      // a plate with round corners
+                vector<P> p;for(int c=0;c<4;c++){const P o={c<2?w-r:r-w,c==0||c==3?hi-r:lo+r};const vector<P> q=arc(o,r,r,c*PI/2,(c+1)*PI/2,5);p.insert(p.end(),q.begin(),q.end());}
+                std::reverse(p.begin(),p.end());return p;};
+            const float half=s.down?s.cap*.5f:width(s.text,s.cap,.26f)/2;
+            float low=-30,wide=half;
+            if(k==0){                                    // a blade like a tower of its own, stepped at the crown and down its sides
+                board({{-25,-121},{25,-121},{25,116},{-25,116}},OXBLOOD,-3);board({{-17,116},{17,116},{17,131},{-17,131}},OXBLOOD,-3);board({{-9,131},{9,131},{9,144},{-9,144}},OXBLOOD,-3);
+                board({{-35,-121},{35,-121},{35,64},{-35,64}},OXBLOOD,-7);board({{-44,-121},{44,-121},{44,8},{-44,8}},OXBLOOD,-11);
+                both({{0,144},{9,144},{9,131},{17,131},{17,116},{25,116},{25,-121}},GOLD,1,1.5f,-1.5f);
+                both({{30,64},{35,64},{35,-121}},RED,4,1.3f,-5);both({{39.5f,8},{44,8},{44,-121}},GOLD,7,1.3f,-9);
+                for(int i=0;i<3;i++)tube({{-46.f+9*i,-127.f-7*i},{46.f-9*i,-127.f-7*i}},i==1?RED:GOLD,9+i,1.4f,-3);
+                tube({{0,144},{0,162}},GOLD,0,1.2f,-3);for(int i=-2;i<=2;i++)tube({P{0,162}+rot(P{0,5},i*.62f),P{0,162}+rot(P{0,i?14.f:18.f},i*.62f)},RED,0,1.1f,-3);
+                low=-141;wide=30;
+            }else if(k==1){                              // a cartouche of lit glass before an open fan
+                const P hinge={0,-30};const int ribs=9;const float R=106,open=1.12f;
+                for(int i=0;i<ribs;i++){                  // its leaves, each with a round end
+                    const float a=mix(-open,open,float(i)/ribs),c=mix(-open,open,float(i+1)/ribs),m=.5f*(a+c),w=R*sinf((c-a)/2);const P tip=hinge+P{sinf(m),cosf(m)}*(R*cosf((c-a)/2));
+                    vector<P> leaf={hinge},edge;for(int j=0;j<=6;j++){const float u=PI*j/6;edge.push_back(tip+rot(P{-cosf(u)*w,sinf(u)*w*.72f},-m));}
+                    leaf.insert(leaf.end(),edge.rbegin(),edge.rend());board(leaf,FAN,-12);tube(edge,PINK,10,1.3f,-10);
+                }
+                for(int i=0;i<=ribs;i++){const float a=mix(-open,open,float(i)/ribs);tube({hinge+P{sinf(a),cosf(a)}*40,hinge+P{sinf(a),cosf(a)}*R},VIOLET,8,1.2f,-10);}
+                vector<P> round=arc({},half+24,33,TAU,0,40);round.pop_back();board(round,ROSE,-3);
+                tube(arc({},half+24,33,0,TAU,40),VIOLET,1,2.3f,-1.5f);tube(arc({},half+17,27.5f,0,TAU,40),PINK,4,1.0f,-1);
+                for(int i=0;i<3;i++){vector<P> fold=arc({0,-14},half*(.86f-.21f*i),36+9.5f*i,PI*.5f+.75f,PI*1.5f-.75f,14);tube(fold,i%2?PINK:VIOLET,9+i,1.4f,-6);}
+                low=-34;
+            }else if(k==2){                              // three banners one behind the other, and a helm over them
+                const float w=half+15;auto bow=[&](float x){return -11*sq(x/w);};
+                for(int i=2;i>=0;i--){
+                    const float side=w-13*i,up=27+13.5f*i,z=-3-4.f*i;const auto high=[&](float x){return up+bow(x);};const auto under=[&](float x){return (i?0.f:-28.f)+bow(x);};
+                    strip(-side,side,16,under,high,NAVY,z);
+                    vector<P> line;for(int j=0;j<=16;j++){const float x=mix(-side,side,j/16.f);line.push_back({x,high(x)});}
+                    if(!i)for(int j=16;j>=0;j--){const float x=mix(-side,side,j/16.f);line.push_back({x,under(x)});}
+                    else{line.insert(line.begin(),{-side,27.f+13.5f*(i-1)+bow(side)});line.push_back({side,27.f+13.5f*(i-1)+bow(side)});}
+                    tube(i?line:closed(line),MINT,1+3*i,i?1.5f:1.9f,z+1.5f);
+                }
+                for(int e:{-1,1}){                       // its ends hang down behind, notched
+                    vector<P> t={{e*(w-20),-20},{e*(w+13),-26},{e*(w+7),-41},{e*(w+15),-57},{e*(w-18),-49}};if(e<0)std::reverse(t.begin(),t.end());
+                    board(t,NAVY,-9);tube({{e*(w-1),-22},{e*(w+13),-26},{e*(w+7),-41},{e*(w+15),-57},{e*(w-18),-49},{e*(w-20),-32}},MINT,9,1.4f,-7.5f);
+                }
+                const float y=57;board({{0,y-8},{17,y+2},{19,y+27},{13,y+43},{-13,y+43},{-19,y+27},{-17,y+2}},STEEL,-5);
+                both({{0,y-8},{17,y+2},{19,y+27},{13,y+43},{0,y+43}},GOLD,10,1.5f,-3.5f);
+                tube({{0,y-6},{0,y+22}},GOLD,11,1.3f,-3.5f);both({{4,y+25},{15,y+27}},IVORY,12,1.7f,-3);
+                for(int i=0;i<3;i++)tube(arc({19.f+3*i,y+44},19.f+3*i,15.f+8*i,-PI/2,.35f+.12f*i,8),RED,13+i%2,1.5f,-5);
+                low=-30;wide=w;
+            }else{                                       // a marquee with the wind in it, the sun coming up behind
+                const float w=half+20;
+                board(rounded(w,-29,29,16),TEAL,-3);board(rounded(w-26,-59,-25,9),TEAL,-6);
+                vector<P> sun=arc({0,24},50,50,PI/2,-PI/2,18);board(sun,TEAL,-9);board({{-76,20},{76,20},{76,41},{-76,41}},TEAL,-7);
+                tube(closed(rounded(w,-29,29,16)),CYAN,1,1.9f,-1.5f);
+                both({{0,41},{0,41},{76,41},{76,31}},CYAN,4,1.4f,-5);
+                tube(arc({0,41},33,33,-PI/2,PI/2,16),GOLD,6,1.6f,-7);tube(arc({0,41},14,14,-PI/2,PI/2,10),RED,5,1.6f,-7);
+                for(int i=-3;i<=3;i++){const P d={sinf(i*.44f),cosf(i*.44f)};tube({P{0,41}+d*18,P{0,41}+d*29},GOLD,7,1.2f,-7);tube({P{0,41}+d*38,P{0,41}+d*(i%2?50.f:60.f)},RED,8,1.3f,-7);}
+                for(int i=0;i<3;i++){const float x=w+30-19*i,yy=-37-8.f*i;tube({{-x,yy},{x,yy}},CYAN,9+i,1.6f,-3.5f);for(int e:{-1,1}){b.ball({e*x,yy,-3.5f},2.8f,8);}}
+                for(int e:{-1,1})for(int i=0;i<3;i++)tube({{e*(w+6),12.f-9*i},{e*(w+34-8*i),12.f-9*i}},i==1?GOLD:RED,12,1.4f,-3);
+                b.mat=BOARD;b.id=k*16+SCARLET;const uint32_t red=b.id;b.Z={0,0,.35f};write(b,s.text,{0,0,-2},s.cap,5.6f,red,0);b.Z={0,0,1};
+                low=-59;wide=w-26;
+            }
+            b.mat=NEON;write(b,s.text,{0,k==2?5.5f:0.f,2.2f},s.cap,s.r,uint32_t((k%2?IVORY*64:0)+k*16),1,s.down,.26f,k==2?11*sq(half/(half+15)):0);
+            // What holds it up: rails behind it and legs down to the roofs.
+            b.mat=IRON;b.id=0;const V o={0,0,-16};
+            for(float y:{low+6,low+30})b.tube({o+V{-wide,y,0},o+V{wide,y,0}},1.5f,1.5f,6);
+            const int legs=s.down?2:5;for(int i=0;i<legs;i++){const float x=mix(-wide*.94f,wide*.94f,float(i)/(legs-1));b.tube({o+V{x,low+30,0},o+V{x,-s.at.y,0}},1.5f,1.5f,6);
+                if(i+1<legs){const float z=mix(-wide*.94f,wide*.94f,float(i+1)/(legs-1));for(float y=low+6;y>-s.at.y+40;y-=58){b.tube({o+V{x,y,0},o+V{z,y-58,0}},.8f,.8f,5);b.tube({o+V{z,y,0},o+V{x,y-58,0}},.8f,.8f,5);}}}
+        }
+    }
+    // The quarter, its names and the other bathysphere. In the bottle the names grow on
+    // the roofs as the lens draws off, or nobody could read them at the end.
+    void put(vector<Instance>& all,float t,float grow=1)const{
         all.push_back(Instance::turned(quarter));
-        for(int k=0;k<4;k++)if(!kept||k==1||k==2)all.push_back(Instance::turned(word[k]));
+        for(int k=0;k<4;k++){
+            const Sign& s=SIGNS[k];const float f=(grow-1)/(GROWN-1);Instance i=Instance::turned(word[k],s.at+V{s.aside*f,.13f*s.at.y*f,0});
+            for(V* v:{&i.x,&i.y,&i.z})*v=*v*(1/grow);
+            all.push_back(i);
+        }
         if(t>50)all.push_back(round(t));
     }
-    // On its rounds: out from behind the rock, over the roofs, then about the great
-    // bell on the side away from the rock, which in the bottle stands close to it.
+    // Another bathysphere, built like ours, off the line and under its own screws. On
+    // its rounds: out from behind the rock, over the roofs, then about the great bell
+    // on the side away from the rock, which in the bottle stands close to it.
     // `t` is the film's own clock, the same in the bottle, where it takes its time
     // and so never comes round to the rock again.
     Instance round(float t)const{
-        const float R=360,on=t-.7f*ramp(68,71,t),s=100*(on-61.6f),y=420+9*(on-56)+4*sinf(t*.8f);Instance i;i.mesh=&sub;
+        const float R=336,on=t-.7f*ramp(68,71,t),s=100*(on-61.6f),y=434+9*(on-56)+4*sinf(t*.8f);Instance i;i.mesh=&world().pod;
         const V c={World::HEART.x,y,World::HEART.y};V go;
         if(s<0){i.at=c+V{s,0,R};go={1,0,0};}
         else{const float a=s/R;i.at=c+V{R*sinf(a),0,R*cosf(a)};go={cosf(a),0,-sinf(a)};}
-        i.x=norm(go+V{0,.09f,0});i.z=norm(cross(i.x,V{0,1,0}));i.y=cross(i.z,i.x);return i;
+        i.z=norm(go+V{0,.09f,0});i.x=norm(cross(V{0,1,0},i.z));i.y=cross(i.z,i.x);return i;
     }
     Sights(){
-        plates();crabs();suit();boat();keeper();neon();
+        plates();crabs();suit();statue();neon();
         Builder b(quarter);
         bridge(b,{-1000,212,-36},{-570,212,-52},34,92,20);
         bridge(b,{694,196,-196},{1046,204,-248},30,84,18);
         bridge(b,{82,212,-846},{-186,220,-694},-26,76,16);
-        for(Mesh* m:{&gauge,&quarter,&word[0],&word[1],&word[2],&word[3],&sub,&diver,&crab[0],&crab[1]})m->build();
+        for(Mesh* m:{&gauge,&quarter,&word[0],&word[1],&word[2],&word[3],&diver,&crab[0],&crab[1]})m->build();
     }
 };
 inline const Sights& sights(){static const Sights s;return s;}

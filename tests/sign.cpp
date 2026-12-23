@@ -31,7 +31,7 @@ static void cast(){
 static void haul(){
     typedef Hoist G;
     // It breaks the surface after the last farewell note, S first, is clear of
-    // the water before the title chord, and then only breathes until it is let go.
+    // the water before the title chord, and then only breathes. It is never let go.
     const float first=G::clears(76,-520),last=G::clears(76,500);
     assert(first>40.1f&&first<last&&last<40.6f);
     for(float x:{-520.f,500.f})assert(fabsf(G::clears(-69,x)-41.1f)<.12f);
@@ -41,18 +41,16 @@ static void haul(){
     assert(top>G::lift(42.02f)+4&&top<G::lift(42.02f)+12);
     for(int f=int(G::FROM*FPS)+1;f<1044;f++)for(float x:{-560.f,0.f,560.f}){
         const float t=f/float(FPS),step=G::rise(x,t)-G::rise(x,t-1.f/FPS);
-        if(t<=G::SINK)assert(step<13&&step>-2.5f);
-        if(t>42.4f&&t<=G::SINK)assert(fabsf(G::rise(x,t)-G::lift(42.02f))<4&&fabsf(step)<.4f);
+        assert(step<13&&step>-2.5f);
+        if(t>42.4f)assert(fabsf(G::rise(x,t)-G::lift(42.02f))<4&&fabsf(step)<.4f);
     }
-    // Then it goes down again the way it came, and is under for good before it is out of sight.
-    float was=G::lift(G::SINK),fell=0;
-    for(float t=G::SINK+1.f/FPS;t<G::GONE;t+=1.f/FPS){const float y=G::lift(t),step=y-was;assert(step<.01f&&step>-15&&fabsf(step-fell)<3);fell=step;was=y;}
-    assert(G::clears(-69,0)<G::SINK&&G::lift(44.4f)+80<0&&G::lift(G::GONE)+80<-60);
+    // It stays up to the last frame. In the bottle it hangs a little lower over the water, and never in it.
+    for(int f=1008;f<COUNT-RIDE*FPS;f++){const Cut c(f+RIDE*FPS);for(float x:{-560.f,0.f,560.f}){const float y=G::rise(x,f/float(FPS));assert(fabsf(y-G::lift(42.02f))<14&&y-G::LOW*c.pull.hung-80>2);}}
 }
 static void hang(){
     typedef Hoist G;const Sign& s=sign();
     const float left=G::X+s.glyph[0].lo.x*G::K,right=G::X+s.glyph[8].hi.x*G::K,gap=G::X+(s.glyph[5].hi.x+s.glyph[6].lo.x)*.5f*G::K;
-    for(int f=1008;f<=int(G::SINK*FPS);f++){                      // on the clock that leaves the ride out
+    for(int f=1008;f<=1043;f++){                      // on the clock that leaves the ride out
         const Cut c(f+RIDE*FPS);const float y=G::lift(f/float(FPS)),top=c.horizon+(G::EYE-y-80)*G::K,foot=c.horizon+(G::EYE-y+74)*G::K;
         assert(top>60&&foot<c.horizon+4&&foot<c.line-40);          // in the sky, over the sea it came from
         assert(left>c.lamp.x+100*c.size+40&&right<WIDTH-96);       // clear of the tower and inside the safe area

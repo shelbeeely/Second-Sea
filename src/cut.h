@@ -1,5 +1,5 @@
 #pragma once
-#include "core.h"
+#include "flask.h"
 // All clocks are absolute. Rendering a cut backwards or on a different worker
 // cannot change its state. The edit is quantized to 18-frame beats.
 struct Whale {
@@ -20,17 +20,19 @@ constexpr float SEA=-368;            // mean sea level in the lighthouse's own f
 // move is laid out in the picture first. How large the tower and the city stand
 // in the glass follows from that, so the first frame here is the frame before it,
 // the world all but holds still while the walls come in, and only then recedes.
-// Lengths are centimetres. The bottle stands on the y axis, its sea at y = 0.
+// Lengths are centimetres; for the bottle itself see flask.h.
 struct Pull {
     static constexpr float FROM=43.5f;              // the first frame, on the clock that leaves the ride out
     static constexpr float PACE=.5f;                // how fast the move goes by; the sea and the whales keep their own time
-    static constexpr float NEAR=15.5f,FAR=99.6f;    // from the lens to the middle of the bottle
-    static constexpr float KT0=.565f*(NEAR+1)/1500,KT1=1/54.f,KC0=(NEAR-.2f)/2170,KC1=1/78.f;
+    static constexpr float NEAR=20,FAR=100.5f;       // from the lens to the middle of the bottle
+    static constexpr float KT0=.565f*(NEAR+1)/1500,KT1=Kept::TOWER,KC0=(NEAR-.2f)/2170,KC1=Kept::CITY;
+    static constexpr float KS=.92f*(NEAR-3)/1500;         // a unit of the sign, which hangs close behind the front pane and is as large as it was
     static constexpr P HEART={477,-420};            // the great bell, in the city's own plan
     float e,F,KT,KC,yaw;                            // share of the way, in equal ratios; lens; the two scales; the tower's turn
     P centre,lamp;                                  // the principal point; the lamp in the picture
-    V eye,kept,town,street,moon;                    // lens, lamp and city in the bottle; the lens in the city's units; the moon
+    V eye,kept,town,street,moon,sign;               // lens, lamp and city in the bottle; the lens in the city's units; the moon; the water under the sign
     float disc,glass,water,traced,shown;            // the moon's radius; what the walls bend so far; the real interior; the room
+    float hung;                                     // the sign hangs over the water as the bottle has it, and not as the open sea had it
     float clock;                                    // the time of the move itself, for all that hangs on it
     static float ratio(float a,float b,float f){return a*powf(b/a,f);}
     // How far the lens has drifted since the farewell began, a little at a time.
@@ -40,32 +42,37 @@ struct Pull {
         // One ease: away gently, never in a hurry, and a long settling.
         e=mix(smooth(s),1-powf(1-s,1.8f),ss(0,.9f,s));
         const float x=1.25f*e,k=.15f,f=x<1-k?x:x<1+k?x-sq(x-1+k)/(4*k):1;       // the scales settle before the lens does
-        const float ez=ratio(NEAR,FAR,e),d=ez+1;
+        const float ez=ratio(NEAR,FAR,e);
         F=mix(1500.f,2040.f,e);KT=ratio(KT0,KT1,f);KC=ratio(KC0,KC1,f);
         yaw=mix(.20f-.03f*u,.30f,ss(.1f,.95f,e));
-        centre={960+94*ss(.5f,1,e),286};
-        const float above=6.76f+150.4f*powf(e,.75f);                              // the lens over the water, in pixels at the tower
-        kept={mix(-3.92f,-2.7f,f),-SEA*KT-.05f*f,-1};
-        lamp.x=mix(610-8*u,715.f,ss(.2f,1,e));
+        centre={960-60*ss(.4f,1,e),286};
+        const float above=6.76f+180*powf(e,.75f);                              // the lens over the water, in pixels at the tower
+        kept={mix(-4.989f,-5.27f,f),-SEA*KT-.05f*f,mix(-1.f,-2.3f,f)};
+        const float d=ez-kept.z;
+        lamp.x=mix(610-8*u,646.f,ss(.2f,1,e));
         eye={kept.x+(centre.x-lamp.x)*d/F,above*d/F,ez};
         lamp.y=centre.y+F*(eye.y-kept.y)/d;
-        town={mix(3.08f,2.3f,f)-HEART.x*KC,mix(-4.66f,-8.68f,ss(0,.5f,e)),.2f-HEART.y*KC};
+        const V end=Kept::place(HEART);
+        town={mix(3.986f,end.x,f)-HEART.x*KC,mix(-6.032f,end.y,ss(0,.5f,e)),mix(.2f,end.z,f)-HEART.y*KC};
+        // It fits as it hangs, and only eases over from under the lamp.
+        sign={mix(3.246f,2.6f,f),0,3};hung=ss(43.5f,44.7f,t);
         // The moon keeps its place in the frame at first, then in the bottle.
         const float far=NEAR+2.6f;
-        moon=mix(V{(500-30*u)/1500*far,.0744f+210.f/1500*far,-2.6f},V{3.6f,8.8f,-2.6f},ss(.02f,.9f,e));
+        moon=mix(V{(500-30*u)/1500*far,.0946f+210.f/1500*far,-2.6f},V{5.1f,7.9f,-2.6f},ss(.02f,.9f,e));
         disc=mix(46.f/1500*far,.76f,ss(.02f,.9f,e));
         eye=kept+(eye-kept)*(1+.012f*ss(46,51.5f,t));                              // it never quite stops
         street=(eye-town)/KC;
         glass=ss(43.55f,44.5f,t);water=ss(43.7f,45.9f,t);traced=ss(44.8f,45.7f,t);    // by then the tallest roof is under
-        shown=ss(17.5f,46,ez);
+        shown=ss(22.5f,56,ez);
     }
     // The row where the water in the glass ends, against its far wall.
-    float brink()const{return centre.y+F*eye.y/(eye.z+8.7f);}
+    float brink()const{return centre.y+F*eye.y/(eye.z+Flask::BODY.front(0)-WALL);}
     // Where the water meets the near wall, down a column of the picture.
     float shore(float x)const{
-        constexpr float R=8.74f;
-        const float a=(x-centre.x)/F,A=1+a*a,B=eye.x*a-eye.z,D=B*B-A*(eye.x*eye.x+eye.z*eye.z-R*R);
-        return centre.y+F*eye.y/((-B-sqrtf(max(0.f,D)))/A);
+        const float a=(x-centre.x)/F,w=Flask::BODY.side(0)-WALL,d=Flask::BODY.front(0)-WALL,c=w+d-Flask::BODY.cut;
+        float far=eye.z-d;                                                        // the front pane, the sides and the corners between them
+        for(int s:{-1,1})if(a*s<0){far=max(far,(w-eye.x*s)/(a*s));far=max(far,(c-eye.x*s-eye.z)/(a*s-1));}
+        return centre.y+F*eye.y/min(far,eye.z);
     }
 };
 struct View {
@@ -197,11 +204,19 @@ struct Cut {
             lens=pull.F;lamp=pull.lamp;city=1;gate=1;
             power=.62f+flash*1.7f;turn=swung();
             answer=.75f*ss(48.9f,49.6f,close);
-            whales.push_back({{1440,400},960,-.05f,p*2.1f,.6f,.05f,-.05f,-.10f,0,.09f});
-            whales.push_back({{1120,405},420,.04f,p*2.7f+.9f,.9f,.10f,.05f,-.08f});
+            for(int k=0;k<2;k++){                                                 // drawn as they lie to the lens; bottle.h hangs them where they swim
+                const V a=swims(k,late),go=swims(k,late+.05f)-a;const float yaw=atan2f(go.z,go.x),climb=-.7f*go.y/go.x;
+                whales.push_back(k?Whale{{1120,405},420,.03f+climb,p*2.7f+.9f,.9f,.10f,yaw,-.08f}:Whale{{1440,400},960,-.03f+climb,p*2.1f,.6f,.05f,yaw,-.10f,0,.09f});
+            }
             break;}
         }
     }
+    // Where the mother and the calf have their noses in the bottle: out from behind
+    // the rock, a little nearer all the time, and over the city.
+    static constexpr float SWIM=150;                 // a centimetre of them, in the pixels they are drawn in
+    static V swims(int k,float late){
+        const float w=late-47;
+        return k?V{-5.4f+(.95f-.02f*w)*w,-4.6f+.10f*sinf(w*.9f+2),-5.0f+(.50f-.015f*w)*w}:V{-3.2f+(1.33f-.038f*w)*w,-3.1f+.13f*sinf(w*.55f+.6f),-5.4f+(.55f-.02f*w)*w};}
     // The beam goes once round while the bathysphere is on its way, and is across
     // the letters on the title chord. A little faster once the walls are in.
     float swung()const{const float s=max(0.f,late-43.5f);return 2.15f-(t-36)*((.867f+TAU)/(6+RIDE))-.16f*(s-1+expf(-s));}

@@ -4,6 +4,8 @@
 
 It is not sponsored or approved by them, by Irrational Games, or by anyone else connected with the games. BioShock and its names, characters and designs belong to their respective owners. No logo, artwork, music, model, texture or other file from the games is included.
 
+One figure in the film was made by somebody else. The figure of the statue in the city is the 3D model ["BioShock statue"](https://cults3d.com/en/3d-model/gadget/bioshock-statue) by JlJ, used under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). It was stood upright, scaled, shaded smoothly and lit, and given a plinth and a fan of light of our own. JlJ has nothing to do with this film and has not endorsed it.
+
 ## Strictly non-commercial
 
 This project is free, and it stays free.

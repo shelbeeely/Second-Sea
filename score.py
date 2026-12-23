@@ -123,11 +123,11 @@ SOAR = [
 UNDER = [(0, 0), (10.48, 0), (10.52, 1), (14.98, 1), (15.02, 0), (22.48, 0), (22.52, 1),
          (28.48, 1), (28.5, .5), (36, .5), (36.02, 0), (36.9, 0), (39.4, .72), (43.5 + RIDE, .72), (47.7 + RIDE, 0), (DURATION, 0)]
 # Then the lens draws back and the sea turns out to be in a bottle. There is no
-# cut: the walls come into the frame at 65.8 s and have closed by 69.5, and the
+# cut: the walls come into the frame at 66.3 s and have closed by 70, and the
 # surf goes small behind them as a quiet room opens. The room is ashore, and
 # the first sea is a long way off behind its window.
-GLASS = 44.8 + RIDE
-CLOSED = 48.5 + RIDE
+GLASS = 45.3 + RIDE
+CLOSED = 49 + RIDE
 
 
 def hz(midi):
@@ -629,12 +629,12 @@ def render(cache, output):
         t = clock(length)
         buzz = sum(np.sin(TAU * 120 * h * t + h) / h for h in (1, 2, 3, 5, 7)) * (.9 + .1 * rush(length, 2, 9).clip(-2, 2) * .5)
         place("Neon", at + .24, buzz * smooth(t / .05) * smooth((length - t) / 3), .0024, side, .2)
-    length = 9.0                                       # the submersible, from left to right
+    length = 9.0                                       # the second bathysphere, from left to right
     t = clock(length)
     screw = (.6 * np.sin(TAU * 58 * t) + .35 * np.sin(TAU * 117 * t) + .5 * rush(length, 150, 700)) * (.6 + .4 * np.sin(TAU * 5.4 * t))
     env = smooth(t / 3) * smooth((length - t) / 3.5)
-    place("Submersible", 55.6, screw * env * (1 - t / length), .012, -.20, .2, None, .6)
-    place("Submersible", 55.6, screw * env * (t / length), .012, .50, .2, None, .6)
+    place("Second bathysphere", 55.6, screw * env * (1 - t / length), .012, -.20, .2, None, .6)
+    place("Second bathysphere", 55.6, screw * env * (t / length), .012, .50, .2, None, .6)
     # The arm: a soft weight against the hull, then skin dragged over wet glass.
     thump("Arm on the window", 59.14, 96, 52, .10, .9, 7, -.12, .15)
     length = 1.45

@@ -22,6 +22,9 @@ FPS, FRAMES = 24, (51+RIDE+DRAW)*24-SKIPPED
 # open DISCLAIMER.md and the README.
 DISCLAIMER = ("The Second Sea is an unofficial, non-profit fan work. It is not affiliated with "
               "or endorsed by 2K Games or Take-Two Interactive.")
+# The one thing in the picture made by somebody else (src/colossus.h). Its license asks for this.
+CREDIT = ('Statue in the city: "BioShock statue" by JlJ, cults3d.com/en/3d-model/gadget/bioshock-statue, '
+          "CC BY 4.0 (creativecommons.org/licenses/by/4.0), changed.")
 SWELL = 1656                     # frames of the clock with open sea in them; by then the glass has closed over it
 BLENDER = os.environ.get("BLENDER", "blender")
 JOBS = max(1, int(os.environ.get("JOBS", os.cpu_count() or 1)))
@@ -180,7 +183,7 @@ def render(first, end, width, internal, out, still=False):
                     "-maxrate", "14M", "-bufsize", "22M", "-colorspace", "bt709",
                     "-color_primaries", "bt709", "-color_trc", "bt709", "-c:a", "aac",
                     "-b:a", "256k", "-movflags", "+faststart", "-metadata", "title=The Second Sea",
-                    "-metadata", f"comment={DISCLAIMER} Not for sale or monetization.",
+                    "-metadata", f"comment={DISCLAIMER} Not for sale or monetization. {CREDIT}",
                     str(out), "-map", "[checks]", "-c:v", "rawvideo", "-threads", "1",
                     "-f", "framehash", "-hash", "sha256", str(out.with_suffix(".frames"))]
     args = [str(RENDERER), str(CACHE), str(internal)] + [str(i) for i in range(first, end)]

@@ -28,6 +28,10 @@ class Notice(unittest.TestCase):
         self.assertIn("not affiliated with or endorsed by 2K Games or Take-Two Interactive", film.DISCLAIMER)
         self.assertEqual(Path("DISCLAIMER.md").read_text().split("**")[1], film.DISCLAIMER)
         self.assertIn(film.DISCLAIMER, Path("README.md").read_text()[:900])
+        # The maker of the statue is named wherever the film or its source goes.
+        for text in (film.CREDIT, Path("README.md").read_text(), Path("DISCLAIMER.md").read_text(), Path("src/colossus.h").read_text()):
+            for part in ("BioShock statue", "JlJ", "cults3d.com/en/3d-model/gadget/bioshock-statue", "creativecommons.org/licenses/by/4.0"):
+                self.assertIn(part, text)
 
 
 class Edit(unittest.TestCase):
@@ -105,19 +109,20 @@ class Edit(unittest.TestCase):
 
     def test_world_in_a_bottle(self):
         # The glass has closed, and everything is standing in it: a blue night
-        # over a green sea and a gold bell. The sign went under for good: none on the desk.
+        # over a green sea and a gold bell. The sign is in there with it: none on the desk.
         before, after, frame = render_raw([1367, 1368, 1658], 3).astype(float)
         self.assertLess(np.abs(after-before).mean(), 4)
         self.assertLess(after.max(axis=2).mean(), 1.02*before.max(axis=2).mean())
         # The sea is read near the floor, left of the bell and below the names.
-        night, sea = frame[82:100, 200:215], frame[144:152, 150:178]
+        night, sea = frame[96:104, 206:224], frame[158:166, 160:180]
         self.assertGreater(night[..., 2].mean(), 1.15*night[..., 0].mean())
         self.assertGreater(sea[..., 1].mean(), 1.2*sea[..., 2].mean())
         self.assertGreater(sea[..., 1].mean(), 2*sea[..., 0].mean())
-        bell, title = frame[140:149, 196:214], frame[160:178, 268:378]
+        bell, sign, desk = frame[157:166, 196:210], frame[90:104, 150:200], frame[150:200, 268:378]
         self.assertGreater(bell[..., 0].mean(), 1.3*bell[..., 2].mean())
-        ink = (title[..., 0] > 80) & (title[..., 0] > title[..., 2]+12)
-        self.assertLess(ink.mean(), .03)
+        brass = lambda box: ((box[..., 0] > 80) & (box[..., 0] > box[..., 2]+12)).mean()
+        self.assertGreater(brass(sign), .2)
+        self.assertLess(brass(desk), .03)
 
     def test_the_way_down(self):
         # The city that shines in her eye shines in the next picture too: green light in
@@ -245,6 +250,7 @@ class Solvers(unittest.TestCase):
             film.render(591, 603, 480, 640, out)
             info = json.loads(sp.check_output(["ffprobe", "-v", "error", "-show_streams", "-show_format", "-of", "json", out]))
             self.assertIn(film.DISCLAIMER, info["format"]["tags"]["comment"])
+            self.assertIn(film.CREDIT, info["format"]["tags"]["comment"])
             picture, sound = info["streams"]
             self.assertEqual((picture["codec_name"], sound["codec_name"]), ("h264", "aac"))
             self.assertEqual(int(picture["nb_frames"]), 12)

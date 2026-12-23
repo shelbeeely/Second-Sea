@@ -14,6 +14,8 @@ Every frame of the trailer is computed by the source in this repository. A small
 
 A language model helped write the source. The build uses no image, video, speech or music generation model, and reads no footage, textures, samples or recordings. The title is the project owner's own logo, drawn by the renderer from its outlines and formulas ([record](docs/ASSET_REGISTER.md)). The build bundles no third-party assets. After dependencies are installed, rendering works offline.
 
+The figure of the statue in the city is the 3D model ["BioShock statue"](https://cults3d.com/en/3d-model/gadget/bioshock-statue) by JlJ, used under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). It was stood upright, scaled, shaded smoothly and lit, and given a plinth and a fan of light of our own.
+
 The film is set in the BioShock universe. It uses none of the games' logos, artwork, music or files. The lighthouse, its statue and the whale are built from code but deliberately resemble designs from the games, as the [asset register](docs/ASSET_REGISTER.md) explains.
 
 ## Story and world documents

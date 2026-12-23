@@ -293,11 +293,29 @@ struct Shader {
             break;}
         case NEON:{
             // Each letter catches in its turn, stutters, and holds.
-            const int word=min(3u,id/16);const float q=(g.neon*1.35f-(word*.22f+(id%16)*.022f+.05f*rnd(hash32(id))))*9;
+            const int word=id/16%4;const float q=(g.neon*1.35f-(word*.22f+(id%16)*.022f+.05f*rnd(hash32(id))))*9;
             const float on=q<=0?0:q<1?(rnd(hash32(id*31+uint32_t(q*7)))<.35f+.55f*q?.9f:.06f):1-.035f*rnd(hash32(id*7+uint32_t(g.seconds*24)));
-            static const V gas[]={{1,.13f,.045f},{1,.16f,.40f},{1,.56f,.11f},{.13f,.72f,1}};
-            emit=gas[word]*(3.4f*on*(.72f+.28f*abs(dot(n,d))));base=V{.05f,.06f,.06f};gloss=.5f;power=70;
+            // The gas of the four names, then the colours of the tubes round them.
+            static const V gas[]={{1,.13f,.045f},{1,.16f,.40f},{1,.56f,.11f},{.13f,.72f,1}},tube[]={{},{.10f,.66f,.95f},{1,.52f,.10f},{1,.10f,.035f},{.42f,.14f,1},{.22f,1,.58f},{1,.80f,.68f},{1,.20f,.44f}};
+            const int ink=id/64;const float lone=!ink?3.4f:ink==6?1.75f:2.3f;
+            emit=(ink?tube[ink%8]:gas[word])*(lone*on*(.72f+.28f*abs(dot(n,d))));base=V{.05f,.06f,.06f};gloss=.5f;power=70;
             break;}
+        case BOARD:{
+            // The fronts the tubes stand on: glass lit from inside, or enamel that
+            // has only the light of its own tubes. q is measured from the middle.
+            const int word=id/16%4,kind=id%16;const float on=ss(0,1,(g.neon*1.35f-word*.22f)*5),wear=.82f+.36f*fbm3(q*.05f,3);
+            static const V coat[]={{.10f,.012f,.010f},{.20f,.035f,.07f},{.16f,.025f,.06f},{.010f,.028f,.12f},{.11f,.13f,.14f},{.012f,.045f,.055f},{.16f,.012f,.008f}};
+            const float face=.35f+.65f*ss(.3f,.8f,n.z);base=coat[kind%7]*wear;gloss=.35f;power=50;V lit;
+            switch(kind){
+                case 0:lit=V{1,.12f,.05f}*(.050f+.075f*expf(-sq(q.x/13)));break;
+                case 1:lit=V{1,.060f,.21f}*(.42f+.70f*expf(-sq(q.x/88)-sq(q.y/19)));break;
+                case 2:{const float r=len(P{q.x,q.y+30});lit=V{1,.065f,.24f}*(.16f+.62f*ss(30,112,r));break;}
+                case 3:lit=V{.030f,.12f,.95f}*(.26f+.40f*expf(-sq((q.y+4)/26)));break;
+                case 4:lit=V{.62f,.70f,.72f}*(.14f+.16f*ss(60,96,q.y)*ss(22,0,abs(q.x)));break;
+                case 5:lit=V{.03f,.55f,.80f}*(.045f+.070f*expf(-sq(q.y/22)));break;
+                default:lit=V{1,.040f,.014f}*1.35f;
+            }
+            emit=lit*(on*face*wear);break;}
         case GAUGE:{
             // Two plates on the rock, white enamel letters under hooded lamps.
             const float on=g.mark[id%2];
@@ -319,15 +337,14 @@ struct Shader {
             gloss=.55f;power=30;n=bump(n,q,.7f,.07f);
             break;
         case STATUE:{
-            // Old bronze gone green, floodlit from its own steps, and gold where
-            // the lantern reaches.
+            // Brown bronze, green only in the folds, floodlit from below and gold round the feet.
             const float age=fbm3(q*.11f,4),drip=fbm3(V{q.x*.5f,q.y*.04f,q.z*.5f},3),shown=g.city;
-            base=mix(V{.070f,.165f,.140f},V{.035f,.075f,.068f},ss(-.2f,.4f,age+.5f*drip));
-            const V up_=norm(V{-.45f,-.62f,.64f}),fill=norm(V{.75f,-.25f,.60f}),lamp=World::KEEPER_LAMP-p;const float r2=dot(lamp,lamp);
+            base=id?mix(V{.30f,.20f,.10f},V{.15f,.115f,.06f},ss(0,.5f,age)):mix(V{.15f,.095f,.045f},V{.060f,.066f,.045f},ss(-.15f,.45f,age+.5f*drip));
+            const V up_=norm(V{-.45f,-.62f,.64f}),fill=norm(V{.75f,-.25f,.60f}),lamp=World::COLOSSUS_LAMP-p;const float r2=dot(lamp,lamp);
             const float rake=clamp(dot(n,up_)),side=clamp(dot(n,fill)),gold=clamp(dot(n,lamp/sqrtf(r2)));
-            emit=base*(V{.70f,1.f,.66f}*(8.5f*rake*sqrtf(rake)*expf(-max(0.f,p.y-112)/190))+V{.22f,.60f,.56f}*(1.5f*side*side)
-                +V{1,.52f,.17f}*(15.f*gold/(1+r2/2600)))*(shown*(1-.55f*ss(.1f,-.35f,drip)));
-            gloss=.3f;power=22;n=bump(n,q,.4f,.08f);
+            emit=base*(V{1,.86f,.56f}*(6.5f*rake*sqrtf(rake)*expf(-max(0.f,p.y-World::PLINTH)/260))+V{.22f,.60f,.56f}*(1.5f*side*side)
+                +V{1,.52f,.17f}*((id?8.f:15.f)*gold/(1+r2/2600)))*(shown*(id?1.25f:1-.55f*ss(.1f,-.35f,drip)));
+            gloss=.3f;power=22;n=bump(n,q,.4f,id?.02f:.08f);
             break;}
         case SEABED:
             base=V{.050f,.062f,.056f}*(1+fbm3(q*.03f,4));

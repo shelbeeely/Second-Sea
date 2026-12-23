@@ -1,18 +1,17 @@
 #pragma once
 #include "sign.h"
-// The owner's sign, hauled out of the second sea in the farewell. As the lens draws
-// back it goes down again the way it came, before the glass has closed in.
+// The owner's sign, hauled out of the second sea in the farewell. It stays up: the
+// lens draws back, and it hangs over the water in the bottle as it did in the open.
 // Heights here are in the sign's units, measured from the water.
 struct Hoist {
     static constexpr float K=.92f,EYE=46,FAR=1350,X=1246;           // pixels to a unit, lens above the water, distance, centre
     static constexpr float FROM=38.5f,FALL=420;                     // first seen, on the clock that leaves the ride out; gravity, as on the owner's page
     static constexpr float DEEP=-335;
-    static constexpr float SINK=43.3f,GONE=45.2f;                   // let go; out of sight
+    static constexpr float LOW=22;                                  // how much nearer the water it hangs in the bottle
     float t;
-    // The haul and the way back, as speeds at given moments. It drags as the letters meet the
+    // The haul, as speeds at given moments. It drags as the letters meet the
     // surface, surges when the water lets go, overshoots and takes its own weight.
-    static constexpr float haul[][2]={{38.5f,0},{39.2f,190},{40.f,178},{40.34f,98},{40.56f,112},{40.80f,250},{41.04f,262},{41.42f,84},{41.62f,0},{41.80f,-36},{42.02f,0},
-        {43.30f,0},{43.75f,-250},{44.10f,-330},{44.32f,-215},{45.30f,-170}};
+    static constexpr float haul[][2]={{38.5f,0},{39.2f,190},{40.f,178},{40.34f,98},{40.56f,112},{40.80f,250},{41.04f,262},{41.42f,84},{41.62f,0},{41.80f,-36},{42.02f,0}};
     static float lift(float t){
         float y=DEEP;
         for(size_t i=1;i<std::size(haul);i++){
@@ -40,6 +39,16 @@ struct Hoist {
         for(auto [at,power]:{std::pair{42.f,1.f},{42.75f,.30f},{43.5f,.16f}})s+=power*expf(-sq((x-(t-at)*2300)/250));
         return s;
     }
+    // The light it hangs in: the moon, by where it stands behind the word, and the city below.
+    static Sign::Light night(const Cut& c,V toMoon,P moonAt,float height){
+        Sign::Light L;
+        L.low={.020f,.046f,.066f};L.high={.010f,.022f,.036f};L.cloud={.026f,.049f,.062f};L.rim=V{.20f,.36f,.44f}*.50f;
+        L.sea={.003f,.020f,.018f};L.fill={.082f,.122f,.146f};L.under=V{.014f,.056f,.042f}*(.6f+.6f*c.city);
+        L.moonDir=norm(toMoon);L.moon=V{.75f,.92f,1.05f}*5.f;L.moonAt=moonAt;L.edge=V{.42f,.60f,.70f}*1.5f;
+        L.pool=V{.20f,.60f,.46f}*(.30f+.70f*ss(160,40,height));return L;
+    }
+    static Sign::Light lit(Sign::Light L,float power,float x,float t){
+        L.warm=.38f+.10f*power+1.25f*sweep(x,t);L.key=V{1.05f,.84f,.58f}*(3.3f*L.warm);return L;}
     float dry[Sign::H/3+2];                                         // seconds in the air, by height
     explicit Hoist(float now):t(now){for(int i=0;i<int(std::size(dry));i++)dry[i]=now-clears(Sign::Y0+i);}
     // Depth of the running film. A sheet falls away at once; what is left gathers
@@ -54,13 +63,14 @@ struct Hoist {
 };
 
 void Plate::hoist(){
-    if(c.shot!=6||c.late<Hoist::FROM||c.late>Hoist::GONE)return;
+    if(c.shot!=6||c.late<Hoist::FROM)return;
     typedef Hoist G;
-    // In the last shot it stays with the sea it hangs over, and shrinks with it.
-    static const Cut still(Cut::marks[7]-1);
-    const float shrunk=c.held?c.size/still.size:1,SK=G::K*shrunk,SX=c.held?c.lamp.x+(G::X-still.lamp.x)*shrunk:G::X,HY=c.held?mix(c.base(),c.line,.6f)-G::EYE*SK:c.horizon;
+    // In the last shot it is where the one in the bottle is, over the same water.
+    const Pull& L=c.pull;const float hung=c.held?L.hung:0,off=L.eye.z-L.sign.z,low=G::LOW*hung;
+    const float SK=c.held?L.F*L.KS/off:G::K,SX=c.held?L.centre.x+L.F*(L.sign.x-L.eye.x)/off:G::X;
+    const float HY=c.held?mix(c.horizon,L.centre.y+L.F*L.eye.y/off-G::EYE*SK,hung):c.horizon;
     const Sign& S=sign();const G rig(c.late);const float t=c.late,level=HY+G::EYE*SK,k=SK*s;
-    const float lod=max(log2f(3/k)-.35f,0.f),height=G::lift(t);
+    const float lod=max(log2f(3/k)-.35f,0.f),height=G::lift(t)-low;
     const int x0=max(0,int((SX-660*SK)*s)),x1=min(w,int((SX+660*SK)*s)+1);
     auto place=[&](float x,float y){return P{SX+x*SK,HY+(G::EYE-y)*SK};};
     // How far a point of the sign's own plate is from metal.
@@ -89,14 +99,9 @@ void Plate::hoist(){
     }
     // ---- light. The moon is behind the word and cools it; the lamp is the only
     // warm source, low until its beam comes round.
-    Sign::Light L;
-    const float lamp=.38f+.10f*c.power;
-    L.low={.020f,.046f,.066f};L.high={.010f,.022f,.036f};L.cloud={.026f,.049f,.062f};L.rim=V{.20f,.36f,.44f}*.50f;
-    L.sea={.003f,.020f,.018f};L.fill={.082f,.122f,.146f};L.under=V{.014f,.056f,.042f}*(.6f+.6f*c.city);
-    L.moonDir=norm(V{(c.moon.x-960)/c.lens,(c.horizon-c.moon.y)/c.lens,-1});L.moon=V{.75f,.92f,1.05f}*5.f;
-    L.moonAt={(c.moon.x-SX)/SK,G::EYE+(HY-c.moon.y)/SK-height};L.edge=V{.42f,.60f,.70f}*1.5f;
-    L.pool=V{.20f,.60f,.46f}*(.30f+.70f*ss(160,40,height));
-    auto lit=[&](float x){Sign::Light A=L;A.warm=lamp+1.25f*G::sweep(x,t);A.key=V{1.05f,.84f,.58f}*(3.3f*A.warm);return A;};
+    const float over=HY-c.moon.y;
+    const Sign::Light night=G::night(c,V{(c.moon.x-960)/c.lens,(c.horizon-c.moon.y)/c.lens,-1},{(c.moon.x-SX)/SK,G::EYE+over/SK-height},height);
+    auto lit=[&](float x){return G::lit(night,c.power,x,t);};
     auto film=[&](P p){return rig.film(p);};
     auto ripple=[&](V p){
         return expf(-max(0.f,p.y+height)/60)*(.25f+2.2f*net({p.x*.012f+t*.05f,(p.y*.55f+p.z)*.015f-t*.07f}));
@@ -115,10 +120,10 @@ void Plate::hoist(){
             // Under water the surface meets the sign at the lens line, and the swell bends it.
             const float stir=wet?(1.2f+3.2f*expf(-down/55))*field.n(x*.021f+t*1.3f,y*.050f-t*.9f):0,grow=wet?mix(1.f,1/SWELL,ss(0,60,down)):1;
             const float X=(x-SX)/SK*(wet?1/1.03f:1)+stir,Y=wet?-down*grow/SK+.5f*stir:G::EYE-(y-HY)/SK;
-            const float up=G::rise(X,t);if(Y-up>104||Y-up<-104)continue;
-            const V eye={(960-SX)/SK*.55f,(wet?-20:G::EYE+(HY-c.horizon)/SK)-up,G::FAR},d=norm(V{X,Y-up,0}-eye);
+            const float up=G::rise(X,t)-low;if(Y-up>104||Y-up<-104)continue;
+            const V eye={(960-SX)/SK*mix(.55f,1.f,hung),(wet?-20:G::EYE+(HY-c.horizon)/SK)-up,mix(G::FAR,off/L.KS,hung)},d=norm(V{X,Y-up,0}-eye);
             float miss,at;const float hit=S.trace(eye,d,56,miss,at);const bool on=hit>0;
-            float cv=(on?1:at>0?1-ss(0,1.05f/k,miss):0)*ss(G::GONE,G::GONE-.7f,t);if(cv<=0)continue;
+            float cv=(on?1:at>0?1-ss(0,1.05f/k,miss):0);if(cv<=0)continue;
             V p=eye+d*(on?hit:at);
             if(!on){const P g=S.side(Sign::uv(p),p.z);p.x-=g.x*(miss+.25f);p.y-=g.y*(miss+.25f);}
             const float above=p.y+up;V col;
@@ -163,9 +168,9 @@ void Plate::hoist(){
         }
     }
     // ---- set it in the picture, with a little of the night between it and the lens
-    const V night=air.at(960,c.horizon-30,120);
+    const V dusk=air.at(960,c.horizon-30,120);
     for(size_t i=0;i<img.size();i++)if(mask[i]>0){
-        const bool sky=int(i/w)<=int(edge[i%w]*s);img[i]=img[i]*(1-mask[i])+(sky?mix(ink[i],night*mask[i],.06f):ink[i]);
+        const bool sky=int(i/w)<=int(edge[i%w]*s);img[i]=img[i]*(1-mask[i])+(sky?mix(ink[i],dusk*mask[i],.06f):ink[i]);
     }
     // ---- silt from the sea floor streams off it on the way up
     const float silt=ss(38.7f,39.3f,t)*ss(41.0f,40.2f,t);
@@ -181,7 +186,7 @@ void Plate::hoist(){
     // Lens stars where polished brass faces the lamp, as on the original.
     static constexpr float star[][4]={{-512,-5.5f,1.3f,1},{14,15.2f,1.7f,1},{96,-11.2f,2.1f,.8f},{451,14,1.1f,1},{499,4.6f,2.4f,.6f}};
     for(auto& g:star){
-        const float Y=g[1]+G::rise(g[0],t),x=SX+g[0]*SK,y=HY+(G::EYE-Y)*SK,a=(.18f+.10f*sinf(t*g[2]*2+g[0])+1.1f*G::sweep(g[0],t))*g[3]*ss(8,34,Y);
+        const float Y=g[1]+G::rise(g[0],t)-low,x=SX+g[0]*SK,y=HY+(G::EYE-Y)*SK,a=(.18f+.10f*sinf(t*g[2]*2+g[0])+1.1f*G::sweep(g[0],t))*g[3]*ss(8,34,Y);
         if(a>0)box(x-26,y-26,x+26,y+26,[&](V& p,float u,float v){
             const float dx=(u-x)/SK,dy=(v-y)/SK;
             p+=V{1,.84f,.54f}*(a*(1.3f*expf(-(dx*dx+dy*dy)*.55f)+.34f*expf(-abs(dy)*2.6f-abs(dx)*.24f)+.24f*expf(-abs(dx)*2.6f-abs(dy)*.34f)));
@@ -215,7 +220,7 @@ void Plate::hoist(){
     // One drop: let go at e from (x,y) with a given volume. Returns where it is now.
     auto fall=[&](const Sign::Lip& lip,float e,float vol,float h1,float h2,bool& air,P& at,float& full,float& half){
         const float age=t-e,v0=-7-6*h2+.35f*max(0.f,G::speed(e));full=.80f*cbrtf(vol);air=false;
-        const float x=lip.x+(h1-.5f)*.8f+(1.4f*sinf(e*2.3f+lip.id)+2.2f*(h2-.5f))*age,from=lip.y+G::rise(lip.x,e)-.8f,y=from+v0*age-.5f*G::FALL*age*age,v=v0-G::FALL*age;
+        const float x=lip.x+(h1-.5f)*.8f+(1.4f*sinf(e*2.3f+lip.id)+2.2f*(h2-.5f))*age,from=lip.y+G::rise(lip.x,e)-low-.8f,y=from+v0*age-.5f*G::FALL*age*age,v=v0-G::FALL*age;
         if(y<sea){                                                  // landed: a ring lying flat, and a bead thrown back
             const float hit=(v0+sqrtf(v0*v0+2*G::FALL*max(0.f,from-sea)))/G::FALL,since=age-hit;
             if(lip.drop<1e3f)return 0;
@@ -225,11 +230,10 @@ void Plate::hoist(){
             if(up>0){const P q=place(x+(h1-.5f)*30*since,sea+up);bead({q.x,q.y-.6f},{q.x,q.y+.6f},.42f*full*SK,.9f,0);}
             return 0;
         }
-        if(lip.y+G::rise(lip.x,t)-y>lip.drop)return 0;              // it struck a lower part of the letter
+        if(lip.y+G::rise(lip.x,t)-low-y>lip.drop)return 0;              // it struck a lower part of the letter
         half=.5f*(full*2.f+max(0.f,abs(v)*.0085f));at=place(x,y);air=true;return 1;
     };
-    const bool back=t>G::SINK+.5f;                                // it is going under again, and nothing drips any more
-    if(!back)for(const Sign::Lip& lip:S.lips){
+    for(const Sign::Lip& lip:S.lips){
         const float born=G::clears(lip.y,lip.x);if(born>t)continue;
         // A few low points carry nearly all the water. The rest let go once or twice.
         const float luck=rnd(lip.id*7+1),main=ss(.55f,.80f,luck),T=.36f,f0=3+15*main,f1=.04f+.55f*main*rnd(lip.id*3+2);
@@ -250,15 +254,15 @@ void Plate::hoist(){
         }
     }
     // The last of it: one heavy drop off the foot of the D, on its own.
-    if(!back)for(const Sign::Lip& lip:S.lips)if(lip.drop>1e3f&&abs(lip.x-108)<9&&lip.y<-60){
+    for(const Sign::Lip& lip:S.lips)if(lip.drop>1e3f&&abs(lip.x-108)<9&&lip.y<-60){
         const float e=43.30f,swell=ss(42.3f,e,t);bool air;P at;float full,half;
-        if(t<e){const P q=place(lip.x,lip.y+G::rise(lip.x,t)-1.5f*swell);bead({q.x,q.y-1.2f},{q.x,q.y+1.6f*swell},1.9f*swell*SK,.95f,.6f);}
+        if(t<e){const P q=place(lip.x,lip.y+G::rise(lip.x,t)-low-1.5f*swell);bead({q.x,q.y-1.2f},{q.x,q.y+1.6f*swell},1.9f*swell*SK,.95f,.6f);}
         else if(fall(lip,e,26,.5f,.6f,air,at,full,half)&&air)bead({at.x,at.y-half*SK},{at.x,at.y+half*SK},full*.95f*SK,1,1);
         break;
     }
     // ---- where it cuts the surface: a bright line at the metal, froth torn into
     // streaks that drift off, thrown spray and a breath of mist
-    const float churn=ss(40.16f,40.5f,t)*ss(43.0f,41.4f,t)+ss(43.62f,43.8f,t)*ss(45.2f,44.4f,t);
+    const float churn=ss(40.16f,40.5f,t)*ss(43.0f,41.4f,t);
     if(churn>0){
         vector<float> cut(w),wake(w);
         for(int i=x0;i<x1;i++){
@@ -270,7 +274,7 @@ void Plate::hoist(){
             }
             cut[i]=a;wake[i]=b;
         }
-        const V froth=air.at(960,level*.6f,500)*1.25f+V{.17f,.20f,.20f};const float spread=t>G::SINK?ss(43.8f,45,t):ss(40.3f,41.9f,t);
+        const V froth=air.at(960,level*.6f,500)*1.25f+V{.17f,.20f,.20f};const float spread=ss(40.3f,41.9f,t);
         for(int i=x0;i<x1;i++){
             const float a=wake[i]*churn;if(a<.01f)continue;
             const float x=(i+.5f)*px;
@@ -287,7 +291,7 @@ void Plate::hoist(){
         }
         RNG r{40411};
         for(int i=0;i<900;i++){                                     // spray, thrown while the letters come through
-            const float X=r(-560,560),e=t>G::SINK?mix(43.62f,44.35f,r()):mix(40.22f,41.3f,sqrtf(r())),a=t-e,vy=r(40,175)*(.45f+.55f*r()),vx=r(-30,30),z=r(),y=-G::rise(X,e);
+            const float X=r(-560,560),e=mix(40.22f,41.3f,sqrtf(r())),a=t-e,vy=r(40,175)*(.45f+.55f*r()),vx=r(-30,30),z=r(),y=-G::rise(X,e);
             if(a<=0||metal(X,y)>4)continue;
             const float up=vy*a-.5f*G::FALL*a*a;if(up<0)continue;
             const P q=place(X+vx*a,up);const float vv=abs(vy-G::FALL*a)*.008f;

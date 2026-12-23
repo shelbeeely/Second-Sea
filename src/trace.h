@@ -6,7 +6,7 @@
 // Sampling uses integer hashes of pixel, sample and frame. There is no shared
 // mutable state, so a frame is identical on any worker and in any order.
 enum Mat : uint8_t {STONE,BRONZE,BRASS,IRON,PANE,BASALT,HULLRED,LENS,WINDOW,FLAME,DOOR,TUNNEL,PORTHOLE,PILOT,CAGE,
-    CITY,CONCRETE,BEACON,GLASSHOUSE,TUBE,SEABED,NEON,GAUGE,GLOW,SKIN,STATUE};
+    CITY,CONCRETE,BEACON,GLASSHOUSE,TUBE,SEABED,NEON,GAUGE,GLOW,SKIN,STATUE,BOARD};
 
 struct Hit {
     float t=1e30f,u=0,v=0;
@@ -284,6 +284,7 @@ struct Instance {
     V in(V p)const{p=p-at;return dir(p);}
     V dir(V d)const{return{dot(x,d),dot(y,d),dot(z,d)};}
     V out(V d)const{return x*d.x+y*d.y+z*d.z;}
+    V grown(V d)const{return x*(d.x/dot(x,x))+y*(d.y/dot(y,y))+z*(d.z/dot(z,z));}   // the same for one that has been made larger
     static Instance turned(const Mesh& m,V at={},float yaw=0,float roll=0){
         Instance i;i.mesh=&m;i.at=at;
         V a={cosf(yaw),0,-sinf(yaw)},c={sinf(yaw),0,cosf(yaw)},b={0,1,0};

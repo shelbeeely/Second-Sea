@@ -55,10 +55,12 @@ int main(int argc,char** argv){
     for(int i=0;i<frames;i++){
         const int f=atoi(argv[i+3]);
         if(f<0||f>=FRAMES)return 2;
-        Cut c(order[i]=onClock(f));coast|=c.size>0||c.shot==7;city|=c.shot>=6;last|=c.shot==7;title|=c.shot==7||(c.shot==6&&c.late>=Hoist::FROM);
+        Cut c(order[i]=onClock(f));coast|=c.size>0||c.shot==7;city|=c.shot==6||(c.shot==7&&c.pull.traced<1);last|=c.shot==7;title|=c.shot==7||(c.shot==6&&c.late>=Hoist::FROM);
     }
     if(coast)world();
-    if(city)town(),sights();
+    if(city)town();
+    if(last)kept();
+    if(city||last)sights();
     if(title)sign();
     cloud.data=readData<V>(std::string(argv[1])+"/sky.bin",Cloud::W*Cloud::H);
     auto t0=std::chrono::steady_clock::now();

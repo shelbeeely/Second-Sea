@@ -9,6 +9,7 @@ struct Dive {
     static constexpr float LEAVE=40.4f;                     // the doors are open
     static inline bool lit=true;                            // tests/bottle.cpp puts the lamps out, to see what they add
     static constexpr V CRABS={-80,-645,146};               // a ledge of the rock
+    float glare=0;                                          // far off, a lamp spreads this much further than it is wide
     float seconds;V at,lamp[2],head,beam;                   // its middle; two amber lamps; the searchlight and where it points
     V x,y,z;                                                // how it stands on the line: right, up, ahead
     static constexpr int WAKE=16;
@@ -53,7 +54,8 @@ struct Dive {
         V sum;const float on=lit?ss(40.0f,41,seconds):0;if(on<=0)return sum;
         const V w=o-head;const float dw=dot(d,w),near=dot(w,w)-dw*dw;
         if(near>sq(420.f))return sum;
-        auto spot=[&](V p,V ink,float core,float r,float halo){
+        auto spot=[&](V p,V ink,float core,float wide,float halo){
+            const float r=wide+glare;
             const V l=p-o;const float b=dot(l,d);if(b<=0||b>far+6)return;
             const float q=dot(l,l)-b*b;if(q<sq(130))sum+=ink*(core*expf(-q/(r*r))+halo*sq(1/(1+q/200))*ss(sq(130),0,q));};
         for(int k=0;k<2;k++)spot(lamp[k],V{1,.60f,.20f}*on,1.5f,1.9f,.040f);

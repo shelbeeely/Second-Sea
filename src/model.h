@@ -825,7 +825,8 @@ struct World {
     struct Block {P at;float half,height;uint32_t id;int kind;};
     enum {PIPES,BALEEN,DOME};
     static constexpr P HEART={477,-420};           // the glass bell, in plan
-    static constexpr V KEEPER={168,0,-300},KEEPER_LAMP={201,378,-280};   // the statue, and its lantern; see sights.h
+    static constexpr V COLOSSUS={168,0,-300},COLOSSUS_LAMP={168,86,-222};   // the statue, and the light at its feet; see sights.h
+    static constexpr float PLINTH=106;
     static constexpr float BELL=190;               // its radius
     static const vector<Block>& plan(){
         static const vector<Block> blocks=[]{
@@ -905,10 +906,12 @@ struct World {
         b.mat=CONCRETE;b.id=id;
         turn(b,{{half*1.42f,0},{half*1.42f,9},{half*1.34f,13},{half*1.30f,13},{0,14}},24,at);
     }
-    void metropolis(){
+    // For the bottle, only what stands clear of its walls, and whole.
+    void metropolis(bool corked){
+        auto fits=[&](P at,float half){return !corked||Kept::holds(at,half);};
         Builder b(city);
         for(const Block& k:plan()){
-            if(!k.id)continue;
+            if(!k.id||!fits(k.at,k.half*1.12f)||(corked&&k.at.y>-130&&k.height>200))continue;       // nothing tall before the names
             RNG r{k.id};V at={k.at.x,0,k.at.y};const float w=k.half;
             if(k.kind==PIPES)rank(b,at,w*.78f,k.height,k.id,k.at.y>-900?18:12);
             else if(k.kind==BALEEN){
@@ -958,7 +961,7 @@ struct World {
         b.mat=CONCRETE;turn(b,{{19,94+BELL+26},{17,94+BELL+31},{7,94+BELL+42},{1.4f,94+BELL+60},{.5f,94+BELL+92}},16,at);
         // Lamps down both sides of the avenue, drawing the eye to the bell.
         for(int i=0;i<15;i++)for(int side:{-1,1}){
-            float z=HEART.y+BELL*1.36f+i*58;V o={HEART.x+side*42.f,-4,z};
+            float z=HEART.y+BELL*1.36f+i*58;V o={HEART.x+side*42.f,-4,z};if(!fits({o.x,o.z},9))continue;
             b.mat=CONCRETE;turn(b,{{1.6f,0},{.9f,4},{.8f,24}},6,o);
             b.mat=PORTHOLE;b.id=0;b.ball(o+V{0,27,0},3.0f,8);
         }
@@ -966,7 +969,7 @@ struct World {
         const auto& v=plan();RNG r{8821};
         for(size_t i=0;i<v.size();i++)for(size_t j=i+1;j<v.size();j++){
             P d=v[j].at-v[i].at;float l=len(d);
-            if(l>320||v[i].at.y<-1200||min(v[i].height,v[j].height)<90||r()>.30f)continue;
+            if(l>320||v[i].at.y<-1200||min(v[i].height,v[j].height)<90||r()>.30f||!fits(v[i].at,v[i].half*1.12f)||!fits(v[j].at,v[j].half*1.12f))continue;
             d=d/l;P a=v[i].at+d*(v[i].half*.9f),c=v[j].at-d*(v[j].half*.9f);
             float h=r(26,min(v[i].height,v[j].height)*.32f);
             vector<V> path;for(int k=0;k<=8;k++){P p=mix(a,c,k/8.f);path.push_back({p.x,h+5*sinf(PI*k/8.f),p.y});}
@@ -983,7 +986,7 @@ struct World {
         Builder n(spire);rank(n,{},58,690,40961,40);
     }
     // Only the shots that show the city pay for its million triangles.
-    enum Part {COAST,TOWN};
+    enum Part {COAST,TOWN,KEPT};
     explicit World(Part part){
         #pragma omp parallel
         #pragma omp single
@@ -996,7 +999,7 @@ struct World {
                 m->build();
             }
         }else{
-            metropolis();
+            metropolis(part==KEPT);
             #pragma omp task
             spire.build();
             city.build();
@@ -1005,3 +1008,4 @@ struct World {
 };
 inline const World& world(){static const World w(World::COAST);return w;}
 inline const World& town(){static const World w(World::TOWN);return w;}
+inline const World& kept(){static const World w(World::KEPT);return w;}         // the same city, as much of it as the bottle holds
