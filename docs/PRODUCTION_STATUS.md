@@ -13,7 +13,7 @@
 | Score and sound | PASS — duration, loudness, peak, cue times | OPEN — nobody has listened to it |
 | Picture, all eight shots | PASS — staging, exposure, determinism | OPEN |
 | Deviations from the Visual Bible | Recorded in its section 0 | OPEN |
-| Unbroken last shot | PASS — no cut, flash or isolated step across 1043/1044 | OPEN |
+| Unbroken last shot | PASS — no cut, flash or isolated step across 1547/1548 | OPEN |
 | Disclaimer and non-commercial rule | PASS — README, video file, package and inspector, tested | Set by the owner, 2026-12-23 |
 | Likeness to the game's lighthouse and whale | Built from code, no game files. The disclaimer does not remove this risk | OPEN — the owner should decide knowingly before publishing |
 | Logo | Supplied by the owner and built into the film. Origin of the traced image is unconfirmed | OPEN |

@@ -2,7 +2,7 @@
 
 **Status:** active development brief; supersedes conflicting creative restrictions in revision-1 documents.  
 **Branch:** `creative-direction-v2`  
-**Target cut:** 51 s / 1,224 frames / 24 fps. The first seven beats keep the timing of the 45-second cut. The owner asked for an eighth on 2026-12-22.
+**Target cut:** 72 s / 1,728 frames / 24 fps. The first seven beats keep the timing of the 45-second cut. The owner asked for an eighth on 2026-12-22, and on 2026-12-23 for a seventh that lasts as long as the bathysphere's way down needs.
 
 ## 1. Creative mandate
 
@@ -14,7 +14,7 @@ The current master is a technical baseline, not an approved creative final. The 
 
 - Primary reference is **BioShock 1 / BioShock 2 Rapture**, not Columbia.
 - Draw from 1930s–1950s Art Deco, Streamline Moderne, underwater industrial engineering, period maritime hardware, aged brass, oxidized bronze, dark iron, smoked glass, limestone and warm incandescent light.
-- Use the BioShock fonts reference as a research index, not as proof that any one typeface is the official game logo font. Typography should evoke the era without copying the BioShock wordmark, logos, UI, exact signage or protected game artwork.
+- Use the BioShock fonts reference as a research index, not as proof that any one typeface is the official game logo font. Typography should evoke the era without copying the BioShock wordmark, logos, UI, exact signage or protected game artwork. The owner chose the four names on the neon signs in shot 07. They are lettered from scratch and must not be made to look like the game's own signs.
 - No recognizable game characters, plot exposition, logos or game UI without separate approval.
 - This remains an unofficial, non-profit fan work. Do not imply endorsement by 2K Games, Irrational Games or Take-Two Interactive. Do not sell or monetize it in any form. The wording to use is in [DISCLAIMER.md](../DISCLAIMER.md).
 
@@ -75,7 +75,7 @@ Retain the story and shot grammar while raising the authored quality:
 - Materials need deliberate hierarchy: damp limestone, aged brass, oxidized bronze, blackened iron, smoked glass and weathered surfaces. Avoid uniform procedural noise that makes every surface look alike.
 - The Atlantic should have layered depth, directional weather, readable wave scale, restrained specular response and motivated reflections.
 - Whale anatomy and motion must prioritize silhouette, mass, momentum and believable mother/calf relationship. Avoid visible mesh seams, intersections and robotic synchrony.
-- Rapture entrance needs physically readable door thickness, guide rails, capsule volume, porthole, lamps and cable. It should be discovered through lighting and movement, not merely exposed as a flat graphic.
+- Rapture entrance needs physically readable door thickness, guide rails, the round volume of the bathysphere, porthole, lamps and track. It should be discovered through lighting and movement, not merely exposed as a flat graphic.
 - Use restrained cinematic contrast, controlled warm/cool separation, consistent grain and highlight roll-off. No overdone bloom or teal/orange cliché.
 - Camera movement should feel intentional and continuous; no camera movement exists only to show off procedural detail.
 
@@ -87,9 +87,9 @@ The first seven beats start where they always did. Two of them were restaged and
 3. Undertow (252–359)
 4. Breach (360–539)
 5. Iris (540–683)
-6. Descent (684–863), formerly Transit
-7. The second sea (864–1043)
-8. The bottle (1044–1223), added at the owner's request
+6. The passing (684–863), formerly Transit, then Descent
+7. The second sea (864–1547), with the bathysphere's whole way down
+8. The bottle (1548–1727), added at the owner's request
 
 Do not change timings just to fit the old score. If the new composition needs a different phrase length, propose a timing adjustment with an animatic and update every frame-based cue, physics bake range, storyboard and test together.
 

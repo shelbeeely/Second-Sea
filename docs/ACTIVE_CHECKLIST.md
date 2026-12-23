@@ -1,19 +1,19 @@
 # Active Production Checklist
 
 **Branch:** `main`  
-**Project state:** The 51-second trailer remains in V2 creative redevelopment; a separate approximately five-minute narrative short is in story development. No final master is approved.  
+**Project state:** The 72-second trailer remains in V2 creative redevelopment; a separate approximately five-minute narrative short is in story development. No final master is approved.  
 **Rule:** Keep this checklist current in the same commit as meaningful production changes. A checked item needs a verifiable artifact or human approval; code existing by itself is not proof.
 
 This is the live execution checklist. [Creative Direction V2](CREATIVE_DIRECTION_V2.md) defines the target for the existing trailer; [Robotics Bible](ROBOTICS_BIBLE.md) and [Five-Minute Short Film Brief](SHORT_FILM_BRIEF.md) govern the wider setting and planned narrative short. [Logo Inspiration](LOGO_INSPIRATION.md) records the poster reference and design guardrails; [Production Status](PRODUCTION_STATUS.md) is the concise status summary; [Review Log](REVIEW_LOG.md) records evidence and decisions.
 
 ## 1. Creative and production foundation
 
-- [x] Establish Rapture-era creative direction and acceptance criteria for the 51-second trailer.
+- [x] Establish Rapture-era creative direction and acceptance criteria for the 72-second trailer.
 - [x] Align the trailer production documents with the V2 direction.
 - [x] Preserve the previous master as a comparison baseline.
 - [ ] Complete a fresh end-to-end repository audit against the V2 brief.
 - [ ] Resolve every documentation/code mismatch found in that audit.
-- [x] Separate the existing 51-second trailer from the planned five-minute narrative short in project documentation.
+- [x] Separate the existing 72-second trailer from the planned five-minute narrative short in project documentation.
 - [x] Establish the initial robotics bible and siphonophore-inspired biomechanical Big Daddy concept.
 
 ## 2. Five-minute narrative short
@@ -88,6 +88,9 @@ No typeface is on screen now: the title is the owner's logo, and the line under 
 - [x] Rebuild the tower, guardian and globe after the owner's pictures of the game's lighthouse.
 - [x] Rebuild the whale to the species of the owner's reference model.
 - [x] End the film on the ocean, the lighthouse and the city in an upright bottle.
+- [x] Play out the bathysphere's way down in shot 07, from outside, on a track.
+- [x] Let the title sink back into the sea, without a second one on the desk.
+- [ ] Owner approves the way down, its length and its music.
 - [ ] Owner approves the tower, the whale and the ending.
 - [ ] Complete a full-sequence human review; record findings in the Review Log.
 
@@ -95,14 +98,14 @@ No typeface is on screen now: the title is the owner's logo, and the line under 
 
 - [ ] Run the complete automated test suite on the current `main`.
 - [ ] Generate a fresh proof package and inspect its images, audio and cue data.
-- [x] Confirm the movie decodes to exactly 1,224 frames at 24 fps.
+- [x] Confirm the movie decodes to exactly 1,728 frames at 24 fps.
 - [x] Confirm 1920 × 816 delivery dimensions and stereo 48 kHz audio.
 - [ ] Verify frame hashes, audio/video synchronization, archive contents and checksums.
 - [ ] Render a new full master only after creative proof gates pass.
 - [ ] Watch and listen to the complete master; document final approval.
 - [ ] Archive the approved trailer, review materials, tool versions and checksums.
 
-## 9. Release gate — 51-second trailer
+## 9. Release gate — 72-second trailer
 
 - [x] The disclaimer is in the README, the video file, the download package and the inspector, and a test checks the wording.
 - [ ] Every page that shows the film carries the disclaimer, and monetization is off on each platform.

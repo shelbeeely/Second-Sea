@@ -4,9 +4,9 @@
 >
 > It is free and strictly non-commercial: never sold, never monetized, no ads, no donations, no merchandise. If you share it, keep it that way and keep this notice with it. The full wording is in [DISCLAIMER.md](DISCLAIMER.md).
 
-A lighthouse calls into an Atlantic storm, and a whale answers. The camera follows her under, past her calf, to a drowned city glowing green on the sea floor. Then both seas share one frame: the light above the water line, and what it has been standing on. Then, without a cut, the camera draws back, and walls of glass close in around that frame from its edges. The ocean, the tower and the city stand in a corked bottle on a desk.
+A lighthouse calls into an Atlantic storm, and a whale answers. The camera follows her under, past her calf, to a drowned city glowing green on the sea floor. Then both seas share one frame, the light above the water line and the dark below it. A lock opens in the rock, and a bathysphere rides down its track: past the depth plates, past crabs in its searchlight, past the whale, until the city lights up in front of it. Then, without a cut, the camera draws back, and walls of glass close in around that frame from its edges. The ocean, the tower and the city stand in a corked bottle on a desk.
 
-**Trailer: 51 seconds · 1,224 frames · 1920 × 816 · 24 fps · stereo 48 kHz**
+**Trailer: 72 seconds · 1,728 frames · 1920 × 816 · 24 fps · stereo 48 kHz**
 
 This repository contains the source and production pipeline for the trailer, which also serves as a visual prologue. A separate **narrative short of about five minutes**, set in the same *Second Sea* world, is in development. The trailer is not the five-minute film and should remain a distinct deliverable.
 
@@ -18,7 +18,7 @@ The film is set in the BioShock universe. It uses none of the games' logos, artw
 
 ## Story and world documents
 
-- [Five-Minute Short Film Brief](docs/SHORT_FILM_BRIEF.md) — separates the planned five-minute narrative short from the existing 51-second trailer and proposes a focused story structure.
+- [Five-Minute Short Film Brief](docs/SHORT_FILM_BRIEF.md) — separates the planned five-minute narrative short from the existing 72-second trailer and proposes a focused story structure.
 - [Robotics Bible](docs/ROBOTICS_BIBLE.md) — McClendon's robotics program, MAIA consciousness, complete model catalog, manufacturing history and the siphonophore-inspired biomechanical Big Daddy program.
 - [Active Production Checklist](docs/ACTIVE_CHECKLIST.md) — live task-by-task checklist on `main`; update it as work is completed.
 
@@ -31,22 +31,22 @@ The film is set in the BioShock universe. It uses none of the games' logos, artw
 - [Asset and Reference Register](docs/ASSET_REGISTER.md) — provenance and distinction between supplied references and procedural runtime assets.
 - [Review Log and Acceptance Gates](docs/REVIEW_LOG.md) — observed defects, required evidence and delivery sign-off.
 
-**Continuity rule:** Creative Direction V2 and the eight-shot storyboard govern the 51-second trailer. The Robotics Bible and Five-Minute Short Film Brief govern development of the wider world and planned narrative short. Do not overwrite one deliverable's runtime or story with the other's.
+**Continuity rule:** Creative Direction V2 and the eight-shot storyboard govern the 72-second trailer. The Robotics Bible and Five-Minute Short Film Brief govern development of the wider world and planned narrative short. Do not overwrite one deliverable's runtime or story with the other's.
 
 ## Render the trailer in GitHub Actions
 
 Open [Render film](https://github.com/shelbeeely/Second-Sea/actions/workflows/render.yml), select **Run workflow** on `main`, pick the cut and choose a quality. After the job passes, download its artifact from the run summary and extract the ZIP. Every push to `main` that changes more than Markdown requests a full master. Pull requests run tests and build stills. The workflow has read-only repository access and needs no custom secrets.
 
-The work is spread over several machines. One job bakes the physics, clouds and score. Up to eighteen jobs then render a part of the film each, one more draws the ten stills, and another runs the tests. The last job encodes the parts as one film, checks the result and uploads it. It starts only if everything before it passed. Solved physics is kept between runs until a solver script changes. A full master takes about six minutes, or about a minute more when the physics has to be solved again. Artifacts named `work-` and `part-` only pass files between the jobs and expire after a day.
+The work is spread over several machines. One job bakes the physics, clouds and score. Up to eighteen jobs then render a part of the film each, one more draws the ten stills, and another runs the tests. The last job encodes the parts as one film, checks the result and uploads it. It starts only if everything before it passed. Solved physics is kept between runs until a solver script changes. A full master takes about ten minutes, or about a minute more when the physics has to be solved again. Artifacts named `work-` and `part-` only pass files between the jobs and expire after a day.
 
 | Quality | Output | Internal render |
 |---|---|---|
 | `proofs` | Ten PNGs, source inspector and score | 1280 × 544 |
-| `preview` | Full 51-second trailer at 960 × 408 | 960 × 408 |
-| `master` | Full 51-second trailer at 1920 × 816 | 2560 × 1088 |
-| `uhd` | Full 51-second trailer at 3840 × 1632 | 3840 × 1632 |
+| `preview` | Full 72-second trailer at 960 × 408 | 960 × 408 |
+| `master` | Full 72-second trailer at 1920 × 816 | 2560 × 1088 |
+| `uhd` | Full 72-second trailer at 3840 × 1632 | 3840 × 1632 |
 
-Choose `current` to render the selected branch, or `original` to render the [original cut](https://github.com/shelbeeely/Second-Sea/tree/original-cut) with the current packaging tools. Movie packages include the video, the disclaimer, a contact sheet, a pre-encode hash for every frame, the source inspector, ten separately rendered PNGs, stereo WAV, cue list, tool versions and checksums. Each movie must decode, contain all 1,224 frames, pass timing checks and match the independent stills before upload. Artifacts expire after 30 days. Save a copy to keep a particular render.
+Choose `current` to render the selected branch, or `original` to render the [original cut](https://github.com/shelbeeely/Second-Sea/tree/original-cut) with the current packaging tools. Movie packages include the video, the disclaimer, a contact sheet, a pre-encode hash for every frame, the source inspector, ten separately rendered PNGs, stereo WAV, cue list, tool versions and checksums. Each movie must decode, contain all 1,728 frames, pass timing checks and match the independent stills before upload. Artifacts expire after 30 days. Save a copy to keep a particular render.
 
 For a matching local package run `make test && python3 deliver.py master`. Substitute any quality from the table. To spread a render over your own machines, see the notes at the top of [deliver.py](deliver.py). Each success replaces the previous `build/delivery/` package. To check a download, run `sha256sum -c SHA256SUMS` inside its extracted folder.
 
@@ -95,9 +95,9 @@ The frame command writes `build/frame-0475.png`. Frame indices start at zero. Th
 | 252–359 | Undertow | [Looking up through the surface](src/abyss.h), [whale](src/cetacean.h) |
 | 360–539 | Breach | [Whale](src/cetacean.h), [spray](src/weather.h), [droplet solver](splash.py) |
 | 540–683 | Iris | [Eye and hide](src/cetacean.h), [her reply](score.py) |
-| 684–863 | Descent | [Drowned city](src/model.h), [its light](src/abyss.h), [separation test](tests/blocking.cpp) |
-| 864–1043 | The second sea | [Camera and staging](src/cut.h), [split water line](src/abyss.h), [the sign](src/sign.h), [its rise and the water coming off it](src/title.h) |
-| 1044–1223 | The bottle | [Glass, water, room and desk](src/bottle.h), [the move](src/cut.h), [what must fit inside](tests/bottle.cpp) |
+| 684–863 | The passing | [Drowned city](src/model.h), [its light](src/abyss.h), [separation test](tests/blocking.cpp) |
+| 864–1547 | The second sea | [Camera and staging](src/cut.h), [split water line](src/abyss.h), [the bathysphere and its searchlight](src/dive.h), [what it passes on the way down](src/sights.h), [what must hold on that way](tests/descent.cpp), [the sign](src/sign.h), [its rise and the water coming off it](src/title.h) |
+| 1548–1727 | The bottle | [Glass, water, room and desk](src/bottle.h), [the move](src/cut.h), [what must fit inside](tests/bottle.cpp) |
 
 The render order is in [main.cpp](src/main.cpp). [Production notes](PRODUCTION.md) document the physics, artistic approximations, soundtrack and review pass.
 
@@ -106,7 +106,7 @@ The render order is in [main.cpp](src/main.cpp). [Production notes](PRODUCTION.m
 ```sh
 make test
 make verify
-python3 review.py verify 475 595 744
+python3 review.py verify 475 744 1390
 python3 review.py diff build/The-Second-Sea.frames
 git diff -- src/cut.h src/cetacean.h score.py
 ```

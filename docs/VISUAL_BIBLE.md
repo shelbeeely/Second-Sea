@@ -1,7 +1,7 @@
 # The Second Sea — Visual Design Bible
 
 **Status:** Continuity reference, revision 1; subordinate to [Creative Direction V2](CREATIVE_DIRECTION_V2.md)  
-**Format target:** 51 s · 1,224 frames · 24 fps · 1920 × 816 (2.353:1)  
+**Format target:** 72 s · 1,728 frames · 24 fps · 1920 × 816 (2.353:1)  
 **Setting:** Open Atlantic, above and below the surface. BioShock-universe fan film  
 **Authority:** This document governs new shots and revisions. If a render conflicts with it, record the deviation in the shot review log and correct the render or explicitly approve the deviation.
 
@@ -13,8 +13,8 @@ The owner supplied a split-level reference (REF-04) and said it was close to wha
 |---|---|---|
 | 1, 4 | The tower stands on an island with a battered plinth | It rises straight from open sea on a drowned rock stack |
 | 2, 5 | Suggest the city, do not show it | Shows an original city: towers like ranks of organ pipes around a glass bell |
-| 5 | The lock is above the water line, with only the cable below | The lock is under the water line. The capsule goes down lit, on its cable |
-| 6 | Mother and calf are both readable in the last wide shot | They cross at different times. The mother leaves before the title settles |
+| 5 | The lock is above the water line, with a cable below | The lock is under the water line. The bathysphere goes down lit, on a track |
+| 6 | Mother and calf are both readable in the last wide shot | They cross at different times. The mother has passed before the title rises |
 | 7 | Sea is teal and steel blue | Steel blue above the line, emerald below it |
 
 On 2026-12-22 the owner decided two more, and they are not open:
@@ -77,13 +77,15 @@ The final shot must visibly communicate all of the following in a single continu
 - A monumental arched pressure-lock aperture integrated into the rock/tower plinth.
 - Split/retracting pressure doors with visible thickness and mechanical travel.
 - Brass guide rails / structural guides framing the opening.
-- A porthole-fronted bathysphere or capsule centered in the lock.
+- A porthole-fronted bathysphere in the lock: a round ball, at the owner's request of 2026-12-23.
 - Warning/lock lamps that wake in sequence.
-- A cable descending from the capsule and disappearing beneath the waterline.
+- A track that runs from the lock down into the city. The bathysphere rides it. There is no crane and no cable, at the owner's request of 2026-12-23.
 
 **Readability gate:** At 1920 × 816, a viewer unfamiliar with the code must identify the opening as an engineered underwater transit entrance, not a decorative arch or tiny detail. The bathysphere silhouette and door separation must survive a 50%-scale review. The reveal is not approved if it is hidden by the horizon, clipped by the frame, crushed into the rock silhouette or visible only in a zoomed crop.
 
-**Timing:** conceal the function early in the final shot; progressively reveal the lock, door movement, capsule and descending cable. Keep the lighthouse in frame throughout.
+**Timing:** conceal the function early in the final shot; progressively reveal the lock, door movement, bathysphere and track. Keep the lighthouse in frame throughout.
+
+**The way down** (owner's request, 2026-12-23): one bathysphere, one continuous trip, seen from outside in the wide picture with the lighthouse above and the city below. Never from inside, and never with a lens that follows it. It is dark at first. The searchlight is a pale blue-white and shows massive, uneven rock close by. The city must not be readable until the ball is past the rock, and then it is revealed gradually, from the great bell outward. The whale in this scene is the mother of the film, with her calf.
 
 ## 6. Cetaceans
 
@@ -128,7 +130,7 @@ Warm light is scarce and meaningful. Keep the Fresnel beam warm against the cold
 | Undertow | low, close, fluid movement | anticipation |
 | Breach | controlled reveal with readable silhouette | wonder |
 | Eye | intimate, stable close-up | recognition |
-| Descent | falls past the pair with clear separation | tenderness / passage |
+| The passing | falls past the pair with clear separation | tenderness / passage |
 | Final reveal | wide enough to preserve tower + gateway; slow deliberate settle | recontextualization |
 | Bottle | one unbroken move straight back from the lamp, then still | how small it all is, and that someone kept it |
 
@@ -136,7 +138,7 @@ No gratuitous handheld shake. Motion blur must not destroy the eye, fluke tips, 
 
 ## 10. Typography and graphics — revision-1 continuity notes
 
-The title is the owner's logo, a brass and verdigris sign hauled out of the sea in shot 07 and standing on the desk beside the bottle in shot 08. Nothing else is written on screen. The staging still needs the owner's approval. Follow [Creative Direction V2](CREATIVE_DIRECTION_V2.md) for real licensed typefaces, font-engine integration, title composition, tests and provenance. Lettering must not obscure the guardian, optic, whale eye or bathysphere.
+The title is the owner's logo, a brass and verdigris sign hauled out of the sea in shot 07. It sinks back as shot 08 begins and is not seen again. What else is written on screen belongs to the place: two depth plates, 10 FATHOMS and 18 FATHOMS, and four names in neon, FINLEY, BELLA MIA'S, SIR PRIZE and FLEET HALL. The owner chose the names. The letters are drawn stroke by stroke in `src/sights.h` and copy no sign from the games. The staging still needs the owner's approval. Follow [Creative Direction V2](CREATIVE_DIRECTION_V2.md) for real licensed typefaces, font-engine integration, title composition, tests and provenance. Lettering must not obscure the guardian, optic, whale eye or bathysphere.
 
 ## 11. Sound identity — revision-1 motif continuity
 
@@ -153,7 +155,7 @@ Before approving any frame range, verify:
 - [ ] Rain, spray, wake and reflections are temporally continuous.
 - [ ] Warm/cool balance matches the sequence.
 - [ ] Gateway parts are physically connected and move along plausible guides.
-- [ ] Bathysphere is distinct from the dark opening and cable reaches below the waterline.
+- [ ] Bathysphere is distinct from the dark opening, sits on its track and is the same one from the lock to the bottle.
 - [ ] Text and effects do not occlude essential silhouettes.
 
 ## 13. Reference and provenance policy

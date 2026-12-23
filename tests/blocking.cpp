@@ -1,4 +1,5 @@
 #include "abyss.h"
+#include "title.h"
 #include "lighthouse.h"
 #include "cetacean.h"
 #include <cassert>
@@ -30,22 +31,26 @@ void breach(){
 void attitude(){
     assert(Cut(466).whales[0].roll-Cut(384).whales[0].roll>.7f);
     assert(Cut(690).whales[0].tilt>.4f&&Cut(860).whales[0].tilt<-.1f);      // from above her to below
-    assert(Cut(930).whales[0].yaw-Cut(995).whales[0].yaw>.2f);               // and away
+    assert(Cut(1180).whales[0].yaw-Cut(1290).whales[0].yaw>.15f);            // and away
 }
 // The horizon sits above the lens waterline and both whales are under the line.
-// The mother is clear of the title two seconds before the fade begins,
-// and the calf never swims through a word.
+// The mother goes by once, from one side to the other, and is out of the frame
+// before the sign comes up. The calf never swims through a word.
 void tableau(){
-    for(int f=990;f<1044;f++){
+    const int title=int((Hoist::FROM+RIDE)*FPS),end=1044+RIDE*FPS;
+    for(int f=990;f<end;f++){
         Cut cut(f);
         assert(cut.line>cut.horizon+30&&cut.line<470);
         assert(cut.whales[0].nose.y>cut.line&&cut.whales[1].nose.y>cut.line);
     }
-    for(int f=1000;f<1044;f++){
+    auto tail=[](const Whale& a){return a.nose.x-a.length*.96f;};
+    assert(Cut(1150).whales[0].nose.x<0&&Cut(1200).whales[0].nose.x>100&&tail(Cut(title).whales[0])>WIDTH);
+    for(int f=1001;f<end;f++)assert(Cut(f).whales[0].nose.x>Cut(f-1).whales[0].nose.x);
+    for(int f=title;f<end;f++){
         Cut held(f);assert(held.fade()==1);
-        assert(held.whales[0].nose.x-held.whales[0].length*.96f>1266+385);
+        assert(tail(held.whales[0])>WIDTH);
     }
-    for(int f=955;f<1044;f++)assert(Cut(f).whales[1].nose.y-.2f*Cut(f).whales[1].length>600);
+    for(int f=title;f<end;f++)assert(Cut(f).whales[1].nose.y-.2f*Cut(f).whales[1].length>600);
     assert(Cut(COUNT-1).fade()==0&&Cut(0).fade()==0);
 }
 int main(){
@@ -57,7 +62,7 @@ int main(){
         if(f)continuous(Cut(f-1),cut);
         assert(cut.u>=0 && cut.u<1 && cut.power>=0);
         assert(cut.whales.size()==size_t(f<252?0:f<684?1:2));
-        if(f<684||f>=1044)continue;
+        if(f<684||f>=1044+RIDE*FPS)continue;
         Plate plate(f,320,"build/cache");
         Rorqual adult(plate,cut.whales[0]),calf(plate,cut.whales[1]);
         vector<P> edges;
@@ -68,6 +73,7 @@ int main(){
         for(int j=0;j<=50;j++)for(int m:{-1,0,1}){
             P point=calf.body(j/54.f,1.57f*m).xy();
             assert(std::isfinite(point.x)&&std::isfinite(point.y));
+            if(point.x<-20||point.x>WIDTH+20)continue;                  // not in the picture yet
             for(P edge:edges){
                 float dist=len(edge-point);
                 if(dist<nearest){nearest=dist;closest=f;}

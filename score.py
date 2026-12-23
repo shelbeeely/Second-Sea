@@ -13,7 +13,8 @@ from scipy.ndimage import maximum_filter1d, uniform_filter1d
 from scipy.io import wavfile
 
 SR = 48000
-DURATION = 51
+RIDE = 21                        # seconds of the bathysphere's way down, as in src/core.h
+DURATION = 51 + RIDE
 N = SR * DURATION
 TAU = 2 * np.pi
 BEAT = .75                       # 80 bpm; one beat is eighteen frames
@@ -25,7 +26,7 @@ CALL = [(6.75, 69), (7.5, 74), (9, 76)]
 REPLY = [(24, 57), (24.75, 62), (26.25, 64)]
 RETURN = [(37.5, 69), (38.25, 74), (39.75, 76)]
 # Once more at the very end, as small as a music box: the lamp in the bottle.
-KEPT = [(46.5, 69), (47.25, 74), (48.75, 76)]
+KEPT = [(46.5 + RIDE, 69), (47.25 + RIDE, 74), (48.75 + RIDE, 76)]
 
 # Start, bass, voicing, level. D minor with the third withheld until the
 # breach; the only D major chords are the farewell, the title and the last.
@@ -54,12 +55,26 @@ CHORDS = [
     (36, 38, (45, 54, 57, 64), .46),             # surface: D major, first time
     (38.25, 35, (42, 50, 57, 62), .50),
     (39.75, 31, (43, 50, 59, 66), .60),
-    (40.5, 34, (41, 50, 57, 64), .82),           # the city from the surface
-    (42, 38, (45, 54, 57, 62, 64, 69), .90),     # title
-    (43.5, 31, (50, 59, 66), .34),               # drawing back: only a thread of it
-    (45, 34, (41, 50, 57, 65), .56),             # B flat, C, D: the whole bottle, and the room
-    (46.5, 36, (43, 52, 55, 64), .70),
-    (48, 38, (45, 54, 57, 62, 66), .92),         # and there it stands
+    (40.5, 41, (48, 57, 60), .15),               # off down the line: F major under the band, barely there
+    (42, 41, (48, 57, 62), .13),
+    (43.5, 38, (48, 54, 57), .13),
+    (45, 31, (46, 53, 58), .13),
+    (46.5, 36, (46, 52, 55), .13),
+    (48, 41, (48, 57, 60), .14),                 # she comes by, and the band falls away
+    (49.5, 31, (46, 53, 58), .22),
+    (51, 34, (46, 53, 55, 61), .46),             # B flat minor: the smile goes out of it
+    (52.5, 38, (45, 53, 57, 64), .62),           # turquoise, then the first lamps
+    (54, 34, (41, 50, 57, 62), .68),
+    (55.5, 31, (43, 53, 58, 62, 69), .76),
+    (57, 33, (45, 52, 57, 62), .74),             # the names, one after another
+    (58.5, 29, (45, 53, 60, 65, 69), .92),       # the whole city
+    (60, 31, (43, 50, 58, 65), .88),
+    (40.5 + RIDE, 34, (41, 50, 57, 64), .82),
+    (42 + RIDE, 38, (45, 54, 57, 62, 64, 69), .90),     # title
+    (43.5 + RIDE, 31, (50, 59, 66), .34),               # drawing back: only a thread of it
+    (45 + RIDE, 34, (41, 50, 57, 65), .56),             # B flat, C, D: the whole bottle, and the room
+    (46.5 + RIDE, 36, (43, 52, 55, 64), .70),
+    (48 + RIDE, 38, (45, 54, 57, 62, 66), .92),         # and there it stands
 ]
 # Solo line, mostly in the cello register. (start, length, pitch, level)
 MELODY = [
@@ -70,18 +85,41 @@ MELODY = [
     (21, 1.4, 67, .42),
     (28.5, 1.5, 69, .52), (30, 1.5, 74, .62), (31.5, 1.5, 76, .74),
     (33, 1.5, 79, .82), (34.5, 1.5, 76, .60),
-    (40.5, 1.4, 65, .44), (42, 1.45, 66, .55),
-    (45, 1.5, 65, .34), (46.5, 1.5, 67, .46), (48, 2.2, 69, .56),
+    (51, 1.4, 61, .40),
+    (40.5 + RIDE, 1.4, 65, .44), (42 + RIDE, 1.45, 66, .55),
+    (45 + RIDE, 1.5, 65, .34), (46.5 + RIDE, 1.5, 67, .46), (48 + RIDE, 2.2, 69, .56),
+]
+# The way down starts as a lark. A little band, muted trumpet and tuba against
+# plucked and bowed strings, at two of its beats to one of the film's, swung in
+# threes. One line to a bar: when it starts, the bass and the fifth that answers
+# it, the chord on the off-beats, and the tune as (beat, length, pitch).
+STEP = BEAT / 2
+BAND = [
+    (40.5, (41, 36), (57, 60, 65), [(3.667, .30, 72)]),
+    (42.0, (41, 36), (57, 60, 65), [(0, .55, 69), (.667, .30, 72), (1, .85, 77), (2, .55, 76), (2.667, .30, 74), (3, .80, 72)]),
+    (43.5, (38, 33), (54, 60, 66), [(0, .55, 74), (.667, .30, 75), (1, .85, 78), (2, .55, 81), (2.667, .30, 78), (3, .80, 74)]),
+    (45.0, (43, 38), (58, 62, 65), [(0, .55, 70), (.667, .30, 74), (1, .85, 79), (2, .55, 77), (2.667, .30, 74), (3, .80, 70)]),
+    (46.5, (36, 43), (58, 60, 64), [(0, .55, 72), (.667, .30, 76), (1, .55, 79), (1.667, .30, 82), (2, .55, 81), (2.667, .30, 79), (3, .80, 76)]),
+    (48.0, (41, 44), (57, 60, 65), [(0, .55, 77), (.667, .30, 72), (1, .85, 69), (2, .55, 68), (2.667, .30, 71), (3, .80, 74)]),
+    (49.5, (43, 36), (58, 62, 65), [(0, 1.4, 70), (2, 1.8, 67)]),
+]
+# What it turns into: the violins alone at first, slow and very high by the end.
+# It climbs through the light's own three notes. (start, length, pitch, level)
+SOAR = [
+    (52.5, .75, 69, .52), (53.25, .75, 74, .60), (54, .75, 76, .66), (54.75, .375, 74, .60), (55.125, .375, 77, .68),
+    (55.5, 1.5, 81, .80), (57, .75, 79, .76), (57.75, .75, 76, .72), (58.5, .75, 77, .84), (59.25, .75, 84, 1.0),
+    (60, .75, 82, .94), (60.75, .375, 81, .84), (61.125, .375, 79, .80), (61.5, .75, 81, .86), (62.25, .75, 77, .74),
+    (63, 1.5, 78, .80),
 ]
 # Which side of the surface the lens is on: 0 in air, 1 under water.
 UNDER = [(0, 0), (10.48, 0), (10.52, 1), (14.98, 1), (15.02, 0), (22.48, 0), (22.52, 1),
-         (35.98, 1), (36.02, 0), (36.9, 0), (39.4, .72), (43.5, .72), (45.6, 0), (51, 0)]
+         (35.98, 1), (36.02, 0), (36.9, 0), (39.4, .72), (43.5 + RIDE, .72), (45.6 + RIDE, 0), (DURATION, 0)]
 # Then the lens draws back and the sea turns out to be in a bottle. There is no
-# cut: the walls come into the frame at 44.1 s and have closed by 46, and the
+# cut: the walls come into the frame at 65.1 s and have closed by 67, and the
 # surf goes small behind them as a quiet room opens. The room is ashore, and
 # the first sea is a long way off behind its window.
-GLASS = 44.15
-CLOSED = 46.0
+GLASS = 44.15 + RIDE
+CLOSED = 46.0 + RIDE
 
 
 def hz(midi):
@@ -172,26 +210,26 @@ def render(cache, output):
         return depth * np.interp(np.arange(n), np.linspace(0, n, points), rng.normal(size=points))
 
     # ---- Instruments ----------------------------------------------------
-    def strings(name, at, length, key, level, pan, attack=.62, release=1.5, bright=1., players=6, sea=0):
+    def strings(name, at, length, key, level, pan, attack=.62, release=1.5, bright=1., players=6, sea=0, slide=0.):
         t = clock(length + release)
         env = smooth(t / attack) * smooth((length + release - t) / release)
         env *= .90 + .10 * np.sin(TAU * t / max(length, 1.5) - 1.2)
-        f = hz(key)
-        count = max(3, min(46, int(8200 / f)))
-        tab = table([h ** -1.02 * np.exp(-h * f / (2100 * bright)) for h in range(1, count)])
+        f = hz(key) * 2 ** (slide / 12 * np.exp(-t * 17))        # leans into the note from the last one
+        count = max(3, min(46, int(8200 / hz(key))))
+        tab = table([h ** -1.02 * np.exp(-h * hz(key) / (2100 * bright)) for h in range(1, count)])
         for i in range(players):
             vib = .0032 * np.sin(TAU * (5.1 + .5 * rng.random()) * t + rng.uniform(0, TAU)) * smooth((t - .3) / .9)
             cents = (i - (players - 1) / 2) * .0021 + drift(len(t), 1.7, .0011)
             tone = play(tab, np.cumsum(f * (1 + vib + cents)) / SR + rng.random())
-            rosin = noise(len(t), max(300, f * 2), 6000) * .035
+            rosin = noise(len(t), max(300, hz(key) * 2), 6000) * .035
             spread = np.clip(pan + (i / (players - 1) - .5) * .7, -.95, .95)
             place(name, at, (tone + rosin) * env, level / players ** .5, spread, .50, key, sea)
 
-    def horn(name, at, length, key, level, pan=0, room=.7, sea=0, soft=False):
+    def horn(name, at, length, key, level, pan=0, room=.7, sea=0, soft=False, tail=.9, tongue=.075):
         """Brass speaks darkly, opens as it swells, and closes again."""
-        t = clock(length + .9)
+        t = clock(length + tail)
         f = hz(key)
-        swell = smooth(t / (.16 if soft else .075)) * smooth((length + .9 - t) / .95)
+        swell = smooth(t / (.16 if soft else tongue)) * smooth((length + tail - t) / (tail * 1.055))
         swell *= .82 + .18 * np.exp(-t * 3)
         open_ = np.clip(swell, 0, 1) ** 1.6 * (.55 if soft else 1)
         scoop = 1 - .022 * np.exp(-t * 26)
@@ -203,6 +241,14 @@ def render(cache, output):
                 sound += h ** -.72 * open_ ** (.28 * (h - 1)) * np.exp(-h * f / 3000) * np.sin(TAU * h * cycles + h * h)
             sound += .05 * noise(len(t), 500, 3800) * np.exp(-t * 18)
             place(name, at, sound * swell, level * .115, np.clip(pan + side * .16, -1, 1), room, key, sea)
+
+    def pluck(name, at, key, level, pan, sea=0):
+        t = clock(.9)
+        f = hz(key)
+        sound = sum(h ** -1.1 * np.sin(np.pi * h * .23) * np.sin(TAU * f * h * t * (1 + .00012 * h * h)) * np.exp(-t * (4.2 + 1.5 * h))
+                    for h in range(1, max(4, min(18, int(5200 / f)))))
+        body = noise(len(t), 120, 1400) * np.exp(-t * 60) * .10
+        place(name, at, (sound + body) * smooth(t / .003) * smooth((.9 - t) / .1), level, pan, .30, key, sea)
 
     def glass(at, key, level, pan, name="City lights", sea=.8):
         t = clock(3.4)
@@ -235,7 +281,7 @@ def render(cache, output):
 
     # ---- Music ------------------------------------------------------------
     for k, (at, bass, voicing, amp) in enumerate(CHORDS):
-        length = (CHORDS[k + 1][0] if k + 1 < len(CHORDS) else 50.3) - at
+        length = (CHORDS[k + 1][0] if k + 1 < len(CHORDS) else 50.3 + RIDE) - at
         below = float(curve(UNDER, at + .1))
         sea = .55 * below
         lead = .10 if amp > .8 else .30
@@ -253,6 +299,41 @@ def render(cache, output):
             horn("Horns", at, length, key - 12, .50 * level, .24, .75, 0, True)
         strings("Solo cello" if key < 66 else "Solo viola", at - .06, length, key, .062 * level, -.12,
                 .16, .8, 1.25, 2, .6 * below)
+    # The band. It keeps a straight face until the whale has gone by.
+    for bar, (at, roots, chord, tune) in enumerate(BAND):
+        full = (.55, 1, 1, 1, 1, .72, .34)[bar]
+        for beat in range(4):
+            when = at + beat * STEP
+            if beat % 2 == 0:
+                horn("Tuba", when, .20, roots[beat // 2], .66 * full, -.10, .30, .15, False, .16, .035)
+                pluck("Plucked basses", when, roots[beat // 2], .120 * full, .10, .15)
+            else:
+                for j, key in enumerate(chord):
+                    strings("Strings off the beat", when, .07, key, .056 * full, (-.55, .1, .6)[j], .018, .15, 1.5, 3, .1)
+                    pluck("Plucked strings", when, key + 12, .056 * full, (.5, -.45, .2)[j], .1)
+                brush = clock(.16)
+                place("Brushes", when, noise(len(brush), 2600, 9500) * np.exp(-brush * 34) * smooth(brush / .004), .0110 * full, .35, .2)
+            if beat and bar < 6:                       # the lazy third of the beat before
+                brush = clock(.08)
+                place("Brushes", when - STEP / 3, noise(len(brush), 4200, 11000) * np.exp(-brush * 60) * smooth(brush / .003), .0070 * full, .42, .2)
+        for beat, length, key in tune:
+            when = at + beat * STEP + .012 * np.sin(beat * 2.3 + bar)
+            horn("Muted trumpet", when, length * STEP * .82, key, .86 * full, .22, .34, .12, False, .10, .022)
+            strings("Fiddles", when, length * STEP * .8, key + (0 if bar % 2 else -12), .074 * full, -.35, .03, .12, 1.5, 4, .1, -.5)
+    # Between the phrases the fiddles run up to the next one.
+    for at, run in ((44.625, (74, 76, 78, 79, 81, 82)), (47.625, (76, 77, 79, 81, 82, 84))):
+        for k, key in enumerate(run):
+            strings("Fiddles", at + k * STEP / 6, .05, key, .046, -.45, .012, .07, 1.6, 3, .1)
+    last = SOAR[0][2]
+    for at, length, key, level in SOAR:
+        lean, last = float(np.clip(last - key, -4, 4)), key
+        strings("Violins", at - .05, length, key, .074 * level, -.25, .14, .75, 1.7, 7, .35, lean)
+        strings("Violas", at - .05, length, key - 12, .052 * level, .22, .16, .75, 1.35, 5, .35, lean)
+        if at >= 58.5:
+            strings("Cellos", at - .05, length, key - 24, .050 * level, .05, .18, .8, 1.2, 4, .35, lean)
+    # Under the names the horns remember the light.
+    for at, key in ((57, 57), (57.75, 62), (59.25, 64)):
+        horn("Signal", at, .66 if key < 64 else 1.6, key, .30, .15, .8, .6, True)
     # The signal. Two horns on the light; one, far off and dark, under the whale.
     for at, key in CALL + RETURN:
         last = key == 76
@@ -267,10 +348,10 @@ def render(cache, output):
         at = 28.9 + 6.6 * rng.random() ** .8
         glass(at, int(rng.choice(glow[[0, 1, 2, 3, 4, 6, 7]])) + 12 * int(rng.random() < .3),
               .0065 * (.35 + rng.random()), rng.uniform(-.9, .9))
-    for i in range(16):
-        glass(39.65 + 1.7 * rng.random(), int(rng.choice(glow)), .006 * (.4 + rng.random()), rng.uniform(-.9, .9))
+    for i in range(30):
+        glass(55.4 + 3.4 * rng.random(), int(rng.choice(glow)), .006 * (.4 + rng.random()), rng.uniform(-.9, .9))
     for i, key in enumerate((74, 81, 88)):
-        glass(42 + .012 * i, key, .021 - .005 * i, -.3 + .3 * i, "Title bell", .7)
+        glass(42 + RIDE + .012 * i, key, .021 - .005 * i, -.3 + .3 * i, "Title bell", .7)
     kept = np.random.default_rng(4350)                 # its own draws, like the sign's
     for i in range(12):                                # the walls catch the light as they come in
         glass(GLASS + .1 + 2.0 * kept.random(), int(kept.choice(glow[2:])) + 12, .0042 * (.4 + kept.random()), kept.uniform(-.8, .8), "Glass closing", .5)
@@ -286,10 +367,12 @@ def render(cache, output):
     whale("Calf", 29.9, [(0, 390), (.5, 590), (1.2, 655), (1.7, 587), (2.3, 440)], .036, .42, 760, .03)
     whale("Mother", 32.1, [(0, 104), (.9, 165), (2.0, 174), (3.2, 98)], .058, -.35, 260)
     whale("Calf", 34.0, [(0, 440), (.35, 660), (.9, 587), (1.4, 495)], .028, .55, 760, .03)
-    whale("Mother", 40.9, [(0, 110), (.9, 147), (1.9, 165), (2.9, 147), (3.6, 110)], .054, .40, 260)
-    whale("Calf", 42.75, [(0, 440), (.4, 587), (1.2, 660), (1.7, 587)], .022, .75, 760, .02)
+    whale("Mother", 48.7, [(0, 68), (.9, 104), (2.0, 131), (3.1, 123), (4.4, 73)], .052, -.30, 230, .05, .9)
+    whale("Calf", 51.3, [(0, 330), (.4, 494), (1.1, 587), (1.7, 523), (2.3, 392)], .030, -.65, 760, .03)
+    whale("Mother", 40.9 + RIDE, [(0, 110), (.9, 147), (1.9, 165), (2.9, 147), (3.6, 110)], .054, .40, 260)
+    whale("Calf", 42.75 + RIDE, [(0, 440), (.4, 587), (1.2, 660), (1.7, 587)], .022, .75, 760, .02)
     # From far out on the first sea she answers the music box.
-    whale("Mother outside", 48.3, [(0, 98), (.55, 146), (1.1, 147), (1.35, 164), (1.9, 165), (2.5, 112)], .034, .30, 190, .02, .95)
+    whale("Mother outside", 48.3 + RIDE, [(0, 98), (.55, 146), (1.1, 147), (1.35, 164), (1.9, 165), (2.5, 112)], .034, .30, 190, .02, .95)
 
     # ---- The sea, from both sides ----------------------------------------
     calm = 1 - .80 * smooth((T - 22) / 14)
@@ -326,7 +409,7 @@ def render(cache, output):
         mix[ch] += noise(N, 110, 420) * wet * near * (.75 + .25 * np.sin(.83 * T + ch)) * .013
         mix[ch] += noise(N, 700, 1500) * wet * near * .0016
         # The city has a voice: transformers, pumps, ventilation.
-        power = smooth((T - 28.6) / 5) * smooth((36.02 - T) / .05) + .8 * smooth((T - 37.2) / 2.2) * (1 - .62 * closing)
+        power = smooth((T - 28.6) / 5) * smooth((36.02 - T) / .05) + .8 * smooth((T - 52.4) / 5.6) * (1 - .62 * closing)
         hum = sum(a * np.sin(TAU * f * T * (1 + .0006 * ch) + ch) for f, a in
                   ((36.7, .6), (73.4, 1), (110.1, .5), (146.9, .32), (220.2, .13)))
         mix[ch] += power * hum * .0072 * (.86 + .14 * np.sin(TAU * .31 * T + ch))
@@ -337,7 +420,7 @@ def render(cache, output):
         mix[ch] += noise(N, 160, 900) * room * .0050 * (.25 + .75 * wave)
         mix[ch] += noise(N, 700, 3200) * room * .0016 * (.15 + .85 * wave)
     # Bubbles, thickest just after anything large has passed.
-    for start, length, count, level in ((10.6, 4.2, 70, .020), (22.6, 5.6, 40, .012), (28.6, 7.2, 60, .010), (39.6, 4.6, 50, .012)):
+    for start, length, count, level in ((10.6, 4.2, 70, .020), (22.6, 5.6, 40, .012), (28.6, 7.2, 60, .010), (39.6, 3.4, 70, .018), (43, 12, 60, .010)):
         for _ in range(count):
             t = clock(.09 + .10 * rng.random())
             f = rng.uniform(260, 980)
@@ -390,17 +473,19 @@ def render(cache, output):
     place("Breach", 19.47, noise(len(t), 45, 230) * smooth(t / .012) * np.exp(-t * 2.6), .105, -.05, .35)
     splash(21.35, .20, -.30, .8)                      # the flukes go under
     thump("Downbeat", 28.5, 60, 37, .13)
-    thump("Downbeat", 42, 58, 36.7, .20, 3, 1.5)
+    thump("Downbeat", 58.5, 56, 36, .13, 3, 1.4)
+    thump("Downbeat", 42 + RIDE, 58, 36.7, .20, 3, 1.5)
     for beat in range(6):                              # the close-up has a pulse
         for off, level in ((0, .085), (.24, .052)):
             thump("Heartbeat", 22.72 + beat * .95 + off, 58, 41, level, .7, 8, .05, .1)
     # Reverse swells pull across the cuts out of air and into it.
-    for at, length, level, lo, hi in ((13.4, 1.6, .055, 90, 900), (27.2, 1.3, .028, 90, 600), (40.6, 1.4, .034, 120, 1500), (42.35, 1.2, .030, 700, 7000)):
+    for at, length, level, lo, hi in ((13.4, 1.6, .055, 90, 900), (27.2, 1.3, .028, 90, 600), (50.9, 1.6, .040, 90, 900),
+                                       (57.2, 1.3, .026, 200, 2400), (40.6 + RIDE, 1.4, .034, 120, 1500), (42.35 + RIDE, 1.2, .030, 700, 7000)):
         t = clock(length)
         place("Swell", at, noise(len(t), lo, hi) * (t / length) ** 2.6 * smooth((length - t) / .03), level, 0, .35)
 
-    # The sign comes out of the second sea. Its top breaks the surface at 40.3 s
-    # and its feet at 41.1 s; what it lifted falls back, then drips. The draws
+    # The sign comes out of the second sea. Its top breaks the surface at 61.3 s
+    # and its feet at 62.1 s; what it lifted falls back, then drips. The draws
     # are its own, so every other cue keeps the numbers it had.
     own = np.random.default_rng(4104)
 
@@ -414,38 +499,95 @@ def render(cache, output):
 
     t = clock(3.0)
     haul = smooth(t / 1.1) * smooth((2.35 - t) / 1.0)
-    place("Sign hauled up", 39.0, (wander(3.0, 70) + spill(3.0, 60, 210) * .5) * haul, .046, .16, .25, None, .8)
+    place("Sign hauled up", 39.0 + RIDE, (wander(3.0, 70) + spill(3.0, 60, 210) * .5) * haul, .046, .16, .25, None, .8)
     t = clock(4.4)
     pour = smooth(t / .55) * (np.exp(-sq(np.maximum(t - .85, 0) / .62)) + .10 * np.exp(-np.maximum(t - .85, 0) * 1.1))
     for side in (-.30, .62):
         wash = .62 + .38 * np.abs(wander(4.4, 7))
-        place("Water off the sign", 40.22, (spill(4.4, 260, 1700) * .60 + spill(4.4, 1500, 7600) * .42) * pour * wash, .088, side, .22)
+        place("Water off the sign", 40.22 + RIDE, (spill(4.4, 260, 1700) * .60 + spill(4.4, 1500, 7600) * .42) * pour * wash, .088, side, .22)
     t = clock(2.2)
-    place("Water off the sign", 41.0, spill(2.2, 60, 340) * smooth(t / .03) * np.exp(-t * 3.4), .105, .18, .30)
+    place("Water off the sign", 41.0 + RIDE, spill(2.2, 60, 340) * smooth(t / .03) * np.exp(-t * 3.4), .105, .18, .30)
     for _ in range(150):
         late = own.random()
         t, f = clock(.07), own.uniform(900, 3400)
         drip = np.sin(TAU * (f * t + 5200 * t * t)) * np.exp(-t * own.uniform(60, 130)) * smooth(t / .0015)
-        place("Sign dripping", 41.15 + 2.0 * late ** 2.2, drip, .026 * (.25 + own.random() ** 2) * (1 - .55 * late), own.uniform(-.35, .75), .25)
+        place("Sign dripping", 41.15 + RIDE + 2.0 * late ** 2.2, drip, .026 * (.25 + own.random() ** 2) * (1 - .55 * late), own.uniform(-.35, .75), .25)
     t = clock(.5)                                      # the last heavy drop, and the ring it leaves
     plink = np.sin(TAU * (620 * t + 900 * t * t)) * np.exp(-t * 17) + .35 * np.sin(TAU * 1730 * t) * np.exp(-t * 46)
-    place("Sign dripping", 43.02, plink * smooth(t / .002), .034, .38, .45)
+    place("Sign dripping", 43.02 + RIDE, plink * smooth(t / .002), .034, .38, .45)
     t = clock(2.6)                                     # iron taking its own weight, under the title chord
     groan = sum(a * np.sin(TAU * f * t * (1 - .012 * t)) * np.exp(-d * t) for f, a, d in ((87.3, 1, 1.9), (146.8, .6, 2.3), (221.5, .34, 3.1), (394, .13, 4.4)))
-    place("Sign hauled up", 41.96, groan * smooth(t / .006), .052, .16, .5)
+    place("Sign hauled up", 41.96 + RIDE, groan * smooth(t / .006), .052, .16, .5)
 
-    # The lock opens at 39.2 s and the bathysphere is paid out from 40.4 s.
+    # The lock opens at 39.2 s and the bathysphere is off from 40.4 s.
     for at, strength in [(39.22, 1.), (39.80, .55), (40.42, .72), (41.0, .85), (41.92, .42), (42.72, .30)]:
         t = clock(1.5)
         body = np.sin(TAU * (92 * t - 17 * t * t)) * np.exp(-4.6 * t)
         ring = np.sin(TAU * 311 * t) * np.exp(-5.2 * t) + .6 * np.sin(TAU * 617 * t) * np.exp(-8.4 * t)
         clank = (body * .8 + ring * .30 + low(rng.normal(size=len(t)), 1300) * 1.1 * np.exp(-24 * t)) * smooth(t / .002)
         place("Pressure lock and rack rail", at, clank, .070 * strength, -.40, .2, None, .8)
-    t = clock(3.2)
-    glide = 74 - 30 * smooth(t / 4)
+    # Its draws from here on are its own as well.
+    ride = np.random.default_rng(4040)
+
+    def rush(length, lo, hi):
+        y = band(ride.normal(size=clock(length).size), lo, hi)
+        return y / y.std()
+
+    for at, length, level in ((39.16, 1.5, .030), (40.36, 2.1, .046)):       # the rams let go of their pressure
+        t = clock(length)
+        hiss = (rush(length, 2400, 10500) + .6 * rush(length, 500, 2400)) * smooth(t / .03) * np.exp(-t * 2.6)
+        place("Hydraulics", at, hiss, level, -.32, .25, None, .4)
+    thump("Off the sill", 40.42, 82, 34, .17, 1.8, 3.2, -.35, .25)
+    length = 24.5
+    t = clock(length)
+    glide = 74 - 26 * smooth(t / 4)
     phase = TAU * np.cumsum(glide) / SR
-    motor = .72 * np.sin(phase) + .30 * np.sin(phase * 2.013 + .4) + .15 * np.sin(phase * 3.97) + .10 * noise(len(t), 90, 460)
-    place("Bathysphere pressure motor", 40.4, motor * smooth(t / .5) * smooth((3.2 - t) / .7), .040, -.38, .15, None, .5)
+    motor = .72 * np.sin(phase) + .30 * np.sin(phase * 2.013 + .4) + .15 * np.sin(phase * 3.97) + .10 * rush(length, 90, 460)
+    near = curve([(0, 1), (3, .8), (6, .42), (14, .30), (length, .16)], t)
+    place("Bathysphere pressure motor", 40.4, motor * near * smooth(t / .5) * smooth((length - t) / 2.5), .040, -.38, .15, None, .5)
+    for k in range(34):                                # rail joints, closer together at the start
+        t = clock(.30)
+        at = 41.2 + .55 * k
+        for late in (0, .085):
+            tick = np.sin(TAU * 1240 * t) * np.exp(-t * 60) + .7 * np.sin(TAU * 236 * t) * np.exp(-t * 30) + .4 * rush(.30, 800, 3000) * np.exp(-t * 90)
+            place("Rail joint", at + late, tick * smooth(t / .001), .0105 * (1 - .5 * k / 34), -.36, .12, None, .6)
+    # The lamps over the depth plates: a relay, then one stroke of a small bell.
+    for at, key in ((43.35, 86), (46.15, 86)):
+        t = clock(.22)
+        place("Depth plate", at, rush(.22, 700, 3600) * np.exp(-t * 55) * smooth(t / .001), .030, .05, .15)
+        glass(at + .16, key, .034, .05, "Depth plate bell", .35)
+        glass(at + .165, key + 12, .010, .05, "Depth plate bell", .35)
+    for _ in range(44):                                # claws on stone
+        t = clock(.045)
+        click = np.sin(TAU * ride.uniform(1900, 4300) * t) * np.exp(-t * 150) + .5 * rush(.045, 2000, 8000) * np.exp(-t * 210)
+        part = ride.integers(3)
+        place("Crabs", 47.1 + (0, .8, 1.5)[part] + .45 * ride.random(), click * smooth(t / .0008), .017 * (.3 + ride.random()), ride.uniform(-.45, -.2), .2)
+    # The names catch one after another and go on buzzing, very faintly.
+    for k, side in enumerate((.70, .45, -.05, -.75)):
+        at = 55.7 + .3585 * k
+        for late in (0, .07, .16, .22):
+            t = clock(.12)
+            zap = np.sign(np.sin(TAU * 120 * t)) * .35 + rush(.12, 2500, 9000) * .6
+            place("Neon", at + late, zap * np.exp(-t * 38) * smooth(t / .001), .012, side, .3)
+        length = 9 - .36 * k
+        t = clock(length)
+        buzz = sum(np.sin(TAU * 120 * h * t + h) / h for h in (1, 2, 3, 5, 7)) * (.9 + .1 * rush(length, 2, 9).clip(-2, 2) * .5)
+        place("Neon", at + .24, buzz * smooth(t / .05) * smooth((length - t) / 3), .0024, side, .2)
+    length = 9.0                                       # the submersible, from left to right
+    t = clock(length)
+    screw = (.6 * np.sin(TAU * 58 * t) + .35 * np.sin(TAU * 117 * t) + .5 * rush(length, 150, 700)) * (.6 + .4 * np.sin(TAU * 5.4 * t))
+    env = smooth(t / 3) * smooth((length - t) / 3.5)
+    place("Submersible", 55.6, screw * env * (1 - t / length), .012, -.20, .2, None, .6)
+    place("Submersible", 55.6, screw * env * (t / length), .012, .50, .2, None, .6)
+    # The arm: a soft weight against the hull, then skin dragged over wet glass.
+    thump("Arm on the window", 59.14, 96, 52, .10, .9, 7, -.12, .15)
+    length = 1.45
+    t = clock(length)
+    grip = np.interp(t, np.linspace(0, length, 60), ride.random(60))
+    pitch = 780 + 460 * smooth(t / 1.1) - 260 * smooth((t - 1.05) / .4) + 90 * grip
+    squeak = np.sin(TAU * np.cumsum(pitch) / SR) + .5 * np.sin(TAU * np.cumsum(pitch * 2.02) / SR) + .22 * np.sin(TAU * np.cumsum(pitch * 3.05) / SR)
+    slip = (.35 + .65 * np.abs(np.sin(TAU * np.cumsum(17 + 14 * grip) / SR))) * (.4 + .6 * grip)
+    place("Arm on the window", 59.24, (squeak * .8 + .5 * rush(length, 900, 3600)) * slip * np.sin(np.pi * np.minimum(t / length, 1)) ** .8, .015, -.12, .3)
 
     # The walls of the bottle come into the frame: a ring too low for a wine
     # glass, swelling with them, and the air of a room on the other side.
@@ -483,7 +625,7 @@ def render(cache, output):
         dull = low(mix[k], 1900, 2)
         mix[k] = mix[k] * (1 - .78 * wet) + dull * (.78 * wet)
         mix[k] = sosfilt(butter(2, 27, btype="highpass", fs=SR, output="sos"), mix[k])
-    mix *= smooth(T / .5) * smooth((50.96 - T) / 1.5)
+    mix *= smooth(T / .5) * smooth((50.96 + RIDE - T) / 1.5)
 
     # ---- Master ------------------------------------------------------------------
     for _ in range(3):

@@ -1,0 +1,116 @@
+#include "bottle.h"
+#include <cassert>
+#include <cmath>
+// The way down, as it is seen from outside: what the searchlight falls on, how
+// dark the city stays until the rock is behind, and the arm that feels the window.
+static const World& W=world();
+static float across(V p){return sqrtf(p.x*p.x+p.z*p.z);}
+static float apart(V p,const Mesh::Face& q){
+    const V w=p-q.a;const float A=dot(q.e,q.e),B=dot(q.e,q.f),C=dot(q.f,q.f),d=dot(w,q.e),e=dot(w,q.f),D=max(1e-9f,A*C-B*B),s=(C*d-B*e)/D,t=(A*e-B*d)/D;
+    if(s>=0&&t>=0&&s+t<=1){const V r=w-q.e*s-q.f*t;return sqrtf(dot(r,r));}
+    auto side=[&](V o,V u){const V r=p-o-u*clamp(dot(p-o,u)/max(1e-9f,dot(u,u)));return dot(r,r);};
+    return sqrtf(min({side(q.a,q.e),side(q.a,q.f),side(q.a+q.e,q.f-q.e)}));
+}
+// Where a ray from the searchlight first meets the rock or what stands on it.
+static float strikes(V from,V d,const vector<Instance>& also){
+    Hit h;h.t=4000;W.rock.cast<false>(from,d,h);
+    for(const Instance& i:also){Hit k;k.t=h.t;const V o=from-i.at,a={dot(o,i.x)/dot(i.x,i.x),dot(o,i.y)/dot(i.y,i.y),dot(o,i.z)/dot(i.z,i.z)},b={dot(d,i.x)/dot(i.x,i.x),dot(d,i.y)/dot(i.y,i.y),dot(d,i.z)/dot(i.z,i.z)};
+        if(i.mesh->cast<false>(a,b,k))h.t=min(h.t,k.t);}
+    return h.t;
+}
+// Beside the rock the light is on the rock, close by, and it sweeps along it.
+static void searchlight(){
+    int on=0,all=0;float nearest=1e9f;V was;
+    for(float t=42.8f;t<46.6f;t+=1.f/FPS){
+        const Dive d(t);const float s=strikes(d.head,d.beam,{});all++;on+=s<420;nearest=min(nearest,s);
+        if(t>42.9f)assert(dot(d.beam,was)>.985f);                  // no jump from one frame to the next
+        was=d.beam;
+    }
+    printf("The searchlight is on the rock in %d frames of %d, as near as %.0f.\n",on,all,nearest);
+    assert(on>all*4/5&&nearest<160);
+    // Then it finds the crabs, and stays on them while they move.
+    for(float t:{47.5f,48.f,48.6f,49.1f}){
+        const Dive d(t);vector<Instance> there;sights().perched(there,t);assert(there.size()==4);
+        // Two and more in the middle of the light, and none outside its pool.
+        int lit=0;for(const Instance& i:there){const V q=i.at-d.head;const float c=dot(norm(q),d.beam);lit+=c>cosf(.36f);assert(c>cosf(.60f)&&sqrtf(dot(q,q))<330);}
+        assert(lit>=2);
+    }
+    vector<Instance> a,b;sights().perched(a,46.9f);sights().perched(b,49.5f);
+    for(size_t k=0;k<a.size();k++){const V q=b[k].at-a[k].at;assert(sqrtf(dot(q,q))>6);}
+    // They cling to it, within a leg's length, and never inside.
+    for(const auto* v:{&a,&b})for(const Instance& i:*v){float near=1e9f;for(const Mesh::Face& q:W.rock.face)near=min(near,apart(i.at,q));assert(near>2&&near<17);}
+}
+// Each plate is lit as it comes down to it, one after the other, and not before.
+static void fathoms(){
+    const Cut none(int(43.2f*FPS)),one(int(44.5f*FPS)),two(int(47.2f*FPS));
+    assert(none.mark[0]==0&&none.mark[1]==0&&one.mark[0]>.9f&&one.mark[1]==0&&two.mark[1]>.9f);
+    for(int k=0;k<2;k++){
+        const Cut c(int((k?46.15f:43.35f)*FPS)+1);const View v=c.view();
+        const P ball=v.project(Dive(c.t).at),o=v.project(Sights::PLATE[k]);assert(ball.y<o.y-10&&ball.y>o.y-60&&fabsf(ball.x-o.x)<160);
+    }
+    // In the picture, large enough to read: capitals of some nine pixels and more.
+    const View v=one.view();for(int k=0;k<2;k++){const V o=Sights::PLATE[k];const P p=v.project(o),q=v.project(o+V{0,23.5f,0});assert(p.x>200&&p.x<WIDTH-200&&p.y>one.line+20&&fabsf(q.y-p.y)>9);}
+}
+// The city keeps dark until the bathysphere has come out past the rock.
+static void reveal(){
+    for(int f=1000;f<1548;f++){
+        const Cut c(f),was(f-1);
+        if(c.t<52.5f)assert(c.front<=0&&c.city<.16f);
+        if(c.t<50.9f)assert(c.city<.03f&&c.teal==0);
+        if(c.t>39.5f&&c.t<55.7f)assert(c.neon==0);
+        assert(c.city>=was.city-1e-6f&&c.city-was.city<.02f);        // up, slowly, and never back
+    }
+    const Cut open(int(52.8f*FPS)),whole(int(60*FPS));
+    const P ball=open.view().project(Dive(open.t).at);
+    P edge{1e9f,0};const View v=open.view();
+    for(const Mesh::Face& q:W.rock.face){const P p=v.project(q.a);if(fabsf(p.y-ball.y)<14)edge.x=min(edge.x,p.x);}
+    printf("When the first lamp comes on the ball is at %.0f, and the rock beside it begins at %.0f.\n",ball.x,edge.x);
+    assert(ball.x<edge.x);
+    assert(whole.front>1e8f&&whole.neon==1&&whole.city>.99f);
+    // Four names, all in the picture, over the roofs and apart from one another.
+    float at[4];int k=0;for(const auto& s:Sights::SIGNS){const P p=whole.town.project(s.at);at[k++]=p.x;assert(p.x>70&&p.x<WIDTH-40&&p.y>whole.line+60&&p.y<HEIGHT-30);}
+    for(int i=0;i<4;i++)for(int j=0;j<i;j++)assert(fabsf(at[i]-at[j])>110);
+}
+// It touches the ball and never goes through it, comes from nowhere in view and
+// is gone again before the sign is up.
+static void touch(){
+    typedef Sights S;assert(!S::reaching(S::REACH-.1f)&&!S::reaching(S::GONE+.1f));
+    float least=1e9f,held=0;V was;int n=0;
+    for(float t=S::REACH+.04f;t<S::GONE;t+=1.f/FPS){
+        Mesh m;const Dive d(t);S::arm(m,d,t);assert(m.face.size()>400);
+        float near=1e9f;V mid;for(const Mesh::Face& q:m.face){near=min(near,apart(d.at,q));mid+=q.a*(1.f/m.face.size());}
+        assert(near>World::HULL-1);least=min(least,near);
+        if(t>S::TOUCH&&t<S::LEAVE){held=max(held,near);assert(near<World::HULL+8);}
+        if(n++){const V go=mid-was;assert(sqrtf(dot(go,go))<8);}
+        was=mid;
+    }
+    printf("The arm comes within %.1f of the middle of the ball and stays within %.1f; the hull is %.1f.\n",least,held,World::HULL);
+}
+// The submersible keeps clear of the roofs, the bell and the bathysphere, and
+// the whale is long gone when it comes.
+static void rounds(){
+    float roof=1e9f,ball=1e9f;const int N=26;
+    #pragma omp parallel for schedule(dynamic,1) reduction(min:roof,ball)
+    for(int k=0;k<N;k++){
+        const float t=55+k*.6f;const Instance i=sights().round(t);
+        for(const Mesh* m:{&town().city,&town().spire,&sights().quarter})for(const Mesh::Face& q:m->face){if(fabsf(q.a.x-i.at.x)>160||fabsf(q.a.z-i.at.z)>160)continue;roof=min(roof,apart(i.at,q));}
+        const Cut c(min(COUNT-1,int(t*FPS)));if(c.shot==6)ball=min(ball,len(c.town.project(i.at)-c.view().project(Dive(c.t).at)));
+    }
+    // In the bottle the rock and the wall are close to the city.
+    float rock=1e9f,wall=1e9f;const float half=54;
+    #pragma omp parallel for schedule(dynamic,1) reduction(min:rock,wall)
+    for(int f=1578;f<COUNT;f+=14){
+        const Cut c(f);Plate p(f,160,"build/cache");const Bottle B(p);const Instance i=sights().round(c.t);float slope;
+        const V g=i.at*B.KC+B.C;wall=min(wall,(GLASS.r(g.y,slope)-WALL-across(g))/B.KC);
+        for(const Instance& k:B.coast.all)if(k.mesh==&W.rock||k.mesh==&W.tower||k.mesh==&sights().gauge)for(const Mesh::Face& q:k.mesh->face){const V d=((k.out(q.a)+k.at)*B.KT+B.T-g)*(1/B.KC);rock=min(rock,sqrtf(dot(d,d)));}
+    }
+    printf("The submersible passes %.0f from the nearest roof and %.0f px from the bathysphere; in the bottle %.0f from the rock and %.0f from the glass.\n",roof,ball,rock,wall);
+    assert(roof>20&&ball>60&&rock>half+10&&wall>half+10);
+}
+int main(int argc,char** argv){
+    setvbuf(stdout,nullptr,_IOLBF,0);cloud.data=readData<V>("build/cache/sky.bin",Cloud::W*Cloud::H);
+    const struct {const char* name;void (*run)();} all[]={{"searchlight",searchlight},{"fathoms",fathoms},{"reveal",reveal},{"touch",touch},{"rounds",rounds}};
+    for(const auto& q:all){bool on=argc<2;for(int i=1;i<argc;i++)on|=!strcmp(argv[i],q.name);if(on)q.run();}
+    puts("The way down is seen from the lock to the city.");
+    return 0;
+}

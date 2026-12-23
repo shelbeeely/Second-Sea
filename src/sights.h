@@ -50,7 +50,7 @@ struct Sights {
         }
     }
     // ---- On the rock ------------------------------------------------------
-    // The lamp over each plate comes on as the bathysphere draws level with it.
+    // The lamps over each plate come on as the bathysphere comes down to it.
     static constexpr V PLATE[2]={{152,-585,202},{158,-662,210}};
     void plates(){
         Builder b(gauge);const char* text[]={"10 FATHOMS","18 FATHOMS"};
@@ -137,6 +137,7 @@ struct Sights {
         for(int i=0;i<=K;i++){const float u=float(i)/K,thick=mix(3.8f,1.0f,u);const V on=cling(mix(low,high,u),thick);
             const float curl=u*4.4f;const V loose=in+V{-11*sinf(curl),13*(1-cosf(curl))*.8f+5*u,4*u};path.push_back(mix(loose,on,q));}
         const int n=int(path.size());for(int i=0;i<n;i++)r.push_back(mix(11.f,.9f,powf(float(i)/(n-1),.85f)));
+        for(int i=0;i<n;i++){const V o=path[i]-d.at;const float far=sqrtf(dot(o,o)),least=hull+r[i];if(far<least)path[i]=d.at+o*(least/far);}   // it slides off, never through
         Builder b(m);b.mat=SKIN;b.id=0;
         for(int i=1;i<n;i++)b.tube({path[i-1],path[i]},r[i-1],r[i],10);
         for(int i=1;i<n-1;i++)b.ball(path[i],r[i]*.995f,10);
@@ -195,7 +196,7 @@ struct Sights {
     }
     struct Sign {const char* text;V at;float cap,r;bool down;};
     static constexpr Sign SIGNS[4]={
-        {"FINLEY",{1022,330,-242},29,2.7f,true},{"BELLA MIA'S",{838,284,-462},31,2.9f,false},
+        {"FINLEY",{1022,330,-242},29,2.7f,true},{"BELLA MIA'S",{694,292,-520},31,2.9f,false},
         {"SIR PRIZE",{-30,292,-122},28,2.5f,false},{"FLEET HALL",{-778,318,-34},31,2.7f,false}};
     void neon(){
         int k=0;for(const Sign& s:SIGNS){
@@ -229,19 +230,20 @@ struct Sights {
         b.mat=BRASS;for(int k=0;k<4;k++){const float a=TAU*k/4+.4f;b.tube({{-52,0,0},{-53.5f,5*cosf(a),5*sinf(a)},{-52.5f,10*cosf(a),10*sinf(a)}},2.2f,1.0f,6);}
     }
     // The quarter, its names and the submersible. The bottle is narrower than the
-    // view, so it keeps the two names that fit and moves one of them in.
+    // view, so it keeps the two names that fit.
     void put(vector<Instance>& all,float t,bool kept)const{
         all.push_back(Instance::turned(quarter));
-        for(int k=0;k<4;k++)if(!kept||k==1||k==2)all.push_back(Instance::turned(word[k],{kept&&k==1?-150.f:0,0,kept&&k==1?-60.f:0}));
+        for(int k=0;k<4;k++)if(!kept||k==1||k==2)all.push_back(Instance::turned(word[k]));
         if(t>50)all.push_back(round(t));
     }
-    // On its rounds: in from the right over the roofs, then about the great bell.
+    // On its rounds: out from behind the rock, over the roofs, then about the great
+    // bell on the side away from the rock, which in the bottle stands close to it.
     // `t` is the film's own clock, the same in the bottle.
     Instance round(float t)const{
         const float R=360,s=100*(t-61.6f),y=420+9*(t-56)+4*sinf(t*.8f);Instance i;i.mesh=&sub;
         const V c={World::HEART.x,y,World::HEART.y};V go;
-        if(s<0){i.at=c+V{-s,0,R};go={-1,0,0};}
-        else{const float a=s/R;i.at=c+V{-R*sinf(a),0,R*cosf(a)};go={-cosf(a),0,-sinf(a)};}
+        if(s<0){i.at=c+V{s,0,R};go={1,0,0};}
+        else{const float a=s/R;i.at=c+V{R*sinf(a),0,R*cosf(a)};go={cosf(a),0,-sinf(a)};}
         i.x=norm(go+V{0,.09f,0});i.z=norm(cross(i.x,V{0,1,0}));i.y=cross(i.z,i.x);return i;
     }
     Sights(){

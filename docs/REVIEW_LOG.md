@@ -1,5 +1,33 @@
 # Render Review Log and Acceptance Gates
 
+## The way down — 23 December 2026
+
+The owner supplied a script and a treatment of the bathysphere's descent and asked for it to be played out in the lighthouse picture of shot 07: seen from outside, with the framing it already had, in one trip, at any length it needs. Shot 07 is now 28.5 seconds long and the film 72. Everything before 36 s is unchanged.
+
+The owner also asked for a round ball, for a track instead of a crane, for a title that sinks into the sea without a second one on the desk, and for a download that holds only the film. Those are in this version too.
+
+| Point | Now | State |
+|---|---|---|
+| One bathysphere, one trip | One object on one track, from the lock into the bottle, checked in every frame for jerks | Done |
+| Dark first, then the city | Nothing of the city shows before 50.9 s. Turquoise comes first, then the lamps, from the great bell outward | Done |
+| Searchlight on the rock | On the rock in 83 of 92 frames of the pass, as near as 44 units | Done |
+| Depth plates, crabs, diver, arm, bridges, statue, neon, submersible | Drawn in `src/sights.h`, larger than life where they would be lost | Done, small in the frame |
+| The whale | The mother of the film, once across the frame, with her calf behind | Done |
+| Music | A jaunty tune for brass and strings that turns into a slow string theme | Written and measured, not heard |
+
+Found and fixed on the way:
+
+- With the longer ride the bathysphere ran on through the statue and under the floor of the city inside the bottle. It now slows down over the roofs and stays there.
+- The submersible flew into the rock inside the bottle. It goes round the other side of the great bell now.
+- The arm sank into the hull while it let go. It slides off.
+- BELLA MIA'S was cut by the wall of the bottle, and then showed twice while one sea took over from the other. It has one place now, inside the glass.
+- The whale's call was 7 dB louder than the band under it.
+
+Still open:
+
+- **Nobody has listened to the soundtrack or approved the length of this scene.** Levels and cue times were measured.
+- The bathysphere is about 27 pixels wide in this framing. Crabs, diver and arm are details for a large screen.
+
 ## The glass closes in — 23 December 2026
 
 The owner asked for the version with the statue to be merged into `main`, for four earlier fixes to be verified, and for the white flash before the last shot to be replaced by one continuous move back in which the glass closes in.
