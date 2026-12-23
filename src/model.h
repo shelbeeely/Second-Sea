@@ -608,13 +608,6 @@ struct World {
             float a=TAU*i/12;P c={cosf(a),sinf(a)},m={-c.y,c.x};P o={0,-318};
             b.slab({o+c*3-m*.6f,o+c*19-m*1.5f,o+c*19+m*1.5f,o+c*3+m*.6f},z-83,z-81);
         }
-        // Rails, hoist and sheave. These do not move.
-        b.mat=BRASS;
-        for(int s:{-1,1})b.box(s*19.f-1.1f,s*19.f+1.1f,floor,-292,z-45,z-42.4f,.3f);
-        b.mat=IRON;b.box(-26,26,-294.6f,-290.6f,z-48,z-39,.6f);
-        b.mat=BRASS;b.O=GATE+V{0,-295,z-43};b.X={0,1,0};b.Y={-1,0,0};b.Z={0,0,1};
-        b.lathe({{0,-1.4f},{5.6f,-1.4f},{4.6f,0},{5.6f,1.4f},{0,1.4f}},28);
-        b.O=GATE;b.yaw(0);
         // Pressure lamps: three amber on the left pylon, a red on the right.
         for(int i=0;i<3;i++){
             b.mat=BRONZE;b.lathe({{2.7f,-2},{2.7f,2.6f},{2,3.4f}},16,{-52.4f,-337.f+i*17,z+2.2f});
