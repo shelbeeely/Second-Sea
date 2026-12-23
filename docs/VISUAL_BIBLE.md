@@ -24,7 +24,7 @@ On 2026-12-22 the owner decided two more, and they are not open:
 | 4 | Five receding storeys, bronze lantern housing, smoked blue-green glass | The lighthouse as it is in the game: a stepped plinth, one tall leaning shaft with a slot window in each face, a small watch room, and a slim winged figure holding a ruby globe |
 | 6 | A humpback | The species of the supplied reference model |
 
-The owner also asked for a new ending. The ocean, the lighthouse and the city stand in one corked bottle, upright so that it can hold the sea.
+The owner also asked for a new ending. The ocean, the lighthouse and the city stand in one corked bottle, upright so that it can hold the sea. On 2026-12-23 the owner chose how the film gets there: one continuous pull-back, with no cut or flash, in which the glass closes in.
 
 The Fresnel optic, warm light rationing and motif rules still apply unchanged.
 

@@ -1,5 +1,37 @@
 # Render Review Log and Acceptance Gates
 
+## The glass closes in — 23 December 2026
+
+The owner asked for the version with the statue to be merged into `main`, for four earlier fixes to be verified, and for the white flash before the last shot to be replaced by one continuous move back in which the glass closes in.
+
+The four fixes were **not** in the merged version. They existed only in a later commit that uses a different lighthouse. They have been brought over and compared before and after at master size.
+
+| Point | What was wrong in the merged version | Now | State |
+|---|---|---|---|
+| Cork | A cap with a thin disc under it, and an empty neck | Modelled down the neck and seated on the glass | Done |
+| Glass | An even grey line round the edge | The room refracts through the rim, and the foot glows | Done |
+| Window | A plain ring that hung over the desk line | Rises from the line of the desk, in a bolted rim with a thick wall | Done |
+| Camera | Stopped dead | A long ease, then a slow drift through the hold | Done |
+| Ending | The lamp whited out the frame, and the next shot began inside that light and went out through the wall | The last shot begins on the frame before it. The walls come in from both edges and close round a sea that is still running | Done |
+| Ending, sound | Surf, rain and hum switched at 43.5 s | They sink over two seconds with the picture | Done, not heard |
+| `tests/lanes.cpp` | Did not compile | Compiles and passes | Done |
+
+Found and fixed on the way:
+
+- The tallest tower in the city broke the surface by 2 mm for a few frames as the traced inside of the bottle came up. The changeover now waits until it is under.
+- The moon went grey for about eight frames as it rose through the cloud under the cork.
+- The water line jumped slightly at frame 1055 as it bent to meet the glass.
+- The check on the colour of the great bell sampled its bright foot instead of the gilded dome. It failed on the merged version too.
+
+Measured: average brightness is 69 of 255 on each side of the join, and the change from 1043 to 1044 is the same size as its neighbours. No frame from 1009 to 1222 stands out from the two beside it. `tests/bottle.cpp` checks both.
+
+Still open:
+
+- **Nobody has listened to the soundtrack or approved the ending.** Frames were read and levels were measured.
+- The bathysphere fades into the murk as the glass closes. It is not modelled inside the bottle.
+- For a few frames near 1083 a faint patch of the moon's path shows above the title while one sea takes over from the other.
+- The left of the room is still empty.
+
 ## Status key
 
 - **OPEN:** observed defect or required work remains.
