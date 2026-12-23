@@ -174,7 +174,7 @@ struct Plate : Canvas {
     Rig rig;
     Dive dive;                    // the bathysphere, on its way
     float day=1;                  // light under the farewell: next to none until the city shows
-    vector<V> veil;vector<float> cover,fore,hid;   // nearest building, for passing behind
+    vector<float> fore,hid;       // what stands nearer than a whale swims, for passing behind
     V dark=rgb(0x06111d),haze;
     float squall;
     Plate(int f,int width,const std::string& dir,bool sea=false):Canvas(width),c(f,sea),cache(dir),dive(c.t){
@@ -212,7 +212,6 @@ struct Plate : Canvas {
     void rain();
     void abyss();
     void skyline();
-    void curtain();
     void snow(int count,float light);
     void shoal(P at,float size,int count,uint32_t seed,V tint,float heading);
     void meniscus();

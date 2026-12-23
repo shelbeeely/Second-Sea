@@ -839,7 +839,9 @@ struct World {
     static constexpr P HEART=Rapture::at(Rapture::ARCADIA);        // the glass bell, in plan
     static constexpr V COLOSSUS={168,0,-300},COLOSSUS_LAMP={168,86,-222};   // the statue, and the light at its feet; see sights.h
     static constexpr float PLINTH=106;
-    static constexpr V SPIRE={722,0,700};          // the dark rank close to the lens
+    // The last tower on the east edge of the shelf, where the picture ends. It is as far off
+    // as the names are, or it would slide across them when the lens draws back.
+    static constexpr V SPIRE={1210,-6,-60};
     static constexpr float BELL=190;               // its radius
     static const vector<Block>& plan(){
         static const vector<Block> blocks=[]{
@@ -1016,7 +1018,7 @@ struct World {
             const size_t p=of(i,j+1),q=of(i+1,j+1),u=of(i+1,j),v=of(i,j);
             b.smoothTri(net[p],net[q],net[u],lie[p],lie[q],lie[u]);b.smoothTri(net[p],net[u],net[v],lie[p],lie[u],lie[v]);
         }
-        // One rank stands close to the lens, dark, so that she passes behind it.
+        // One rank stands by itself: see SPIRE. The bottle has more of them along its back wall.
         Builder n(spire);rank(n,{},58,690,40961,40);
     }
     // Only the shots that show the city pay for its million triangles.

@@ -277,7 +277,7 @@ struct Sights : Letters {
     // Weed, in stands as tall as houses. It grows thick round Arcadia, the market and the
     // range, and thinner by the wharf. Each stand sways from its foot, and none stands in
     // front of a name. The last number is how tall it is.
-    static constexpr V WEED[]={{262,-206,1.02f},{208,-262,1.20f},{300,-160,.78f},{352,-138,.66f},{618,-150,.72f},{638,-190,1.0f},{668,-330,1.28f},{830,-262,.80f},{968,-250,1.0f},{986,-170,.80f},{846,-170,.50f},{684,-420,1.05f},{-318,-330,.92f},{-296,-196,.60f}};
+    static constexpr V WEED[]={{262,-206,1.02f},{208,-262,1.20f},{300,-160,.78f},{352,-138,.66f},{618,-150,.72f},{638,-190,1.0f},{668,-330,1.28f},{830,-262,.80f},{968,-250,1.0f},{986,-170,.80f},{846,-170,.50f},{684,-420,1.05f},{-268,-350,.56f},{-296,-196,.50f}};
     void kelp(){
         Builder b(weed);b.mat=CONCRETE;b.id=781;
         for(int k=0;k<13;k++){

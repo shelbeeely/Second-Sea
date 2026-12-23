@@ -143,6 +143,12 @@ class Edit(unittest.TestCase):
         self.assertGreater(all_[town].mean(), 1.1*lock[town].mean())
         self.assertGreater(lamps[2], lamps[1])
 
+    def test_she_passes_behind_the_names(self):
+        # The letters of FLEET HALL are as bright with her behind them as without her.
+        with_, without = render_raw([948, 1150], 2, 960).astype(float)[:, 268:282, 766:852].max(axis=3)
+        self.assertGreater(np.sort(without.ravel())[-120:].mean(), 150)
+        self.assertGreater(np.sort(with_.ravel())[-120:].mean(), .9*np.sort(without.ravel())[-120:].mean())
+
     def test_cues_of_the_way_down(self):
         # What is heard starts when it is seen.
         events = json.loads((film.BUILD/"score.json").read_text())

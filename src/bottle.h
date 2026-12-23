@@ -39,7 +39,7 @@ void Plate::split(){
     drowned();
     shoal({1500-60*(c.t-52),c.line+330},74,90,81,V{.03f,.20f,.13f},-1);
     hoist();
-    curtain();snow(800,.75f);meniscus();
+    snow(800,.75f);meniscus();
 }
 struct Bottle {
     const Cut& c;const float t;const Pull& L;

@@ -164,7 +164,6 @@ void Plate::skyline(){
     const World& built=town();
     Scene streets;
     streets.all.push_back(Instance::turned(built.city));
-    // A dark rank close to the lens. It is kept apart, so she can pass behind.
     streets.all.push_back(Instance::turned(built.spire,World::SPIRE));
     sights().put(streets.all,c.t);
     Rig g=rig;g.under=true;g.lamp=0;g.gate=0;g.dir={0,1,0};g.key={};
@@ -175,8 +174,7 @@ void Plate::skyline(){
     g.city*=lift;
     Murk murk{1.f/1250,c.city*lift*1.30f,c.t,1080.f,c.flash};
     murk.day=day;murk.lights();
-    Rig shade=g;shade.city*=.55f;shade.zenith=V{.010f,.052f,.070f};
-    veil.assign(img.size(),{});cover.assign(img.size(),0);fore.assign(img.size(),0);hid.assign(img.size(),0);
+    fore.assign(img.size(),0);hid.assign(img.size(),0);
     const float among=c.whales.size()>1?c.whales[1].among:0;
     const int spp=5;
     int first=max(0,int((c.line-(c.held?90:24))*s));
@@ -185,31 +183,26 @@ void Plate::skyline(){
     vector<V> lamps(img.size());
     for(int j=first;j<h;j++)for(int i=0;i<w;i++){
         if(j<surface[i])continue;
-        V back,front;int near=0;
+        V light;
         uint32_t cell=hash32(i*73856093u^j*19349663u);
-        float jitter=rnd(cell+c.frame*7717u),reach=0,step=0,through;
+        float jitter=rnd(cell+c.frame*7717u),reach=0,through;
         for(int k=0;k<spp;k++){
             float jx=fract(rnd(cell)+.7548777f*(k+1)),jy=fract(rnd(cell+7)+.5698403f*(k+1));
             V d=c.town.ray((i+jx)*px,(j+jy)*px);Hit hit;
             if(!streets.nearest(c.town.eye,d,hit)){reach+=3600;continue;}
-            bool spire=hit.inst==1;
             // The mountain is drawn after the city, as part of the coast. What stands well
-            // south of it, Hephaestus most of all, is in front of it.
-            if(!spire&&c.town.eye.z+d.z*hit.t>-440)fore[size_t(j)*w+i]+=1.f/spp;
-            if(!spire&&c.town.eye.z+d.z*hit.t>among)hid[size_t(j)*w+i]+=1.f/spp;
-            Shader sh{streets,spire?shade:g,cell+k*977u,0};
+            // south of it, Hephaestus most of all, is in front of it. She goes behind that
+            // too, and behind every name in neon, so that they shine before her dark side.
+            const Mesh* m=streets.all[hit.inst].mesh;const bool name=m>=sights().word&&m<sights().word+4;
+            if(name||c.town.eye.z+d.z*hit.t>-440)fore[size_t(j)*w+i]+=1.f/spp;
+            if(name||c.town.eye.z+d.z*hit.t>among)hid[size_t(j)*w+i]+=1.f/spp;
+            Shader sh{streets,g,cell+k*977u,0};
             V col=sh.shade(c.town.eye,d,hit,1)*expf(-hit.t*murk.sigma*.85f);
             float peak=max({col.x,col.y,col.z});col*=min(1.f,5/(peak+1e-5f));
-            if(spire){front+=col;step+=hit.t;near++;}else{back+=col;reach+=hit.t;}
+            light+=col;reach+=hit.t;
         }
-        int id=j*w+i,far=spp-near;V d=c.town.ray((i+.5f)*px,(j+.5f)*px);
-        lamps[id]=(front+back)/spp;
-        if(far)pix(i,j)=back/far+murk.along(c.town.eye,d,reach/far,through,jitter);
-        if(near){
-            cover[id]=near/float(spp);
-            veil[id]=(front/near+murk.along(c.town.eye,d,step/near,through,jitter))*cover[id];
-            if(!far)pix(i,j)=veil[id];
-        }
+        const V d=c.town.ray((i+.5f)*px,(j+.5f)*px);
+        lamps[size_t(j)*w+i]=light/spp;pix(i,j)=light/spp+murk.along(c.town.eye,d,reach/spp,through,jitter);
     }
     // Forward scattering: each lamp blooms into the water around it.
     Pyramid soft;soft.build(lamps,w,h,s,8);
@@ -217,7 +210,7 @@ void Plate::skyline(){
         if(j<surface[i])continue;
         float x=(i+.5f)*px,y=(j+.5f)*px;
         V halo=soft.tap(3,x,y)*.26f+soft.tap(4,x,y)*.28f+soft.tap(5,x,y)*.30f+soft.tap(6,x,y)*.34f+soft.tap(7,x,y)*.28f;
-        pix(i,j)+=halo;veil[j*w+i]+=halo*cover[j*w+i];
+        pix(i,j)+=halo;
     }
     // Last light from the surface.
     const P source={c.lamp.x+140,c.line-760};const float y0=c.line;
@@ -228,11 +221,6 @@ void Plate::skyline(){
         p+=V{.010f,.058f,.072f}*(r*fall*.95f*day);
         p+=V{.12f,.066f,.022f}*(r*fall*bell((x-c.lamp.x)/260)*(.12f+.6f*c.flash));
     });
-}
-
-// The near rank, laid back over whatever has passed behind it.
-void Plate::curtain(){
-    for(size_t i=0;i<cover.size();i++)if(cover[i]>0)img[i]=img[i]*(1-cover[i])+veil[i];
 }
 
 // Marine snow with depth: near flakes are large, soft and quick.

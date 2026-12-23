@@ -183,9 +183,34 @@ static void mapped(){
     for(const auto& w:R::WALK){const auto &a=R::TOWER[w.from],&b=R::TOWER[w.to];assert(a.part==b.part&&len(a.at-b.at)<240);}
     assert(std::size(R::WALK)<=5);
 }
+// Once a name is lit it can be read: no weed, no tower and no other name gets in front of
+// its letters, neither in the wide picture nor while the lens draws back and the walls come
+// in. (tests/bottle.cpp takes over when the bottle holds the real things.) The one thing that
+// goes through them is the sign coming up, and she passes behind: see `skyline`.
+static void named(){
+    typedef Rapture R;
+    struct Word {const char* text;const Mesh* mesh;vector<V> at;float from,least=1,when=0;};vector<Word> word;
+    auto letters=[](const Mesh& m,V o,auto pick){vector<V> at;for(size_t n=0;n<m.face.size();n++)if(m.skin[n].n[0].z>.8f&&pick(m.skin[n],m.face[n].a))at.push_back(m.face[n].a+(m.face[n].e+m.face[n].f)*(1/3.f)+o+V{0,0,.6f});return at;};
+    for(int k=0;k<4;k++)word.push_back({Sights::SIGNS[k].text,&sights().word[k],letters(sights().word[k],Sights::SIGNS[k].at,[](const Mesh::Skin& s,V){return s.mat==NEON&&(s.id/64==0||s.id/64==Sights::IVORY);}),k?55.f:50.f});
+    const P n=R::at(R::NEPTUNES_BOUNTY)+P{78,0};const float up=R::ground(n);
+    word.push_back({"NEPTUNE'S BOUNTY",nullptr,letters(sights().quarter,{},[&](const Mesh::Skin& s,V a){return s.mat==GLOW&&fabsf(a.x-n.x)<90&&fabsf(a.z-n.y-34)<4&&a.y>up+165&&a.y<up+215;}),39.5f});
+    for(Word& w:word){
+        assert(w.at.size()>40);
+        #pragma omp parallel for schedule(dynamic,1)
+        for(int f=int(w.from*FPS);f<=int((RIDE+DRAW+45.6f)*FPS);f+=6){
+            const Cut c(f,true);if(c.pull.traced>=1)continue;
+            Scene s;s.all.push_back(Instance::turned(town().city));s.all.push_back(Instance::turned(town().spire,World::SPIRE));sights().put(s.all,c.t);
+            int seen=0,all=0;for(size_t i=0;i<w.at.size();i+=1+w.at.size()/400){Hit h;h.t=.999f;all++;seen+=!s.nearest(c.town.eye,w.at[i]-c.town.eye,h);}
+            #pragma omp critical
+            if(float(seen)/all<w.least){w.least=float(seen)/all;w.when=c.t;}
+        }
+        printf("%-17s %3.0f%% of its letters to be seen at the least, at %.1f.\n",w.text,100*w.least,w.when);
+    }
+    for(const Word& w:word)assert(w.least>.90f);              // a wire of a mast may slip past
+}
 int main(int argc,char** argv){
     setvbuf(stdout,nullptr,_IOLBF,0);cloud.data=readData<V>("build/cache/sky.bin",Cloud::W*Cloud::H);
-    const struct {const char* name;void (*run)();} all[]={{"berth",berth},{"searchlight",searchlight},{"fathoms",fathoms},{"reveal",reveal},{"entrance",entrance},{"touch",touch},{"rounds",rounds},{"mapped",mapped}};
+    const struct {const char* name;void (*run)();} all[]={{"berth",berth},{"searchlight",searchlight},{"fathoms",fathoms},{"reveal",reveal},{"entrance",entrance},{"touch",touch},{"rounds",rounds},{"mapped",mapped},{"named",named}};
     for(const auto& q:all){bool on=argc<2;for(int i=1;i<argc;i++)on|=!strcmp(argv[i],q.name);if(on)q.run();}
     puts("The way down is seen from the lock to the city.");
     return 0;
