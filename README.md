@@ -6,7 +6,7 @@
 
 A lighthouse calls into an Atlantic storm, and a whale answers. The camera follows her under, past her calf, to a drowned city glowing green on the sea floor. Then both seas share one frame, the light above the water line and the dark below it. A lock opens in the rock, and a bathysphere rides down its track: past the depth plates, past crabs in its searchlight, past the whale, until the city lights up in front of it. Then, without a cut, the camera draws back, and walls of glass close in around that frame from its edges. The ocean, the tower and the city stand in a corked bottle on a desk.
 
-**Trailer: 78 seconds · 1,872 frames · 1920 × 816 · 24 fps · stereo 48 kHz**
+**Trailer: 70.5 seconds · 1,692 frames · 1920 × 816 · 24 fps · stereo 48 kHz**
 
 This repository contains the source and production pipeline for the trailer, which also serves as a visual prologue. A separate **narrative short of about five minutes**, set in the same *Second Sea* world, is in development. The trailer is not the five-minute film and should remain a distinct deliverable.
 
@@ -18,7 +18,7 @@ The film is set in the BioShock universe. It uses none of the games' logos, artw
 
 ## Story and world documents
 
-- [Five-Minute Short Film Brief](docs/SHORT_FILM_BRIEF.md) — separates the planned five-minute narrative short from the existing 78-second trailer and proposes a focused story structure.
+- [Five-Minute Short Film Brief](docs/SHORT_FILM_BRIEF.md) — separates the planned five-minute narrative short from the existing 70.5-second trailer and proposes a focused story structure.
 - [Robotics Bible](docs/ROBOTICS_BIBLE.md) — McClendon's robotics program, MAIA consciousness, complete model catalog, manufacturing history and the siphonophore-inspired biomechanical Big Daddy program.
 - [Active Production Checklist](docs/ACTIVE_CHECKLIST.md) — live task-by-task checklist on `main`; update it as work is completed.
 
@@ -31,7 +31,7 @@ The film is set in the BioShock universe. It uses none of the games' logos, artw
 - [Asset and Reference Register](docs/ASSET_REGISTER.md) — provenance and distinction between supplied references and procedural runtime assets.
 - [Review Log and Acceptance Gates](docs/REVIEW_LOG.md) — observed defects, required evidence and delivery sign-off.
 
-**Continuity rule:** Creative Direction V2 and the eight-shot storyboard govern the 78-second trailer. The Robotics Bible and Five-Minute Short Film Brief govern development of the wider world and planned narrative short. Do not overwrite one deliverable's runtime or story with the other's.
+**Continuity rule:** Creative Direction V2 and the eight-shot storyboard govern the 70.5-second trailer. The Robotics Bible and Five-Minute Short Film Brief govern development of the wider world and planned narrative short. Do not overwrite one deliverable's runtime or story with the other's.
 
 ## Render the trailer in GitHub Actions
 
@@ -42,9 +42,9 @@ The work is spread over several machines. One job bakes the physics, clouds and 
 | Quality | Output | Internal render |
 |---|---|---|
 | `proofs` | Twelve PNGs, and no film | 1280 × 544 |
-| `preview` | Full 78-second trailer at 960 × 408 | 960 × 408 |
-| `master` | Full 78-second trailer at 1920 × 816 | 2560 × 1088 |
-| `uhd` | Full 78-second trailer at 3840 × 1632 | 3840 × 1632 |
+| `preview` | Full 70.5-second trailer at 960 × 408 | 960 × 408 |
+| `master` | Full 70.5-second trailer at 1920 × 816 | 2560 × 1088 |
+| `uhd` | Full 70.5-second trailer at 3840 × 1632 | 3840 × 1632 |
 
 Choose `current` to render the selected branch, or `original` to render the [original cut](https://github.com/shelbeeely/Second-Sea/tree/original-cut) with the current packaging tools. The original is 45 seconds long, or 1,080 frames, and eight of the stills fall inside it. Each movie must decode, contain every frame, pass timing checks and match the independent stills before upload. A run leaves one download: the MP4, or a ZIP of the stills for `proofs`. It expires after 30 days. Save a copy to keep a particular render.
 

@@ -97,7 +97,7 @@ struct Bottle {
     struct Outside {Pyramid far;float level;};
     static const Outside& outside(const std::string& cache){
         static const Outside view=[&]{
-            Plate p(866,960,cache);const float moon=p.c.radius;p.rig.lamp=0;p.c.radius=0;p.sky();p.mirror();p.c.radius=moon;p.water();
+            Plate p(866,960,cache);const float moon=p.c.radius;p.rig.lamp=0;p.c.city=0;p.c.radius=0;p.sky();p.mirror();p.c.radius=moon;p.water();
             Outside o;o.level=p.c.horizon;o.far.build(p.img,p.w,p.h,p.s,8);return o;}();
         return view;
     }

@@ -91,7 +91,6 @@ struct Cut {
     float line=-1e4f,city=0,gate=0;
     float berth=1;                                  // how bright the lock is: it goes down behind the bathysphere
     float neon=1,mark[2]={.07f,.07f};                 // the names in the city; the lamps on the depth plates
-    float front=1e9f,teal=0;                        // how far from the great bell the lamps are lit; the first light, before them
     View town;
     vector<Whale> whales;
     float note(float onset,float sustain=.35f)const{
@@ -176,10 +175,10 @@ struct Cut {
             moon={1460-30*u,76+lift*.55f};radius=46;
             power=.62f+flash*1.7f+.55f*bell((late-42)/.13f);turn=swung();beam=-.05f+.02f*cosf(5*u);
             gate=ss(39.2f,40.6f,t);
-            // The city keeps dark until the bathysphere has come round the rock.
-            // Turquoise first, in the water; then the lamps, from the bell outward.
-            city=.025f*ss(37,39.5f,t)+.255f*ss(50.8f,54.0f,t)+.72f*ss(53.2f,58.2f,t);
-            front=t<59.5f?2900*smooth((t-52.8f)/5.8f)*ss(52.6f,53.2f,t)-1:1e9f;teal=ss(50.9f,53,t)*ss(58,54.4f,t);
+            // The city that stood in her eye a moment ago is alight down there from
+            // the first frame. It comes up to its full strength, and the names in it
+            // come on, once the bathysphere is round the rock.
+            city=.70f+.30f*ss(50.8f,58.2f,t);
             neon=clamp((t-55.7f)/2.2f);
             for(int k=0;k<2;k++){const float on=k?46.15f:43.35f;mark[k]=t<on?0:(t<on+.09f||(t>on+.17f&&t<on+.22f)?.5f:1.f)*mix(1.f,.07f,ss(on+3,on+5.5f,t));}
             town.F=1500;town.eye={40,735,1750};town.center={960,330+lift*1.42f};

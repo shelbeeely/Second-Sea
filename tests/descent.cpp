@@ -2,7 +2,7 @@
 #include <cassert>
 #include <cmath>
 // The way down, as it is seen from outside: what the searchlight falls on, how
-// dark the city stays until the rock is behind, and the arm that feels the window.
+// the city is lit all the way, and the arm that feels the window.
 static const World& W=world();
 static float across(V p){return sqrtf(p.x*p.x+p.z*p.z);}
 static float apart(V p,const Mesh::Face& q){
@@ -67,22 +67,22 @@ static void fathoms(){
     // In the picture, large enough to read: capitals of some nine pixels and more.
     const View v=one.view();for(int k=0;k<2;k++){const V o=Sights::PLATE[k];const P p=v.project(o),q=v.project(o+V{0,23.5f,0});assert(p.x>200&&p.x<WIDTH-200&&p.y>one.line+20&&fabsf(q.y-p.y)>9);}
 }
-// The city keeps dark until the bathysphere has come out past the rock.
+// The city that stood in her eye is alight in the very next picture, and stays so.
+// Only the names in it wait until the bathysphere has come out past the rock.
 static void reveal(){
-    for(int f=1000;f<1548;f++){
+    const Cut eye(GAP-1),next(GAP+SKIPPED);assert(eye.shot==4&&next.shot==6&&eye.city>.9f&&next.city>.65f);
+    for(int f=GAP+SKIPPED+1;f<1548;f++){
         const Cut c(f),was(f-1);
-        if(c.t<52.5f)assert(c.front<=0&&c.city<.16f);
-        if(c.t<50.9f)assert(c.city<.03f&&c.teal==0);
         if(c.t>39.5f&&c.t<55.7f)assert(c.neon==0);
-        assert(c.city>=was.city-1e-6f&&c.city-was.city<.02f);        // up, slowly, and never back
+        assert(c.city>.65f&&c.city>=was.city-1e-6f&&c.city-was.city<.02f);        // up, slowly, and never back
     }
     const Cut open(int(52.8f*FPS)),whole(int(60*FPS));
     const P ball=open.view().project(Dive(open.t).at);
     P edge{1e9f,0};const View v=open.view();
     for(const Mesh::Face& q:W.rock.face){const P p=v.project(q.a);if(fabsf(p.y-ball.y)<14)edge.x=min(edge.x,p.x);}
-    printf("When the first lamp comes on the ball is at %.0f, and the rock beside it begins at %.0f.\n",ball.x,edge.x);
+    printf("As the city comes up to its full light the ball is at %.0f, and the rock beside it begins at %.0f.\n",ball.x,edge.x);
     assert(ball.x<edge.x);
-    assert(whole.front>1e8f&&whole.neon==1&&whole.city>.99f);
+    assert(whole.neon==1&&whole.city>.99f);
     // Four names, all in the picture, over the roofs and apart from one another.
     float at[4];int k=0;for(const auto& s:Sights::SIGNS){const P p=whole.town.project(s.at);at[k++]=p.x;assert(p.x>70&&p.x<WIDTH-40&&p.y>whole.line+60&&p.y<HEIGHT-30);}
     for(int i=0;i<4;i++)for(int j=0;j<i;j++)assert(fabsf(at[i]-at[j])>110);

@@ -120,18 +120,22 @@ class Edit(unittest.TestCase):
         self.assertLess(ink.mean(), .03)
 
     def test_the_way_down(self):
-        # Under the line it is dark while the bathysphere goes down past the rock.
-        # Turquoise comes first, then the city, from the great bell outward.
-        ids = [860, 1020, 1104, 1132, 1156, 1240]
-        dark, whale, teal, bell, wider, all_ = render_raw(ids, 4).astype(float)
+        # The city that shines in her eye shines in the next picture too: green light in
+        # the water under the lens, then the lamps themselves, all the way down.
+        ids = [film.GAP-1, film.GAP, 775, 860, 1020, 1240]
+        eye, first, town_, lock, whale, all_ = render_raw(ids, 4).astype(float)
+        green = lambda f, box: f[box][..., 1].mean()-f[box][..., 2].mean()
+        under, near = (slice(150, 200), slice(20, 460)), (slice(196, 204), slice(200, 340))
+        self.assertGreater(green(eye, under), 10)
+        self.assertGreater(green(first, near), green(first, (slice(166, 172), slice(200, 340)))+3)
         town = (slice(120, 200), slice(200, 470))
-        self.assertLess(dark[town].mean(), 25)
-        self.assertLess(whale[town].mean(), 25)
-        self.assertGreater(all_[town].mean(), 2.5*dark[town].mean())
-        self.assertGreater(teal[town][..., 2].mean(), 1.15*whale[town][..., 2].mean())
-        lamps = [(f[town][..., 0] > 110).mean() for f in (whale, bell, wider, all_)]
-        self.assertLess(lamps[0], .002)
-        self.assertTrue(lamps[0] < lamps[1] < lamps[2] < lamps[3], lamps)
+        lamps = [(f[town][..., 0] > 110).mean() for f in (town_, lock, all_)]
+        for f, lit in zip((town_, lock, all_), lamps):
+            self.assertGreater(green(f, town), 5)
+            self.assertGreater(lit, .01)
+        # It comes up a little more behind her, when the names in it go on.
+        self.assertGreater(all_[town].mean(), 1.1*lock[town].mean())
+        self.assertGreater(lamps[2], lamps[1])
 
     def test_cues_of_the_way_down(self):
         # What is heard starts when it is seen.

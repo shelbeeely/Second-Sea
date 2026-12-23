@@ -76,7 +76,7 @@ void Plate::abyss(){
 // light pooled around the streets and the last blue from above.
 struct Murk {
     float sigma,glow,seconds,ceiling,song=0;
-    float front=1e9f,teal=0,day=1;                  // see Cut; and how much of the blue from above
+    float day=1;                                    // how much of the blue from above
     V along(V eye,V d,float dist,float& through,float jitter)const{
         // Light and density at every step first, eight at a time, then one pass
         // front to back.
@@ -90,15 +90,14 @@ struct Murk {
             const F8 reach=step*(F8{0,1,2,3,4,5,6,7}+float(o)+jitter);
             const F8 x=eye.x+d.x*reach,y=eye.y+d.y*reach,z=eye.z+d.z*reach,h=hi8(y,all8(0));
             const F8 silt=.74f+.75f*field.f8<M>(x*.115f+z*.05f+seconds*1.3f,h*.21f-z*.07f)+.35f*field.f8<M>(x*.36f-seconds*2,h*.55f+z*.2f);
-            const F8 hx=x-World::HEART.x,hz=z-World::HEART.y,near=exp8.of<M>(-(hx*hx+hz*hz)/sq(820)),mid=(.46f+.54f*near)*ss8(1100,-100,z)*(.30f+.70f*ss8(sq(front),sq(max(0.f,front-900)),hx*hx+hz*hz));
+            const F8 hx=x-World::HEART.x,hz=z-World::HEART.y,near=exp8.of<M>(-(hx*hx+hz*hz)/sq(820)),mid=(.46f+.54f*near)*ss8(1100,-100,z);
             const F8 lamps=glow*mid*exp8.of<M>(-h/125)*2.15f,wash=glow*mid*exp8.of<M>(-h/360)*.95f,rise=glow*mid*exp8.of<M>(-h/330)*.55f;
             const F8 oy=y-150,bell=song8*exp8.of<M>(-(hx*hx+oy*oy+hz*hz)/sq(235));
             const F8 blue=(.40f+1.9f*ss8(260,ceiling,y))*(1-dim*ss8(620,240,y))*day;
-            const F8 first=teal*(.35f+.65f*near)*exp8.of<M>(-h/300)*ss8(1300,300,z);       // turquoise, before any lamp
             const F8 fade=exp8.of<M>(-step*sigma*(.8f+.4f*silt)),thick=hi8(all8(.12f),silt);
             const F8 r=.006f*lamps+.003f*wash+1.f*bell+.003f*rise+.0022f*blue;
-            const F8 g=(.570f*lamps+.125f*wash+.112f*rise)*(1-.30f*teal)+.60f*bell+.0175f*blue+.21f*first;
-            const F8 b=(.235f*lamps+.058f*wash+.056f*rise)*(1+1.6f*teal)+.24f*bell+.0262f*blue+.25f*first;
+            const F8 g=.570f*lamps+.125f*wash+.112f*rise+.60f*bell+.0175f*blue;
+            const F8 b=.235f*lamps+.058f*wash+.056f*rise+.24f*bell+.0262f*blue;
             memcpy(R+o,&r,32);memcpy(G+o,&g,32);memcpy(B+o,&b,32);memcpy(T+o,&fade,32);memcpy(S+o,&thick,32);
         };
         steps(0,std::integral_constant<int,8>{});steps(8,std::integral_constant<int,n-8>{});
@@ -118,12 +117,12 @@ void Plate::skyline(){
     streets.all.push_back(Instance::turned(built.spire,{626,0,700}));
     sights().put(streets.all,c.t,false);
     Rig g=rig;g.under=true;g.lamp=0;g.gate=0;g.dir={0,1,0};g.key={};
-    g.zenith=V{.004f,.020f,.030f};g.ground=V{.006f,.120f,.055f}*c.city;g.city=c.city;g.song=c.flash;g.front=c.front;g.neon=c.neon;
+    g.zenith=V{.004f,.020f,.030f};g.ground=V{.006f,.120f,.055f}*c.city;g.city=c.city;g.song=c.flash;g.neon=c.neon;
     const float lift=1.45f;                // the wide needs more light to read
     g.city*=lift;
     Murk murk{1.f/1250,c.city*lift*1.30f,c.t,1080.f,c.flash};
-    murk.front=c.front;murk.teal=c.teal;murk.day=day;
-    Rig shade=g;shade.city*=.55f;shade.front+=1500;shade.zenith=V{.010f,.052f,.070f};
+    murk.day=day;
+    Rig shade=g;shade.city*=.55f;shade.zenith=V{.010f,.052f,.070f};
     veil.assign(img.size(),{});cover.assign(img.size(),0);
     const int spp=5;
     int first=max(0,int((c.line-(c.held?90:24))*s));

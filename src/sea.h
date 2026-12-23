@@ -126,6 +126,8 @@ void Plate::water(){
         // Body colour, with light carried through thin crests.
         V body=mix(V{.0030f,.0105f,.0150f},V{.0085f,.0360f,.0400f},ss(-9,15,W.h));
         body+=V{.012f,.058f,.055f}*(ss(3,16,W.h)*ss(.0f,.30f,W.x*cam.fwd.x+W.z*cam.fwd.z));
+        // Close under the lens one looks into it, and there is a city down there.
+        if(c.shot==6&&!c.held&&v>70)body+=V{.012f,.160f,.098f}*(c.city*ss(70,240,v)*(.45f+.55f*expf(-sq((x-1180)/760)))*(.75f+.7f*ss(-9,15,W.h)));
         V out=body*(1-fresnel)+sky*fresnel;
         // Analytic glitter for the lamp and the moon.
         auto glitter=[&](V to){
