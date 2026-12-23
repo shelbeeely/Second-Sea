@@ -88,6 +88,7 @@ struct Cut {
     Pull pull;
     // Underwater state. `line` is the lens waterline in the split shot.
     float line=-1e4f,city=0,gate=0;
+    float berth=1;                                  // how bright the lock is: it goes down behind the bathysphere
     float neon=1,mark[2]={.07f,.07f};                 // the names in the city; the lamps on the depth plates
     float front=1e9f,teal=0;                        // how far from the great bell the lamps are lit; the first light, before them
     View town;
@@ -112,6 +113,7 @@ struct Cut {
         turn=1.85f*cosf(t*.88f-.2f);
         beam=-.030f+.026f*cosf(t*.54f);
         power=.36f+flash*2.2f+.1f*cosf(1.9f*t);
+        berth=mix(1.f,.2f,ss(41.8f,45.5f,t));
         float p=t*1.08f;
         switch(shot){
         case 0:

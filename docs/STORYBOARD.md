@@ -69,7 +69,7 @@ The view does not change. The lens never follows the bathysphere and never goes 
 | Time | Frames | Picture | Sound |
 |---|---|---|---|
 | 36.0–39.6 | 864–950 | Farewell above the surface, storm clearing. The lens sinks until the water line divides the frame. The light repeats its three notes at 900, 918 and 954. Below the line almost nothing can be seen | Surf, air, the signal |
-| 39.2–42.0 | 941–1008 | The lock under the tower opens. The bathysphere runs out over the sill in a rush of bubbles and down its track | Hydraulics let go, a heavy clunk. Low strings count time, two strokes to a beat |
+| 39.2–42.0 | 941–1008 | The lock under the tower opens. The bathysphere stands dark against the lit arch, runs out over the sill in a rush of bubbles and down its track. The arch dims behind it | Hydraulics let go, a heavy clunk. Low strings count time, two strokes to a beat |
 | 42.0–47.0 | 1008–1128 | Its pale blue-white searchlight slides over the uneven rock, close by. Two depth plates light up as it comes down to them: 10 FATHOMS (1041), 18 FATHOMS (1108) | Rail joints, a small bell for each plate. One violin, close, while the bass sinks by half steps |
 | 46.5–49.5 | 1116–1188 | The beam rests on crabs on a ledge. They shift, stop and shift again. The beam swings open | Claws on stone |
 | 48.5–54.0 | 1164–1296 | The mother passes behind the bathysphere and the rock, right across the frame. Her calf follows. A small glowing diver sinks beyond them | Her low call. The calf answers. The violin climbs, and more and more short, scattered strings stir around it |

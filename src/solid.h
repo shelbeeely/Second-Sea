@@ -6,7 +6,7 @@
 // water, light falling from the surface and rising from the city.
 struct Rig {
     V dir={-.62f,.50f,.42f},key,zenith,skyline,ground,haze;
-    float thin=1.f/9000,lamp=0,gate=0,wet=1,seconds=0,city=0,song=0;
+    float thin=1.f/9000,lamp=0,gate=0,berth=1,wet=1,seconds=0,city=0,song=0;
     float front=1e9f;                                     // how far from the great bell the city is lit
     float neon=1,mark[2]={.07f,.07f};                       // the signs, in the order they come on; the lamps on the depth plates
     V spot,beam,at;                                       // the searchlight: its colour, where it points, where it is
@@ -249,7 +249,7 @@ struct Shader {
             return glassPanel(uv,l,id);}
         case TUNNEL:
             base=V{.17f,.16f,.135f}*(1+.5f*fbm3(q*.4f,3));gloss=.12f;power=20;
-            if(g.under)emit=V{1,.54f,.19f}*(g.gate*.55f*(.7f+.6f*fbm3(q*.3f,2)));
+            if(g.under)emit=V{1,.54f,.19f}*(g.gate*g.berth*.55f*(.7f+.6f*fbm3(q*.3f,2)));
             break;
         case CITY:{
             // Rows of rooms round a pipe. About a third are lit, warmer toward
@@ -397,7 +397,7 @@ struct Shader {
             if(l2<520*520){
                 V l=to/sqrtf(l2);float c=m==TUNNEL?.35f+.65f*abs(dot(n,l)):clamp(dot(n,l));
                 if(c>0&&!scene.blocked(from,l,sqrtf(l2)-2)){
-                    V w=V{1,.56f,.20f}*(g.gate*5200/(l2+260));
+                    V w=V{1,.56f,.20f}*(g.gate*g.berth*5200/(l2+260));
                     color+=w*c;spec+=w*(powf(clamp(dot(mirror,l)),power)*(power+8)*.05f);
                 }
             }

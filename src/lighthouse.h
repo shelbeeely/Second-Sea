@@ -2,7 +2,7 @@
 #include "plate.h"
 // Set dressing and light rigs for the traced world, one per shot.
 void Plate::stage(){
-    rig.seconds=c.t;rig.lamp=c.power;rig.gate=c.gate;rig.city=c.city;
+    rig.seconds=c.t;rig.lamp=c.power;rig.gate=c.gate;rig.berth=c.berth;rig.city=c.city;
     if(c.size<=0)return;
     const World& w=world();
     auto put=[&](const Mesh& m,V at={},float yaw=0,float roll=0){set.all.push_back(Instance::turned(m,at,yaw,roll));};
@@ -124,8 +124,8 @@ void Plate::drowned(){
     // Light spilling out of the lock into silty water.
     if(c.gate>0){
         P o=cam.project(World::GATE+V{0,-352,World::GATE_Z+10});
-        glow(o,170*k,150*k,V{1,.60f,.25f}*(.10f*c.gate));
-        glow(o+P{0,60*k},420*k,330*k,V{1,.55f,.22f}*(.022f*c.gate));
+        glow(o,170*k,150*k,V{1,.60f,.25f}*(.10f*c.gate*c.berth));
+        glow(o+P{0,60*k},420*k,330*k,V{1,.55f,.22f}*(.022f*c.gate*c.berth));
     }
 }
 

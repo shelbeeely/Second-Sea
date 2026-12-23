@@ -1,5 +1,28 @@
 # Render Review Log and Acceptance Gates
 
+## A slower way back, and a lonelier score — 23 December 2026
+
+After hearing and seeing the way down, the owner asked for less cheerful music, supplied a recording as the example for its mood, and asked for the move back to the bottle to be slower. The film is now 78 seconds, 1,872 frames. Everything before 36 s is unchanged in the picture.
+
+| Point | Before | Now | State |
+|---|---|---|---|
+| Pace of the move back | 6.2 s, the distance growing by up to 93% in a second | 12.4 s, up to 30% in a second, on a clock of its own. Waves, whales and lamp keep their natural pace | Done |
+| Music on the way down | A jaunty tune for brass | A steady count in the low strings under one close violin, one wave as the city lights up, then a single thin note. It never turns to D major | Written and measured. The owner has it, no verdict yet |
+| Use of the recording | — | Pace, register, brightness and dynamics were measured. Its melody, chords and sound were not used, and it is not in the repository | Done |
+| The lock under the tower | An old hoist stood in it, and its rails and some of the rock went through the waiting bathysphere | Hoist, stray rock and a stone lid are gone. The bathysphere waits dark against a lit arch, and the arch dims behind it | Done |
+| Water in the bottle | Silt and lamps ran 21 s behind the open sea | One clock for both | Done |
+
+Found and fixed on the way:
+
+- In the longer ending the submersible came round to the rock inside the bottle, 10 units from it. Both it and the bathysphere now slow down there, and it keeps 349.
+- With the rock out of the lock, its back wall was one of the brightest things under water for the rest of the film. Its lamp now goes down to a fifth once the bathysphere is out on the line.
+- The check that the bathysphere is lit measured the brightest pixel. Far off, a lamp is smaller than a pixel and hits or misses, so it now measures all of the light together.
+- The frame inspector and the table that shares the render out were still made for 51 seconds.
+
+Still open:
+
+- **The owner's verdict on the music, the pace of the move back and the length.**
+
 ## The way down — 23 December 2026
 
 The owner supplied a script and a treatment of the bathysphere's descent and asked for it to be played out in the lighthouse picture of shot 07: seen from outside, with the framing it already had, in one trip, at any length it needs. Shot 07 is now 28.5 seconds long and the film 72. Everything before 36 s is unchanged.
@@ -13,7 +36,7 @@ The owner also asked for a round ball, for a track instead of a crane, for a tit
 | Searchlight on the rock | On the rock in 83 of 92 frames of the pass, as near as 44 units | Done |
 | Depth plates, crabs, diver, arm, bridges, statue, neon, submersible | Drawn in `src/sights.h`, larger than life where they would be lost | Done, small in the frame |
 | The whale | The mother of the film, once across the frame, with her calf behind | Done |
-| Music | A jaunty tune for brass and strings that turns into a slow string theme | Written and measured, not heard |
+| Music | A jaunty tune for brass and strings that turns into a slow string theme | Replaced the same day, see above |
 
 Found and fixed on the way:
 
@@ -25,7 +48,7 @@ Found and fixed on the way:
 
 Still open:
 
-- **Nobody has listened to the soundtrack or approved the length of this scene.** Levels and cue times were measured.
+- **Nobody has approved the length of this scene.**
 - The bathysphere is about 27 pixels wide in this framing. Crabs, diver and arm are details for a large screen.
 
 ## The glass closes in — 23 December 2026

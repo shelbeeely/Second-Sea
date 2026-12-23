@@ -119,6 +119,6 @@ The strict check targets the reference toolchain, which is the workflow's own. O
 
 ## Version control
 
-Keep the source and reference manifest in Git. The ignored `build/` directory holds generated caches, binaries and exports. Attach the trailer to a release for convenient playback.
+Keep the source and reference manifest in Git. The ignored `build/` directory holds generated caches, binaries and exports. Attach the trailer to a release for convenient playback. If the distribution includes `The-Second-Sea.bundle`, restore its history with `git clone The-Second-Sea.bundle the-second-sea`. The separate source directory contains the same tracked files.
 
 Local builds stay on disk. Actions uploads the film as a run artifact, or the stills for `proofs`. Generated media and simulation caches stay out of Git.

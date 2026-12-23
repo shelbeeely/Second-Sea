@@ -122,7 +122,7 @@ struct Bottle {
         auto rank=[&](float x,float z,float drop,float turn){streets.all.push_back(Instance::turned(town().spire,V{(x-2.3f)/k1+Pull::HEART.x,-drop,(z-.2f)/k1+Pull::HEART.y},turn));};
         rank(6.1f,-3.4f,150,0);rank(.1f,-6.0f,95,1.9f);rank(3.4f,-6.6f,210,3.6f);rank(-6.6f,1.6f,330,.8f);rank(7.4f,.6f,360,2.6f);rank(-3.6f,3.9f,470,4.4f);
         sights().put(streets.all,c.t,true);
-        Rig& g=night;g.seconds=t;g.lamp=c.power;g.gate=1;g.city=1;g.dry=true;g.dir=norm(V{.62f,.60f,.35f});g.key=V{.40f,.55f,.66f}*1.8f;g.zenith={.030f,.055f,.075f};g.skyline={.085f,.140f,.165f};g.ground={.010f,.050f,.045f};
+        Rig& g=night;g.seconds=t;g.lamp=c.power;g.gate=1;g.berth=c.berth;g.city=1;g.dry=true;g.dir=norm(V{.62f,.60f,.35f});g.key=V{.40f,.55f,.66f}*1.8f;g.zenith={.030f,.055f,.075f};g.skyline={.085f,.140f,.165f};g.ground={.010f,.050f,.045f};
         Rig& u=deep;u=g;u.under=true;u.lamp=0;u.dir=norm(V{.25f,.95f,.30f});u.key=V{.16f,.62f,.72f}*1.5f;u.zenith=V{.030f,.150f,.180f};u.ground=V{.016f,.420f,.230f};
         Rig& k=city;k.under=true;k.dir={0,1,0};k.key={};k.zenith=V{.006f,.030f,.040f};k.ground=V{.006f,.120f,.055f};k.city=1.9f;k.seconds=t;
         murk={1.f/1150,1.75f,t,680.f,0};
