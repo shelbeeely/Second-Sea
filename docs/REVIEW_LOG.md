@@ -19,6 +19,8 @@ Found and fixed on the way:
 - The check that the bathysphere is lit measured the brightest pixel. Far off, a lamp is smaller than a pixel and hits or misses, so it now measures all of the light together.
 - The frame inspector and the table that shares the render out were still made for 51 seconds.
 
+[Run #45](https://github.com/shelbeeely/Second-Sea/actions/runs/51274054294) rendered this cut in full from `7462caa`: 1,872 frames in 78 seconds, −16.0 LUFS, peak −1.6 dBFS. All tests passed in the same run. `review/reference.frames` now holds its frame hashes.
+
 Still open:
 
 - **The owner's verdict on the music, the pace of the move back and the length.**
@@ -76,7 +78,7 @@ Found and fixed on the way:
 
 Measured: average brightness is 69 of 255 on each side of the join, and the change from 1043 to 1044 is the same size as its neighbours. No uncompressed frame from 1009 to 1222 stands out from the two beside it. `tests/bottle.cpp` checks both.
 
-A full master was rendered from this version on the reference toolchain. It decodes as 1,224 frames over 51 seconds, six frames rendered alone match it exactly, and all five C++ checks and 19 Python tests pass. `review/reference.frames` now holds its hashes and replaces those of the 45-second cut.
+A full master was rendered from this version on the reference toolchain. It decodes as 1,224 frames over 51 seconds, six frames rendered alone match it exactly, and all five C++ checks and 19 Python tests pass. `review/reference.frames` held its hashes, in place of those of the 45-second cut, until the 78-second cut.
 
 Still open:
 
@@ -145,7 +147,7 @@ Master rendered from source revision `d3192db` with `python3 deliver.py master` 
 | MP4 SHA-256 | `a8549ddf9264387e6cb5c55e39ca8943b56f33b4594fd95894993647d45c5f6f` |
 | WAV SHA-256 | `a528426b524b3f850befd745b1c18fa25ccbc027c826c06791f9398351a9637f` |
 
-`review/reference.frames` holds the frame hashes of this master. Frames 864–1079 were replaced when the title sign was added, see below.
+`review/reference.frames` held the frame hashes of this master until the 51-second cut. Frames 864–1079 were replaced when the title sign was added, see below.
 
 ### Faster renderer and shared workflow
 

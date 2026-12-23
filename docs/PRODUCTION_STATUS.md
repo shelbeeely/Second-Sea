@@ -18,7 +18,7 @@
 | Likeness to the game's lighthouse and whale | Built from code, no game files. The disclaimer does not remove this risk | OPEN — the owner should decide knowingly before publishing |
 | Logo | Supplied by the owner and built into the film. Origin of the traced image is unconfirmed | OPEN |
 | Key art | Not started | OPEN |
-| Render in GitHub Actions | PASS — [run #40](https://github.com/shelbeeely/Second-Sea/actions/runs/51268353579) of `f9bc39a`, 23 December 2026: all tests, and a master-quality render of the 78-second cut, decoded and checked | — |
+| Render in GitHub Actions | PASS — [run #45](https://github.com/shelbeeely/Second-Sea/actions/runs/51274054294) of `7462caa`, 23 December 2026: all tests, and a master-quality render of the 78-second cut, decoded and checked | — |
 
 Technical checks show that the film builds and repeats. They do not show that it is good. Approval needs a person to watch all of it and to listen on headphones and ordinary speakers.
 
