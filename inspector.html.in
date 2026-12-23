@@ -45,12 +45,12 @@ pre .highlight{color:#ffe6ae;background:#362d21}pre .comment{color:#83a5ab}
 <main><section>
 <div id="stage"><video id="film" playsinline preload="metadata"></video>
 <div id="empty">Open the finished MP4 to see the picture. You can explore the timeline and source without loading a video.</div></div>
-<input type="range" aria-label="Frame" id="scrub" min="0" max="1223" value="0">
+<input type="range" aria-label="Frame" id="scrub" min="0" value="0">
 <div id="shotbar" aria-label="Shots"></div>
 <div class="row"><div class="tools">
 <button id="play" disabled>Play</button><button id="back" title="Previous frame" aria-label="Previous frame">−1</button>
 <button id="next" title="Next frame" aria-label="Next frame">+1</button>
-<label>Frame <input id="idx" type="number" min="0" max="1223" value="0"></label></div><output id="time"></output></div>
+<label>Frame <input id="idx" type="number" min="0" value="0"></label></div><output id="time"></output></div>
 <div id="scene" class="row"><div id="shot"></div><small id="count"></small></div>
 <div id="params"></div>
 <div class="label">Active sound cues</div><div id="notes"></div>
@@ -64,6 +64,8 @@ pre .highlight{color:#ffe6ae;background:#362d21}pre .comment{color:#83a5ab}
 const data=/*BUNDLE*/null;
 const by=id=>document.getElementById(id), video=by('film'), chooser=by('source'), code=by('code');
 const shots=data.frames.filter(f=>f.local===0);
+// The film is as long as its data. Every limit on this page follows from these.
+const total=data.frames.length, last=total-1, seconds=total/24;
 let current=-1, part=-1, panel='source', ready=false, url='';
 const pad=n=>String(n).padStart(2,'0');
 const files=['src/cut.h','src/main.cpp','src/model.h','src/solid.h','src/trace.h','src/lighthouse.h','src/abyss.h','src/cetacean.h','src/sea.h','src/sky.h','src/weather.h','src/title.h','src/sign.h','src/optics.h','score.py','physics.py','buoy.py','splash.py'].filter(name=>name in data.sources);
@@ -87,15 +89,15 @@ function showCode(){
  code.scrollLeft=panel==='source'?0:left;
 }
 function update(n){
- n=Math.max(0,Math.min(1223,Math.round(Number(n)||0)));
+ n=Math.max(0,Math.min(last,Math.round(Number(n)||0)));
+ by('idx').value=n;by('scrub').value=n;          // first, so a number typed past the end is put right at the end too
  if(current===n)return;
  current=n;
  const f=data.frames[n], index=shots.findIndex(s=>s.shot===f.shot);
  const changed=part!==index;part=index;
- by('idx').value=n;by('scrub').value=n;
- by('time').textContent='00:00:'+pad(Math.floor(n/24))+':'+pad(n%24);
+ by('time').textContent=[n/24/60,n/24%60,n%24].map(v=>pad(Math.floor(v))).join(':');
  by('shot').textContent=pad(index+1)+'  /  '+f.shot;
- by('count').textContent='Frame '+n+' / 1223';
+ by('count').textContent='Frame '+n+' / '+last;
  by('hash').textContent=data.hashes[n]||'No reference loaded';
  [...by('shotbar').children].forEach((b,j)=>b.classList.toggle('current',j===index));
  by('params').replaceChildren();
@@ -110,10 +112,10 @@ function seek(n){
  video.pause();update(n);
  if(ready)video.currentTime=(current+.5)/24;
 }
-function toggle(){if(!ready)return;if(video.paused){if(current===1223)seek(0);video.play().catch(()=>{})}else video.pause()}
+function toggle(){if(!ready)return;if(video.paused){if(current===last)seek(0);video.play().catch(()=>{})}else video.pause()}
 shots.forEach((s,i)=>{
  const b=document.createElement('button');b.textContent=pad(i+1);b.title=s.shot;
- b.style.flexGrow=(shots[i+1]?.frame||1224)-s.frame;
+ b.style.flexGrow=(shots[i+1]?.frame||total)-s.frame;
  b.onclick=()=>seek(s.frame);by('shotbar').append(b);
 });
 by('back').onclick=()=>seek(current-1);by('next').onclick=()=>seek(current+1);
@@ -124,13 +126,15 @@ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
  document.querySelectorAll('nav button').forEach(c=>c.classList.toggle('active',c===b));showCode();
 });
 video.onloadedmetadata=()=>{
- if(Math.abs(video.duration-51)>.12){by('empty').hidden=false;by('empty').textContent='Choose the full 51-second cut to keep the timeline synchronized.';return}
+ if(Math.abs(video.duration-seconds)>.12){by('empty').hidden=false;by('empty').textContent='Choose the full '+Number(seconds.toFixed(2))+'-second cut to keep the timeline synchronized.';return}
  ready=true;by('empty').hidden=true;by('play').disabled=false;seek(current);
 };
 video.onerror=()=>{ready=false;by('empty').hidden=false;by('play').disabled=true};
 by('pick').onchange=e=>{
  const file=e.target.files[0];if(!file)return;
- if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(file);ready=false;video.src=url;
+ if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(file);
+ // Nothing can play until the new file has shown that it is the right length.
+ ready=false;by('play').disabled=true;by('play').textContent='Play';video.src=url;
 };
 video.onplay=()=>{by('play').textContent='Pause'};
 video.onpause=()=>{by('play').textContent='Play'};
@@ -143,6 +147,6 @@ document.addEventListener('keydown',e=>{
  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();seek(current+(e.shiftKey?24:1)*(e.key==='ArrowLeft'?-1:1))}
  if(e.code==='Space'){e.preventDefault();toggle()}
 });
-update(0);video.src='The-Second-Sea.mp4';
+by('scrub').max=by('idx').max=last;update(0);video.src='The-Second-Sea.mp4';
 </script>
 </html>
