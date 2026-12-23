@@ -78,8 +78,8 @@ UNDER = [(0, 0), (10.48, 0), (10.52, 1), (14.98, 1), (15.02, 0), (22.48, 0), (22
          (35.98, 1), (36.02, 0), (36.9, 0), (39.4, .72), (43.5, .72), (45.6, 0), (51, 0)]
 # Then the lens draws back and the sea turns out to be in a bottle. There is no
 # cut: the walls come into the frame at 44.1 s and have closed by 46, and the
-# surf goes small behind them as a quiet room opens. The real sea is on the
-# other side of its window.
+# surf goes small behind them as a quiet room opens. The room is ashore, and
+# the first sea is a long way off behind its window.
 GLASS = 44.15
 CLOSED = 46.0
 
@@ -288,7 +288,7 @@ def render(cache, output):
     whale("Calf", 34.0, [(0, 440), (.35, 660), (.9, 587), (1.4, 495)], .028, .55, 760, .03)
     whale("Mother", 40.9, [(0, 110), (.9, 147), (1.9, 165), (2.9, 147), (3.6, 110)], .054, .40, 260)
     whale("Calf", 42.75, [(0, 440), (.4, 587), (1.2, 660), (1.7, 587)], .022, .75, 760, .02)
-    # Through the window, and very large: she answers the music box.
+    # From far out on the first sea she answers the music box.
     whale("Mother outside", 48.3, [(0, 98), (.55, 146), (1.1, 147), (1.35, 164), (1.9, 165), (2.5, 112)], .034, .30, 190, .02, .95)
 
     # ---- The sea, from both sides ----------------------------------------
@@ -331,10 +331,11 @@ def render(cache, output):
                   ((36.7, .6), (73.4, 1), (110.1, .5), (146.9, .32), (220.2, .13)))
         mix[ch] += power * hum * .0072 * (.86 + .14 * np.sin(TAU * .31 * T + ch))
         mix[ch] += power * noise(N, 160, 640) * .0058
-        # The room: a mile of water leaning on the window, and still air.
-        mix[ch] += noise(N, 28, 95) * room * .017 * (.8 + .2 * np.sin(.7 * T + 2 * ch))
-        mix[ch] += noise(N, 95, 330) * room * .0042
-        mix[ch] += noise(N, 400, 2600) * room * .0007
+        # The room: still air, and beyond the window the tide on the stones.
+        wave = np.clip(.5 + .5 * np.sin(1.35 * T - 1.2 + .25 * ch), 0, 1) ** 2
+        mix[ch] += noise(N, 45, 160) * room * .0065 * (.55 + .45 * wave)
+        mix[ch] += noise(N, 160, 900) * room * .0050 * (.25 + .75 * wave)
+        mix[ch] += noise(N, 700, 3200) * room * .0016 * (.15 + .85 * wave)
     # Bubbles, thickest just after anything large has passed.
     for start, length, count, level in ((10.6, 4.2, 70, .020), (22.6, 5.6, 40, .012), (28.6, 7.2, 60, .010), (39.6, 4.6, 50, .012)):
         for _ in range(count):
@@ -439,7 +440,7 @@ def render(cache, output):
         body = np.sin(TAU * (92 * t - 17 * t * t)) * np.exp(-4.6 * t)
         ring = np.sin(TAU * 311 * t) * np.exp(-5.2 * t) + .6 * np.sin(TAU * 617 * t) * np.exp(-8.4 * t)
         clank = (body * .8 + ring * .30 + low(rng.normal(size=len(t)), 1300) * 1.1 * np.exp(-24 * t)) * smooth(t / .002)
-        place("Pressure lock and cable ratchet", at, clank, .070 * strength, -.40, .2, None, .8)
+        place("Pressure lock and rack rail", at, clank, .070 * strength, -.40, .2, None, .8)
     t = clock(3.2)
     glide = 74 - 30 * smooth(t / 4)
     phase = TAU * np.cumsum(glide) / SR

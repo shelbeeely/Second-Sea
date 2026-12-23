@@ -8,7 +8,8 @@
 #include "weather.h"
 // The last shot. The whole world of the film stands in one corked bottle: the
 // tower, the sea around it and the city under it, each traced where it stands,
-// through real glass and real water. Lengths here are centimetres, the bottle
+// through real glass and real water. The desk it stands on is ashore. The first
+// sea is out in the dark behind the window, and this is the second. Lengths here are centimetres, the bottle
 // stands on the y axis and its sea lies at y = 0.
 struct Lathe {                                          // a turned solid: radius by height
     static constexpr int N=2048;
@@ -88,27 +89,31 @@ struct Bottle {
     const float KT,KC;const V T,C;                         // the lamp, and the middle of the city
     // What the walls bend. They come into the picture as clear as air.
     const float GL,WA;
+    const Dive dive;                                       // the bathysphere
     const Pyramid* live=nullptr;                           // the last frame's sea, still running
-    // What is beyond the window: the film's own city, drawn once a process.
-    static const Pyramid& outside(const std::string& cache){
-        static const Pyramid view=[&]{Plate far(812,960,cache);far.skyline();Pyramid p;p.build(far.img,far.w,far.h,far.s,8);return p;}();
+    // What is beyond the window: the real sea on a clear night, drawn once a
+    // process. The moon stays behind the cloud, and only its path is seen.
+    struct Outside {Pyramid far;float level;};
+    static const Outside& outside(const std::string& cache){
+        static const Outside view=[&]{
+            Plate p(866,960,cache);const float moon=p.c.radius;p.rig.lamp=0;p.c.radius=0;p.sky();p.mirror();p.c.radius=moon;p.water();
+            Outside o;o.level=p.c.horizon;o.far.build(p.img,p.w,p.h,p.s,8);return o;}();
         return view;
     }
-    const Pyramid& beyond;
-    // Whales, drawn as the film draws them and hung as cards: two that swim
-    // round inside the glass, and one outside the window.
+    const Outside& beyond;
+    // Whales, drawn as the film draws them and hung as cards that swim round
+    // inside the glass.
     struct Card {Pyramid ink,shape;P at;};
-    Card card[3];
-    const Word word;const float signK;const V signAt,sx,sz;
+    Card card[2];
     const float away,clear,veil;                                  // the room come up; the colour of the glass; how far its night hides the room
-    Bottle(Plate& p):c(p.c),t(p.c.t),L(p.c.pull),KT(L.KT),KC(L.KC),T(L.kept),C(L.town),GL(mix(1.f,1.5f,L.glass)),WA(mix(1.f,1.333f,L.water)),beyond(outside(p.cache)),
-        word(c),signK(word.size),signAt(word.at),sx{cosf(word.yaw),0,-sinf(word.yaw)},sz{sinf(word.yaw),0,cosf(word.yaw)},
+    Bottle(Plate& p):c(p.c),t(p.c.t),L(p.c.pull),KT(L.KT),KC(L.KC),T(L.kept),C(L.town),GL(mix(1.f,1.5f,L.glass)),WA(mix(1.f,1.333f,L.water)),dive(p.dive.turned(L.yaw)),beyond(outside(p.cache)),
         away(L.shown),clear(L.glass),veil(mix(1.f,.42f,away)){
         const World& W=world();const float yaw=L.yaw;
         auto put=[&](const Mesh& m,V at={},float turn=0){const float s=sinf(yaw),k=cosf(yaw);coast.all.push_back(Instance::turned(m,{at.x*k+at.z*s,at.y,at.z*k-at.x*s},yaw+turn));};
         const V e=L.eye-T;
         put(W.tower);put(W.rock);put(W.lens,{},(t-6.75f)/.75f*PI/3+atan2f(e.x,e.z)*ss(44,46,t)-yaw);
         put(W.doorL,World::GATE+V{-31,0,World::GATE_Z-9});put(W.doorR,World::GATE+V{31,0,World::GATE_Z-9});
+        coast.all.push_back(dive.stand(W.pod));put(W.line);
         streets.all.push_back(Instance::turned(town().city));
         // The tall ranks of the skyline, gathered in behind the bell. Their
         // feet go down into the silt, so they stop short of the surface.
@@ -119,8 +124,7 @@ struct Bottle {
         Rig& u=deep;u=g;u.under=true;u.lamp=0;u.dir=norm(V{.25f,.95f,.30f});u.key=V{.16f,.62f,.72f}*1.5f;u.zenith=V{.030f,.150f,.180f};u.ground=V{.016f,.420f,.230f};
         Rig& k=city;k.under=true;k.dir={0,1,0};k.key={};k.zenith=V{.006f,.030f,.040f};k.ground=V{.006f,.120f,.055f};k.city=1.9f;k.seconds=t;
         murk={1.f/1150,1.75f,t,680.f,0};
-        for(int i=0;i<3&&i<int(c.whales.size());i++){
-            if(i==2&&away<.999f)continue;                 // no window in frame yet
+        for(int i=0;i<2&&i<int(c.whales.size());i++){
             Rorqual a(p,c.whales[i]);a.run(-1e5f,1e5f,1);if(a.W<=0||a.H<=0)continue;
             vector<V> ink(a.ink.size()),on(a.ink.size());
             for(size_t q=0;q<on.size();q++)if(a.depth[q]>-1e5f){ink[q]=a.ink[q];on[q]={1,1,1};}
@@ -142,27 +146,49 @@ struct Bottle {
         const float ring=.5f+.5f*sinf((q.z*1.15f+q.x*.05f+warp)*2.6f),fine=fbm3(V{q.x*.35f,q.y*3,q.z*5.5f},4);
         return mix(V{.050f,.018f,.0085f},V{.150f,.058f,.024f},clamp(.45f*ring+.35f+1.1f*fine));
     }
-    // The window: a round-headed deco light in a dark panelled wall, the drowned city beyond it.
+    // She is out there too, far off. Her flukes come up in the moon's path, stand
+    // and slide under. x and y in units of their height, from the water.
+    static float flukes(P p){
+        const float a=abs(p.x),lobe=a/.74f;if(a>.80f||p.y<-.1f||p.y>1.2f)return 0;
+        const float stem=ss(.03f,-.03f,a-.075f-.13f*sq(clamp(1-p.y/.8f)))*ss(.84f,.74f,p.y);
+        const float low=.65f+.37f*powf(lobe,.9f)-.11f*sq(sq(lobe)),high=.86f+.22f*powf(lobe,.6f)-.15f*sq(sq(lobe))*lobe-.10f*expf(-sq(p.x/.06f));
+        return max(stem,ss(-.05f,.05f,p.y-low)*ss(-.05f,.05f,high-p.y)*ss(1.04f,.94f,lobe));
+    }
+    // The room is ashore: a plain window with its curtains drawn back, and the night over the sea.
     V window(V o,V d,float soft)const{
         const float z=-62;if(d.z>=-1e-4f)return room(d);const float s=(z-o.z)/d.z;const V p=o+d*s;
-        const float X=p.x-14,Y=p.y-9,R=26,r=sqrtf(X*X+Y*Y);
-        const float inside=ss(.5f+soft*.05f,-.5f-soft*.05f,r-R);
-        V wall=V{.0075f,.0085f,.0095f}*(.7f+.5f*ss(-40,40,p.y))+V{.046f,.026f,.011f}*expf(-(sq(p.x+62)+sq(p.y-6))/sq(46));
-        wall*=.85f+.15f*ss(.1f,.5f,abs(fract(p.x/17)-.5f));
-        // A heavy cast rim, bolted to the wall.
-        const float bolt=len(P{(fract(atan2f(X,Y)/TAU*30)-.5f)*TAU/30*r,r-R-1.4f});
-        wall+=V{.12f,.078f,.034f}*(ss(.62f+soft*.03f,.30f,bolt)*(.4f+.6f*ss(-1,1,(Y-X)/R)));
-        const float rim=bell((r-R-1.3f)/1.1f);wall+=V{.10f,.062f,.026f}*(rim*(.35f+.65f*ss(-1,1,(Y-X)/R)))+V{.012f,.070f,.046f}*bell((r-R)/1.6f)*.8f;
-        if(inside<=0)return wall;
-        // A sunburst of brass bars that rises from the line of the desk.
-        const P hub={X,Y+R*.85f};const float a=atan2f(hub.x,hub.y),hr=len(hub),bar=min({abs(fract(a/.3491f+.5f)-.5f)*.3491f*hr,abs(hr-R*.66f),max(0.f,hr-R*.13f)});
-        V v=beyond.at(960+X*21,430-Y*21,30+soft*9)*1.55f;
-        // Someone passes, close to the glass and far larger than the room.
-        V hide;float on;if(drawn(card[2],{960+X*21,430-Y*21},5+soft*2.2f,hide,on))v=mix(v,hide*.80f+V{.0015f,.010f,.008f},.95f*on);
-        v=mix(v,V{.010f,.012f,.010f}+V{.05f,.035f,.016f}*ss(0,1,(Y+X)/R*.5f+.5f)*.5f,ss(.85f+soft*.09f,.2f,bar)*.93f);
-        // The wall is thick: its cut edge catches the light of the streets.
-        v=mix(v,V{.020f,.060f,.042f}*(.5f+.8f*ss(.3f,-1,Y/R))+V{.030f,.018f,.008f},ss(R-1.7f-soft*.05f,R-1.2f+soft*.05f,r)*.85f);
-        return mix(wall,v,inside);
+        const float X=p.x-15,Y=p.y,HALF=21,LOW=-11,TOP=26,edge=.12f+soft*.07f;
+        V wall=V{.0085f,.0080f,.0085f}*(.7f+.5f*ss(-40,40,p.y))+V{.046f,.026f,.011f}*expf(-(sq(p.x+62)+sq(p.y-6))/sq(46));
+        wall*=.88f+.12f*ss(.10f,.42f,abs(fract(p.x/7.4f)-.5f));                       // striped paper
+        // Heavy curtains, drawn back.
+        const float in=abs(X)-HALF-.5f;if(in>-.5f&&in<19){
+            const float fold=.5f+.5f*sinf((in*1.9f+.7f*sinf(in*.8f+X*.02f))*(1+.004f*Y)),hang=ss(-.5f,1.5f,in)*ss(18.5f,17,in);
+            const float side=X<0?1.f:.55f;wall=mix(wall,V{.030f,.0085f,.0075f}*(side*(.18f+.95f*fold*fold))+V{.004f,.009f,.013f}*(fold*ss(6,0,in)),hang);}
+        const float wide=HALF+2.6f-abs(X),tall=min(Y-LOW+2.6f,TOP+2.6f-Y);
+        const float frame=ss(-edge,edge,min(wide,tall));if(frame<=0)return wall;
+        // Painted wood, warm on the lamp's side and cold from the panes.
+        const float inX=HALF-abs(X),inY=min(Y-LOW,TOP-Y),in2=min(inX,inY);
+        const V wood=V{.034f,.027f,.020f}*(.55f+.45f*ss(HALF,-HALF,X))+V{.008f,.015f,.020f}*ss(-1.6f,0,in2);
+        V view;
+        {
+            // By the direction it is seen in, so it stays as far off as it is.
+            const float a=d.x/-d.z,e=d.y/-d.z,k=1875,stir=e<0?2.2f*field.n(a*260+t*.7f,e*900-t*.9f):0;
+            view=beyond.far.at(1284+a*k+stir,beyond.level-e*k,7+soft*9)*.95f;view*=1/(1+2.6f*luma(view));
+            const float up=ss(48.25f,48.85f,t)*ss(50.25f,49.45f,t);
+            if(up>0){
+                constexpr float AT=.097f,SEA=-.0125f,TALL=.031f;const float down=1-1.02f*up;       // how much of them is still under
+                const P q={(a-AT)/TALL,(e-SEA)/TALL};
+                const float shape=flukes({q.x-.12f*down*q.y,q.y+down})*ss(-.05f,.05f,q.y+.10f*field.n(a*900+t*2,t*3));view=mix(view,V{.0045f,.0085f,.011f},.95f*shape*(soft<4?1.f:.6f));
+                view+=V{.17f,.23f,.26f}*(up*expf(-sq(q.y/.05f)-sq(q.x/.40f))*(.5f+.5f*field.n(a*700-t,e*2000+t*2)));
+            }
+        }
+        // Three panes each way, so the horizon runs clear through the middle row.
+        const float across=(2*HALF)/3,high=(TOP-LOW)/3,mx=abs(fract((X+HALF)/across+.5f)-.5f)*across,my=abs(fract((Y-LOW)/high+.5f)-.5f)*high;
+        const float bar=max({ss(.6f+edge,.6f-edge,mx),ss(.6f+edge,.6f-edge,my),ss(edge,-edge,in2)});
+        view=mix(view,wood*mix(.55f,1.f,ss(.5f,-.5f,in2)),bar);
+        // The sill under it takes the light of the panes.
+        if(Y<LOW)view+=V{.010f,.019f,.026f}*ss(LOW-2.6f,LOW,Y);
+        return mix(wall,view,frame);
     }
     V room(V d)const{
         // Broad lights kept out of frame: a warm shaded lamp to the left, a cool one from the right.
@@ -208,6 +234,13 @@ struct Bottle {
     float swell(P p,V& n)const{
         auto h=[&](P q){return .055f*field.n(q.x*.9f+t,q.y*1.1f)+.03f*field.n(q.x*2.6f-t,q.y*2.9f+4)+.010f*field.n(q.x*7.5f,q.y*8.5f+t*2);};
         const float e=.05f,a=h(p);n=norm(V{(a-h({p.x+e,p.y}))/e,1,(a-h({p.x,p.y+e}))/e});return a;
+    }
+    // The path the moon lays on the water: long towards the lens, narrow across it.
+    V moonlit(V p,V d,V wave)const{
+        const V h=norm(norm(L.moon-p)-d);const P plan=norm(V{L.moon.x-L.eye.x,L.moon.z-L.eye.z,0}).xy();
+        const P s={-h.x/h.y-wave.x/wave.y,-h.z/h.y-wave.z/wave.y};const float along=s.x*plan.x+s.y*plan.y,over=s.x*plan.y-s.y*plan.x;
+        const float grain=ss(-.5f,.9f,field.n(p.x*9+t*1.3f,p.z*5)+.6f*field.n(p.x*21,p.z*11-t*2.1f));
+        return V{.80f,.92f,1}*(.55f*expf(-sq(along/.75f)-sq(over/.16f))*(.25f+1.3f*grain));
     }
     V fogged(V o,V d,float far,V behind,uint32_t seed,float thin)const{   // cloud, moonlight and the beam in the air under the cork
         const int N=14;const float step=far/N;V sum;float left=1;const V lamp=T;
@@ -279,6 +312,7 @@ struct Bottle {
                 V down;if(refract(d,wave,1/1.333f,in))down=inside(p-V{0,.004f,0},in,true,seed+37,depth+1);
                 back=up*f+down*(1-f);
                 const float lx=p.x-T.x,lz=p.z-T.z,rock=sqrtf(lx*lx+lz*lz);back+=V{.42f,.52f,.55f}*(.38f*ss(2.3f,1.5f,rock+.35f*field.n(p.x*3,p.z*3+t))*ss(-.2f,.5f,field.n(p.x*6,p.z*6)));
+                back+=moonlit(p,d,wave);
                 at=sea;
             }else{const V p=o+d*far;back=out(p,d,n,1.f,seed,depth);back=mix(back,dusk(p,d),veil);}
             // the moon hangs in the clouds
@@ -302,11 +336,13 @@ struct Bottle {
             back=up*(1-f)+low*f;at=sea;
         }else if(floor)back={.004f,.022f,.015f};
         else back=out(o+d*wall,d,n,WA,seed,depth);
-        float a;V col;float w;if(whale(o,d,at,w,col,a)){back=mix(back,col*2.1f+V{.004f,.030f,.024f},min(1.f,a*1.15f));at=min(at,w);}
+        V lamps=dive.light(to,d,at/KT);
+        float a;V col;float w;if(whale(o,d,at,w,col,a)){                   // she hides what is behind her, lamps and all
+            a=min(1.f,a*1.15f);back=mix(back,col*2.1f+V{.004f,.030f,.024f},a);lamps=mix(lamps,dive.light(to,d,w/KT),a);at=min(at,w);}
         const V glow=murk.along(co,d,at/KC,through,rnd(seed+3));
         // light combed down through the ripples
         const V mid=o+d*(at*.5f);const float comb=ss(-.1f,.9f,field.f(mid.x*60+mid.y*14,mid.z*46+t*9))*ss(-5.5f,-.3f,mid.y);
-        return back*through+glow+V{.020f,.085f,.095f}*(comb*.8f*(1-expf(-at*.16f)));
+        return back*through+lamps+glow+V{.020f,.085f,.095f}*(comb*.8f*(1-expf(-at*.16f)));
     }
     // From the inner wall out into the room, through the thickness of the glass.
     V out(V p,V d,V n,float from,uint32_t seed,int depth)const{
@@ -342,7 +378,11 @@ struct Bottle {
         V body=real>0?inside(q,in,wet,seed)*real:V{};
         if(real<1){
             // The sea of the last frame, met about where the tower stands.
-            const float far=GLASS.hit(q,in,WALL,2e-3f,z),s=min((T.z-q.z)/min(in.z,-1e-3f),far>0?far:1e9f);const V a=q+in*max(s,0.f)-L.eye;
+            // The bathysphere is nearer, so round it the picture bends to its depth
+            // and it comes through the glass just where the traced one is.
+            const float far=GLASS.hit(q,in,WALL,2e-3f,z),run=min(in.z,-1e-3f);const V pod=T+dive.at*KT;float s=(T.z-q.z)/run;
+            if(wet){const float close=max(0.f,(pod.z-q.z)/run);const V e=q+in*close-pod;s=mix(s,close,expf(-(e.x*e.x+e.y*e.y)/sq(150*KT)));}
+            s=min(s,far>0?far:1e9f);const V a=q+in*max(s,0.f)-L.eye;
             body+=live->at(L.centre.x-L.F*a.x/a.z+off.x,L.centre.y+L.F*a.y/a.z+off.y,0)*(1-real);
         }
         body=body*tint*(1-f2);
@@ -366,7 +406,7 @@ struct Bottle {
         const V r=d-n*(2*dot(d,n));const float f=.04f+.9f*powf(1-max(0.f,-dot(d,n)),5);
         return c+(room(r)+V{1,.62f,.3f}*(.8f*powf(max(0.f,dot(r,u)),power)))*(f*gloss);
     }
-    V look(V o,V d,int depth,float soft,bool letters=true,P off={-1e9f,0})const{
+    V look(V o,V d,int depth,float soft,P off={-1e9f,0})const{
         const uint32_t seed=hash32(uint32_t(o.x*4096)^uint32_t(d.x*1e7f)*31u^uint32_t(d.y*1e7f)*131u);
         float best=1e9f;int what=0;V n,m;
         float s=GLASS.hit(o,d,0,1e-3f,m);if(s>0&&s<best){best=s;what=1;n=m;}
@@ -374,22 +414,11 @@ struct Bottle {
         if(d.y<0){s=(-9.3f-o.y)/d.y;const V p=o+d*s;if(s>0&&s<best&&p.x*p.x+p.z*p.z<sq(10.3f)){best=s;what=2;n={0,1,0};}}
         s=CORK.hit(o,d,0,1e-3f,m);if(s>0&&s<best&&(what!=1||(o+d*s).y>16.2f)){best=s;what=3;n=m;}
         if(d.y<0){s=(18.95f-o.y)/d.y;const V p=o+d*s;if(s>0&&s<best&&p.x*p.x+p.z*p.z<sq(3.75f)){best=s;what=3;n={0,1,0};}}
-        // the owner's letters, standing on the desk
-        const V q=(o-signAt)/signK,so={dot(q,sx),q.y,dot(q,sz)},sd={dot(d,sx),d.y,dot(d,sz)};float miss,at;
-        const float hit=letters?sign().trace(so,sd,56,miss,at):-1;
-        if(hit>0&&hit*signK<best){best=hit*signK;what=4;}
-        if(d.y<0){s=(DESK-o.y)/d.y;const V p=o+d*s;if(s>0&&s<best&&p.z>-58){V c=desk(p,d,depth);
-            const V a=(p-signAt)/signK;const float X=dot(a,sx),Z=dot(a,sz);c*=1-.72f*ss(640,520,abs(X+12))*expf(-sq(Z/60)-max(0.f,signAt.y-DESK-69*signK)/1.5f);return c;}}
+        if(d.y<0){s=(DESK-o.y)/d.y;const V p=o+d*s;if(s>0&&s<best&&p.z>-58)return desk(p,d,depth);}
         const V p=o+d*best;
         if(what==1)return bottle(p,d,n,seed,off);
         if(what==2)return turned(p,d,n,wood({p.x*1.2f,p.y,p.z*1.2f+p.y*.6f},41)*1.15f,1.1f,60);
         if(what==3)return corked(p,d,n);
-        if(what==4){
-            Sign::Light L;L.key=V{1,.70f,.42f}*2.5f;L.low={.012f,.014f,.013f};L.high={.004f,.005f,.006f};L.cloud={.020f,.026f,.026f};L.rim=V{.10f,.36f,.26f}*.45f;
-            L.sea={.010f,.006f,.003f};L.fill={.070f,.066f,.056f};L.under={.030f,.018f,.010f};L.moonAt={-900,240};L.edge=V{.10f,.55f,.34f}*1.5f;L.pool={.04f,.03f,.02f};
-            auto none=[](P){return 0.f;};auto flat=[](V){return 0.f;};
-            V c=sign().surface(so+sd*hit,sd,0,L,false,none,flat);const float foot=(so+sd*hit).y+69;return c*(.45f+.55f*ss(0,22,foot));
-        }
         return window(o,d,soft);
     }
 };
@@ -397,30 +426,20 @@ struct Bottle {
 // Two samples find the edges, six more settle them.
 void Plate::bottle(){
     // The sea runs on until the real one, in the glass, has taken its place.
-    Pyramid sea;vector<V> word,shine;vector<float> cut;
-    if(c.pull.traced<1){
-        Plate last(c.frame,w,cache,true);last.split();
-        sea.build(last.img,w,h,s,2);word=std::move(last.letters);cut=std::move(last.plate);shine=std::move(last.spark);
-    }
-    Bottle B(*this);if(!word.empty())B.live=&sea;
+    Pyramid sea;Bottle B(*this);
+    if(c.pull.traced<1){Plate last(c.frame,w,cache,true);last.split();sea.build(last.img,w,h,s,2);B.live=&sea;}
     const View v=c.view();const float real=c.pull.traced;
     for(int j=0;j<h;j++)for(int i=0;i<w;i++){
-        V sum;float lo=1e9f,hi=0;int n=0;const uint32_t id=hash32(i+j*w);const size_t at=size_t(j)*w+i;
-        const bool over=!word.empty()&&cut[at]>0,plain=!word.empty()&&real<=0,near=abs((i+.5f)*px-B.word.mid.x)<640*B.word.k&&abs((j+.5f)*px-B.word.mid.y)<110*B.word.k;
+        V sum;float lo=1e9f,hi=0;int n=0;const uint32_t id=hash32(i+j*w);
         for(int q=0;q<9;q++){
             if(q==3&&(hi-lo)<.05f*(hi+.02f))break;
             const float jx=fract(rnd(id)+.7548777f*(q+1)),jy=fract(rnd(id+7)+.5698403f*(q+1));
-            const V d=v.ray((i+jx)*px,(j+jy)*px);const P off={(.5f-jx)*px,(.5f-jy)*px};
-            V col=B.look(v.eye,d,0,0,word.empty(),off);
-            if(!word.empty()){                                          // the word goes over it, first in the light of the sea
-                const V old=over?col*(1-cut[at])+word[at]:col;
-                col=plain?old:mix(old,near?B.look(v.eye,d,0,0,true,off):col,real);
-            }
+            V col=B.look(v.eye,v.ray((i+jx)*px,(j+jy)*px),0,0,{(.5f-jx)*px,(.5f-jy)*px});
             const float pk=max({col.x,col.y,col.z});
             if(!(pk<1e6f))continue;
             col*=min(1.f,mix(40.f,9.f,real)/(pk+1e-5f));sum+=col;n++;const float y=sqrtf(luma(col));lo=min(lo,y);hi=max(hi,y);
         }
-        img[at]=sum/float(max(1,n));if(!shine.empty())img[at]+=shine[at]*(1-real);
+        img[size_t(j)*w+i]=sum/float(max(1,n));
     }
     // Veiling glare from the lamp, by the size it is seen at.
     const float k=c.lens/(c.pull.eye.z-c.pull.kept.z)*B.KT,panel=(c.t-6.75f)/.75f,on=expf(-sq((fract(panel+.5f)-.5f)*PI/3/.13f));

@@ -189,7 +189,7 @@ class Solvers(unittest.TestCase):
         self.assertTrue(any(e["source"] == "Bathysphere pressure motor" for e in events))
         for voice in ("Mother sings the signal", "Calf", "Breach", "Title bell", "Mother outside"):
             self.assertTrue(any(e["source"] == voice for e in events), voice)
-        self.assertGreaterEqual(sum(e["source"] == "Pressure lock and cable ratchet" for e in events), 5)
+        self.assertGreaterEqual(sum(e["source"] == "Pressure lock and rack rail" for e in events), 5)
 
     def test_h264_aac_clip(self):
         with tempfile.TemporaryDirectory() as temp:

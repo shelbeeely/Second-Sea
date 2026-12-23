@@ -1,11 +1,6 @@
 #pragma once
 #include "plate.h"
 // Set dressing and light rigs for the traced world, one per shot.
-// It rides out along the cut in the rock, then pays down into open water.
-V Plate::capsule()const{
-    float out=ss(0,.42f,c.drop),down=ss(.24f,1.12f,c.drop);
-    return World::GATE+V{0,-296-470*down,World::GATE_Z-36+205*out};
-}
 void Plate::stage(){
     rig.seconds=c.t;rig.lamp=c.power;rig.gate=c.gate;rig.city=c.city;
     if(c.size<=0)return;
@@ -16,7 +11,7 @@ void Plate::stage(){
         float slide=c.gate*31;
         put(w.doorL,World::GATE+V{-slide,0,World::GATE_Z-9});
         put(w.doorR,World::GATE+V{slide,0,World::GATE_Z-9});
-        put(w.pod,capsule());
+        set.all.push_back(dive.stand(w.pod));put(w.line);
     }
     if(c.shot==0){
         // The solver's anchor rides the same swell. Position is fixed at sea.
@@ -84,7 +79,7 @@ void Plate::lighthouse(){
 }
 
 // The same building below the lens waterline: foundation, reef, pressure lock
-// and the bathysphere on its hoist, seen through water lit by the city.
+// and the bathysphere on its way out, seen through water lit by the city.
 void Plate::drowned(){
     if(c.shot!=6)return;
     Rig g=rig;g.under=true;g.haze={};g.dir=norm(V{.25f,.95f,.30f});
@@ -111,18 +106,10 @@ void Plate::drowned(){
         }
         if(cover>0){V& p=pix(i,j);p=p*(1-cover/spp)+sum/spp;}
     }
-    // The hoist cable, and the capsule's own lamps burning into the silt.
-    if(c.drop>0){
-        P head=cam.project(World::GATE+V{0,World::GATE_SPRING+16,World::GATE_Z-14}),eye=cam.project(capsule());
-        P mid=(head+eye)*.5f+P{0,5*c.drop};
-        bez(head,mid,mid,eye,.9f,V{.34f,.29f,.16f},.8f*ss(0,.1f,c.drop),false,1,16);
-        P o=cam.project(capsule()+V{0,-24,18});float on=ss(.0f,.12f,c.drop);
-        glow(o,11,10,V{1,.74f,.40f}*(1.5f*on));
-        glow(o,64,58,V{1,.62f,.28f}*(.20f*on));
-        box(o.x-210,o.y,o.x+210,o.y+400,[&](V& p,float x,float y){
-            float d=y-o.y,w=7+d*.36f,v=(x-o.x-d*.10f)/w;
-            p+=V{1,.70f,.36f}*(.115f*on*expf(-v*v*2.2f)*expf(-d/70)*(1+.5f*field.f(x*2.f,y*2.f-c.t*30)));
-        });
+    // Its lamps burn into the silt.
+    {
+        const P o=cam.project(dive.head);
+        box(o.x-300,o.y-150,o.x+300,o.y+330,[&](V& p,float x,float y){if(y>lap(x))p+=dive.light(cam.eye,cam.ray(x,y),1e6f);});
     }
     // Light spilling out of the lock into silty water.
     if(c.gate>0){

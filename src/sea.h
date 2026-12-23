@@ -26,6 +26,9 @@ void Plate::water(){
     const V froth=(air.at(960,level*.6f,500)*1.15f+rig.key*.30f)*(.8f+.4f*lit);
     // Three samples a pixel: crests are grazing-angle edges and shimmer at one.
     const int spp=3;
+    // The sea in the glass ends sooner than the open one. While the walls close,
+    // what lies beyond that edge goes off into haze, and the moon's path with it.
+    const float ebb=c.held?ss(43.8f,44.55f,c.t):0,edge=c.held?c.pull.brink():0;
     vector<V> far(w);
     for(int i=0;i<w;i++)far[i]=mix(air.at((i+.5f)*px,level-9,46),haze,.25f);
     auto sample=[&](int i,int j,int pass)->V{
@@ -159,6 +162,7 @@ void Plate::water(){
         out=mix(out,V{max(0.f,white2.x),max(0.f,white2.y),max(0.f,white2.z)},cover*.90f*ss(9000,900,depth));
         }
         float fog=1-expf(-depth/(c.shot==6?15000.f:8200.f));
+        if(ebb>0)fog=max(fog,ebb*ss(edge+16,edge-3,y));
         return mix(out,far[i],fog);
     };
     for(int j=j0;j<j1;j++)for(int i=0;i<w;i++){

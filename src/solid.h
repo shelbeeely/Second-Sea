@@ -168,6 +168,13 @@ struct Shader {
             float green=clamp(ss(-.10f,.40f,age+.6f*drip+.22f*fine)*(.80f+.35f*up));
             base=mix(V{.235f,.135f,.062f},V{.070f,.165f,.140f},green*.86f);
             base*=.80f+.5f*fine;metal=mix(.86f,.22f,green);
+            if((id==910||id==911)&&g.under)emit=V{.060f,.205f,.190f}*((id==910?1.25f:.45f)*(.25f+.75f*sq(clamp(.5f+.6f*n.y))));   // the rails take the light from above
+            if(id>900&&id<910){
+                // The bathysphere is dark from years in deep water, and the last
+                // light from the surface runs round its edge.
+                base*=.30f;metal*=.6f;
+                if(g.under)emit=V{.075f,.270f,.265f}*(powf(1-min(1.f,abs(dot(n,d))),1.9f)*(.22f+.78f*sq(clamp(.5f+.6f*n.y))));
+            }
             if(id>110&&id<118)base=mix(base,V{.17f,.34f,.31f}*(1+.5f*fine),.72f);   // the pale panels of the base
             power=mix(38.f,9.f,green);gloss=.4f;
             n=bump(n,q,.55f,.09f);
@@ -209,10 +216,16 @@ struct Shader {
             base=V{.010f,.015f,.018f};metal=.0f;gloss=.55f;power=90;
             break;}
         case PORTHOLE:{
-            float l=len(uv);(void)l;
+            const float l=len(P{q.x,q.y-.5f});
             emit=V{1,.62f,.26f}*(id?3.4f:2.6f)*(.35f+.65f*max(g.city,g.gate));
             float shade=fbm3(q*.55f+V{0,0,2},2);
-            emit*=.72f+.5f*shade;
+            if(id==7){                                              // the cabin of the bathysphere: a lamp in the roof over red plush
+                const float seat=ss(-1.6f,-3.2f,q.y+.5f*fbm3(V{q.x*.9f,2,5},2)),button=ss(.42f,.18f,len(P{fract(q.x*.42f)-.5f,fract(q.y*.42f)-.5f}));
+                emit=mix(V{1,.50f,.17f}*(1.25f*expf(-(sq(q.x)+sq(q.y-5))/34)+.26f),V{.42f,.050f,.024f}*(.62f+.35f*button),seat)*ss(10,8.4f,l);
+            }
+            if(id==8)emit=V{.72f,1,.94f}*3.2f;                      // its searchlight
+            if(id==9)emit=V{1,.42f,.13f}*.34f;
+            if(id!=7)emit*=.72f+.5f*shade;
             base=V{.02f,.02f,.02f};gloss=.7f;power=120;
             break;}
         case PILOT:{

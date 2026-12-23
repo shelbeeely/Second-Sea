@@ -34,7 +34,7 @@ env:
   QUALITY: ${{ inputs.quality || (github.event_name == 'pull_request' && 'proofs' || 'master') }}
   PYTHONUNBUFFERED: '1'
 
-# bake ─┬─ render × up to 18 parts, and the nine stills ─┬─ package
+# bake ─┬─ render × up to 18 parts, and the ten stills ──┬─ package ── tidy
 #       └─ test ─────────────────────────────────────────┘
 # One bake feeds every machine. Blender's ocean differs in the last bit from run
 # to run, so parts baked separately would not match where they meet. The solved
@@ -179,16 +179,51 @@ jobs:
           merge-multiple: true
       - name: Encode, decode and verify
         run: python3 deliver.py "$QUALITY" --join
-      - name: Save movie and review materials
-        id: publish
+      # The run keeps one thing: the film, as it is, not in a ZIP.
+      - name: Save the film
+        id: film
+        if: env.QUALITY != 'proofs'
         uses: actions/upload-artifact@v7
         with:
-          name: second-sea-${{ env.CUT }}-${{ env.QUALITY }}-${{ github.run_number }}-${{ github.run_attempt }}
-          path: build/delivery/
+          path: build/delivery/The-Second-Sea.mp4
+          archive: false
+          overwrite: true
           if-no-files-found: error
-          compression-level: 1
+          retention-days: 30
+      # Proofs have no film in them, so there it is the stills.
+      - name: Save the stills
+        id: stills
+        if: env.QUALITY == 'proofs'
+        uses: actions/upload-artifact@v7
+        with:
+          name: stills
+          path: build/delivery/proofs/
+          overwrite: true
+          if-no-files-found: error
+          compression-level: 0
           retention-days: 30
       - name: Link to this render
         env:
-          ARTIFACT_URL: ${{ steps.publish.outputs.artifact-url }}
-        run: echo "[Download the render package]($ARTIFACT_URL)" >> "$GITHUB_STEP_SUMMARY"
+          ARTIFACT_URL: ${{ steps.film.outputs.artifact-url || steps.stills.outputs.artifact-url }}
+        run: echo "[Download it]($ARTIFACT_URL)" >> "$GITHUB_STEP_SUMMARY"
+
+  # The jobs hand their work to one another as artifacts. Once the film is saved
+  # they are only in the way. After a failure they stay a day, for a re-run.
+  tidy:
+    needs: package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Remove what the jobs passed between them
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: repos/${{ github.repository }}/actions
+        run: |
+          gh api "$RUN/runs/$GITHUB_RUN_ID/artifacts?per_page=100" \
+            --jq '.artifacts[] | select(.name == "work-film" or (.name | startswith("part-"))) | .id' |
+          while read -r id; do
+            gh api -X DELETE "$RUN/artifacts/$id" ||
+              echo "::notice::Artifact $id could not be removed. It expires tomorrow."
+          done

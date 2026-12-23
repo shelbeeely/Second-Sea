@@ -174,8 +174,49 @@ namespace sdf {
 }
 
 // Every fixed or moving solid in the film. Built once per process.
+// The line the bathysphere rides: out of the lock, round the shoulder of the
+// rock and down in one long turn to the great bell. Measured along the ground;
+// heights are those of the middle of the ball.
+struct Track {
+    static constexpr float LOCK=42,OUT=66,END=1180,DROP=26.6f;     // where it waits; the end of the level; the end of the line; its middle above the rails
+    static constexpr P way[]={{0,20},{0,62},{0,124},{-20,190},{-80,231},{-160,237},{-216,258},{-236,306},{-215,350},{-165,370},{-85,377},{0,370},{68,344},{110,296},{134,235},{170,175},{250,140},{350,130}};
+    static constexpr int N=std::size(way),FINE=1024;
+    struct Stand {V at,x,y,z;};
+    vector<P> plan;                                                 // even steps along the ground
+    // The integral of a smooth step from a to b, and of one from there on.
+    static float run(float a,float b,float t){const float x=clamp((t-a)/(b-a));return (b-a)*x*x*x*(1-.5f*x)+max(0.f,t-b);}
+    static float fall(float s){return .60f*run(OUT,OUT+110,s)-.53f*run(290,470,s)+.43f*run(610,750,s);}
+    Track(){
+        // A natural cubic through the points, by the chords between them.
+        float at[N]={},g[N]={};P u[N],bend[N];
+        for(int i=1;i<N;i++)at[i]=at[i-1]+len(way[i]-way[i-1]);
+        for(int i=1;i+1<N;i++){
+            const float a=at[i]-at[i-1],b=at[i+1]-at[i],q=2*(a+b)-a*g[i-1];g[i]=b/q;
+            u[i]=(((way[i+1]-way[i])/b-(way[i]-way[i-1])/a)*6-u[i-1]*a)/q;
+        }
+        for(int i=N-2;i>0;i--)bend[i]=u[i]-bend[i+1]*g[i];
+        vector<P> p;vector<float> far;
+        for(int i=1;i<N;i++)for(int k=0;k<64;k++){
+            const float h=at[i]-at[i-1],b=k/64.f,a=1-b;p.push_back(way[i-1]*a+way[i]*b+(bend[i-1]*(a*a*a-a)+bend[i]*(b*b*b-b))*(h*h/6));
+            far.push_back(p.size()<2?0:far.back()+len(p.back()-p[p.size()-2]));
+        }
+        size_t k=1;for(int i=0;i<=FINE;i++){
+            const float s=min(END*i/FINE,far.back()-1e-3f);while(k+1<p.size()&&far[k]<s)k++;
+            const float f=(s-far[k-1])/(far[k]-far[k-1]);plan.push_back(p[k-1]*(1-f)+p[k]*f);
+        }
+    }
+    V mid(float s)const{
+        const float q=clamp(s/END*FINE,1.f,FINE-2.f);const int i=int(q);const float f=q-i;
+        const P a=plan[i-1],b=plan[i],c=plan[i+1],d=plan[i+2];                // through the steps without a corner
+        const P p=b+((c-a)*f+(a*2-b*5+c*4-d)*(f*f)+((b-c)*3+d-a)*(f*f*f))*.5f;
+        return{p.x,-511-fall(s),p.y};
+    }
+    Stand stand(float s)const{
+        Stand r;r.at=mid(s);r.z=norm(mid(s+3)-mid(s-3));r.x=norm(cross({0,1,0},r.z));r.y=cross(r.z,r.x);return r;}
+};
+inline const Track& track(){static const Track t;return t;}
 struct World {
-    Mesh tower,rock,lens,pod,doorL,doorR,buoy,tongue,city,spire;
+    Mesh tower,rock,lens,pod,line,doorL,doorR,buoy,tongue,city,spire;
     static constexpr float GATE_Z=132,GATE_HALF=33,GATE_SPRING=-318,DRUM=17.2f;
     static constexpr float OPTIC=.42f,GLOBE=12.2f,FEET=-98;   // scale of the optic, the glass about it, the guardian's plinth
     static constexpr V GATE={0,-186,-24};       // offset of the submerged lock
@@ -594,6 +635,7 @@ struct World {
             vector<P> p={{s*(h*.5f),spring-10}};
             p.push_back({s*in,floor});p.push_back({s*(h-inset),floor});
             for(int i=0;i<=14;i++){float a=PI*.5f*i/14;p.push_back({s*max(in,(h-inset)*cosf(a)),spring+(rise-inset)*sinf(a)});}
+            p.push_back(p[1]);                               // and back along the edge where the leaves meet
             return p;
         };
         b.slab(outline(.25f,0),-3.5f,2.2f);
@@ -615,41 +657,75 @@ struct World {
             b.slab({o+c*8-m*.35f,o+c*r1-m*.9f,o+c*(r1+1.4f),o+c*r1+m*.9f,o+c*8+m*.35f},2,3.2f);
         }
     }
-    void bathysphere(Mesh& into,bool cable){
-        // Origin is the lifting eye, so the hoist can pay out from there.
-        Builder b(into);
-        const float R=16.4f;V o={0,-25,0};
-        b.mat=BRONZE;b.id=1;b.ball(o,R,56);
-        // Belly band, meridian straps and riveted seams.
-        b.mat=BRASS;
-        b.lathe({{R*.99f,-2.2f},{R+1.3f,-1.7f},{R+1.3f,1.7f},{R*.99f,2.2f}},64,o);
-        for(int k=0;k<8;k++){
-            b.O=o;b.yaw(TAU*(k+.5f)/8);
-            vector<V> strap;
-            for(int i=0;i<=20;i++){float a=PI*(.06f+.88f*i/20)-PI/2;strap.push_back({0,(R+.25f)*sinf(a),(R+.25f)*cosf(a)});}
-            b.tube(strap,.72f,.72f,6);
-        }
-        for(int k=0;k<40;k++){float a=TAU*k/40;b.O=o;b.yaw(0);b.ball({(R+1.4f)*sinf(a),0,(R+1.4f)*cosf(a)},.46f,8);}
-        // Main porthole faces +Z with two smaller lights beside it.
-        for(int k=-1;k<=1;k++){
-            b.O=o;b.yaw(k*.98f);float r=k?3.2f:7.4f,y=k?3:1.5f,f=sqrtf(R*R-r*r-y*y);
-            V Y=b.Y,Z=b.Z;V up=b.Y,out=b.Z;
-            b.O=o+out*(f-1)+up*y;b.Y=out;b.Z=up*-1;
-            b.mat=BRASS;b.lathe({{r+2.2f,-.5f},{r+2.4f,2.3f},{r+1.4f,3.2f},{r,3},{r-.4f,1.2f}},40);
-            for(int i=0;i<(k?8:14);i++){float a=TAU*i/(k?8:14);b.ball({(r+1.5f)*sinf(a),3.2f,(r+1.5f)*cosf(a)},.42f,8);}
-            b.mat=PORTHOLE;b.id=k?0:1;b.lathe({{0,1.7f},{r*.5f,1.6f},{r,1.2f}},32);
-            b.mat=BRASS;
-            if(!k)for(int i=0;i<2;i++){float a=PI*i/2+PI/4;b.tube({{r*cosf(a),2,r*sinf(a)},{-r*cosf(a),2,-r*sinf(a)}},.34f,.34f,5);}
-            b.Y=Y;b.Z=Z;
-        }
-        b.O={};b.yaw(0);b.mat=BRONZE;
-        b.lathe({{0,-1},{2.6f,-1.4f},{2.6f,-4},{6.4f,-6},{8.8f,-9.8f}},32);
+    // The bathysphere is a round ball, measured from its middle: a cast hull with
+    // round windows in short necks, a round hatch, and lamps set close against it.
+    static constexpr float HULL=24;
+    static constexpr V LAMP[2]={{13.6f,14.4f,18.4f},{-13.6f,14.4f,18.4f}},SEEK={0,-19.3f,19.5f};
+    void bathysphere(){
+        Builder b(pod);const float R=HULL;
+        b.mat=BRONZE;b.id=901;b.ball({},R,96);
+        // Stand on the hull: x to the right, z up it, y out of it.
+        auto on=[&](float lon,float lat){
+            const V out={sinf(lon)*cosf(lat),sinf(lat),cosf(lon)*cosf(lat)},side=abs(out.y)>.95f?V{1,0,0}:norm(cross({0,1,0},out));
+            b.O={};b.X=side;b.Y=out;b.Z=cross(side,out);};
+        // The two halves meet in a low flange, and every seam is riveted.
+        auto seam=[&](float lon,float lat,float r,int rivets){
+            on(lon,lat);b.mat=BRASS;b.lathe({{R-.4f,-r},{R+.55f,-r*.8f},{R+.55f,r*.8f},{R-.4f,r}},96);
+            for(int i=0;i<rivets;i++){const float a=TAU*(i+.5f)/rivets;for(int s:{-1,1}){const float h=s*(r+1.2f),q=sqrtf(R*R-h*h)+.05f;b.ball({q*sinf(a),h,q*cosf(a)},.42f,6);}}
+        };
+        seam(0,PI/2,1.5f,44);
+        // A round window: a turned neck, a ring of bolts, thick glass.
+        auto window=[&](float lon,float lat,float r,uint32_t id,int bolts){
+            on(lon,lat);const float h=sqrtf(R*R-sq(r+2.6f));
+            b.mat=BRONZE;b.id=902;b.lathe({{r+2.6f,h-1},{r+2.6f,h+1.6f},{r+2.1f,h+2.2f}},48);
+            b.mat=BRASS;b.lathe({{r+2.2f,h+2},{r+2.f,h+3.1f},{r+1,h+3.6f},{r+.2f,h+3.3f},{r-.2f,h+2.3f}},48);
+            for(int i=0;i<bolts;i++){const float a=TAU*(i+.5f)/bolts;b.ball({(r+1.6f)*sinf(a),h+3.3f,(r+1.6f)*cosf(a)},.5f,7);}
+            b.mat=PORTHOLE;b.id=id;{vector<P> dome;for(int i=0;i<=6;i++){const float q=1-i/6.f;dome.push_back({(r+.1f)*q,mix(max(h+3.2f,R+1.9f),h+2.3f,q*q)});}b.lathe(dome,36);}   // clear of the hull behind it
+        };
+        window(0,.02f,9.6f,7,14);window(1.12f,.05f,4.4f,9,9);window(-1.12f,.05f,4.4f,9,9);
+        // The hatch over the crew, bolted down from outside, with its wheel.
+        on(0,1.12f);b.mat=BRONZE;b.id=903;b.lathe({{8.4f,R-2.f},{8.4f,R-.2f},{7.2f,R+.5f},{0,R+1.1f}},40);
+        b.mat=BRASS;for(int i=0;i<10;i++){const float a=TAU*i/10;b.ball({7.5f*sinf(a),R+.35f,7.5f*cosf(a)},.5f,7);}
+        b.lathe({{2.6f,R+1.8f},{3.1f,R+2.1f},{2.6f,R+2.4f},{2.1f,R+2.1f},{2.6f,R+1.8f}},24);
+        // Lamps, low against the hull. `Dive` lights the water in front of them.
+        auto light=[&](V at,V look,float r,uint32_t id){
+            b.O={};b.yaw(0);look=norm(look);const V in=norm(at)*(R-1);
+            b.mat=IRON;b.tube({in,at-look*1.6f},r*.62f,r*.5f,10);
+            b.O=at-look*3;b.Y=look;b.X=norm(cross(look,V{0,.3f,1}));b.Z=cross(b.X,b.Y);
+            b.mat=BRASS;b.lathe({{0,-.4f},{r*.7f,-.2f},{r,1.2f},{r,2.4f},{r*1.16f,2.6f},{r*1.16f,3.1f},{r*.9f,3.2f}},24);
+            b.mat=PORTHOLE;b.id=id;b.lathe({{r*.94f,2.9f},{r*.5f,3.3f},{0,3.5f}},20);
+        };
+        light(LAMP[0],{.18f,.02f,1},2.5f,1);light(LAMP[1],{-.18f,.02f,1},2.5f,1);light(SEEK,{0,-.72f,.7f},3.3f,8);
+        // Two ducted screws behind, and the runners it sits on in the lock.
         for(int s:{-1,1}){
-            b.mat=BRONZE;b.box(s*18.2f-2.6f,s*18.2f+2.6f,-30,-19,-2.6f,2.6f,.5f);
-            b.mat=IRON;b.tube({{s*18.f,-26,0},{s*15.f,-41,0},{s*8.f,-46,3}},1.1f,.8f,8);
+            on(PI+s*.62f,-.12f);b.mat=BRONZE;b.id=904;b.lathe({{5.4f,R-3},{5.8f,R+1},{5.6f,R+3.6f},{5,R+3.6f},{4.9f,R-1}},32);
+            b.mat=BRASS;for(int k=0;k<4;k++){const float a=TAU*k/4;b.tri({0,R+1,0},{4.8f*sinf(a),R+.4f,4.8f*cosf(a)},{4.8f*sinf(a+.7f),R+2.6f,4.8f*cosf(a+.7f)});b.tri({0,R+1,0},{4.8f*sinf(a+.7f),R+2.6f,4.8f*cosf(a+.7f)},{4.8f*sinf(a),R+.4f,4.8f*cosf(a)});}
         }
-        b.mat=IRON;b.tube({{-9,-47,6},{9,-47,6}},.9f,.9f,8);b.tube({{-9,-47,-6},{9,-47,-6}},.9f,.9f,8);
-        if(cable){b.mat=CAGE;b.tube({{0,-1,0},{0,160,0}},.85f,.85f,8);}
+        b.O={};b.yaw(0);b.mat=IRON;
+        for(int s:{-1,1}){b.tube({{s*9.f,-24.4f,-11},{s*9.f,-25.4f,-7},{s*9.f,-25.4f,7},{s*9.f,-24.4f,11}},1.2f,1.2f,8);
+            for(int k:{-1,1})b.tube({{s*8.5f,-21,k*6.f},{s*9.f,-25,k*6.f}},1.1f,1.1f,7);}
+    }
+    // Two rails on a braced girder, a lamp every so often, and tall legs that go
+    // down out of sight.
+    void railway(){
+        Builder b(line);const Track& t=track();const float from=30,to=Track::END-20;
+        auto on=[&](float s,float x,float y){const Track::Stand q=t.stand(s);return q.at+q.x*x+q.y*(y-Track::DROP);};
+        auto along=[&](float x,float y,float r,float step,int sides){vector<V> p;for(float s=from;s<=to;s+=step)p.push_back(on(s,x,y));b.tube(p,r,r,sides);};
+        b.id=910;b.mat=BRASS;for(int s:{-1,1})along(s*9.f,-1.3f,1.35f,7,6);
+        b.id=911;b.mat=IRON;for(int s:{-1,1})along(s*9.f,-4.6f,1.6f,7,6);
+        along(0,-15,1.7f,9,6);
+        int n=0;for(float s=from;s<to;s+=13,n++){
+            b.mat=IRON;b.tube({on(s,-12,-3),on(s,12,-3)},1.1f,1.1f,5);
+            for(int k:{-1,1}){b.tube({on(s,k*9.f,-4.2f),on(s+6.5f,0,-15)},.8f,.8f,5);b.tube({on(s+6.5f,0,-15),on(s+13,k*9.f,-4.2f)},.8f,.8f,5);}
+            if(n%9==4)for(int k:{-1,1}){const Track::Stand q=t.stand(s);const V p=on(s,k*13.5f,-1.5f);b.mat=IRON;b.tube({on(s,k*11.f,-3),p},.9f,.9f,5);b.mat=PILOT;b.id=1;b.ball(p+q.y*1.2f,1.3f,10);b.id=911;}
+            // A pier under every seventh frame, two legs braced together.
+            if(n%7==5){
+                const Track::Stand q=t.stand(s);const V side=q.x,top=on(s,0,-13);b.mat=IRON;
+                auto leg=[&](int k,float y){const float f=(top.y-y)/420;return V{top.x+side.x*k*(8+26*f),y,top.z+side.z*k*(8+26*f)};};
+                for(int k:{-1,1})b.tube({on(s,k*9.f,-4.5f),leg(k,top.y-4),leg(k,-1010)},1.8f,2.4f,7);
+                for(float y=top.y-8;y>-980;y-=52)for(int k:{-1,1})b.tube({leg(k,y),leg(-k,y-52)},.9f,.9f,5);
+            }
+        }
     }
     void optic(){
         // Six bull's-eye panels around the lamp. The glass itself is shaded
@@ -922,9 +998,9 @@ struct World {
         #pragma omp parallel
         #pragma omp single
         if(part==COAST){
-            shaft();lantern();guardian();gate();basalt();bell();optic();bathysphere(pod,false);
+            shaft();lantern();guardian();gate();basalt();bell();optic();bathysphere();railway();
             leaf(doorL,-1);leaf(doorR,1);
-            Mesh* all[]={&tower,&rock,&lens,&pod,&doorL,&doorR,&buoy,&tongue};
+            Mesh* all[]={&tower,&rock,&lens,&pod,&line,&doorL,&doorR,&buoy,&tongue};
             for(Mesh* m:all){
                 #pragma omp task firstprivate(m)
                 m->build();

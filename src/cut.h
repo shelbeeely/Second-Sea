@@ -55,6 +55,8 @@ struct Pull {
         glass=ss(43.55f,44.5f,t);water=ss(43.7f,45.9f,t);traced=ss(44.61f,45.5f,t);    // by then the tallest roof is under
         shown=ss(17.5f,46,ez);
     }
+    // The row where the water in the glass ends, against its far wall.
+    float brink()const{return centre.y+F*eye.y/(eye.z+8.7f);}
     // Where the water meets the near wall, down a column of the picture.
     float shore(float x)const{
         constexpr float R=8.74f;
@@ -80,7 +82,7 @@ struct Cut {
     float radius=0,foam=0;
     Pull pull;
     // Underwater state. `line` is the lens waterline in the split shot.
-    float line=-1e4f,city=0,gate=0,drop=0;
+    float line=-1e4f,city=0,gate=0;
     View town;
     vector<Whale> whales;
     float note(float onset,float sustain=.35f)const{
@@ -164,7 +166,6 @@ struct Cut {
                 -.16f+.30f*pan,.42f-.62f*pan,.60f-.86f*pan,0,.10f});
             whales.push_back({{250+610*u,744-170*pan+14*cosf(5*u)},470-130*pan,-.12f+.10f*u,p*2.f+.9f,.8f,
                 -.10f+.2f*pan,.36f-.5f*pan,.55f-.75f*pan});
-            drop=ss(-.3f,1.25f,u);
             break;}
         case 6:{
             // Open on the farewell above the surface, then sink the lens until
@@ -177,7 +178,7 @@ struct Cut {
             skyX=41*u;skyY=lift*.35f;
             moon={1460-30*u,76+lift*.55f};radius=46;
             power=.62f+flash*1.7f+.55f*bell((t-42)/.13f);turn=swung();beam=-.05f+.02f*cosf(5*u);
-            city=ss(36.8f,39.3f,t);gate=ss(39.2f,40.6f,t);drop=ss(40.4f,45.6f,t);
+            city=ss(36.8f,39.3f,t);gate=ss(39.2f,40.6f,t);
             town.F=1500;town.eye={40,735,1750};town.center={960,330+lift*1.42f};
             // She turns away and is gone behind the near rank by 41.6 s, which
             // leaves the title alone for two and a half seconds before the fade.
@@ -189,24 +190,20 @@ struct Cut {
             if(held)recede();
             break;}
         case 7:{
-            lens=pull.F;lamp=pull.lamp;city=1;gate=1;drop=lowered();
+            lens=pull.F;lamp=pull.lamp;city=1;gate=1;
             power=.62f+flash*1.7f;turn=swung();
             answer=.75f*ss(48.9f,49.6f,t);
             whales.push_back({{1440,400},960,-.05f,p*2.1f,.6f,.05f,-.05f,-.10f,0,.09f});
             whales.push_back({{1120,405},420,.04f,p*2.7f+.9f,.9f,.10f,.05f,-.08f});
-            // The one outside the window is larger than the room.
-            whales.push_back({{1180+175*(t-48.3f),470-8*(t-48.3f)},2300,-.03f,p*.8f,.5f,.06f,.05f,-.05f,0,.09f});
             break;}
         }
     }
-    // The bathysphere is let down as far as the roofs, and hangs there.
-    float lowered()const{return t<43.5f?ss(40.4f,45.6f,t):.642f+.0695f*(1-expf((43.5f-t)*4));}
     // The beam goes on round, a little faster once the walls are in.
     float swung()const{const float s=max(0.f,t-43.5f);return 2.15f-(t-36)*(1.30f/9)-.28f*(s-1+expf(-s));}
     // Shot 7 seen from the lens of shot 8, for as long as it shows in the glass.
     void recede(){
         const float a=ss(43.5f,44.6f,t),d=pull.eye.z-pull.kept.z;
-        lens=pull.F;size=lens*pull.KT/d;lamp=pull.lamp;horizon=pull.centre.y;yaw=-pull.yaw;drop=lowered();
+        lens=pull.F;size=lens*pull.KT/d;lamp=pull.lamp;horizon=pull.centre.y;yaw=-pull.yaw;
         const float shore=pull.shore(960);
         line=.5f*(352+shore+sqrtf(sq(352-shore)+sq(20*a*ss(45.1f,44.4f,t))));                       // it stays until the real one has come down to it
         town.F=pull.F;town.eye=pull.street;town.center=pull.centre;

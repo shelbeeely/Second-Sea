@@ -43,7 +43,7 @@ static void exponential(){
 }
 static void rays(){
     const struct {const char* name;const Mesh& mesh;} all[]={{"tower",world().tower},{"rock",world().rock},
-        {"optic",world().lens},{"capsule",world().pod},{"city",town().city},{"spire",town().spire}};
+        {"optic",world().lens},{"bathysphere",world().pod},{"city",town().city},{"spire",town().spire}};
     for(auto& [name,m]:all){
         for(auto& f:m.face)for(V v:{f.a,f.e,f.f})assert(std::isfinite(v.x)&&std::isfinite(v.y)&&std::isfinite(v.z));
         const V lo=m.node[0].lo,hi=m.node[0].hi;int hits=0,wrong=0;

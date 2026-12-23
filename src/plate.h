@@ -2,6 +2,7 @@
 #include "cut.h"
 #include "volume.h"
 #include "solid.h"
+#include "dive.h"
 
 // The Blender ocean tile, prefiltered. Each level keeps mean slope, height and
 // the slope variance that was averaged away, so distant water turns into
@@ -169,11 +170,11 @@ struct Plate : Canvas {
     View cam;
     Scene set;                    // lighthouse, optic, reef, buoy
     Rig rig;
+    Dive dive;                    // the bathysphere, on its way
     vector<V> veil;vector<float> cover;   // nearest building, for passing behind
     V dark=rgb(0x06111d),haze;
     float squall;
-    vector<V> letters,spark;vector<float> plate;      // the sign on its own, when the glass has to pass behind it
-    Plate(int f,int width,const std::string& dir,bool sea=false):Canvas(width),c(f,sea),cache(dir){
+    Plate(int f,int width,const std::string& dir,bool sea=false):Canvas(width),c(f,sea),cache(dir),dive(c.t){
         char buf[64];
         if(!c.under()&&c.shot!=7){
             snprintf(buf,sizeof buf,"/rain%03d.bin",(f-Cut::marks[c.shot]+13*c.shot)%288);
@@ -213,7 +214,6 @@ struct Plate : Canvas {
     void snow(int count,float light);
     void shoal(P at,float size,int count,uint32_t seed,V tint,float heading);
     void meniscus();
-    V capsule()const;               // bathysphere hoist point in the last shot
     float lap(float x)const;       // lens waterline in the split shot
     void hoist();                  // the sign, and the water coming off it
     void focus(P at,float sharp,float soft,float blur);

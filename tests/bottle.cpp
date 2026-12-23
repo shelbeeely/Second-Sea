@@ -48,7 +48,7 @@ static void joins(){
     assert(a.shot==6&&b.shot==7&&c.shot==6&&c.held&&!a.held);
     auto near=[](P p,P q,float by){assert(len(p-q)<by);};
     near(a.lamp,c.lamp,2);near(a.moon,c.moon,2);assert(fabsf(a.radius-c.radius)<.5f&&fabsf(a.line-c.line)<2&&fabsf(a.horizon-c.horizon)<1);
-    assert(fabsf(a.size/c.size-1)<.01f&&fabsf(a.yaw-c.yaw)<.005f&&fabsf(a.turn-c.turn)<.02f&&fabsf(a.drop-c.drop)<.02f&&fabsf(a.power-c.power)<.02f);
+    assert(fabsf(a.size/c.size-1)<.01f&&fabsf(a.yaw-c.yaw)<.005f&&fabsf(a.turn-c.turn)<.02f&&fabsf(a.power-c.power)<.02f);
     const V bell={World::HEART.x,300,World::HEART.y};near(a.town.project(bell),c.town.project(bell),2);
     // And the glass is drawn round the same things, in the same places.
     const View v=b.view();near(v.project(p.kept),c.lamp,.5f);near(v.project(p.moon),c.moon,.5f);
@@ -86,6 +86,87 @@ static void pull(){
     assert(v.project({-12.2f,-12.3f,0}).x>300&&v.project({12.2f,-12.3f,0}).x<w.mid.x-560*w.k);
     assert(Cut(COUNT-1).fade()==0&&Cut(1200).fade()==1);
 }
+static float away(V p,V a,V e,V f){                       // from a point to a triangle
+    const V w=p-a;const float A=dot(e,e),B=dot(e,f),C=dot(f,f),d=dot(w,e),q=dot(w,f),D=max(1e-9f,A*C-B*B),s=(C*d-B*q)/D,t=(A*q-B*d)/D;
+    if(s>=0&&t>=0&&s+t<=1){const V r=w-e*s-f*t;return sqrtf(dot(r,r));}
+    auto side=[&](V o,V u){const V r=p-o-u*clamp(dot(p-o,u)/max(1e-9f,dot(u,u)));return dot(r,r);};
+    return sqrtf(min({side(a,e),side(a,f),side(a+e,f-e)}));
+}
+// The bathysphere is a round ball that rides a track: no jerk in its way, water
+// all round it, and the same place in the running sea as in the bottle.
+static void travels(){
+    const float R=World::HULL;V was,step,ahead;
+    for(int f=960;f<COUNT;f++){
+        const Dive d(f/float(FPS));const V go=d.at-was,jerk=go-step;
+        if(f>961){const V turn=d.z-ahead;assert(sqrtf(dot(go,go))<6&&sqrtf(dot(jerk,jerk))<.7f&&sqrtf(dot(turn,turn))<.08f&&go.y<.01f);}
+        // It sits square on the line, never leaves it, and heads where it goes.
+        const Track::Stand s=track().stand(Dive::gone(d.seconds));const V off=d.at-s.at;
+        assert(dot(off,off)<1e-6f&&fabsf(dot(d.y,d.z))<1e-3f&&fabsf(dot(d.x,d.y))<1e-3f&&d.y.y>.8f);
+        if(f>1000)assert(dot(go,d.z)>.999f*sqrtf(dot(go,go)));
+        was=d.at;step=f>960?go:V{};ahead=d.z;
+    }
+    // The rails are where its runners are, all the way down.
+    for(float s=70;s<800;s+=15){
+        const Track::Stand q=track().stand(s);
+        for(int k:{-1,1}){Hit h;h.t=60;const V from=q.at+q.x*(k*9.f)-q.y*20;assert(world().line.cast<false>(from,q.y*-1,h)&&fabsf(h.t-6.6f)<.8f);}
+    }
+    // Round, but for its fittings: hardly a corner of it reaches past the ball.
+    int out=0;const auto& hull=world().pod.face;for(const Mesh::Face& q:hull){const float r=sqrtf(dot(q.a,q.a));assert(r<R*1.32f);out+=r>R*1.18f;}
+    assert(out<int(hull.size())/4);
+    vector<int> at;for(int f=1023;f<COUNT;f+=10)at.push_back(f);
+    float rock=1e9f,roof=1e9f,wall=1e9f,apart=0;
+    #pragma omp parallel for schedule(dynamic,1) reduction(min:rock,roof,wall) reduction(max:apart)
+    for(size_t k=0;k<at.size();k++){
+        const Cut c(at[k]);const Pull& L=c.pull;const Dive d(c.t),q=d.turned(L.yaw);
+        if(at[k]>1015)for(const Mesh* m:{&world().rock,&world().tower})for(const Mesh::Face& f:m->face)rock=min(rock,away(d.at,f.a,f.e,f.f));
+        if(c.shot<7)continue;
+        const V p=L.kept+q.at*L.KT;const P seen=c.view().project(p);
+        assert(seen.x>40&&seen.x<WIDTH-40&&seen.y<HEIGHT-40&&R*L.KT*L.F/(L.eye.z-p.z)>9);   // in the picture to the end
+        if(L.traced<1){const Cut held(at[k],true);apart=max(apart,len(held.view().project(d.at)-seen));}
+        if(L.traced<=0)continue;
+        float slope;wall=min(wall,(GLASS.r(p.y,slope)-WALL-across(p))/L.KT);
+        Plate plate(at[k],160,"build/cache");const Bottle B(plate);
+        for(const Instance& i:B.streets.all)for(const Mesh::Face& f:i.mesh->face)roof=min(roof,away((p-B.C)/B.KC-i.at,i.out(f.a),i.out(f.e),i.out(f.f))*B.KC/B.KT);
+    }
+    printf("The bathysphere keeps %.0f from rock, %.0f from the roofs and %.0f from the glass; its hull is %.0f.\n",rock,roof,wall,R);
+    assert(rock>1.4f*R&&roof>1.4f*R&&wall>1.4f*R&&apart<1);
+}
+// It is lit all the way, and there is one of it, while the sea in the picture
+// gives way to the sea in the glass.
+static void shines(){
+    const vector<int> at={1043,1062,1071,1076,1080,1083,1086,1089,1092,1104,1130,1200};
+    #pragma omp parallel for schedule(dynamic,1)
+    for(size_t k=0;k<at.size();k++){
+        Plate p(at[k],640,"build/cache");const Cut& c=p.c;const Pull& L=c.pull;const Dive d(c.t);
+        P o;float r;if(c.shot==7){p.bottle();const V q=L.kept+d.turned(L.yaw).at*L.KT;o=c.view().project(q);r=World::HULL*L.KT*L.F/(L.eye.z-q.z);}
+        else{p.split();o=c.view().project(d.at);r=World::HULL*c.size;}
+        // The glass shifts it a little toward the wall; look for its lamps round about.
+        // The bright streaks in the glass stand upright, so a lamp is what is warmer than the water over and under it.
+        auto warm=[&](int i,int j){const V v=p.img[size_t(std::clamp(j,0,p.h-1))*p.w+i];return max(0.f,v.x-1.05f*v.y);};
+        const int step=int(1.9f*r*p.s)+1;float most=0,sum=0;P mid,wide;
+        for(int pass=0;pass<2;pass++)for(int j=max(0,int((o.y-6*r)*p.s));j<min(p.h,int((o.y+3*r)*p.s));j++)for(int i=max(0,int((o.x-9*r)*p.s));i<min(p.w,int((o.x+2*r)*p.s));i++){
+            const float amber=warm(i,j)-max(warm(i,j-step),warm(i,j+step));const P q={(i+.5f)*p.px,(j+.5f)*p.px};
+            if(pass==0){most=max(most,amber);continue;}
+            if(amber<.3f*most)continue;
+            sum+=amber;mid=mid+q*amber;wide=wide+P{q.x*q.x,q.y*q.y}*amber;
+        }
+        mid=mid/sum;const float spread=sqrtf(max(0.f,wide.x/sum-mid.x*mid.x));
+        #pragma omp critical
+        printf("Frame %d: lamps %.2f, %.1f px from the plan, spread %.2f of its radius.\n",at[k],most,len(mid-o),spread/r);
+        if(!(most>.12f&&spread<.9f*r))puts("BAD");
+    }
+}
+// The moon lays its path on the water, and none of it stays behind in the sky
+// when the far edge of the water comes down.
+static void moonlight(){
+    for(int f:{1071,1077,1083,1089}){
+        Plate p(f,480,"build/cache",true);p.scene();const float top=p.c.horizon+2,edge=p.c.pull.brink()-6;assert(edge>top+8);
+        auto mean=[&](float a,float b){double s=0;int n=0;for(int j=int(top*p.s);j<int(edge*p.s);j++)for(int i=int(a*p.s);i<int(b*p.s);i++){s+=luma(p.img[size_t(j)*p.w+i]);n++;}return float(s/n);};
+        const float x=p.c.moon.x,under=mean(x-50,x+50),beside=.5f*(mean(x-260,x-180)+mean(x+180,x+260));
+        printf("Frame %d: over the water's edge the moon's side is %.2f of the dark beside it.\n",f,under/beside);
+        assert(under<1.25f*beside);
+    }
+}
 static void repeatable(){
     #pragma omp parallel for schedule(dynamic,1)
     for(int k=0;k<5;k++){
@@ -111,7 +192,7 @@ static void unbroken(){
 }
 int main(){
     world();town();sign();cloud.data=readData<V>("build/cache/sky.bin",Cloud::W*Cloud::H);
-    glass();fits();joins();pull();repeatable();unbroken();
+    glass();fits();joins();pull();travels();moonlight();shines();repeatable();unbroken();
     puts("The sea turns out to stand in a bottle.");
     return 0;
 }
