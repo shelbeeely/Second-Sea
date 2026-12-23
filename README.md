@@ -4,7 +4,7 @@
 >
 > It is free and strictly non-commercial: never sold, never monetized, no ads, no donations, no merchandise. If you share it, keep it that way and keep this notice with it. The full wording is in [DISCLAIMER.md](DISCLAIMER.md).
 
-A lighthouse calls into an Atlantic storm, and a whale answers. The camera follows her under, up to the breach and close to her eye, where the lights of a city show. Then both seas share one frame, the light above the water line and the dark below it. A lock opens in the rock, and a bathysphere rides down its track: past the depth plates, past crabs in its searchlight, past the whale and her calf, until the drowned city stands in its full light. A sign rises out of the sea: SECOND SEA. Then, without a cut, the camera draws back, and walls of glass close in around that frame from its edges. The ocean, the tower, the sign and the whole city stand in an Art Deco bottle, in a room by the window, close to Jones Beach, New York.
+A lighthouse calls into an Atlantic storm, and a whale answers. The camera follows her under, up to the breach and close to her eye, where the lights of a city show. Then both seas share one frame, the light above the water line and the dark below it. A lock opens in the rock, and a bathysphere swims out of it and down: past the depth plates, past crabs in its searchlight, past the whale and her calf and out over the drowned city, until it goes in under four lit arches, ALL GOOD THINGS / OF THIS EARTH / FLOW / INTO THE CITY. A sign rises out of the sea: SECOND SEA. Then, without a cut, the camera draws back, and walls of glass close in around that frame from its edges. The ocean, the tower, the sign, the whole city and the mountain it stands on are in an Art Deco bottle, in a room by the window, close to Jones Beach, New York.
 
 **Trailer: 70.5 seconds · 1,692 frames · 1920 × 816 · 24 fps · stereo 48 kHz**
 
@@ -12,11 +12,11 @@ This repository contains the source and production pipeline for the trailer, whi
 
 Every frame of the trailer is computed by the source in this repository. A small C++ program on the CPU ray traces the lighthouse, the city and the bottle, rasterises the whales, marches the sea and the murk, and writes raw pixels to FFmpeg. NumPy and SciPy synthesise the music and sound. Blender supplies simulation data only: waves, rain, spray and a buoy. It never renders a picture.
 
-A language model helped write the source. The build uses no image, video, speech or music generation model, and reads no footage, textures, samples or recordings. The title is the project owner's own logo, drawn by the renderer from its outlines and formulas ([record](docs/ASSET_REGISTER.md)). The build bundles one third-party asset, the figure of the statue in the city, credited below. After dependencies are installed, rendering works offline.
+A language model helped write the source. The build uses no image, video, speech or music generation model, and reads no footage, textures, samples or recordings. The title is the project owner's own logo, drawn by the renderer from its outlines and formulas. The badge on the neck of the bottle is the BIOSHOCK badge, drawn by formula after pictures the owner supplied ([record](docs/ASSET_REGISTER.md)). The build bundles one third-party asset, the figure of the statue in the city, credited below. After dependencies are installed, rendering works offline.
 
 The figure of the statue in the city is the 3D model ["BioShock statue"](https://cults3d.com/en/3d-model/gadget/bioshock-statue) by JlJ, used under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). It was stood upright, scaled, shaded smoothly and lit, and given a plinth and a fan of light of our own.
 
-The film is set in the BioShock universe. It uses none of the games' logos, artwork, music or files. The lighthouse, its statue and the whale are built from code but deliberately resemble designs from the games, as the [asset register](docs/ASSET_REGISTER.md) explains.
+The film is set in the BioShock universe. It contains no file from the games: no artwork, model, texture, music or sound. It does show the name and badge of the games on the bottle, at the owner's request, and place names and inscriptions from them. The lighthouse, its statue, the whale, the bathysphere and the station are built from code but deliberately resemble designs from the games, as the [asset register](docs/ASSET_REGISTER.md) explains.
 
 ## Story and world documents
 
@@ -29,11 +29,12 @@ The film is set in the BioShock universe. It uses none of the games' logos, artw
 - [Creative Direction V2](docs/CREATIVE_DIRECTION_V2.md) — active creative authority for the existing trailer's Rapture aesthetic, typography, new score, picture quality and creative acceptance.
 - [Production Status](docs/PRODUCTION_STATUS.md) — concise current state, blockers and release readiness.
 - [Visual Design Bible](docs/VISUAL_BIBLE.md) — lighthouse silhouette, guardian, materials, palette, cetacean design, camera grammar, lighting and sound identity.
-- [Storyboard and Shot Specification](docs/STORYBOARD.md) — eight timed shots, frame ranges, dramatic purpose, camera/action/sound notes and required review frames.
+- [Storyboard and Shot Specification](docs/STORYBOARD.md) — seven timed shots, frame ranges, dramatic purpose, camera/action/sound notes and required review frames.
+- [Where Things Are](docs/RAPTURE_MAP.md) — which place of Rapture stands where in the city, and why; the rock under it; how people get about.
 - [Asset and Reference Register](docs/ASSET_REGISTER.md) — provenance and distinction between supplied references and procedural runtime assets.
 - [Review Log and Acceptance Gates](docs/REVIEW_LOG.md) — observed defects, required evidence and delivery sign-off.
 
-**Continuity rule:** Creative Direction V2 and the eight-shot storyboard govern the 70.5-second trailer. The Robotics Bible and Five-Minute Short Film Brief govern development of the wider world and planned narrative short. Do not overwrite one deliverable's runtime or story with the other's.
+**Continuity rule:** Creative Direction V2 and the seven-shot storyboard govern the 70.5-second trailer. The Robotics Bible and Five-Minute Short Film Brief govern development of the wider world and planned narrative short. Do not overwrite one deliverable's runtime or story with the other's.
 
 ## Render the trailer in GitHub Actions
 
@@ -58,7 +59,7 @@ To check a download, compare `sha256sum The-Second-Sea.mp4` with the MP4 SHA-256
 
 `make movie` and `make inspector` put `The-Second-Sea.mp4` and `Frame-Inspector.html` side by side in `build/`. A local package holds both too. The workflow leaves only the MP4. Open the HTML in a browser and use **Open local MP4** if automatic loading fails. The inspector also works as a source reader without video. It includes every shot state, the timed score events, the film source and the frame fingerprints. The HTML snapshot is for reading. Edit the files in the project to change the film.
 
-Try frame **162** for the call, **475** for the breach, **595** for the eye's answer, **812** for the city, **1519** for the two seas, **1600** for the glass closing in or **1838** for the bottle. The numbered buttons jump between shots. The arrow keys step frames with the page focused, Shift moves a second, and Space plays or pauses. For pixel comparisons use the lossless PNG command below. Browsers seek in the compressed preview and can round presentation timestamps.
+Try frame **162** for the call, **475** for the breach, **595** for the eye's answer, **1104** for the city, **1204** for the arches, **1412** for the glass closing in, **1520** for the city in the bottle or **1658** for the whole of it. The numbered buttons jump between shots. The arrow keys step frames with the page focused, Shift moves a second, and Space plays or pauses. For pixel comparisons use the lossless PNG command below. Browsers seek in the compressed preview and can round presentation timestamps.
 
 ## Build on Linux or WSL2
 
@@ -99,8 +100,8 @@ The frame command writes `build/frame-0475.png`. Frame indices start at zero. Th
 | 252–359 | Undertow | [Looking up through the surface](src/abyss.h), [whale](src/cetacean.h) |
 | 360–539 | Breach | [Whale](src/cetacean.h), [spray](src/weather.h), [droplet solver](splash.py) |
 | 540–683 | Iris | [Eye and hide](src/cetacean.h), [her reply](score.py) |
-| 684–1367 | The second sea | [Camera and staging](src/cut.h), [split water line](src/abyss.h), [the bathysphere and its searchlight](src/dive.h), [what it passes on the way down](src/sights.h), [what must hold on that way](tests/descent.cpp), [the sign](src/sign.h), [its rise and the water coming off it](src/title.h) |
-| 1368–1691 | The bottle | [Glass, water, room and desk](src/bottle.h), [the move](src/cut.h), [what must fit inside](tests/bottle.cpp) |
+| 684–1367 | The second sea | [Camera and staging](src/cut.h), [split water line](src/abyss.h), [the bathysphere and its searchlight](src/dive.h), [what it passes on the way down](src/sights.h), [the plan of the city](src/rapture.h), [its landmarks](src/landmarks.h), [the arches and the station](src/entrance.h), [what must hold on that way](tests/descent.cpp), [the sign](src/sign.h), [its rise and the water coming off it](src/title.h) |
+| 1368–1691 | The bottle | [Glass, water, room and desk](src/bottle.h), [the shape of the glass](src/flask.h), [the mountain](src/seamount.h), [the move](src/cut.h), [what must fit inside](tests/bottle.cpp) |
 
 The render order is in [main.cpp](src/main.cpp). [Production notes](PRODUCTION.md) document the physics, the artistic approximations and the checks. The [score map](docs/SCORE_MAP_V2.md) describes the music.
 

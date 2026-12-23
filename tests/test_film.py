@@ -88,13 +88,13 @@ class Edit(unittest.TestCase):
     def test_split_level(self):
         # Two seas, two colours: steel blue above the line, green below it.
         frame = render_raw([1339], 4)[0].astype(float)
-        # The great bell and the names light the water round them on purpose, so
-        # it is read low down between two of them, under the rock. The sign is
-        # brass too, so the sky is read beyond the tower.
-        sky, city = frame[10:60, :130], frame[186:204, 140:180]
+        # The fire of Hephaestus and the statue's fan light the water round them on
+        # purpose, so it is read low down between the two. The sign is brass, so
+        # the sky is read beyond the tower.
+        sky, city = frame[10:60, :130], frame[186:204, 180:212]
         self.assertGreater(sky[..., 2].mean(), 1.1*sky[..., 1].mean())
         self.assertGreater(city[..., 1].mean(), 1.2*city[..., 2].mean())
-        self.assertGreater(city[..., 1].mean(), 3*city[..., 0].mean())
+        self.assertGreater(city[..., 1].mean(), 1.5*city[..., 0].mean())
 
     def test_title_is_revealed_and_held(self):
         # Brass in the sky; nothing else in the box is warm.
@@ -108,18 +108,19 @@ class Edit(unittest.TestCase):
         self.assertAlmostEqual(ink[1], ink[2], delta=.03)
 
     def test_world_in_a_bottle(self):
-        # The glass has closed, and everything is standing in it: a blue night
-        # over a green sea and a gold bell. The sign is in there with it: none on the desk.
-        before, after, frame = render_raw([1367, 1368, 1658], 3).astype(float)
+        # The glass has closed, and everything is standing in it: a blue night with
+        # a warm lamp, over a green city, over a mountain with a blue glow at its foot.
+        # The sign is in there with it, read while the lens rests: none on the desk.
+        before, after, held, frame = render_raw([1367, 1368, 1520, 1658], 4).astype(float)
         self.assertLess(np.abs(after-before).mean(), 4)
         self.assertLess(after.max(axis=2).mean(), 1.02*before.max(axis=2).mean())
-        # The sea is read near the floor, left of the bell and below the names.
-        night, sea = frame[96:104, 206:224], frame[158:166, 160:180]
+        night, city, foot = frame[84:102, 175:190], frame[137:144, 165:205], frame[158:171, 163:170]
         self.assertGreater(night[..., 2].mean(), 1.15*night[..., 0].mean())
-        self.assertGreater(sea[..., 1].mean(), 1.2*sea[..., 2].mean())
-        self.assertGreater(sea[..., 1].mean(), 2*sea[..., 0].mean())
-        bell, sign, desk = frame[157:166, 196:210], frame[90:104, 150:200], frame[150:200, 268:378]
-        self.assertGreater(bell[..., 0].mean(), 1.3*bell[..., 2].mean())
+        self.assertGreater(city[..., 1].mean(), 1.2*city[..., 2].mean())
+        self.assertGreater(city[..., 1].mean(), 1.6*city[..., 0].mean())
+        self.assertGreater(foot[..., 2].mean(), 1.2*foot[..., 1].mean())
+        lamp, sign, desk = frame[106:111, 172:177], held[68:85, 188:308], frame[150:200, 268:378]
+        self.assertGreater(lamp[..., 0].mean(), 1.15*lamp[..., 2].mean())
         brass = lambda box: ((box[..., 0] > 80) & (box[..., 0] > box[..., 2]+12)).mean()
         self.assertGreater(brass(sign), .2)
         self.assertLess(brass(desk), .03)
@@ -146,10 +147,11 @@ class Edit(unittest.TestCase):
         # What is heard starts when it is seen.
         events = json.loads((film.BUILD/"score.json").read_text())
         first = lambda name: min(e["start"] for e in events if e["source"] == name and e["start"] > 30.5)
-        for name, at, by in (("Hydraulics", 39.2, .1), ("Low strings count", 40.5, .1), ("Depth plate", 43.35, .05), ("Crabs", 47.1, .2),
-                             ("Violins", 52.5, .1), ("Neon", 55.7, .1), ("Arm on the window", 59.2, .1)):
+        for name, at, by in (("Hydraulics", 39.2, .1), ("Low strings count", 40.5, .1), ("Depth plate", 42.75, .05), ("Crabs", 45.4, .2), ("Arm on the window", 45.75, .1),
+                             ("Neon", 47.9, .1), ("Violins", 52.5, .1), ("Arches", 55.5, .05), ("Station", 57.6, .1)):
             self.assertAlmostEqual(first(name), score.film_time(at), delta=by, msg=name)
         self.assertEqual(sum(e["source"] == "Depth plate" for e in events), 2)
+        self.assertFalse([e for e in events if "rail" in e["source"].lower()])           # it runs free
         with wave.open(str(film.BUILD/"score.wav"), "rb") as wav:
             data = np.frombuffer(wav.readframes(wav.getnframes()), "<i2").reshape(-1, 2)/32768
         # Quiet while the violin is alone, but never lost; one great wave as the city
@@ -242,7 +244,7 @@ class Solvers(unittest.TestCase):
         self.assertTrue(any(e["source"] == "Bathysphere pressure motor" for e in events))
         for voice in ("Mother sings the signal", "Calf", "Breach", "Title bell", "Mother outside"):
             self.assertTrue(any(e["source"] == voice for e in events), voice)
-        self.assertGreaterEqual(sum(e["source"] == "Pressure lock and rack rail" for e in events), 5)
+        self.assertGreaterEqual(sum(e["source"] == "Pressure lock and cradle" for e in events), 4)
 
     def test_h264_aac_clip(self):
         with tempfile.TemporaryDirectory() as temp:

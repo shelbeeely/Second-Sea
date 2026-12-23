@@ -160,9 +160,32 @@ static void rounds(){
     printf("The second bathysphere is %.0f from anything of its own line in mid-water, passes %.0f from the nearest roof and %.0f px from the first; in the bottle %.0f from the rock, %.0f from the glass and %.0f from the names.\n",free,roof,ball,rock,wall,name);
     assert(free>60&&roof>World::HULL*1.32f+4&&ball>60&&rock>half+10&&wall>half+10&&name>half+10);
 }
+// The city follows the owner's map. Whatever is further west or further north on that is
+// so here; the ends of the city are where the notes have them; and nobody walks from
+// one district to another, for the galleries of glass only join houses of the same one.
+static void mapped(){
+    typedef Rapture R;
+    for(int i=0;i<R::PLACES;i++)for(int k=0;k<R::PLACES;k++){
+        const auto &a=R::PLACE[i],&b=R::PLACE[k];const P p=R::at(R::Name(i)),q=R::at(R::Name(k));
+        if(a.map.x<b.map.x)assert(p.x<q.x);
+        if(a.map.y<b.map.y)assert(p.y<q.y);
+    }
+    const P express=R::at(R::ATLANTIC_EXPRESS),futuristics=R::at(R::FONTAINE_FUTURISTICS),persephone=R::at(R::PERSEPHONE),store=R::at(R::DEPARTMENT_STORE),garden=R::at(R::ARCADIA);
+    for(int i=0;i<R::PLACES;i++){const P p=R::at(R::Name(i));assert(p.x>=express.x&&p.x<=futuristics.x);}
+    // On the brink: a few steps on, the ground is gone.
+    auto brink=[](P p,P way){return R::ground(p)>-60&&R::ground(p+way)<-400;};
+    assert(brink(futuristics,{260,0})&&brink(persephone,{300,0})&&brink(store,{0,260}));
+    assert(R::ground(R::at(R::HEPHAESTUS))>.7f*R::CONE);
+    assert(len(R::at(R::FARMERS_MARKET)-garden)<420&&len(R::RANGE-garden)<560&&len(R::at(R::WELCOME_CENTER)-R::at(R::NEPTUNES_BOUNTY))>220);
+    int near=0;for(V w:Sights::WEED)for(P p:{garden,R::at(R::FARMERS_MARKET),R::RANGE})if(len(P{w.x,w.y}-p)<R::PLACE[R::ARCADIA].half+90){near++;break;}
+    printf("%d of %zu stands of weed grow round Arcadia, the market and the range.\n",near,std::size(Sights::WEED));
+    assert(near*2>int(std::size(Sights::WEED)));
+    for(const auto& w:R::WALK){const auto &a=R::TOWER[w.from],&b=R::TOWER[w.to];assert(a.part==b.part&&len(a.at-b.at)<240);}
+    assert(std::size(R::WALK)<=5);
+}
 int main(int argc,char** argv){
     setvbuf(stdout,nullptr,_IOLBF,0);cloud.data=readData<V>("build/cache/sky.bin",Cloud::W*Cloud::H);
-    const struct {const char* name;void (*run)();} all[]={{"berth",berth},{"searchlight",searchlight},{"fathoms",fathoms},{"reveal",reveal},{"entrance",entrance},{"touch",touch},{"rounds",rounds}};
+    const struct {const char* name;void (*run)();} all[]={{"berth",berth},{"searchlight",searchlight},{"fathoms",fathoms},{"reveal",reveal},{"entrance",entrance},{"touch",touch},{"rounds",rounds},{"mapped",mapped}};
     for(const auto& q:all){bool on=argc<2;for(int i=1;i<argc;i++)on|=!strcmp(argv[i],q.name);if(on)q.run();}
     puts("The way down is seen from the lock to the city.");
     return 0;

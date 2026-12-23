@@ -89,9 +89,13 @@ No typeface is on screen now: the title is the owner's logo, and the line under 
 - [x] Rebuild the tower, guardian and globe after the owner's pictures of the game's lighthouse.
 - [x] Rebuild the whale to the species of the owner's reference model.
 - [x] End the film on the ocean, the lighthouse and the city in an upright bottle.
-- [x] Play out the bathysphere's way down in shot 07, from outside, on a track.
-- [x] Let the title sink back into the sea, without a second one on the desk.
-- [x] Slow the move back to the bottle to 12.4 seconds, at the owner's request.
+- [x] Play out the bathysphere's way down in shot 06, from outside. It swims free: the track and the bridges are gone, at the owner's request.
+- [x] Lay the city out after the owner's map, on a volcanic seamount ([plan](RAPTURE_MAP.md)).
+- [x] Begin the way down at the dock in the lighthouse and end it at the arches of the Bathysphere Station.
+- [x] Give the bottle the owner's proportions and the BIOSHOCK badge on its neck.
+- [ ] Owner decides knowingly about the badge before anything is published ([guardrails](ASSET_REGISTER.md)).
+- [x] Keep the title up until it ends in the bottle, without a second one on the desk.
+- [x] Draw back to the bottle in two eases, held close for 2.2 seconds and whole for 1.4, as the owner chose.
 - [ ] Owner approves the way down, its length and its music, and the pace of the move back.
 - [ ] Owner approves the tower, the whale and the ending.
 - [ ] Complete a full-sequence human review; record findings in the Review Log.

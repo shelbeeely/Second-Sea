@@ -1,5 +1,39 @@
 # Render Review Log and Acceptance Gates
 
+## Rapture by the map, from the dock to the station — 23 December 2026
+
+The owner asked for the city, the way down and the bottle to follow the lore of the games, and sent a map, a video of the descent and pictures of the arches, the station, the glass walkways, the dome, the whale and the badge. The film keeps its length, 70.5 seconds or 1,692 frames, and its seven shots.
+
+| Point | Now | State |
+|---|---|---|
+| Start of the way down | The Rapture Metro dock inside the lighthouse, with its name in lit letters | Done, tested |
+| Track | None. The bathysphere swims free, on a route like the video's: the rock, out over the roofs, the great statue, the arches | Done, tested |
+| End of the way down | Four arches, ALL GOOD THINGS / OF THIS EARTH / FLOW / INTO THE CITY, lit one to a beat, a ring of lamps, the green hall of the Bathysphere Station. Seen from outside, as the owner decided | Done, tested |
+| Behind the station | Lounge, glass tunnel, waiting room and Atrium stand beside it, small | Done |
+| Bridges | Gone. Four short galleries of glass join houses of the same district | Done, tested |
+| Places | Thirteen read off the map, three placed by the notes. Whatever is further west or north there is so here | Done, tested |
+| Stops | Each dressed like its district. The common bathysphere is round, with three fish mouths over its door | Done |
+| Lighthouse | A small bare islet with jagged rocks, the top of a volcanic seamount | Done |
+| Bottle | Width to height 1:3, walls 0.015 and foot 0.06 of the height. Glass and water bend the light at their real strengths | Done, measured on the shape |
+| Last move | Held close for 2.2 seconds, then the whole bottle for 1.4 before it goes dark, as the owner chose | Done, tested |
+| Badge on the band | Drawn by formula after the owner's pictures. It is a mark of 2K / Take-Two | Done. **The owner should decide knowingly before publishing** |
+| Sound | Rail noises out. The motor follows the speed, a bell for each arch, a hall and a berth at the end. Plates, crabs, arm and names moved to their new times | Done, tested, not yet listened to |
+
+Found and fixed on the way:
+
+- On its last few metres the bathysphere ran through the front of the station. The front is hollow there now, and it keeps 31 from the arches and the rim, with a hull of 24.
+- With the narrow bottle the slope under the lighthouse stood through its back wall by 3 mm. The tower stands further forward.
+- A line of sight that grazed the glass at a very flat angle ran out of steps and missed it. It takes longer steps after the fortieth.
+- The names at the right were cut and doubled by the corner of the glass. They stand further in while the lens rests.
+- The checks for the colours of the sea and of the bottle measured where other things stand now. They have been moved. The one for the bottle now also reads the blue at the foot of the mountain.
+
+Still open:
+
+- **The owner's verdict on all of it, in motion and with sound.**
+- As the walls come in, at about frame 1415, a dark tower near the lens passes in front of FLEET HALL for a moment.
+- Two facts about the real ridge could not be checked at their sources. [Where Things Are](RAPTURE_MAP.md) marks them.
+- No full-size master of this cut has been rendered, so there is no `review/reference.frames` to compare against. The one of the 78-second film was dropped with that cut.
+
 ## One descent, an Art Deco bottle, Jones Beach — 23 December 2026
 
 The owner asked for the whale scene to be merged with the descent, for a more Art Deco bottle with the whole city in it, for a round lens, and during the work for a good deal more. The film is now 70.5 seconds, 1,692 frames.
@@ -10,7 +44,7 @@ The owner asked for the whale scene to be merged with the descent, for a more Ar
 | Lens of the lighthouse | A glass ball with rings round a bright centre, inside the ruby one. No panels, no straight edges | Done |
 | City dark after the shine in her eye | It shines below the line from the first frame after the eye | Done |
 | Bottle | Clear glass with a flat front, stepped shoulders, ribs on the corners, a double gold line, neck band, cork, dark cap and plinth. 12.8 inches from foot to cap | Done, tested |
-| Whole city in the bottle | Four names, three bridges, the statue and the great bell stand inside, in the picture and in front of the rock. No house touches the glass | Done, tested |
+| Whole city in the bottle | Four names, three bridges, the statue and the great bell stand inside, in the picture and in front of the rock. No house touches the glass | Done, tested. The bridges are gone since, see above |
 | Title | Stays up once it has risen and ends inside the bottle. There is only the one | Done, tested |
 | Neon signs | Four own designs of tubes over painted panels | Done |
 | Statue | It had been taken for the Statue of Liberty. The figure is now "BioShock statue" by JlJ, supplied by the owner and credited (MODEL-01) | Done |
@@ -64,10 +98,10 @@ The owner also asked for a round ball, for a track instead of a crane, for a tit
 
 | Point | Now | State |
 |---|---|---|
-| One bathysphere, one trip | One object on one track, from the lock into the bottle, checked in every frame for jerks | Done |
+| One bathysphere, one trip | One object on one track, from the lock into the bottle, checked in every frame for jerks | Done. The track is gone since, see above |
 | Dark first, then the city | Nothing of the city shows before 50.9 s. Turquoise comes first, then the lamps, from the great bell outward | Done |
 | Searchlight on the rock | On the rock in 83 of 92 frames of the pass, as near as 44 units | Done |
-| Depth plates, crabs, diver, arm, bridges, statue, neon, submersible | Drawn in `src/sights.h`, larger than life where they would be lost | Done, small in the frame |
+| Depth plates, crabs, diver, arm, bridges, statue, neon, submersible | Drawn in `src/sights.h`, larger than life where they would be lost | Done, small in the frame. The bridges are gone since, see above |
 | The whale | The mother of the film, once across the frame, with her calf behind | Done |
 | Music | A jaunty tune for brass and strings that turns into a slow string theme | Replaced the same day, see above |
 

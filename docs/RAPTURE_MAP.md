@@ -1,0 +1,56 @@
+# Where Things Are
+
+The city of the film follows the owner's map of Rapture and the notes that came with it (REF-14 in the [asset register](ASSET_REGISTER.md)). This page says what stands where, and why. The same table is in [src/rapture.h](../src/rapture.h), which places the houses.
+
+## The rock
+
+The lighthouse stands on a small, bare islet: its own foundations, jagged rocks round them, no beach and nothing that grows. The film takes it for the top of a volcano on the **Reykjanes Ridge**, the part of the Mid-Atlantic Ridge that runs south-west from Iceland. That is a reading of the games, not something they state.
+
+What the real place offers for it:
+
+- It is, in the words of [a study of 2017](https://nora.nerc.ac.uk/id/eprint/519299/), "an abnormally shallow ridge with thick crust", with "only one high-temperature vent known over 900 km axial length". So there is hot water, and a city that lives off the heat of the rock can stand on a shelf, and need not lie on the floor of the deep sea.
+- Search results also said that the island of Eldey and three skerries near it are the dry tips of a volcano that is otherwise under water, and that the known vents, Steinahóll, lie 150 to 350 m down. The pages behind that refuse automated reading, so neither has been checked at the source.
+
+In the film the mountain widens downwards into a shelf of the same black rock, and the city is anchored on that. South and east the shelf breaks off in columns of basalt, down to trenches that glow. The full height of it is seen only in the bottle ([src/seamount.h](../src/seamount.h)).
+
+## The places
+
+The lens looks north, so west is on the left and what is south is near. Every place is read off the map by two rules, one for west to east and one for north to south. Both only ever rise, so whatever is further west or further north on the map is so in the picture. North to south is pressed together, or half the city would lie under the frame. `build/descent mapped` checks this.
+
+| Place | Where, and what shows it |
+|---|---|
+| Hephaestus | In the south-west, on a young cone with open vents: running lava, chimneys, a furnace door |
+| Arcadia | In the middle: the great glass bell, thick with weed |
+| Farmer's Market, Firing Range | Beside Arcadia, in the same weed. The range is not on the map and stands by the market |
+| Neptune's Bounty | West of Arcadia, by a wharf |
+| Smuggler's Hideout | Between those two, a hole in the rock. In the game it joins them, though the map has them further apart |
+| Welcome Center | North of the middle, well away from Neptune's Bounty. The arches lead into its station |
+| Medical Pavilion | Next to the Welcome Center, a stop with a green cross |
+| Atlantic Express | At the far west edge |
+| Fontaine Futuristics | At the far east edge, opposite Atlantic Express, over the glowing trench |
+| Persephone | On the same edge, over the same trench |
+| Fontaine's Department Store | In the south-west, on the brink of the drop it was sunk into |
+| Minerva's Den | In the south-west, set apart |
+| Olympus Heights, Adonis | In the north. The notes put Adonis near both Olympus Heights and the Welcome Center |
+| Flight DF-0301 | Its tail lies between Adonis and the Welcome Center |
+
+Two things depart from the map. The **lighthouse** stands north of the city, because the picture needs it behind the roofs. The **four names** in neon stand where they can be read: FINLEY in the west, BELLA MIA'S, SIR PRIZE and FLEET HALL in the east. No source was found for the districts of all four.
+
+## How people get about
+
+**By bathysphere.** The Rapture Metro begins at the dock inside the lighthouse. Its bathyspheres swim free: the owner's reference video shows no track, and there is none in the film. There are no bridges either.
+
+Every stop is dressed like the district it serves: riveted iron and furnace light at Hephaestus, bronze stems and leaves at Arcadia, a striped awning at the market, old timber and a net at the wharf, gilt steps and a sunburst at Olympus Heights, pale tile and a green cross at the Medical Pavilion, and swept fins at Fontaine Futuristics. The common bathysphere is round, with three decorative fish mouths over its door.
+
+**On foot,** only from one house to the next, inside a gallery of glass. There are four of these, and none joins two districts.
+
+## Where the way down ends
+
+The bathysphere goes in under four arches, ALL GOOD THINGS / OF THIS EARTH / FLOW / INTO THE CITY, through a round opening ringed with lamps. Behind it is the **Bathysphere Station** of the Welcome Pavilion, where people from the surface arrive. From there the way goes on foot:
+
+1. the **Lounge**, beside the station;
+2. a **glass tunnel**;
+3. a small **waiting room**;
+4. the **Atrium**, one of the tallest rooms in Rapture, with lifts to the rest of the building.
+
+The film stays outside. Through the opening one sees the green hall of the station, and beside it, small, the lit tunnel, the waiting room and the tall glass front of the Atrium with its lifts.

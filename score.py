@@ -123,8 +123,8 @@ SOAR = [
 UNDER = [(0, 0), (10.48, 0), (10.52, 1), (14.98, 1), (15.02, 0), (22.48, 0), (22.52, 1),
          (28.48, 1), (28.5, .5), (36, .5), (36.02, 0), (36.9, 0), (39.4, .72), (43.5 + RIDE, .72), (47.7 + RIDE, 0), (DURATION, 0)]
 # Then the lens draws back and the sea turns out to be in a bottle. There is no
-# cut: the walls come into the frame at 66.3 s and have closed by 70, and the
-# surf goes small behind them as a quiet room opens. The room is ashore, and
+# cut: the walls come into the frame at 66.3 s and have closed by 70, when the
+# lens comes to rest, and the surf goes small behind them as a quiet room opens. The room is ashore, and
 # the first sea is a long way off behind its window.
 GLASS = 45.3 + RIDE
 CLOSED = 49 + RIDE
@@ -576,12 +576,13 @@ def render(cache, output):
     place("Sign hauled up", 41.96 + RIDE, groan * smooth(t / .006), .052, .16, .5)
 
     # The lock opens at 39.2 s and the bathysphere is off from 40.4 s.
-    for at, strength in [(39.22, 1.), (39.80, .55), (40.42, .72), (41.0, .85), (41.92, .42), (42.72, .30)]:
+    # What clanks last is the cradle, swinging back empty: it runs on no rail.
+    for at, strength in [(39.22, 1.), (39.80, .55), (40.42, .72), (41.3, .30)]:
         t = clock(1.5)
         body = np.sin(TAU * (92 * t - 17 * t * t)) * np.exp(-4.6 * t)
         ring = np.sin(TAU * 311 * t) * np.exp(-5.2 * t) + .6 * np.sin(TAU * 617 * t) * np.exp(-8.4 * t)
         clank = (body * .8 + ring * .30 + low(rng.normal(size=len(t)), 1300) * 1.1 * np.exp(-24 * t)) * smooth(t / .002)
-        place("Pressure lock and rack rail", at, clank, .070 * strength, -.40, .2, None, .8)
+        place("Pressure lock and cradle", at, clank, .070 * strength, -.40, .2, None, .8)
     # Its draws from here on are its own as well.
     ride = np.random.default_rng(4040)
 
@@ -594,21 +595,24 @@ def render(cache, output):
         hiss = (rush(length, 2400, 10500) + .6 * rush(length, 500, 2400)) * smooth(t / .03) * np.exp(-t * 2.6)
         place("Hydraulics", at, hiss, level, -.32, .25, None, .4)
     thump("Off the sill", 40.42, 82, 34, .17, 1.8, 3.2, -.35, .25)
-    length = 24.5
+    # Its screw turns faster as it is carried off over the city, and slows at the
+    # statue, before the arches and at the berth, as `Dive::gone` has it.
+    length = 21.4
     t = clock(length)
-    glide = 74 - 26 * smooth(t / 4)
+    glide = 44 + 22 * np.exp(-t / 1.4) + curve([(0, 0), (1.2, 5), (6.1, 5), (8.2, 21), (11.2, 21), (12.6, 12), (13.6, 12), (14.5, 8), (19.35, 8), (20.95, 0), (length, 0)], t)
     phase = TAU * np.cumsum(glide) / SR
     motor = .72 * np.sin(phase) + .30 * np.sin(phase * 2.013 + .4) + .15 * np.sin(phase * 3.97) + .10 * rush(length, 90, 460)
-    near = curve([(0, 1), (3, .8), (6, .42), (14, .30), (length, .16)], t)
-    place("Bathysphere pressure motor", 40.4, motor * near * smooth(t / .5) * smooth((length - t) / 2.5), .040, -.38, .15, None, .5)
-    for k in range(34):                                # rail joints, closer together at the start
-        t = clock(.30)
-        at = 41.2 + .55 * k
-        for late in (0, .085):
-            tick = np.sin(TAU * 1240 * t) * np.exp(-t * 60) + .7 * np.sin(TAU * 236 * t) * np.exp(-t * 30) + .4 * rush(.30, 800, 3000) * np.exp(-t * 90)
-            place("Rail joint", at + late, tick * smooth(t / .001), .0105 * (1 - .5 * k / 34), -.36, .12, None, .6)
+    near = curve([(0, 1), (3, .8), (6, .42), (8.2, .46), (12, .32), (14.5, .24), (18.25, .14), (20.95, .05), (length, .03)], t)
+    over_city = smooth((t - 6) / 4.5) * (1 - .45 * smooth((t - 12.8) / 2))
+    for side, share in ((-.38, 1 - over_city), (.16, over_city)):
+        place("Bathysphere pressure motor", 40.4, motor * near * share * smooth(t / .5) * smooth((length - t) / 1.6), .040, side, .15, None, .5)
+    for k in range(64):                                # its breath, a few at a time, thinner as it draws away
+        far = k / 64
+        t, f = clock(.16), ride.uniform(300, 760)
+        blip = np.sin(TAU * (f * t + 2.6 * f * t * t)) * np.exp(-t * ride.uniform(26, 48))
+        place("Bubbles", 41.3 + 12.2 * far + .34 * ride.random(), blip * smooth(t / .004), .0095 * (.3 + ride.random()) * (1 - .8 * far), -.36 + .5 * far, .15, None, .6)
     # The lamps over the depth plates: a relay, then one stroke of a small bell.
-    for at, key in ((43.35, 86), (46.15, 86)):
+    for at, key in ((42.75, 86), (44.95, 86)):
         t = clock(.22)
         place("Depth plate", at, rush(.22, 700, 3600) * np.exp(-t * 55) * smooth(t / .001), .030, .05, .15)
         glass(at + .16, key, .034, .05, "Depth plate bell", .35)
@@ -617,15 +621,15 @@ def render(cache, output):
         t = clock(.045)
         click = np.sin(TAU * ride.uniform(1900, 4300) * t) * np.exp(-t * 150) + .5 * rush(.045, 2000, 8000) * np.exp(-t * 210)
         part = ride.integers(3)
-        place("Crabs", 47.1 + (0, .8, 1.5)[part] + .45 * ride.random(), click * smooth(t / .0008), .017 * (.3 + ride.random()), ride.uniform(-.45, -.2), .2)
-    # The names catch one after another and go on buzzing, very faintly.
-    for k, side in enumerate((.70, .45, -.05, -.75)):
-        at = 55.7 + .3585 * k
+        place("Crabs", 45.4 + (0, .6, 1.1)[part] + .45 * ride.random(), click * smooth(t / .0008), .017 * (.3 + ride.random()), ride.uniform(-.45, -.2), .2)
+    # The names catch and go on buzzing, very faintly: FINLEY as it runs by, the
+    # others a beat apart when it has turned at the statue.
+    for at, side in ((47.9, -.70), (52.5, .45), (53.25, .55), (54, .70)):
         for late in (0, .07, .16, .22):
             t = clock(.12)
             zap = np.sign(np.sin(TAU * 120 * t)) * .35 + rush(.12, 2500, 9000) * .6
             place("Neon", at + late, zap * np.exp(-t * 38) * smooth(t / .001), .012, side, .3)
-        length = 9 - .36 * k
+        length = 64.7 - at
         t = clock(length)
         buzz = sum(np.sin(TAU * 120 * h * t + h) / h for h in (1, 2, 3, 5, 7)) * (.9 + .1 * rush(length, 2, 9).clip(-2, 2) * .5)
         place("Neon", at + .24, buzz * smooth(t / .05) * smooth((length - t) / 3), .0024, side, .2)
@@ -635,15 +639,33 @@ def render(cache, output):
     env = smooth(t / 3) * smooth((length - t) / 3.5)
     place("Second bathysphere", 55.6, screw * env * (1 - t / length), .012, -.20, .2, None, .6)
     place("Second bathysphere", 55.6, screw * env * (t / length), .012, .50, .2, None, .6)
+    # The four arches light as it goes in under them, a beat apart: the light's own
+    # three notes, high up, and the first of them again an octave over it.
+    for at, key in ((55.5, 81), (56.25, 86), (57, 88), (57.75, 93)):
+        t = clock(.16)
+        place("Arches", at, rush(.16, 700, 3600) * np.exp(-t * 60) * smooth(t / .001), .012, -.12, .2)
+        glass(at + .02, key, .036, -.12, "Arches", .6)
+        glass(at + .026, key + 12, .009, -.12, "Arches", .6)
+    # Then it is through the rim and in the station: a hall under water, and at 61.35 s
+    # the berth takes hold of it.
+    length = 5.6
+    t = clock(length)
+    hall_ = sum(a * np.sin(TAU * f * t + f) for f, a in ((73.4, .9), (110, .7), (146.8, .5), (220.6, .2))) * (.85 + .15 * np.sin(TAU * .7 * t)) + .35 * rush(length, 110, 620)
+    place("Station", 57.6, hall_ * smooth(t / 1.6) * smooth((length - t) / 2.4), .0105, -.12, .5, None, .5)
+    thump("Station", 58.65, 88, 46, .055, 1.4, 4.2, -.12, .5)
+    for at, strength in ((61.16, .5), (61.35, 1.)):
+        t = clock(1.2)
+        clunk = (np.sin(TAU * (104 * t - 20 * t * t)) * np.exp(-6 * t) + .28 * np.sin(TAU * 347 * t) * np.exp(-7 * t) + .5 * rush(1.2, 80, 1200) * np.exp(-26 * t)) * smooth(t / .002)
+        place("Station", at, clunk, .030 * strength, -.12, .5, None, .6)
     # The arm: a soft weight against the hull, then skin dragged over wet glass.
-    thump("Arm on the window", 59.14, 96, 52, .10, .9, 7, -.12, .15)
-    length = 1.45
+    thump("Arm on the window", 45.70, 96, 52, .10, .9, 7, -.30, .15)
+    length = 1.35
     t = clock(length)
     grip = np.interp(t, np.linspace(0, length, 60), ride.random(60))
     pitch = 780 + 460 * smooth(t / 1.1) - 260 * smooth((t - 1.05) / .4) + 90 * grip
     squeak = np.sin(TAU * np.cumsum(pitch) / SR) + .5 * np.sin(TAU * np.cumsum(pitch * 2.02) / SR) + .22 * np.sin(TAU * np.cumsum(pitch * 3.05) / SR)
     slip = (.35 + .65 * np.abs(np.sin(TAU * np.cumsum(17 + 14 * grip) / SR))) * (.4 + .6 * grip)
-    place("Arm on the window", 59.24, (squeak * .8 + .5 * rush(length, 900, 3600)) * slip * np.sin(np.pi * np.minimum(t / length, 1)) ** .8, .015, -.12, .3)
+    place("Arm on the window", 45.80, (squeak * .8 + .5 * rush(length, 900, 3600)) * slip * np.sin(np.pi * np.minimum(t / length, 1)) ** .8, .015, -.30, .3)
 
     # The walls of the bottle come into the frame: a ring too low for a wine
     # glass, swelling with them, and the air of a room on the other side.

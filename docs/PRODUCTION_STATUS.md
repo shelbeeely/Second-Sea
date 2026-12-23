@@ -12,10 +12,13 @@
 | Title | PASS — the owner's logo, cast and hauled up in shot 06, and still up inside the bottle in shot 07, tested | OPEN |
 | Score and sound | PASS — duration, loudness, peak, cue times | OPEN — rewritten on 2026-12-23 at the owner's request. No listening of the present score is recorded |
 | Picture, all seven shots | PASS — staging, exposure, determinism | OPEN |
+| City after the owner's map, dock, arches and station | PASS — order of the places, legibility and timing of the inscriptions, clearances, tested ([plan](RAPTURE_MAP.md)) | OPEN |
+| Bottle in the owner's proportions | PASS — 1:3, walls 0.015 and foot 0.06 of the height, measured on the shape | OPEN |
 | Deviations from the Visual Bible | Recorded in its section 0 | OPEN |
 | Unbroken last shot | PASS — no cut or flash across 1367/1368, and no isolated step until the glass has closed | OPEN |
 | Disclaimer and non-commercial rule | PASS — README, video file, package and inspector, tested | Set by the owner, 2026-12-23 |
-| Likeness to the game's lighthouse, statue and whale | Built from code, no game files. The figure of the statue in the city is a model by JlJ (CC BY), whose design is the game's. The disclaimer does not remove this risk | OPEN — the owner should decide knowingly before publishing |
+| BIOSHOCK badge on the bottle | Drawn anew by formula at the owner's request. A trademark of 2K / Take-Two, no permission recorded | OPEN — the owner should decide knowingly before publishing |
+| Likeness to the game's lighthouse, statue, whale, bathysphere and station | Built from code, no game files. The figure of the statue in the city is a model by JlJ (CC BY), whose design is the game's. The disclaimer does not remove this risk | OPEN — the owner should decide knowingly before publishing |
 | Logo | Supplied by the owner and built into the film. Origin of the traced image is unconfirmed | OPEN |
 | Key art | Not started | OPEN |
 | Render in GitHub Actions | PASS — [run #45](https://github.com/shelbeeely/Second-Sea/actions/runs/51274054294) of `7462caa`, 23 December 2026: all tests, and a master-quality render of the 78-second cut before this one, decoded and checked. The present cut has no full render yet | — |

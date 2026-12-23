@@ -12,7 +12,7 @@ The owner supplied a split-level reference (REF-04) and said it was close to wha
 | Section | This document says | The cut does |
 |---|---|---|
 | 1, 4 | The tower stands on an island with a battered plinth | It rises straight from open sea on a drowned rock stack |
-| 2, 5 | Suggest the city, do not show it | Shows an original city: towers like ranks of organ pipes around a glass bell |
+| 2, 5 | Suggest the city, do not show it | Shows the city, laid out after the owner's map, with its places named |
 | 5 | The lock is set in the rock and plinth of the tower, above the water line | The lock is under the water line. The bathysphere goes down lit |
 | 6 | Mother and calf are both readable in the last wide shot | They cross at different times. The mother has passed before the title rises |
 | 7 | Sea is teal and steel blue | Steel blue above the line, emerald below it |
@@ -24,7 +24,7 @@ On 2026-12-22 the owner decided two more, and they are not open:
 | 4 | Five receding storeys, bronze lantern housing, smoked blue-green glass | The lighthouse as it is in the game: a stepped plinth, one tall leaning shaft with a slot window in each face, a small watch room, and a slim winged figure holding a ruby globe |
 | 6 | A humpback | The species of the supplied reference model |
 
-The owner also asked for a new ending. The ocean, the lighthouse and the city stand in one corked bottle, upright so that it can hold the sea. On 2026-12-23 the owner chose how the film gets there: one continuous pull-back, with no cut or flash, in which the glass closes in. Later that day they asked for it to be slower. The bottle is Art Deco, 12.8 inches tall, with stepped shoulders, ribs at the corners and fine gold lines, and it holds the whole city. It stands in a room close to Jones Beach, New York. The track in place of a cable is the owner's request too, and section 5 now says so.
+The owner also asked for a new ending. The ocean, the lighthouse and the city stand in one corked bottle, upright so that it can hold the sea. On 2026-12-23 the owner chose how the film gets there: one continuous pull-back, with no cut or flash, in which the glass closes in. Later that day they asked for it to be slower. The bottle is Art Deco, 12.8 inches tall, three times as tall as it is wide, with walls of 0.015 and a foot of 0.06 of its height, stepped shoulders and fine gold lines, and it holds the whole city and the mountain under it. It stands in a room close to Jones Beach, New York. The owner also asked for the city to follow a map of Rapture, which [Where Things Are](RAPTURE_MAP.md) describes.
 
 The Fresnel optic, warm light rationing and motif rules still apply unchanged.
 
@@ -39,7 +39,7 @@ The lighthouse is the protagonist's visual anchor. The storm makes it vulnerable
 - This is an unofficial, non-profit fan film in the BioShock universe, not an official game cinematic. See the [disclaimer](../DISCLAIMER.md).
 - Preserve the project's original story/emotional core: lighthouse, storm, mother whale, calf, call-and-response and farewell.
 - The Rapture connection is the film's reinterpretation: the lighthouse is also the concealed surface entrance and bathysphere transit lock.
-- Do not add recognizable game characters, plot exposition, logos or game UI unless separately approved. The project's own logo is approved for the title by the owner's request of 2026-12-22.
+- Do not add recognizable game characters, plot exposition, logos or game UI unless separately approved. The project's own logo is approved for the title by the owner's request of 2026-12-22, and the BIOSHOCK badge for the neck of the bottle by that of 2026-12-23.
 - Rapture should be suggested through architecture, materials, mechanical logic and sound—not a lore dump.
 
 ## 3. Composition and screen grammar
@@ -76,16 +76,16 @@ Shot 07 must visibly communicate all of the following in a single continuous com
 - The Art Deco tower and guardian above the waterline.
 - A monumental arched pressure-lock aperture integrated into the rock/tower plinth.
 - Split/retracting pressure doors with visible thickness and mechanical travel.
-- Brass guide rails / structural guides framing the opening.
+- A cradle in the lock that holds the bathysphere until it leaves. RAPTURE METRO in lit letters beside the opening.
 - A porthole-fronted bathysphere in the lock: a round ball, at the owner's request of 2026-12-23.
 - Warning/lock lamps that wake in sequence.
-- A track that runs from the lock down into the city. The bathysphere rides it. There is no crane and no cable, at the owner's request of 2026-12-23.
+- No track, crane, cable or bridge. The bathysphere swims free, at the owner's request of 2026-12-23.
 
 **Readability gate:** At 1920 × 816, a viewer unfamiliar with the code must identify the opening as an engineered underwater transit entrance, not a decorative arch or tiny detail. The bathysphere silhouette and door separation must survive a 50%-scale review. The reveal is not approved if it is hidden by the horizon, clipped by the frame, crushed into the rock silhouette or visible only in a zoomed crop.
 
-**Timing:** conceal the function early in shot 07; progressively reveal the lock, door movement, bathysphere and track. Keep the lighthouse in frame throughout.
+**Timing:** conceal the function early in shot 07; progressively reveal the lock, door movement and bathysphere. Keep the lighthouse in frame throughout.
 
-**The way down** (owner's request, 2026-12-23): one bathysphere, one continuous trip, seen from outside in the wide picture with the lighthouse above and the city below. Never from inside, and never with a lens that follows it. It is dark at first. The searchlight is a pale blue-white and shows massive, uneven rock close by. The city must not be readable until the ball is past the rock, and then it is revealed gradually, from the great bell outward. The whale in this scene is the mother of the film, with her calf.
+**The way down** (owner's request, 2026-12-23): one bathysphere, one continuous trip, seen from outside in the wide picture with the lighthouse above and the city below. Never from inside, and never with a lens that follows it. It is dark at first. The searchlight is a pale blue-white and shows massive, uneven rock close by. The city must not be readable until the ball is past the rock, and then it is revealed gradually, from the great bell outward. The whale in this scene is the mother of the film, with her calf. It ends under four arches, ALL GOOD THINGS / OF THIS EARTH / FLOW / INTO THE CITY, which light one after another as the ball goes in, and in a ring of pale lamps with a green hall behind it: the Bathysphere Station.
 
 ## 6. Cetaceans
 
@@ -131,13 +131,13 @@ Warm light is scarce and meaningful. Keep the Fresnel beam warm against the cold
 | Breach | controlled reveal with readable silhouette | wonder |
 | Eye | intimate, stable close-up | recognition |
 | The reveal (shot 06) | wide enough to preserve tower + gateway; slow deliberate settle | recontextualization |
-| Bottle | one slow, unbroken move straight back from the lamp that never quite stops | how small it all is, and that someone kept it |
+| Bottle | one unbroken move straight back from the lamp: it rests close, to be read, then lets go of the whole bottle | how small it all is, and that someone kept it |
 
 No gratuitous handheld shake. Motion blur must not destroy the eye, fluke tips, guardian or lock doors. Match camera direction and subject travel at every cut.
 
 ## 10. Typography and graphics — revision-1 continuity notes
 
-The title is the owner's logo, a brass and verdigris sign hauled out of the sea in shot 06. It stays up over the water and ends inside the bottle in shot 07. There is only the one. What else is written on screen belongs to the place: two depth plates, 10 FATHOMS and 18 FATHOMS, and four names in neon, FINLEY, BELLA MIA'S, SIR PRIZE and FLEET HALL. The owner chose the names. The letters are drawn stroke by stroke in `src/sights.h` and copy no sign from the games. The staging still needs the owner's approval. Follow [Creative Direction V2](CREATIVE_DIRECTION_V2.md) for real licensed typefaces, font-engine integration, title composition, tests and provenance. Lettering must not obscure the guardian, optic, whale eye or bathysphere.
+The title is the owner's logo, a brass and verdigris sign hauled out of the sea in shot 06. It stays up over the water and ends inside the bottle in shot 07. There is only the one. What else is written on screen belongs to the place: RAPTURE METRO at the dock, two depth plates, 10 FATHOMS and 18 FATHOMS, four inscriptions over the way in, the names of the districts, and four names in neon, FINLEY, BELLA MIA'S, SIR PRIZE and FLEET HALL. The owner chose the names. The letters are drawn stroke by stroke in `src/letters.h`. The one mark of the games is the badge on the bottle. The staging still needs the owner's approval. Follow [Creative Direction V2](CREATIVE_DIRECTION_V2.md) for real licensed typefaces, font-engine integration, title composition, tests and provenance. Lettering must not obscure the guardian, optic, whale eye or bathysphere.
 
 ## 11. Sound identity — revision-1 motif continuity
 
@@ -154,7 +154,7 @@ Before approving any frame range, verify:
 - [ ] Rain, spray, wake and reflections are temporally continuous.
 - [ ] Warm/cool balance matches the sequence.
 - [ ] Gateway parts are physically connected and move along plausible guides.
-- [ ] Bathysphere is distinct from the dark opening, sits on its track and is the same one from the lock to the bottle.
+- [ ] Bathysphere is distinct from the dark opening, swims free, and is the same one from the dock to the station.
 - [ ] Text and effects do not occlude essential silhouettes.
 
 ## 13. Reference and provenance policy

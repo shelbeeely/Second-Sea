@@ -75,7 +75,7 @@ Retain the story and shot grammar while raising the authored quality:
 - Materials need deliberate hierarchy: damp limestone, aged brass, oxidized bronze, blackened iron, smoked glass and weathered surfaces. Avoid uniform procedural noise that makes every surface look alike.
 - The Atlantic should have layered depth, directional weather, readable wave scale, restrained specular response and motivated reflections.
 - Whale anatomy and motion must prioritize silhouette, mass, momentum and believable mother/calf relationship. Avoid visible mesh seams, intersections and robotic synchrony.
-- Rapture entrance needs physically readable door thickness, guide rails, the round volume of the bathysphere, porthole, lamps and track. It should be discovered through lighting and movement, not merely exposed as a flat graphic.
+- Rapture entrance needs physically readable door thickness, the round volume of the bathysphere, porthole and lamps. It swims free, without a track, at the owner's request of 2026-12-23. It should be discovered through lighting and movement, not merely exposed as a flat graphic.
 - Use restrained cinematic contrast, controlled warm/cool separation, consistent grain and highlight roll-off. No overdone bloom or teal/orange cliché.
 - Camera movement should feel intentional and continuous; no camera movement exists only to show off procedural detail.
 
@@ -87,7 +87,7 @@ The first five beats start where they always did. Two of them were restaged and 
 3. Undertow (252–359)
 4. Breach (360–539)
 5. Iris (540–683)
-6. The second sea (684–1367), with the bathysphere's whole way down and the whales on it
+6. The second sea (684–1367), with the bathysphere's whole way from the dock in the lighthouse to the arches of the station, and the whales on it
 7. The bottle (1368–1691), added at the owner's request
 
 Do not change timings just to fit the old score. If the new composition needs a different phrase length, propose a timing adjustment with an animatic and update every frame-based cue, physics bake range, storyboard and test together.
@@ -118,4 +118,4 @@ A new master is approved only when all are true:
 
 ## 9. Explicit non-goals
 
-Do not add more effects merely to make the film busier. Do not add a logo, game HUD, subtitles, extra exposition, recognizable characters, copied game assets, or copyrighted soundtrack material. Do not claim creative completion from technical checks alone.
+Do not add more effects merely to make the film busier. Do not add a logo beyond the two the owner asked for (the title, and the badge on the bottle), game HUD, subtitles, extra exposition, recognizable characters, copied game assets, or copyrighted soundtrack material. Do not claim creative completion from technical checks alone.
