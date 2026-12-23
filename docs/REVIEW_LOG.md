@@ -26,6 +26,8 @@ Found and fixed on the way:
 - The check on the second bathysphere measured the tower close to the lens at the wrong place. It is measured where it stands.
 - The sign's smallest copy of itself is one row high, and it was read one row too far. In 160-pixel pictures a few dots in the bottle came out differently from run to run. At 480, 1,920 and 2,560 pixels the frames before and after the fix are identical. A new check reads every copy to its edges, and 36 frames from all over the film were rendered with the compiler's address and arithmetic checks on.
 
+[Run 51380019654](https://github.com/shelbeeely/Second-Sea/actions/runs/51380019654) rendered this cut in full from `81f687c`: 1,692 frames in 70.5 seconds, −16.0 LUFS, peak −1.6 dBFS. Its frame hashes are the new `review/reference.frames`. The 576 frames of the shots that did not change since the render before are identical to it.
+
 Still open:
 
 - **The owner's verdict on the music, the pace of the move back and this round of changes.**
