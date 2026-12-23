@@ -11,8 +11,9 @@
 | Typeface | None on screen | — |
 | Title | PASS — the owner's logo, cast, hauled up and held, tested | OPEN |
 | Score and sound | PASS — duration, loudness, peak, cue times | OPEN — nobody has listened to it |
-| Picture, all seven shots | PASS — staging, exposure, determinism | OPEN |
+| Picture, all eight shots | PASS — staging, exposure, determinism | OPEN |
 | Deviations from the Visual Bible | Recorded in its section 0 | OPEN |
+| Originality of the lighthouse, city and whale | Original designs, built from code | DONE — the owner has not yet approved the new lighthouse |
 | Logo | Supplied by the owner and built into the film. Origin of the traced image is unconfirmed | OPEN |
 | Key art | Not started | OPEN |
 | Render in GitHub Actions | PASS — [run #37](https://github.com/shelbeeely/Second-Sea/actions/runs/51174464290), full master with the title sign, tests and package | — |

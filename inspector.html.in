@@ -45,12 +45,12 @@ pre .highlight{color:#ffe6ae;background:#362d21}pre .comment{color:#83a5ab}
 <main><section>
 <div id="stage"><video id="film" playsinline preload="metadata"></video>
 <div id="empty">Open the finished MP4 to see the picture. You can explore the timeline and source without loading a video.</div></div>
-<input type="range" aria-label="Frame" id="scrub" min="0" max="1079" value="0">
+<input type="range" aria-label="Frame" id="scrub" min="0" max="1223" value="0">
 <div id="shotbar" aria-label="Shots"></div>
 <div class="row"><div class="tools">
 <button id="play" disabled>Play</button><button id="back" title="Previous frame" aria-label="Previous frame">−1</button>
 <button id="next" title="Next frame" aria-label="Next frame">+1</button>
-<label>Frame <input id="idx" type="number" min="0" max="1079" value="0"></label></div><output id="time"></output></div>
+<label>Frame <input id="idx" type="number" min="0" max="1223" value="0"></label></div><output id="time"></output></div>
 <div id="scene" class="row"><div id="shot"></div><small id="count"></small></div>
 <div id="params"></div>
 <div class="label">Active sound cues</div><div id="notes"></div>
@@ -87,7 +87,7 @@ function showCode(){
  code.scrollLeft=panel==='source'?0:left;
 }
 function update(n){
- n=Math.max(0,Math.min(1079,Math.round(Number(n)||0)));
+ n=Math.max(0,Math.min(1223,Math.round(Number(n)||0)));
  if(current===n)return;
  current=n;
  const f=data.frames[n], index=shots.findIndex(s=>s.shot===f.shot);
@@ -95,7 +95,7 @@ function update(n){
  by('idx').value=n;by('scrub').value=n;
  by('time').textContent='00:00:'+pad(Math.floor(n/24))+':'+pad(n%24);
  by('shot').textContent=pad(index+1)+'  /  '+f.shot;
- by('count').textContent='Frame '+n+' / 1079';
+ by('count').textContent='Frame '+n+' / 1223';
  by('hash').textContent=data.hashes[n]||'No reference loaded';
  [...by('shotbar').children].forEach((b,j)=>b.classList.toggle('current',j===index));
  by('params').replaceChildren();
@@ -110,10 +110,10 @@ function seek(n){
  video.pause();update(n);
  if(ready)video.currentTime=(current+.5)/24;
 }
-function toggle(){if(!ready)return;if(video.paused){if(current===1079)seek(0);video.play().catch(()=>{})}else video.pause()}
+function toggle(){if(!ready)return;if(video.paused){if(current===1223)seek(0);video.play().catch(()=>{})}else video.pause()}
 shots.forEach((s,i)=>{
  const b=document.createElement('button');b.textContent=pad(i+1);b.title=s.shot;
- b.style.flexGrow=(shots[i+1]?.frame||1080)-s.frame;
+ b.style.flexGrow=(shots[i+1]?.frame||1224)-s.frame;
  b.onclick=()=>seek(s.frame);by('shotbar').append(b);
 });
 by('back').onclick=()=>seek(current-1);by('next').onclick=()=>seek(current+1);
@@ -124,7 +124,7 @@ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
  document.querySelectorAll('nav button').forEach(c=>c.classList.toggle('active',c===b));showCode();
 });
 video.onloadedmetadata=()=>{
- if(Math.abs(video.duration-45)>.12){by('empty').hidden=false;by('empty').textContent='Choose the full 45-second cut to keep the timeline synchronized.';return}
+ if(Math.abs(video.duration-51)>.12){by('empty').hidden=false;by('empty').textContent='Choose the full 51-second cut to keep the timeline synchronized.';return}
  ready=true;by('empty').hidden=true;by('play').disabled=false;seek(current);
 };
 video.onerror=()=>{ready=false;by('empty').hidden=false;by('play').disabled=true};

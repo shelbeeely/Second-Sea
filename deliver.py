@@ -25,7 +25,7 @@ import review
 
 PRESETS = {"proofs": (1280, 1280), "preview": (960, 960),
            "master": (1920, 2560), "uhd": (3840, 3840)}
-SAMPLES = (41, 148, 183, 219, 314, 475, 595, 744, 980)
+SAMPLES = tuple(n for n in (41, 148, 183, 219, 314, 475, 595, 744, 980, 1190) if n < film.FRAMES)
 PARTS = film.BUILD/"parts"
 PLAN = film.BUILD/"plan.json"
 MACHINES, WORTHWHILE = 18, 240          # most parts, and core-seconds that justify one
@@ -69,7 +69,7 @@ def revision():
 
 
 def stills(folder, width, internal):
-    """Nine frames, each from its own process, so none can lean on its neighbours."""
+    """Sample frames, each from its own process, so none can lean on its neighbours."""
     folder.mkdir(parents=True, exist_ok=True)
     with ThreadPoolExecutor(max_workers=min(film.JOBS, len(SAMPLES))) as pool:
         list(pool.map(lambda i: film.render(i, i+1, width, internal, folder/f"{i:04d}.png", still=True),
@@ -148,7 +148,7 @@ def validate(movie, width):
     actual = (video["width"], video["height"], video["avg_frame_rate"], int(video["nb_frames"]),
               video["codec_name"], video["pix_fmt"], audio["codec_name"], int(audio["sample_rate"]),
               audio["channels"])
-    if expected != actual or any(abs(float(s["duration"])-45) > .001 for s in (video, audio)):
+    if expected != actual or any(abs(float(s["duration"])-film.FRAMES/film.FPS) > .001 for s in (video, audio)):
         raise RuntimeError(f"Unexpected movie streams: {actual}")
     # Every frame lands on its own 24th of a second, joins included.
     stamps = subprocess.check_output(["ffprobe", "-v", "error", "-select_streams", "v", "-show_entries",
@@ -157,7 +157,7 @@ def validate(movie, width):
            for i, t in enumerate(sorted(stamps, key=lambda t: float(t.strip(","))))):
         raise RuntimeError("Frames are early, late or unevenly spaced")
     hashes = film.frame_hashes(movie.with_suffix(".frames"))
-    if list(hashes) != list(range(film.FRAMES)) or len(set(hashes.values())) < 1066:
+    if list(hashes) != list(range(film.FRAMES)) or len(set(hashes.values())) < film.FRAMES-14:
         raise RuntimeError("Missing frame sequence or too many duplicate frames")
     if hashes[0] != hashes[film.FRAMES-1]:
         raise RuntimeError("The black endpoints differ")
@@ -209,8 +209,8 @@ def assemble(folder, quality, joined=False):
             print(f"## The Second Sea · {quality}\n\n{width} × {width*816//1920} · "
                   f"{len(SAMPLES)} independent PNGs · stereo 48 kHz\n", file=out)
             if frames:
-                print("Verified 1,080 frames at 24 fps and both 45-second streams. "
-                      "All nine PNGs matched their pre-encode frames.\n", file=out)
+                print(f"Verified {film.FRAMES:,} frames at 24 fps and both {film.FRAMES//film.FPS}-second streams. "
+                      f"All {len(SAMPLES)} PNGs matched their pre-encode frames.\n", file=out)
                 print(f"MP4 SHA-256 `{checksum(movie)}`\n", file=out)
 
 

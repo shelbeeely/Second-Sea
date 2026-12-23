@@ -1,6 +1,6 @@
 #pragma once
 #include "core.h"
-// A small deterministic ray tracer for the built world: lighthouse, guardian,
+// A small deterministic ray tracer for the built world: lighthouse,
 // basalt, buoy and transit lock. Meshes are authored in code (model.h), stored
 // in a surface-area-heuristic BVH and instanced with rigid transforms.
 // Sampling uses integer hashes of pixel, sample and frame. There is no shared

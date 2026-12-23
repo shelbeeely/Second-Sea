@@ -46,13 +46,15 @@ void Plate::spray(bool front){
     if(c.shot!=3)return;
     struct Splash {V pos,vel;float birth,size;};
     struct Impact {float x,start,burst,scale,wide,strength,last;};
-    const Impact impact[]={{450,-.12f,0,76,1,1.9f,66},{850,4.47f,24,118,1.6f,2.1f,80}};
+    // She meets the water from the waist outward, so the slap runs along her
+    // before the last and heaviest of it goes up under her head.
+    const Impact impact[]={{320,-.12f,0,76,1,1.9f,118},{600,4.06f,6,62,1.3f,1.1f,58},{730,4.24f,12,88,1.5f,1.5f,68},{865,4.39f,24,118,1.6f,2.1f,80}};
     const float level=Cut::line_y()+16;
     const int N=44;const auto turn=[](P q){return P{-q.y,q.x};};
     vector<V> cloud(img.size());bool any=false;
     struct Drop {P at,vel;float r,a;V ink;};vector<Drop> fine;
     for(const Impact& I:impact){
-        float age=c.local-I.start,clock=9+I.burst*(1-expf(-9*max(0.f,age)))+age*FPS*1.25f;int f=int(clock);
+        float age=c.local-I.start,clock=9+I.burst*(1-expf(-6*max(0.f,age)))+age*FPS*1.25f;int f=int(clock);
         if(age<=0||f<9||f>159)continue;
         // The slap goes off all at once, sideways first, and then hangs.
         any=true;float part=clock-f,wide=I.wide*(1+(I.burst>0)*.45f*expf(-3*age));

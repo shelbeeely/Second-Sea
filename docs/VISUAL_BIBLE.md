@@ -1,8 +1,8 @@
 # The Second Sea — Visual Design Bible
 
 **Status:** Continuity reference, revision 1; subordinate to [Creative Direction V2](CREATIVE_DIRECTION_V2.md)  
-**Format target:** 45 s · 1,080 frames · 24 fps · 1920 × 816 (2.353:1)  
-**Setting:** Open Atlantic, above and below the surface. BioShock-universe fan film  
+**Format target:** 51 s · 1,224 frames · 24 fps · 1920 × 816 (2.353:1)  
+**Setting:** Open Atlantic, above and below the surface. an original drowned city  
 **Authority:** This document governs new shots and revisions. If a render conflicts with it, record the deviation in the shot review log and correct the render or explicitly approve the deviation.
 
 ## 0. Deviations in the current cut — awaiting the owner's decision
@@ -17,32 +17,41 @@ The owner supplied a split-level reference (REF-04) and said it was close to wha
 | 6 | Mother and calf are both readable in the last wide shot | They cross at different times. The mother leaves before the title settles |
 | 7 | Sea is teal and steel blue | Steel blue above the line, emerald below it |
 
-The tower outline, guardian, Fresnel optic, warm light rationing, whale anatomy and motif rules still apply unchanged.
+On 2026-12-22 the owner decided two more, and they are not open:
+
+| Section | This document said | The owner asked for |
+|---|---|---|
+| 4 | Five receding storeys, bronze lantern housing, smoked blue-green glass | An original tower: round and flared like a tree trunk, with a winding band of sea-green tile, a rising line of round windows, a gallery, a tiled watch room, an amber lantern, a copper dome and a whale's tail |
+| 6 | A humpback | The species of the supplied reference model |
+
+The owner also asked for a new ending. The ocean, the lighthouse and the city stand in one corked bottle, upright so that it can hold the sea.
+
+The Fresnel optic, warm light rationing and motif rules still apply unchanged.
 
 ## 1. Creative north star
 
-The lighthouse is the protagonist's visual anchor. The storm makes it vulnerable; the whale makes it feel heard; the calf makes the exchange intimate; the final reveal reframes the lighthouse as a threshold into Rapture. The reveal must not turn the film into an action trailer. Keep the emotional read first and the mechanical read second.
+The lighthouse is the protagonist's visual anchor. The storm makes it vulnerable; the whale makes it feel heard; the calf makes the exchange intimate; the final reveal reframes the lighthouse as a threshold into the city below. The reveal must not turn the film into an action trailer. Keep the emotional read first and the mechanical read second.
 
-**One-sentence image test:** A solitary Art Deco beacon answers a mother whale in an Atlantic storm, then reveals that its island foundation conceals the descent to Rapture.
+**One-sentence image test:** A solitary Art Deco beacon answers a mother whale in an Atlantic storm, then reveals that its island foundation conceals the descent to the city.
 
 ## 2. Canon and interpretation boundary
 
-- This is an unofficial fan film in the BioShock universe, not an official game cinematic.
+- This is an original film. Every design in it is its own.
 - Preserve the project's original story/emotional core: lighthouse, storm, mother whale, calf, call-and-response and farewell.
-- The Rapture connection is the film's reinterpretation: the lighthouse is also the concealed surface entrance and bathysphere transit lock.
+- The film's own idea: the lighthouse is also the concealed surface entrance and bathysphere transit lock.
 - Do not add recognizable game characters, plot exposition, logos or game UI unless separately approved. The project's own logo is approved for the title by the owner's request of 2026-12-22.
-- Rapture should be suggested through architecture, materials, mechanical logic and sound—not a lore dump.
+- The city should be suggested through architecture, materials, mechanical logic and sound—not a lore dump.
 
 ## 3. Composition and screen grammar
 
 - Canvas: 1920 × 816, 2.353:1. Design coordinates use the same ratio.
 - Positive Y points down; positive Z points toward camera in the plate renderer.
 - Maintain a readable horizon and a stable screen direction across cuts.
-- Lighthouse remains a recurring visual landmark. Do not crop its crown/guardian in establishing or reveal views.
+- Lighthouse remains a recurring visual landmark. Do not crop its lantern or finial in establishing or reveal views.
 - Keep the whale silhouette legible against water/sky; avoid tangencies between flukes, pectorals, spray and island.
 - Protect negative space around the beacon beam and around the mother/calf pair.
 - Reserve the final shot's lower tower/base area for the entrance mechanism; do not let foam, rock silhouette or title lettering obscure it.
-- Titles must never cover the guardian, Fresnel optic, whale eye or bathysphere.
+- Titles must never cover the lantern, Fresnel optic, whale eye or bathysphere.
 
 ## 4. Lighthouse — canonical silhouette
 
@@ -53,7 +62,7 @@ Required silhouette cues:
 2. Five visibly receding storeys with setbacks and projecting cornices.
 3. Strong vertical engaged ribs/fluting and repeated recessed window bays.
 4. Distinct bronze/gold upper lantern housing.
-5. Winged guardian/statue framing the central beacon. The reference assembly is a narrow vertical figure with tall, pointed, blade-like wings/fins—not a broad horizontal bird silhouette.
+5. A glazed drum lantern under a ribbed copper dome, with a whale's tail as its finial. There is no figure and no globe.
 6. A luminous Fresnel optic remains the brightest architectural point.
 7. Weathering is present but does not erase the geometric massing.
 
@@ -61,10 +70,10 @@ Required silhouette cues:
 
 **Scale rule:** the tower should feel monumental relative to the island and human-scale architecture. Its crown must remain identifiable in wide shots; the final gateway should be large enough to read at delivery resolution.
 
-## 5. Rapture entrance — required final reveal
+## 5. City entrance — required final reveal
 
 The final shot must visibly communicate all of the following in a single continuous composition:
-- The Art Deco tower and guardian above the waterline.
+- The Art Deco tower and lantern above the waterline.
 - A monumental arched pressure-lock aperture integrated into the rock/tower plinth.
 - Split/retracting pressure doors with visible thickness and mechanical travel.
 - Brass guide rails / structural guides framing the opening.
@@ -78,7 +87,7 @@ The final shot must visibly communicate all of the following in a single continu
 
 ## 6. Cetaceans
 
-**Mother:** large, calm, graceful humpback silhouette; mass and momentum should read before surface detail. Maintain coherent anatomy through the spine, pectoral roots and flukes. Avoid abrupt scale changes between shots.
+**Mother:** large, calm, graceful silhouette of the species in the owner's reference: blunt head, hooked dorsal fin, short leaf-shaped flippers; mass and momentum should read before surface detail. Maintain coherent anatomy through the spine, pectoral roots and flukes. Avoid abrupt scale changes between shots.
 
 **Calf:** distinctly smaller, follows the mother with a readable gap, and never intersects the adult's flukes or pectorals. Its motion should feel buoyant and curious, not mechanically synchronized.
 
@@ -94,10 +103,10 @@ The final shot must visibly communicate all of the following in a single continu
 | Storm cloud | desaturated blue-grey, charcoal | atmospheric depth |
 | Sea | cold teal/steel blue with near-black troughs | motion and scale |
 | Lighthouse stone | weathered limestone, cool grey | architectural mass |
-| Bronze | aged umber, muted brass/gold | guardian, rails, hardware |
+| Bronze | aged umber, muted brass/gold | lattice, rails, hardware |
 | Lantern | warm amber / pale gold | emotional beacon |
 | Whale | blue-grey, soft silver edge | organic focal subject |
-| Rapture lock | dark iron, brass edge, amber warning lamps | engineered reveal |
+| Transit lock | dark iron, brass edge, amber warning lamps | engineered reveal |
 
 Warm light is scarce and meaningful. Keep the Fresnel beam warm against the cold ocean. The bathysphere warning lamps may echo that amber, but must not compete with the beacon. Moonlight is cool and broad; avoid a flat, evenly lit scene.
 
@@ -107,7 +116,7 @@ Warm light is scarce and meaningful. Keep the Fresnel beam warm against the cold
 - Spray and wake should have visible inertia and decay; no abrupt disappearance at cuts.
 - Water reflections are screen-space approximations: inspect for discontinuities, offscreen ridge artifacts and horizon seams.
 - Fresnel beam rotation must be continuous and its luminous centre must remain attached to the lantern.
-- Bloom supports the optic; it must not erase the guardian silhouette or wash out the whale.
+- Bloom supports the optic; it must not erase the lantern's silhouette or wash out the whale.
 - Grain, vignette and highlight shoulder should remain subtle and consistent across the cut.
 
 ## 9. Camera language
@@ -121,12 +130,13 @@ Warm light is scarce and meaningful. Keep the Fresnel beam warm against the cold
 | Eye | intimate, stable close-up | recognition |
 | Descent | falls past the pair with clear separation | tenderness / passage |
 | Final reveal | wide enough to preserve tower + gateway; slow deliberate settle | recontextualization |
+| Bottle | one unbroken move straight back from the lamp, then still | how small it all is, and that someone kept it |
 
-No gratuitous handheld shake. Motion blur must not destroy the eye, fluke tips, guardian or lock doors. Match camera direction and subject travel at every cut.
+No gratuitous handheld shake. Motion blur must not destroy the eye, fluke tips, lantern or lock doors. Match camera direction and subject travel at every cut.
 
 ## 10. Typography and graphics — revision-1 continuity notes
 
-The title is the owner's logo, a brass and verdigris sign hauled out of the sea in the last shot. Nothing else is written on screen. The staging still needs the owner's approval. Follow [Creative Direction V2](CREATIVE_DIRECTION_V2.md) for real licensed typefaces, font-engine integration, title composition, tests and provenance. Lettering must not obscure the guardian, optic, whale eye or bathysphere.
+The title is the owner's logo, a brass and verdigris sign hauled out of the sea in shot 07 and standing on the desk beside the bottle in shot 08. Nothing else is written on screen. The staging still needs the owner's approval. Follow [Creative Direction V2](CREATIVE_DIRECTION_V2.md) for real licensed typefaces, font-engine integration, title composition, tests and provenance. Lettering must not obscure the lantern, optic, whale eye or bathysphere.
 
 ## 11. Sound identity — revision-1 motif continuity
 
@@ -135,7 +145,7 @@ The call/answer motif remains useful continuity: lighthouse A4–D5–E5 and wha
 ## 12. Continuity checklist
 
 Before approving any frame range, verify:
-- [ ] Lighthouse tier count, setbacks, crown and guardian match the design.
+- [ ] Lighthouse tier count, setbacks, lantern and finial match the design.
 - [ ] Fresnel optic is attached to the lantern and beam direction is continuous.
 - [ ] Island / tower scale and horizon remain stable.
 - [ ] Mother and calf scale, anatomy, screen direction and separation are coherent.

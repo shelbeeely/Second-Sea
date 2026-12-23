@@ -2,7 +2,7 @@
 
 ## Story and timing
 
-A three-note signal passes between a lighthouse and a humpback. She breaches, answers, and leads us down past her calf to a city on the sea floor. The last shot sinks the lens until the water line divides the frame. A lock opens in the rock under the tower and a bathysphere is let down on its cable: the light was never only a warning to ships.
+A three-note signal passes between a lighthouse and a whale. She breaches, answers, and leads us down past her calf to a city on the sea floor. The lens rises and sinks again until the water line divides the frame. A lock opens in the rock under the tower and a bathysphere is let down on its cable: the light was never only a warning to ships. The lamp swings into the lens, and out of its light comes one last move, straight back from the lantern. The tower grows small, the lens passes through a wall of glass, and all of it is standing in a bottle in a quiet room. Something very large goes by outside the window.
 
 At 80 bpm each beat lasts 18 frames. Picture and stereo mix share an origin at frame zero.
 
@@ -11,18 +11,21 @@ At 80 bpm each beat lasts 18 frames. Picture and stereo mix share an origin at f
 | Lighthouse | 6.75, 7.50, 9.00 | 162, 180, 216 | A4, D5, E5 |
 | Whale | 24.00, 24.75, 26.25 | 576, 594, 630 | A3, D4, E4 |
 | Farewell | 37.50, 38.25, 39.75 | 900, 918, 954 | A4, D5, E5 |
+| In the bottle | 46.50, 47.25, 48.75 | 1116, 1134, 1170 | A5, D6, E6 |
 
 The optic turns one panel per beat, and a panel faces the lens exactly on each note. The flash is the mechanism, not an overlay. Her body lands flat on the beat at 19.5 s. The music is described in [the score map](docs/SCORE_MAP_V2.md).
 
 ## How a frame is made
 
 1. `Cut` in `src/cut.h` turns an integer frame into a shot, camera, poses, weather and cue envelopes. Nothing is carried over from the previous frame, so any frame can be rendered alone, in any order, on any number of threads. Tests check this.
-2. `src/model.h` builds the lighthouse, guardian, optic, lock, bathysphere, rock and city as meshes. `src/trace.h` traces them through a tree of bounding boxes, eight at a time. `src/solid.h` shades stone, bronze, glass and sea growth, and lights them from the lamp, the sky and the city.
+2. `src/model.h` builds the lighthouse, lantern, optic, lock, bathysphere, rock and city as meshes. `src/trace.h` traces them through a tree of bounding boxes, eight at a time. `src/solid.h` shades stone, bronze, glass and sea growth, and lights them from the lamp, the sky and the city.
 3. `src/volume.h` integrates a synthetic cloud field once. `src/sky.h` lights it and draws the moon.
 4. `src/sea.h` marches a view ray against the simulated wave height field, reflects the frame already drawn and adds whitecaps and foam.
 5. `src/abyss.h` draws everything seen from under water: the round window of sky overhead, the murk around the city, shafts, plankton, a shoal and the water line that crosses the lens.
 6. `src/cetacean.h` bends a sculpted body along a moving spine, poses it in three dimensions and rasterises it with a depth buffer. The close shot adds a lid, an iris and a curved reflection of the city.
-7. `src/sign.h` casts the owner's logo as metal and `src/title.h` hauls it out of the water. `src/optics.h` adds bloom, vignette, a highlight shoulder, grain and fades. FFmpeg downsamples, hashes each RGB frame and encodes BT.709 H.264 with stereo AAC.
+7. `src/sign.h` casts the owner's logo as metal and `src/title.h` hauls it out of the water.
+8. `src/bottle.h` puts the same tower, city, whales and sign into one scene measured in centimetres. A ray bends into the glass, through it, into air or water, and out of the far side to the room, the desk and the window. The bottle has a true wall thickness, so the lens can start inside it and leave.
+9. `src/optics.h` adds bloom, vignette, a highlight shoulder, grain and fades. FFmpeg downsamples, hashes each RGB frame and encodes BT.709 H.264 with stereo AAC.
 
 ## What makes it fast
 
@@ -30,7 +33,8 @@ The optic turns one panel per beat, and a panel faces the lens exactly on each n
 - Rays test eight boxes or eight triangles at once. The simple two-way tree is kept as the reference, and the few rays that meet a tie are walked again through it. The two can still disagree by a pixel or so on the distant lighthouse, where surfaces cross and rounding decides which is nearer.
 - The fine noise lattice is a hash of its position, computed on the spot instead of being fetched from a four-megabyte table.
 - The sea is marched only from the height of its tallest wave down.
-- Each shot builds only the geometry it shows. The city has a million triangles and appears in two shots.
+- Each shot builds only the geometry it shows. The city has a million triangles and appears in three shots.
+- The outline of the bottle is a smooth curve read from a table, and each pixel of that shot takes three samples. Only pixels where they disagree take six more.
 - Each core takes the next frame as soon as it is free. Frames leave in order. `JOBS` limits the cores, and the renderer lowers the number itself if memory is short.
 - `deliver.py` can split the film into contiguous parts of equal work, using the costs measured in `film.py`. Parts are kept lossless and encoded together in one pass, so a join leaves no mark in the picture. The checksum of every joined frame is compared with the one its part recorded.
 
@@ -42,7 +46,9 @@ All parts of one film must come from the same bake. Blender's ocean differs in t
 - Reflections in the sea reuse the pixels already in the frame, so anything outside the frame is missing from them.
 - Light under water is an analytic field marched in eleven steps. It does not cast true shadows.
 - The lighthouse beam in the wide shots is art-directed. It is not linked to the angle of the traced optic.
-- The sky and the lens blur behind the guardian are layered plates.
+- The sky and the lens blur behind the lantern are layered plates.
+- The whales in the bottle are drawn once and hung on drums inside the glass, so they keep the same side to the lens. The bottle holds a thin night of its own, which hides the room until the lens has left.
+- Light does not focus through the glass onto the desk. The green and gold spill there is painted by formula.
 - The owner's logo page solves the water on its letters step by step. Here every frame has to stand alone, so the running film, the drips and the spray are worked out from the clock instead. They look alike but do not follow the same drops.
 
 ## What the library solvers do
@@ -60,4 +66,4 @@ Three scripts start Blender with factory settings and export little-endian float
 
 ## Checks
 
-`make test` covers staging, timing, determinism, exposure steps, the two-colour split, the title reveal and hold, the casting, lift and framing of the title sign, every shot at small sizes, the solvers, loudness, muxing, the split into parts, and the fast arithmetic and ray tracing against their simple versions. The measurements for the current master, and everything not yet verified, are in the [review log](docs/REVIEW_LOG.md).
+`make test` covers staging, timing, determinism, exposure steps, the two-colour split, the title reveal and hold, the casting, lift and framing of the title sign, the glass of the bottle, what fits inside it and the one move out of it, every shot at small sizes, the solvers, loudness, muxing, the split into parts, and the fast arithmetic and ray tracing against their simple versions. The measurements for the current master, and everything not yet verified, are in the [review log](docs/REVIEW_LOG.md).

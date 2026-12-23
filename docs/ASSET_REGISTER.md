@@ -10,7 +10,9 @@
 | REF-01 | User-supplied lighthouse model/FBX (tower, base and statue components referenced in source comments) | Silhouette, proportions, object separation and ornament reference | Reference only. No model file is in the repository or read at build time | The earlier `src/architecture.h` plate that followed this reference was replaced by original traced geometry in `src/model.h` |
 | REF-02 | User-supplied whale/cetacean model references | Body proportions, pectoral/fluke anatomy and eye close-up | Reference-led; confirm exact filename/path | Runtime whale is swept procedural geometry in `src/cetacean.h`, not an imported mesh unless separately documented. |
 | REF-04 | Vertical motion-poster video supplied by the owner (December 2026) | Mood only: split-level framing, steel-blue sky over a green drowned city, a whale crossing between the two | Not in the repository, not read by the build | Its title plaque, tagline, wordmark, credits and statue are deliberately not reproduced. Creator and rights: **unknown** |
-| REF-05 | "Lighthouse in a Bottle", FBX model and textures supplied by the owner on 2026-12-22 | Idea only: a small world in a corked bottle on a stand | Reference only. The archive holds no license or author, so nothing from it is in the repository or read at build time | `Lighthouse_in_a_Bottle.zip`, SHA-256 `2f03389d4622053bace49c49b0daf73e8b5cdb1f957dc18b3244cf713c6678b7`. The owner asked how the film could adopt the idea. Nothing is built yet |
+| REF-05 | "Lighthouse in a Bottle", FBX model and textures supplied by the owner on 2026-12-22 | Idea only: a small world in a corked bottle on a stand | Reference only. The archive holds no license or author, so nothing from it is in the repository or read at build time. The bottle in shot 08 is original (PROC-11) | `Lighthouse_in_a_Bottle.zip`, SHA-256 `2f03389d4622053bace49c49b0daf73e8b5cdb1f957dc18b3244cf713c6678b7`. The owner asked for the film to end this way, with the bottle standing upright |
+| REF-06 | Whale model with diffuse and normal maps, supplied by the owner on 2026-12-22 | None in the final design. The whale is drawn from the living animal, a rorqual | Measured and looked at only. **Ripped from a BioShock game**, so nothing from it is in the repository or read at build time | `PC___Computer_-_BioShock_-_Animals_-_Whale.zip`, SHA-256 `97aa694a27d7ed5063b5243bc0c528a27d7ae9ecd8d9577acbbb566782e7d2cd`. Measurements in the [whale study](../DESIGN/whale-reference-study.md) |
+| REF-07 | Five pictures of a lighthouse from a game, supplied by the owner on 2026-12-22 | None. The film's lighthouse is a separate, original design | Looked at only. Not in the repository, not read by the build | Rights holder: 2K / Take-Two |
 | REF-03 | Soundscape Studio Abyssal Deco Synth webpage supplied by user | Sound-design reference only | Not an integrated dependency | Translate broad ideas (distant phonograph, hull groans, sonar/brass resonance, current/cabin hum, flooded-space drips and long atrium reverb) into deterministic original synthesis. Do not copy code or samples without license review. |
 
 ## Owner-supplied assets in the picture
@@ -27,15 +29,16 @@ None. FONT-01, the typeface Federo, set the line "An unofficial fan film" and wa
 
 | ID | Asset | Source | Constraints |
 |---|---|---|---|
-| PROC-01 | Lighthouse, foundation and reef | `src/model.h`, shaded in `src/solid.h`, traced by `src/trace.h` | Original geometry built from code. No supplied model file is read |
-| PROC-02 | Winged guardian | `guardian()` in `src/model.h` | Original figure: helm, sunburst halo and two ranks of feathers, arms braced on the gallery. It is not the statue from any game or poster |
+| PROC-01 | Lighthouse, foundation and reef | `src/model.h`, shaded in `src/solid.h`, traced by `src/trace.h` | Original design, built from code: a round tower that flares into the rock, a winding band of sea-green tile, and a rising line of round windows |
+| PROC-02 | Lantern and finial | `lantern()` and `tail()` in `src/model.h` | Original design, built from code: a drum of amber glass in a diagonal lattice, a ribbed copper dome, and a whale's tail in brass |
 | PROC-03 | Six-panel Fresnel optic, beam and glare | `optic()` in `src/model.h`, `shaft()` and `glare()` in `src/lighthouse.h` | A panel faces the lens exactly at each note |
-| PROC-04 | Whale and calf | `src/cetacean.h` | Swept, keyframed mesh. Silhouette separation is tested |
+| PROC-04 | Whale and calf | `src/cetacean.h` | Swept, keyframed mesh, proportioned after living rorquals. Silhouette separation is tested |
 | PROC-05 | Ocean surface | `src/sea.h`, `physics.py` | Solver height field, ray-marched near the lens. Not a coupled fluid simulation |
 | PROC-06 | Rain, spray, buoy | `src/weather.h`, `splash.py`, `buoy.py`, `physics.py` | Solver caches with fixed seeds |
 | PROC-07 | Score and sound | `score.py` | Synthesis only |
 | PROC-08 | Pressure lock and bathysphere | `gate()`, `leaf()` and `bathysphere()` in `src/model.h` | Original design |
 | PROC-09 | Drowned city | `metropolis()` in `src/model.h`, light in `src/abyss.h` | Original design: towers built like ranks of organ pipes around a great glass bell. No landmark from the games is reproduced |
+| PROC-11 | Bottle, stand, cork, desk, room and window | `src/bottle.h` | Original design. The city behind the window is the film's own |
 | PROC-10 | Title sign | `src/sign.h` after OWNER-01. Lift, light and water in `src/title.h` | Reads SECOND SEA only. No BioShock wordmark, plaque or tagline |
 
 ## Required metadata for any new reference
@@ -53,6 +56,7 @@ Add a row with:
 ## Rights and provenance guardrails
 
 - This is an unofficial fan project. The film no longer says so on screen, so the README and any page that publishes it have to. Do not imply endorsement by 2K, Irrational Games or Take-Two.
+- The lighthouse, the city and the whale are original designs. Do not bring back a figure holding a globe, or any other design from a game.
 - Do not redistribute user-supplied model files unless the user confirms rights and intended distribution.
 - Do not add ripped game assets, copyrighted soundtrack recordings, film footage, commercial fonts or unlicensed samples.
 - The Abyssal Deco Synth page is a reference for design ideas; its source code and audio are not automatically reusable.

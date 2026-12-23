@@ -36,16 +36,16 @@ void attitude(){
 // The mother is clear of the title two seconds before the fade begins,
 // and the calf never swims through a word.
 void tableau(){
-    for(int f=990;f<COUNT;f++){
+    for(int f=990;f<1044;f++){
         Cut cut(f);
         assert(cut.line>cut.horizon+30&&cut.line<470);
         assert(cut.whales[0].nose.y>cut.line&&cut.whales[1].nose.y>cut.line);
     }
-    for(int f=1000;f<1059;f++){
+    for(int f=1000;f<1044;f++){
         Cut held(f);assert(held.fade()==1);
         assert(held.whales[0].nose.x-held.whales[0].length*.96f>1266+385);
     }
-    for(int f=955;f<COUNT;f++)assert(Cut(f).whales[1].nose.y-.2f*Cut(f).whales[1].length>600);
+    for(int f=955;f<1044;f++)assert(Cut(f).whales[1].nose.y-.2f*Cut(f).whales[1].length>600);
     assert(Cut(COUNT-1).fade()==0&&Cut(0).fade()==0);
 }
 int main(){
@@ -56,10 +56,10 @@ int main(){
         Cut cut(f);
         if(f)continuous(Cut(f-1),cut);
         assert(cut.u>=0 && cut.u<1 && cut.power>=0);
-        assert(cut.whales.size()==size_t(f<252?0:f<684?1:2));
-        if(f<684)continue;
+        assert(cut.whales.size()==size_t(f<252?0:f<684?1:f<1044?2:3));
+        if(f<684||f>=1044)continue;
         Plate plate(f,320,"build/cache");
-        Humpback adult(plate,cut.whales[0]),calf(plate,cut.whales[1]);
+        Rorqual adult(plate,cut.whales[0]),calf(plate,cut.whales[1]);
         vector<P> edges;
         for(int j=0;j<=40;j++)for(int side:{-1,1})for(float e:{0.f,1.f}){
             edges.push_back(adult.fluke(j/40.f,e,side).xy());

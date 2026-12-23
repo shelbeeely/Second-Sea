@@ -1,5 +1,24 @@
 # Render Review Log and Acceptance Gates
 
+## Original lighthouse and second pass on the 51-second cut (2026-12-22)
+
+The lighthouse no longer follows a design from a game. It is an original: a round tower that flares into the rock, a winding band of sea-green tile, round windows that climb with the stair, an amber lantern in a diagonal lattice, a copper dome and a whale's tail.
+
+| Critic's point | Response | State |
+|---|---|---|
+| Cork had no body in the neck | Modelled down the neck and seated on the glass | Done |
+| Splash appeared in one frame | Four impacts run from the waist to the head | Done |
+| Camera stopped dead | Long ease, then a slow drift through the hold | Done |
+| Glass edge was an even grey line | The room refracts through the rim, and the foot glows | Done |
+| Near tower hid the whale and calf | Moved left, so both are clear by the end of the shot | Done |
+| Sunburst window looked mis-built | It rises from the line of the desk, in a bolted rim | Done |
+| Title competed with the bottle | About a third smaller, set beside the stand | Done |
+| Flippers and dorsal fin looked stuck on | Given thickness and blended roots | Done |
+| Room is empty on the left | Kept dark for now | Open |
+| Eye highlight jumps at 575 and 629 | Her answer now swells in and out | Not re-checked frame by frame |
+
+Checks: five C++ checks pass, and a full 1224-frame preview was reviewed as a sheet. No master has been rendered from this version, so `review/reference.frames` still describes the 45-second cut and its test fails until then. Nobody has listened to the soundtrack.
+
 ## Status key
 
 - **OPEN:** observed defect or required work remains.

@@ -1,25 +1,25 @@
 # The Second Sea
 
-A lighthouse calls into an Atlantic storm, and a humpback answers. The camera follows her under, past her calf, to a drowned city glowing green on the sea floor. The last shot shows both seas at once: the light above the water line, and what it has been standing on.
+A lighthouse calls into an Atlantic storm, and a whale answers. The camera follows her under, past her calf, to a drowned city glowing green on the sea floor. Then both seas share one frame: the light above the water line, and what it has been standing on. The last shot draws back from the lamp and out through a wall of glass. The ocean, the tower and the city stand in a corked bottle on a desk.
 
-**45 seconds · 1,080 frames · 1920 × 816 · 24 fps · stereo 48 kHz**
+**51 seconds · 1,224 frames · 1920 × 816 · 24 fps · stereo 48 kHz**
 
-Every frame is computed by the source in this repository. A small C++ program on the CPU ray traces the lighthouse and the city, rasterises the whales, marches the sea and the murk, and writes raw pixels to FFmpeg. NumPy and SciPy synthesise the music and sound. Blender supplies simulation data only: waves, rain, spray and a buoy. It never renders a picture.
+Every frame is computed by the source in this repository. A small C++ program on the CPU ray traces the lighthouse, the city and the bottle, rasterises the whales, marches the sea and the murk, and writes raw pixels to FFmpeg. NumPy and SciPy synthesise the music and sound. Blender supplies simulation data only: waves, rain, spray and a buoy. It never renders a picture.
 
 A language model helped write the source. The build uses no image, video, speech or music generation model, and reads no footage, textures, samples or recordings. The title is the project owner's own logo, drawn by the renderer from its outlines and formulas ([record](docs/ASSET_REGISTER.md)). The build bundles no third-party assets. After dependencies are installed, rendering works offline.
 
-This is an unofficial fan film set in the BioShock universe. It is not endorsed by 2K, Irrational Games or Take-Two, and it uses none of their logos, artwork, music or game files.
+This is an unofficial fan film inspired by BioShock. It is not endorsed by 2K, Irrational Games or Take-Two, and it uses none of their logos, artwork, music or game files. The lighthouse, the drowned city, the whale, the title and the music were designed for this film and are built from code.
 
 ## Production design documents
 
 - [Active Production Checklist](docs/ACTIVE_CHECKLIST.md) — live task-by-task checklist on `main`; update it as work is completed.
-- [Creative Direction V2](docs/CREATIVE_DIRECTION_V2.md) — active creative authority for Rapture aesthetic, real licensed typography, new score, picture quality and creative acceptance.
+- [Creative Direction V2](docs/CREATIVE_DIRECTION_V2.md) — active creative authority for the look of the drowned city, real licensed typography, new score, picture quality and creative acceptance.
 - [Production Status](docs/PRODUCTION_STATUS.md) — concise current state, blockers and release readiness.
 
 The following documents are the continuity and approval authority for this cut:
 
-- [Visual Design Bible](docs/VISUAL_BIBLE.md) — lighthouse silhouette, guardian, materials, palette, cetacean design, camera grammar, lighting and sound identity.
-- [Storyboard and Shot Specification](docs/STORYBOARD.md) — seven timed shots, frame ranges, dramatic purpose, camera/action/sound notes and required review frames.
+- [Visual Design Bible](docs/VISUAL_BIBLE.md) — lighthouse silhouette, lantern, materials, palette, cetacean design, camera grammar, lighting and sound identity.
+- [Storyboard and Shot Specification](docs/STORYBOARD.md) — eight timed shots, frame ranges, dramatic purpose, camera/action/sound notes and required review frames.
 - [Asset and Reference Register](docs/ASSET_REGISTER.md) — provenance and distinction between supplied references and procedural runtime assets.
 - [Review Log and Acceptance Gates](docs/REVIEW_LOG.md) — observed defects, required evidence and delivery sign-off.
 
@@ -29,16 +29,16 @@ Creative Direction V2 is the active authority for creative decisions. Revision-1
 
 Open [Render film](https://github.com/shelbeeely/Second-Sea/actions/workflows/render.yml), select **Run workflow** on `main`, pick the cut and choose a quality. After the job passes, download its artifact from the run summary and extract the ZIP. Every push to `main` that changes more than Markdown requests a full master. Pull requests run tests and build stills. The workflow has read-only repository access and needs no custom secrets.
 
-The work is spread over several machines. One job bakes the physics, clouds and score. Up to eighteen jobs then render a part of the film each, one more draws the nine stills, and another runs the tests. The last job encodes the parts as one film, checks the result and uploads it. It starts only if everything before it passed. Solved physics is kept between runs until a solver script changes. A full master takes about six minutes, or about a minute more when the physics has to be solved again. Artifacts named `work-` and `part-` only pass files between the jobs and expire after a day.
+The work is spread over several machines. One job bakes the physics, clouds and score. Up to eighteen jobs then render a part of the film each, one more draws the ten stills, and another runs the tests. The last job encodes the parts as one film, checks the result and uploads it. It starts only if everything before it passed. Solved physics is kept between runs until a solver script changes. A full master takes about six minutes, or about a minute more when the physics has to be solved again. Artifacts named `work-` and `part-` only pass files between the jobs and expire after a day.
 
 | Quality | Output | Internal render |
 |---|---|---|
-| `proofs` | Nine PNGs, source inspector and score | 1280 × 544 |
-| `preview` | Full 45-second film at 960 × 408 | 960 × 408 |
-| `master` | Full 45-second film at 1920 × 816 | 2560 × 1088 |
-| `uhd` | Full 45-second film at 3840 × 1632 | 3840 × 1632 |
+| `proofs` | Ten PNGs, source inspector and score | 1280 × 544 |
+| `preview` | Full 51-second film at 960 × 408 | 960 × 408 |
+| `master` | Full 51-second film at 1920 × 816 | 2560 × 1088 |
+| `uhd` | Full 51-second film at 3840 × 1632 | 3840 × 1632 |
 
-Choose `current` to render the selected branch, or `original` to render the [original cut](https://github.com/shelbeeely/Second-Sea/tree/original-cut) with the current packaging tools. Movie packages include the video, a contact sheet, a pre-encode hash for every frame, the source inspector, nine separately rendered PNGs, stereo WAV, cue list, tool versions and checksums. Each movie must decode, contain all 1,080 frames, pass timing checks and match the independent stills before upload. Artifacts expire after 30 days. Save a copy to keep a particular render.
+Choose `current` to render the selected branch, or `original` to render the [original cut](https://github.com/shelbeeely/Second-Sea/tree/original-cut) with the current packaging tools. Movie packages include the video, a contact sheet, a pre-encode hash for every frame, the source inspector, ten separately rendered PNGs, stereo WAV, cue list, tool versions and checksums. Each movie must decode, contain all 1,224 frames, pass timing checks and match the independent stills before upload. Artifacts expire after 30 days. Save a copy to keep a particular render.
 
 For a matching local package run `make test && python3 deliver.py master`. Substitute any quality from the table. To spread a render over your own machines, see the notes at the top of [deliver.py](deliver.py). Each success replaces the previous `build/delivery/` package. To check a download, run `sha256sum -c SHA256SUMS` inside its extracted folder.
 
@@ -46,7 +46,7 @@ For a matching local package run `make test && python3 deliver.py master`. Subst
 
 The release pairs `The-Second-Sea.mp4` with `Frame-Inspector.html`. Put the two files together, open the HTML in a browser and use **Open local MP4** if automatic loading fails. The inspector also works as a source reader without video. It includes every shot state, the timed score events, the film source and the reference frame fingerprints. The HTML snapshot is for reading. Edit the files in the project to change the film.
 
-Try frame **162** for the call, **475** for the breach, **595** for the eye's answer, **812** for the city or **948** for the two seas. The numbered buttons jump between shots. The arrow keys step frames with the page focused, Shift moves a second, and Space plays or pauses. For pixel comparisons use the lossless PNG command below. Browsers seek in the compressed preview and can round presentation timestamps.
+Try frame **162** for the call, **475** for the breach, **595** for the eye's answer, **812** for the city, **948** for the two seas or **1190** for the bottle. The numbered buttons jump between shots. The arrow keys step frames with the page focused, Shift moves a second, and Space plays or pauses. For pixel comparisons use the lossless PNG command below. Browsers seek in the compressed preview and can round presentation timestamps.
 
 ## Build on Linux or WSL2
 
@@ -83,12 +83,13 @@ The frame command writes `build/frame-0475.png`. Frame indices start at zero. Th
 | Frames | Shot | Start here |
 |---|---|---|
 | 0–143 | Open water | [Tower and beam](src/lighthouse.h), [sea](src/sea.h), [buoy and clapper](buoy.py) |
-| 144–251 | The call | [Fresnel optic and guardian](src/model.h), [ray tracer](src/trace.h), [rain](src/weather.h) |
+| 144–251 | The call | [Fresnel optic, lantern and dome](src/model.h), [ray tracer](src/trace.h), [rain](src/weather.h) |
 | 252–359 | Undertow | [Looking up through the surface](src/abyss.h), [whale](src/cetacean.h) |
 | 360–539 | Breach | [Whale](src/cetacean.h), [spray](src/weather.h), [droplet solver](splash.py) |
 | 540–683 | Iris | [Eye and hide](src/cetacean.h), [her reply](score.py) |
 | 684–863 | Descent | [Drowned city](src/model.h), [its light](src/abyss.h), [separation test](tests/blocking.cpp) |
-| 864–1079 | The second sea | [Camera and staging](src/cut.h), [split water line](src/abyss.h), [the sign](src/sign.h), [its rise and the water coming off it](src/title.h) |
+| 864–1043 | The second sea | [Camera and staging](src/cut.h), [split water line](src/abyss.h), [the sign](src/sign.h), [its rise and the water coming off it](src/title.h) |
+| 1044–1223 | The bottle | [Glass, water, room and desk](src/bottle.h), [the move](src/cut.h), [what must fit inside](tests/bottle.cpp) |
 
 The render order is in [main.cpp](src/main.cpp). [Production notes](PRODUCTION.md) document the physics, artistic approximations, soundtrack and review pass.
 
