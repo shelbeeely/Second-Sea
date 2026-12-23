@@ -3,7 +3,7 @@
 **Status:** Development brief; story not yet locked  
 **Target runtime:** Approximately 5:00  
 **Existing repository film:** 51-second trailer / visual prologue  
-**Continuity authority:** [Robotics Bible](ROBOTICS_BIBLE.md), [Creative Direction V2](CREATIVE_DIRECTION_V2.md), [Visual Bible](VISUAL_BIBLE.md)
+**Continuity authority:** [Robotics Bible](ROBOTICS_BIBLE.md), [PHYSALIA Visual Design Specification](PHYSALIA_DESIGN.md), [Creative Direction V2](CREATIVE_DIRECTION_V2.md), [Visual Bible](VISUAL_BIBLE.md)
 
 ## 1. Deliverables and runtime distinction
 
@@ -57,9 +57,11 @@ A mechanical Big Daddy—preferably an Atlas or Bouncer silhouette—wakes or em
 
 PHYSALIA, designation MRI-BD-08-B, is a core character—not a monster-of-the-week reveal or disposable spectacle. The audience should encounter it as an individual with presence, memory and intent.
 
-Its signature Carmagnolle-inspired helmet is a hemispherical crown of individual glass viewports: a half globe of eyes providing near-360-degree awareness. The lenses track independently, giving PHYSALIA an unmistakable and subtly unsettling way of looking at the world.
+Its defining observation organ is a **complete sphere mounted above the central chassis**, not a conventional helmet or humanoid head. The sphere is covered over its entire surface—including top and underside—with individual pressure-resistant glass viewports, providing uninterrupted 360-degree awareness horizontally and vertically. There is no front, face or blind side. Each viewport has its own retaining ring, seal, fasteners and optical assembly, following the construction language of the Carmagnolle brothers' 1882 diving suit without copying its helmet shape. The lenses can track and focus independently, allowing PHYSALIA to observe multiple directions simultaneously.
 
-Its trailing zooid structures move with coordinated, distributed purpose. The audience should recognize one colony made from specialized, interdependent units. The scene should communicate character through movement, attention and choice rather than a biology lecture.
+The body is not required to be humanoid or bipedal. Its mechanical architecture is purpose-built around a living siphonophore-inspired colony: specialized, interdependent biological modules, flexible extensions and mechanical support structures functioning as one integrated organism. PHYSALIA must not look like an animal trapped inside a diving suit or a standard Big Daddy with an unusual head.
+
+The audience should read its character through distributed attention, coordinated appendage movement, patience and deliberate choices—not through a biology lecture. The full visual requirements are in the [PHYSALIA Visual Design Specification](PHYSALIA_DESIGN.md).
 
 ### 3:50–4:40 — A choice
 
@@ -105,7 +107,7 @@ Before extending the codebase for the short:
 2. Write a timed beat sheet with a maximum of 8–12 sequences.
 3. Create a storyboard / animatic with exact runtime.
 4. Decide which robot models must be built as foreground assets.
-5. Define the Physalia silhouette, movement language and biological/mechanical integration.
+5. Develop PHYSALIA's full-sphere observation organ, non-humanoid silhouette, colony/chassis interface and movement language against the [visual design specification](PHYSALIA_DESIGN.md).
 6. Scope environment reuse from the trailer without forcing its lighthouse/whale story into every scene.
 7. Create separate render, audio and review gates for the five-minute film.
 
@@ -114,7 +116,7 @@ Before extending the codebase for the short:
 - Is the human viewpoint a returning surface visitor, a Rapture-born survivor or a member of an established settlement?
 - Is the short set inside the McClendon complex, in a rebuilt district, or across both?
 - Which small robot is the emotional anchor?
-- Is Physalia protecting a location, a machine, a colony or a person?
+- Is PHYSALIA protecting a location, a machine, a colony or a person?
 - Does the ending reveal the colony's agency, MAIA's agency, or the possibility of a composite consciousness?
 
 Do not treat the recommended story shape as approved screenplay canon until these decisions are made.
