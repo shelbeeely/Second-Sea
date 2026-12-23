@@ -18,6 +18,22 @@ static float strikes(V from,V d,const vector<Instance>& also){
         if(i.mesh->cast<false>(a,b,k))h.t=min(h.t,k.t);}
     return h.t;
 }
+// In the lock and out over its sill the ball has water all round it: no part of the
+// tower and no column of the rock comes as near as its hull, or as the wheel on its
+// hatch. From where it is out, tests/bottle.cpp watches the rest of the way.
+static void berth(){
+    const int from=39*FPS,to=1043;float stone=1e9f,rock=1e9f,reach=0;
+    for(const Mesh::Face& q:W.pod.face)reach=max(reach,q.a.y);
+    #pragma omp parallel for schedule(dynamic,1) reduction(min:stone,rock)
+    for(int f=from;f<=to;f++){
+        const V at=Dive(f/float(FPS)).at;
+        for(const Mesh::Face& q:W.tower.face)stone=min(stone,apart(at,q));
+        for(const Mesh::Face& q:W.rock.face)rock=min(rock,apart(at,q));
+    }
+    printf("In the lock and on the way out of it the ball keeps %.1f from the stone and %.1f from the rock; its hull is %.1f and its hatch stands %.1f.\n",stone,rock,World::HULL,reach);
+    assert(Cut(from).gate==0&&Dive::gone(from/float(FPS))==Track::LOCK&&Dive(to/float(FPS)).at.z-World::HULL>World::GATE.z+World::GATE_Z);
+    assert(min(stone,rock)>max(World::HULL,reach)+1);
+}
 // Beside the rock the light is on the rock, close by, and it sweeps along it.
 static void searchlight(){
     int on=0,all=0;float nearest=1e9f;V was;
@@ -109,7 +125,7 @@ static void rounds(){
 }
 int main(int argc,char** argv){
     setvbuf(stdout,nullptr,_IOLBF,0);cloud.data=readData<V>("build/cache/sky.bin",Cloud::W*Cloud::H);
-    const struct {const char* name;void (*run)();} all[]={{"searchlight",searchlight},{"fathoms",fathoms},{"reveal",reveal},{"touch",touch},{"rounds",rounds}};
+    const struct {const char* name;void (*run)();} all[]={{"berth",berth},{"searchlight",searchlight},{"fathoms",fathoms},{"reveal",reveal},{"touch",touch},{"rounds",rounds}};
     for(const auto& q:all){bool on=argc<2;for(int i=1;i<argc;i++)on|=!strcmp(argv[i],q.name);if(on)q.run();}
     puts("The way down is seen from the lock to the city.");
     return 0;
