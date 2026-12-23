@@ -504,7 +504,7 @@ struct World {
         vector<P> p={{0,spring}};
         p.push_back({half,base});
         for(int i=0;i<=n;i++){float a=PI*i/n;p.push_back({half*cosf(a),spring+rise*sinf(a)});}
-        p.push_back({-half,base});
+        p.push_back({-half,base});p.push_back(p[1]);         // and back along the foot, or a wedge stays open under the middle
         return p;
     }
     void gate(){
@@ -601,7 +601,9 @@ struct World {
                 }
             }
         }
-        b.mat=TUNNEL;b.slab(arch(h+1,spring,rise,floor),z-84,z-83);
+        // It ends in a wall as wide as the opening, which closes the gap round the vault
+        // too, and goes down into the bed.
+        b.mat=TUNNEL;b.slab(arch(h+7,spring,rise+7,floor-12),z-84,z-83);
         // Back wall: a second, closed inner door with a great wheel.
         b.mat=BRONZE;
         for(int i=0;i<12;i++){
@@ -790,7 +792,14 @@ struct World {
         if(abs(p.x)<70&&p.y>40)h=min(h,-588.f+14*n);
         return h;
     }
-    void basalt(){columns(rock,330,330,3.7f,-1100,-950,[](P p){return reef(p);},77);}
+    // The lock is hollow back to its rear wall. Where a column would stand in it, the
+    // bed of the channel runs on, and the rest of that column begins over the vault.
+    void basalt(){
+        const float vault=GATE.y+GATE_SPRING+31;
+        auto lock=[](P p){return abs(p.x)<GATE_HALF+5&&p.y>GATE.z+GATE_Z-88&&p.y<=40;};
+        columns(rock,330,330,3.7f,-1100,-950,[&](P p){return reef(lock(p)?P{p.x,40.1f}:p);},77);
+        columns(rock,330,330,3.7f,vault,vault,[&](P p){return lock(p)?reef(p):-1100.f;},77);
+    }
     // ---- Bell buoy -------------------------------------------------------
     static constexpr float BUOY=15.5f;            // world units per solver metre
     void bell(){
