@@ -27,6 +27,8 @@ Found on the way:
 - Android makes a room only of sound with more than two channels, and only if the phone decodes it itself. It has to know AAC in 5.1, but not Dolby Digital or DTS, so the `.mkv` would not do for Pixel Buds. FFmpeg writes AAC with speakers at the sides in a way few decoders read. The film uses the plain layout, number 6, and a check looks for it.
 - Android's player library (Media3 1.8, read in its source) takes the track with more channels while Spatial Audio is on, and otherwise the stereo one. Both tracks have the same language, or it would choose by that first.
 
+Rendered in GitHub Actions in the `fast` size: [run 51441498487](https://github.com/shelbeeely/Second-Sea/actions/runs/51441498487) of `d89f5c2`, all tests passed. Both films were downloaded and decoded from end to end: 1,512 frames, 63 seconds, the same pictures in both.
+
 Still open:
 
 - **The owner's verdict on all of it, in motion and with sound.**
