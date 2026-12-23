@@ -24,7 +24,7 @@ On 2026-12-22 the owner decided two more, and they are not open:
 | 4 | Five receding storeys, bronze lantern housing, smoked blue-green glass | The lighthouse as it is in the game: a stepped plinth, one tall leaning shaft with a slot window in each face, a small watch room, and a slim winged figure holding a ruby globe |
 | 6 | A humpback | The species of the supplied reference model |
 
-The owner also asked for a new ending. The ocean, the lighthouse and the city stand in one corked bottle, upright so that it can hold the sea. On 2026-12-23 the owner chose how the film gets there: one continuous pull-back, with no cut or flash, in which the glass closes in. Later that day they asked for it to be slower. The track in place of a cable is the owner's request too, and section 5 now says so.
+The owner also asked for a new ending. The ocean, the lighthouse and the city stand in one corked bottle, upright so that it can hold the sea. On 2026-12-23 the owner chose how the film gets there: one continuous pull-back, with no cut or flash, in which the glass closes in. Later that day they asked for it to be slower. The bottle is Art Deco, 12.8 inches tall, with stepped shoulders, ribs at the corners and fine gold lines, and it holds the whole city. It stands in a room close to Jones Beach, New York. The track in place of a cable is the owner's request too, and section 5 now says so.
 
 The Fresnel optic, warm light rationing and motif rules still apply unchanged.
 
@@ -130,15 +130,14 @@ Warm light is scarce and meaningful. Keep the Fresnel beam warm against the cold
 | Undertow | low, close, fluid movement | anticipation |
 | Breach | controlled reveal with readable silhouette | wonder |
 | Eye | intimate, stable close-up | recognition |
-| The passing | falls past the pair with clear separation | tenderness / passage |
-| The reveal (shot 07) | wide enough to preserve tower + gateway; slow deliberate settle | recontextualization |
+| The reveal (shot 06) | wide enough to preserve tower + gateway; slow deliberate settle | recontextualization |
 | Bottle | one slow, unbroken move straight back from the lamp that never quite stops | how small it all is, and that someone kept it |
 
 No gratuitous handheld shake. Motion blur must not destroy the eye, fluke tips, guardian or lock doors. Match camera direction and subject travel at every cut.
 
 ## 10. Typography and graphics — revision-1 continuity notes
 
-The title is the owner's logo, a brass and verdigris sign hauled out of the sea in shot 07. It sinks back as shot 08 begins and is not seen again. What else is written on screen belongs to the place: two depth plates, 10 FATHOMS and 18 FATHOMS, and four names in neon, FINLEY, BELLA MIA'S, SIR PRIZE and FLEET HALL. The owner chose the names. The letters are drawn stroke by stroke in `src/sights.h` and copy no sign from the games. The staging still needs the owner's approval. Follow [Creative Direction V2](CREATIVE_DIRECTION_V2.md) for real licensed typefaces, font-engine integration, title composition, tests and provenance. Lettering must not obscure the guardian, optic, whale eye or bathysphere.
+The title is the owner's logo, a brass and verdigris sign hauled out of the sea in shot 06. It stays up over the water and ends inside the bottle in shot 07. There is only the one. What else is written on screen belongs to the place: two depth plates, 10 FATHOMS and 18 FATHOMS, and four names in neon, FINLEY, BELLA MIA'S, SIR PRIZE and FLEET HALL. The owner chose the names. The letters are drawn stroke by stroke in `src/sights.h` and copy no sign from the games. The staging still needs the owner's approval. Follow [Creative Direction V2](CREATIVE_DIRECTION_V2.md) for real licensed typefaces, font-engine integration, title composition, tests and provenance. Lettering must not obscure the guardian, optic, whale eye or bathysphere.
 
 ## 11. Sound identity — revision-1 motif continuity
 
