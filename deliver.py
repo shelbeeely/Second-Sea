@@ -25,7 +25,7 @@ import review
 
 PRESETS = {"proofs": (1280, 1280), "preview": (960, 960),
            "master": (1920, 2560), "uhd": (3840, 3840)}
-SAMPLES = tuple(n for n in (41, 148, 183, 219, 314, 475, 595, 744, 1090, 1390, 1534, 1838) if n < film.FRAMES)
+SAMPLES = tuple(n for n in (41, 148, 183, 219, 314, 475, 595, 910, 1104, 1210, 1354, 1658) if n < film.FRAMES)
 PARTS = film.BUILD/"parts"
 PLAN = film.BUILD/"plan.json"
 MACHINES, WORTHWHILE = 18, 240          # most parts, and core-seconds that justify one
@@ -210,7 +210,7 @@ def assemble(folder, quality, joined=False):
             print(f"## The Second Sea · {quality}\n\n{width} × {width*816//1920} · "
                   f"{len(SAMPLES)} independent PNGs · stereo 48 kHz\n", file=out)
             if frames:
-                print(f"Verified {film.FRAMES:,} frames at 24 fps and both {film.FRAMES//film.FPS}-second streams. "
+                print(f"Verified {film.FRAMES:,} frames at 24 fps and both {film.FRAMES/film.FPS:g}-second streams. "
                       f"All {len(SAMPLES)} PNGs matched their pre-encode frames.\n", file=out)
                 print(f"MP4 SHA-256 `{checksum(movie)}`\n", file=out)
 

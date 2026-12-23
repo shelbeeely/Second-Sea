@@ -16,12 +16,13 @@ CACHE = BUILD / "cache"
 RENDERER = BUILD / "renderer"
 RIDE = 21                        # seconds the bathysphere is given on its way down, as in src/core.h
 DRAW = 6                         # and seconds the last move is drawn out by
-FPS, FRAMES = 24, (51+RIDE+DRAW)*24
+GAP, SKIPPED = 684, 180           # the frame where the clock has a gap, and how many the film steps over
+FPS, FRAMES = 24, (51+RIDE+DRAW)*24-SKIPPED
 # The film does not say this on screen, so every copy carries it. The same words
 # open DISCLAIMER.md and the README.
 DISCLAIMER = ("The Second Sea is an unofficial, non-profit fan work. It is not affiliated with "
               "or endorsed by 2K Games or Take-Two Interactive.")
-SWELL = 1656                     # frames of open sea the solver writes; by then the glass has closed over it
+SWELL = 1656                     # frames of the clock with open sea in them; by then the glass has closed over it
 BLENDER = os.environ.get("BLENDER", "blender")
 JOBS = max(1, int(os.environ.get("JOBS", os.cpu_count() or 1)))
 os.environ.update(OMP_NUM_THREADS=str(JOBS), OPENBLAS_NUM_THREADS="1")
@@ -99,10 +100,10 @@ def bake():
 # the film out evenly between machines. It changes how long a render takes, never
 # what it draws.
 COST = ((0, .5), (143, .6), (144, 2.1), (163, 1.9), (202, .9), (251, .5), (252, .5), (359, .65),
-        (360, .8), (539, .75), (540, .5), (683, .55), (684, 1.1), (863, .9), (864, .4),
-        (903, .7), (922, 1.15), (946, 1.4), (1030, 1.5), (1170, 1.45), (1290, 1.5), (1330, 1.75),
-        (1380, 1.85), (1450, 2.0), (1547, 2.1), (1548, 4.0), (1564, 4.6), (1600, 4.4), (1616, 6.8),
-        (1632, 7.6), (1648, 4.5), (1684, 3.5), (1710, 2.4), (1790, 1.7), (1842, 1.4), (1871, 1.7))
+        (360, .8), (539, .75), (540, .5), (683, .55), (684, .4),
+        (723, .7), (742, 1.15), (766, 1.4), (850, 1.5), (990, 1.45), (1110, 1.5), (1150, 1.75),
+        (1200, 1.85), (1270, 2.0), (1367, 2.1), (1368, 4.0), (1384, 4.6), (1420, 4.4), (1436, 6.8),
+        (1452, 7.6), (1468, 4.5), (1504, 3.5), (1530, 2.4), (1610, 1.7), (1662, 1.4), (1691, 1.7))
 
 
 def checked_index(value):
@@ -130,7 +131,6 @@ def describe(n):
         "Undertow": ["src/abyss.h", *whale],
         "Breach": [*whale, "splash.py", *tower, "src/sea.h", "src/weather.h"],
         "Iris": [*whale, "src/abyss.h"],
-        "The passing": [*city, *whale],
         "The second sea": [*tower, *city, *whale, "src/dive.h", "src/sights.h", "src/sea.h", "src/title.h", "src/sign.h"],
         "The bottle": ["src/bottle.h", *tower, *city, *whale, "src/dive.h", "src/sights.h", "src/title.h", "src/sign.h"]
     }

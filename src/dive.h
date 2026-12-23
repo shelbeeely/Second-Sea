@@ -4,7 +4,7 @@
 // waits in the lock, runs out over the sill when the doors are open and follows
 // the line all the way down.
 // All of it is worked out from the clock, in the lighthouse's own frame, so the
-// running sea of shot 7 and the one in the bottle have it in the same place.
+// running sea of the farewell and the one in the bottle have it in the same place.
 struct Dive {
     static constexpr float LEAVE=40.4f;                     // the doors are open
     static inline bool lit=true;                            // tests/bottle.cpp puts the lamps out, to see what they add

@@ -49,11 +49,11 @@ def verify(ref, frames):
 
 
 def sheet(movie, output):
-    # Thirty-two positions, three to a shot and eleven down the long ride of
-    # shot 7, preserving the film aspect ratio. Keep this proof outside the
+    # Thirty-two positions, three to a shot and thirteen down the long ride of
+    # the second sea, preserving the film aspect ratio. Keep this proof outside the
     # source tree, just like the rendered master.
     frames = (41, 85, 128, 153, 183, 219, 262, 314, 353, 410, 475, 525,
-              552, 595, 636, 717, 769, 846, 875, 957, 1040, 1110, 1190, 1250, 1300, 1350, 1410, 1440, 1534, 1600, 1704, 1838)
+              552, 595, 636, 695, 777, 860, 930, 970, 1010, 1040, 1070, 1120, 1170, 1230, 1260, 1354, 1420, 1524, 1600, 1658)
     expr = "+".join(f"eq(n\\,{i})" for i in frames)
     vf = f"select={expr},scale=480:204,tile=4x8:padding=4:margin=4:color=0x07101c"
     output.parent.mkdir(parents=True, exist_ok=True)
@@ -70,7 +70,7 @@ def main():
     proof.add_argument("movie", type=Path, nargs="?", default=Path("build/The-Second-Sea.mp4"))
     proof.add_argument("-o", type=Path, default=Path("build/contact.png"))
     check = sub.add_parser("verify", help="Rebuild frames and verify pre-encode hashes")
-    check.add_argument("frames", nargs="*", type=film.checked_index, default=[41, 183, 314, 475, 595, 744, 1390])
+    check.add_argument("frames", nargs="*", type=film.checked_index, default=[41, 183, 314, 475, 595, 1104, 1210])
     diff = sub.add_parser("diff", help="Compare two full-length, same-resolution frame manifests")
     diff.add_argument("other", type=Path)
     for child in (check, diff):

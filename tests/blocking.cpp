@@ -30,7 +30,8 @@ void breach(){
 // sliding across the frame. Every shot of her has its own attitude.
 void attitude(){
     assert(Cut(466).whales[0].roll-Cut(384).whales[0].roll>.7f);
-    assert(Cut(690).whales[0].tilt>.4f&&Cut(860).whales[0].tilt<-.1f);      // from above her to below
+    assert(Cut(1160).whales[0].tilt>.4f&&Cut(1420).whales[0].tilt<-.1f);    // from above her to below, as she goes by
+    for(int f=1150;f<1430;f++)assert(Cut(f).whales[0].length>1150);          // as big as the frame can hold beside the rock
     assert(Cut(1180).whales[0].yaw-Cut(1290).whales[0].yaw>.15f);            // and away
 }
 // The horizon sits above the lens waterline and both whales are under the line.
@@ -57,9 +58,10 @@ int main(){
     float nearest=std::numeric_limits<float>::infinity();
     int closest=-1;
     breach();attitude();tableau();
-    for(int f=0;f<COUNT;f++){
-        Cut cut(f);
+    for(int i=0;i<FRAMES;i++){
+        const int f=onClock(i);Cut cut(f);
         if(f)continuous(Cut(f-1),cut);
+        assert(*Cut::names[cut.shot]&&(f<GAP||f>=GAP+SKIPPED));               // nothing in the film comes from the gap
         assert(cut.u>=0 && cut.u<1 && cut.power>=0);
         assert(cut.whales.size()==size_t(f<252?0:f<684?1:2));
         if(f<684||f>=1044+RIDE*FPS)continue;

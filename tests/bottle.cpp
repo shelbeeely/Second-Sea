@@ -42,7 +42,7 @@ static void fits(){
         printf("Frame %d: the tower clears the glass by %.2f cm; the tallest roof stands %.2f cm under the sea.\n",f,nearest,-roof);
     }
 }
-// Shot 8 opens on the frame that shot 7 ends on: the same lamp, the same tower,
+// The last shot opens on the frame that the farewell ends on: the same lamp, the same tower,
 // the same moon, the same line of water and the same bell.
 static void joins(){
     const Cut a(LATE+1043),b(LATE+1044),c(LATE+1044,true);const Pull& p=b.pull;

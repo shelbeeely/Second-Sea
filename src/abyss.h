@@ -110,26 +110,25 @@ struct Murk {
 };
 
 void Plate::skyline(){
-    if(c.shot<5)return;
+    if(c.shot<6)return;
     const World& built=town();
     Scene streets;
     streets.all.push_back(Instance::turned(built.city));
-    bool close=c.shot==5;
     // A dark rank close to the lens. It is kept apart, so she can pass behind.
-    streets.all.push_back(Instance::turned(built.spire,close?V{-300,0,100}:V{626,0,700}));
-    if(!close)sights().put(streets.all,c.t,false);
+    streets.all.push_back(Instance::turned(built.spire,{626,0,700}));
+    sights().put(streets.all,c.t,false);
     Rig g=rig;g.under=true;g.lamp=0;g.gate=0;g.dir={0,1,0};g.key={};
     g.zenith=V{.004f,.020f,.030f};g.ground=V{.006f,.120f,.055f}*c.city;g.city=c.city;g.song=c.flash;g.front=c.front;g.neon=c.neon;
-    const float lift=close?1.f:1.45f;      // the wide needs more light to read
+    const float lift=1.45f;                // the wide needs more light to read
     g.city*=lift;
-    Murk murk{close?1.f/1050:1.f/1250,c.city*lift*(close?1.f:1.30f),c.t,close?1250.f:1080.f,c.flash};
-    murk.front=c.front;murk.teal=c.teal;murk.day=close?1.f:day;
+    Murk murk{1.f/1250,c.city*lift*1.30f,c.t,1080.f,c.flash};
+    murk.front=c.front;murk.teal=c.teal;murk.day=day;
     Rig shade=g;shade.city*=.55f;shade.front+=1500;shade.zenith=V{.010f,.052f,.070f};
     veil.assign(img.size(),{});cover.assign(img.size(),0);
-    const int spp=close?4:5;
-    int first=c.shot==6?max(0,int((c.line-(c.held?90:24))*s)):0;
+    const int spp=5;
+    int first=max(0,int((c.line-(c.held?90:24))*s));
     vector<int> surface(w,0);
-    if(c.shot==6)for(int i=0;i<w;i++)surface[i]=max(0,int(lap((i+.5f)*px)*s)-1);
+    for(int i=0;i<w;i++)surface[i]=max(0,int(lap((i+.5f)*px)*s)-1);
     vector<V> lamps(img.size());
     for(int j=first;j<h;j++)for(int i=0;i<w;i++){
         if(j<surface[i])continue;
@@ -164,14 +163,13 @@ void Plate::skyline(){
         pix(i,j)+=halo;veil[j*w+i]+=halo*cover[j*w+i];
     }
     // Last light from the surface.
-    P source=c.shot==6?P{c.lamp.x+140,c.line-760}:P{1250,-900-300*c.u};
-    float y0=c.shot==6?c.line:0;
+    const P source={c.lamp.x+140,c.line-760};const float y0=c.line;
     box(0,y0-20,WIDTH,HEIGHT,[&](V& p,float x,float y){
-        if(c.shot==6&&y*s<surface[std::clamp(int(x*s),0,w-1)])return;
-        float fall=c.shot==6?ss(330,10,y-y0):ss(620,0,y+260*c.u);
+        if(y*s<surface[std::clamp(int(x*s),0,w-1)])return;
+        float fall=ss(330,10,y-y0);
         float r=shafts(x,y,source,c.t,1.5f);
-        p+=V{.010f,.058f,.072f}*(r*fall*(close?1.f-.55f*c.city:.95f*day));
-        if(c.shot==6)p+=V{.12f,.066f,.022f}*(r*fall*bell((x-c.lamp.x)/260)*(.12f+.6f*c.flash));
+        p+=V{.010f,.058f,.072f}*(r*fall*.95f*day);
+        p+=V{.12f,.066f,.022f}*(r*fall*bell((x-c.lamp.x)/260)*(.12f+.6f*c.flash));
     });
 }
 
@@ -183,12 +181,12 @@ void Plate::curtain(){
 // Marine snow with depth: near flakes are large, soft and quick.
 void Plate::snow(int count,float light){
     RNG r{9031u+97u*c.shot};
-    float drift=c.shot==5?190*c.u:c.shot==4?120*c.u:60*c.u;
+    float drift=c.shot==4?120*c.u:60*c.u;
     for(int i=0;i<count;i++){
         float z=r(.35f,3.2f),x=r(-200,2200),y=r(-100,980),a=r(),b=r();
         float near=1/z;
         x+=-drift*near+14*sinf(c.t*(.3f+.5f*a)+i)*near;
-        y+=(c.local*9+8*sinf(c.t*(.25f+.4f*b)+i*2.1f))*near*(c.shot==5?-2.2f:1);
+        y+=(c.local*9+8*sinf(c.t*(.25f+.4f*b)+i*2.1f))*near;
         x=fract((x+200)/2400)*2400-200;y=fract((y+100)/1080)*1080-100;
         if(c.shot==6&&y<c.line+10)continue;
         float radius=near>1.9f?2.2f*near:.55f+.45f*near;

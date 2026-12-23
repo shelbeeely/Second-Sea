@@ -183,7 +183,7 @@ struct Plate : Canvas {
             snprintf(buf,sizeof buf,"/rain%03d.bin",(f-Cut::marks[c.shot]+13*c.shot)%288);
             drops=readData<Drop>(cache+buf);
         }
-        if(c.shot!=1&&c.shot!=4&&c.shot!=5&&c.shot!=7){
+        if(c.shot!=1&&c.shot!=4&&c.shot!=7){
             snprintf(buf,sizeof buf,"/sea%04d.bin",f);
             ocean.load(readData<V>(cache+buf,65536),c.t);
         }

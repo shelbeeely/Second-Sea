@@ -1,6 +1,6 @@
 #pragma once
 #include "sign.h"
-// The owner's sign, hauled out of the second sea in shot 7. As the lens draws
+// The owner's sign, hauled out of the second sea in the farewell. As the lens draws
 // back it goes down again the way it came, before the glass has closed in.
 // Heights here are in the sign's units, measured from the water.
 struct Hoist {
