@@ -59,7 +59,7 @@ To check a download, compare `sha256sum The-Second-Sea.mp4` with the MP4 SHA-256
 
 `make movie` and `make inspector` put `The-Second-Sea.mp4` and `Frame-Inspector.html` side by side in `build/`. A local package holds both too. The workflow leaves only the MP4. Open the HTML in a browser and use **Open local MP4** if automatic loading fails. The inspector also works as a source reader without video. It includes every shot state, the timed score events, the film source and the frame fingerprints. The HTML snapshot is for reading. Edit the files in the project to change the film.
 
-Try frame **162** for the call, **475** for the breach, **595** for the eye's answer, **1104** for the city, **1204** for the arches, **1412** for the glass closing in, **1520** for the city in the bottle or **1658** for the whole of it. The numbered buttons jump between shots. The arrow keys step frames with the page focused, Shift moves a second, and Space plays or pauses. For pixel comparisons use the lossless PNG command below. Browsers seek in the compressed preview and can round presentation timestamps.
+Try frame **162** for the call, **475** for the breach, **595** for the eye's answer, **1104** for the city, **1210** for the arches, **1412** for the glass closing in, **1520** for the city in the bottle or **1658** for the whole of it. The numbered buttons jump between shots. The arrow keys step frames with the page focused, Shift moves a second, and Space plays or pauses. For pixel comparisons use the lossless PNG command below. Browsers seek in the compressed preview and can round presentation timestamps.
 
 ## Build on Linux or WSL2
 

@@ -31,6 +31,9 @@ Still open:
 
 - **The owner's verdict on all of it, in motion and with sound.**
 - As the walls come in, at about frame 1415, a dark tower near the lens passes in front of FLEET HALL for a moment.
+- FLEET HALL lights up while the whale is in front of it, and is first seen whole at about frame 1240.
+- Strands of weed cross the letters of NEPTUNE'S BOUNTY.
+- A preview of the whole film was rendered at 960 pixels: 1,692 frames, 70.5 seconds, both streams. No region of the picture jumps from one frame to the next between 684 and the end, except where a plate, a name or an arch is switched on. It has not been watched at speed by a person.
 - Two facts about the real ridge could not be checked at their sources. [Where Things Are](RAPTURE_MAP.md) marks them.
 - No full-size master of this cut has been rendered, so there is no `review/reference.frames` to compare against. The one of the 78-second film was dropped with that cut.
 
