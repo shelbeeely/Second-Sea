@@ -1,23 +1,24 @@
 #pragma once
 #include "dive.h"
 #include "landmarks.h"
+#include "entrance.h"
 #include "colossus.h"
 // What there is to see on the way down: two depth plates on the rock, the crabs,
 // a diver, an arm out of the dark, and in the city its landmarks, a colossus,
 // four names in neon and a second bathysphere on its rounds. Drawn only in the
 // farewell and in the bottle, so the city she passes earlier is left alone.
 struct Sights : Letters {
-    Mesh gauge,quarter,route,word[4],weed,diver,crab[2];
+    Mesh gauge,mouth,quarter,route,word[4],weed,diver,crab[2];
     // ---- On the rock ------------------------------------------------------
     // The lamps over each plate come on as the bathysphere comes down to it.
-    static constexpr V PLATE[2]={{152,-585,202},{158,-662,210}};
+    static constexpr V PLATE[2]={{140,-585,202},{140,-662,210}};
     void plates(){
         Builder b(gauge);const char* text[]={"10 FATHOMS","18 FATHOMS"};
         for(int k=0;k<2;k++){
-            const V o=PLATE[k];const float w=100,h=19.5f;
+            const V o=PLATE[k];const float w=92,h=18.5f;
             b.mat=GAUGE;b.id=2+k;b.box(o.x-w,o.x+w,o.y-h,o.y+h,o.z-4,o.z,.8f);
             b.mat=BRASS;b.id=0;b.tube({o+V{-w,-h,0},o+V{w,-h,0},o+V{w,h,0},o+V{-w,h,0},o+V{-w,-h,0}},1.7f,1.7f,6);
-            b.mat=GAUGE;write(b,text[k],o+V{0,0,2.2f},23.5f,2.0f,k,0,false,.22f);
+            b.mat=GAUGE;write(b,text[k],o+V{0,0,2.2f},22.f,1.9f,k,0,false,.21f);
             b.mat=IRON;b.id=0;
             for(float x:{-.8f,-.27f,.27f,.8f}){b.tube({o+V{x*w,h*.6f,-3},o+V{x*w*.7f,h*.6f,-120}},2.2f,2.2f,6);b.tube({o+V{x*w,-h*.6f,-3},o+V{x*w*.7f,h*.6f,-110}},1.5f,1.5f,6);}
             for(float x:{-.62f,0.f,.62f}){                       // hooded lamps on swan necks
@@ -51,7 +52,7 @@ struct Sights : Letters {
     // Lit up, they shift sideways, stop, and shift again.
     void perched(vector<Instance>& all,float t)const{
         int k=0;for(const Perch& p:ledge()){
-            const float at=47.1f+.13f*(k*5%6),q=t-at,go=ss(0,.35f,q)+ss(.8f,1.1f,q)+ss(1.5f,1.9f,q);
+            const float at=45.4f+.13f*(k*5%6),q=t-at,go=ss(0,.35f,q)+ss(.8f,1.1f,q)+ss(1.5f,1.9f,q);
             const bool run=(q>0&&q<.35f)||(q>.8f&&q<1.1f)||(q>1.5f&&q<1.9f);
             Instance i=Instance::turned(crab[run&&fract(q*7)>.5f],p.at+V{(k%2?1:-1)*3.2f*go,4.8f*p.size,1.2f*go},p.turn+.12f*go*(k%2?1:-1));
             for(V* v:{&i.x,&i.y,&i.z})*v=*v*(1/p.size);     // measured in shorter steps, a crab is larger
@@ -81,15 +82,15 @@ struct Sights : Letters {
     Instance sink(float t)const{return Instance::turned(diver,{-538+9*sinf(t*.7f),-470-58*(t-SINKS),70},.35f*sinf(t*.5f),.07f*sinf(t*1.3f));}
     // An arm out of the dark under the line. It feels its way up to the window,
     // draws across the glass and lets go. Built afresh for every frame.
-    static constexpr float REACH=57.7f,TOUCH=59.2f,LEAVE=60.7f,GONE=62.2f;
+    static constexpr float REACH=44.6f,TOUCH=45.75f,LEAVE=46.5f,GONE=47.6f;
     static bool reaching(float t){return t>REACH&&t<GONE;}
     static void arm(Mesh& m,const Dive& d,float t){
         const float q=ss(REACH,TOUCH,t)*ss(GONE,LEAVE,t),hull=26.2f;
-        const V root={128+4*sinf(t),-960,352},rest={138+9*sinf(t*1.7f),-868+7*sinf(t*2.3f),362};
+        const V root={-172+3*sinf(t),-832,186},rest={-222+9*sinf(t*1.7f),-752+7*sinf(t*2.3f),286};
         const float low=-1.15f+.30f*ss(TOUCH,LEAVE,t),high=.75f+.55f*ss(TOUCH-.3f,LEAVE,t);      // where on the round it lies
         vector<V> path;vector<float> r;
         auto cling=[&](float a,float thick){return d.at+(d.z*cosf(a)+d.y*sinf(a))*(hull+thick)+d.x*(3*sinf(a*2+t));};
-        const V in=mix(rest,cling(low,3.8f),q),away=norm(d.z*1.0f+V{0,-.8f,0}),bend={26+9*sinf(t*1.3f),96,8};
+        const V in=mix(rest,cling(low,3.8f),q),away=norm(d.z*1.0f+V{0,-.8f,0}),bend={-34+9*sinf(t*1.3f),84,64};
         const int N=22,K=11;
         for(int i=0;i<N;i++){const float u=float(i)/N,v=1-u;const V a=root,b=root+bend,c=in+away*(52-18*(1-q));
             path.push_back(a*(v*v*v)+b*(3*v*v*u)+c*(3*v*u*u)+in*(u*u*u)+V{3.5f*sinf(u*9-t*3),0,3*cosf(u*7-t*2.4f)}*(4*u*v));}
@@ -235,54 +236,48 @@ struct Sights : Letters {
             all.push_back(i);
         }
         if(t>50)all.push_back(round(t));
+        for(int k=0;k<2;k++)all.push_back(afar(k,t));
         for(size_t k=0;k<std::size(WEED);k++){
             const V o=WEED[k];Instance i=Instance::turned(weed,{o.x,Rapture::ground({o.x,o.y})-3,o.y},k*1.7f);const float a=.085f*sinf(t*.8f+k*1.9f)+.04f*sinf(t*1.7f+k),c=cosf(a),q=sinf(a);
             for(V* v:{&i.x,&i.y,&i.z})*v=V{v->x*c+v->y*q,v->y*c-v->x*q,v->z}*(1/o.z);
             all.push_back(i);
         }
     }
-    // The city has lines of its own, with stops, and other bathyspheres on them,
-    // built like ours. This one runs over the low roofs in front of the great bell.
+    // Other bathyspheres go about the city, as free in the water as ours. This one crosses
+    // low over the roofs in front of the great bell, from one stop to another.
     static constexpr float FIRST=-120,LAST=1035;              // from one stop to the other
     static constexpr float JOIN=FIRST+14+75*9.5f;            // where it is when the picture turns out to be a bottle
     static V lane(float x,float side=0,float up=0){const float a=PI*(x-FIRST)/(LAST-FIRST);return{x,222+up,-40-16*sinf(a)-side};}
-    void railway(){
+    // Its two stops: a platform under a canopy. The first belongs to the Medical Pavilion,
+    // tiled, with a green cross; the other to Fontaine Futuristics, all fins and speed.
+    void stops(){
         Builder b(route);constexpr float LOW=-26.6f;
-        auto along=[&](float z,float y,float r,int sides){vector<V> p;for(int k=0;k<=70;k++)p.push_back(lane(mix(FIRST,LAST,k/70.f),z,LOW+y));b.tube(p,r,r,sides);};
-        b.mat=BRASS;b.id=910;for(int k:{-1,1})along(k*9.f,-1.3f,1.35f,6);
-        b.mat=IRON;b.id=911;for(int k:{-1,1})along(k*9.f,-4.6f,1.6f,6);
-        int n=0;for(float x=FIRST;x<LAST-13;x+=13,n++){
-            b.mat=IRON;b.id=911;b.tube({lane(x,-12,LOW-3),lane(x,12,LOW-3)},1.1f,1.1f,5);
-            if(n%6==3){const V p=lane(x,-13.5f,LOW-1.5f);b.tube({lane(x,-11,LOW-3),p},.9f,.9f,4);b.mat=GLOW;b.id=4;b.ball(p+V{0,1.2f,0},1.7f,8);}
-        }
-        // Piers, where there is room for them between the houses.
-        float last=-1e9f;for(float x=FIRST+12;x<=LAST-6;x+=6){
-            if(x-last<130)continue;
-            const V p=lane(x);bool room=true;for(const World::Block& k:World::plan())if((k.id||k.kind==World::SITE)&&len(P{p.x,p.z}-k.at)<k.half*1.15f+22)room=false;
-            if(!room)continue;
-            last=x;b.mat=IRON;b.id=911;const float top=p.y+LOW-5;
-            // One slender post with a fork at its head. The line only guides the ball, it carries no road.
-            for(int k:{-1,1})b.tube({lane(x,-k*9.f,LOW-4.5f),{p.x,top-22,p.z}},1.5f,1.8f,6);
-            b.tube({{p.x,top-20,p.z},{p.x,Rapture::ground({p.x,p.z})-8,p.z}},2.0f,3.0f,7);
-        }
-        // A stop at either end: a platform behind the line under a rounded canopy, and
-        // over it the sign of the line, a dark disc in a ring of light.
         for(float x:{FIRST,LAST}){
-            const V p=lane(x,0,LOW);const float e=x<0?1:-1,a=p.x-8*e,c=p.x+58*e,lo=min(a,c),hi=max(a,c),z=p.z-44;
+            const bool clinic=x<0;
+            const V p=lane(x,0,LOW);const float e=clinic?1:-1,a=p.x-8*e,c=p.x+58*e,lo=min(a,c),hi=max(a,c),mid=(lo+hi)/2,z=p.z-44;
             b.mat=CONCRETE;b.id=773;b.box(lo,hi,p.y-6,p.y-1,z-18,z+20,.8f);b.box(lo+22,hi-22,-6,p.y-6,z-10,z+10,.8f);
             for(float q:{lo+5,hi-5}){b.mat=IRON;b.id=911;b.tube({{q,p.y-1,z+12},{q,p.y+44,z+12}},1.5f,1.5f,6);}
-            b.mat=CONCRETE;b.id=773;b.box(lo-6,hi+6,p.y+44,p.y+48,z-20,z+24,1.4f);b.box(lo+4,hi-4,p.y+48,p.y+52,z-14,z+18,1.4f);
-            b.box(lo+2,hi-2,p.y-1,p.y+44,z-18,z-15,.4f);b.mat=GLOW;b.id=4;for(float q=lo+12;q<hi;q+=14)b.ball({q,p.y+41.5f,z+14},1.5f,8);
-            const V o={(lo+hi)/2,p.y+72,z+8};b.mat=IRON;b.id=911;b.tube({o+V{0,-20,0},o+V{0,-14,0}},1.6f,1.6f,6);
-            vector<V> ring;for(int k=0;k<=36;k++)ring.push_back(o+V{14*sinf(TAU*k/36),14*cosf(TAU*k/36),0});
-            b.O=o;b.Y={0,0,1};b.X={1,0,0};b.Z={0,-1,0};b.lathe({{0,-2},{12.4f,-2},{12.4f,1},{0,1}},32);b.O={};b.yaw(0);
-            b.mat=GLOW;b.id=4;b.tube(ring,1.5f,1.5f,7);
+            b.mat=CONCRETE;b.id=773;b.box(lo-6,hi+6,p.y+44,p.y+48,z-20,z+24,1.4f);b.box(lo+2,hi-2,p.y-1,p.y+44,z-18,z-15,.4f);
+            b.mat=GLOW;b.id=4;for(float q=lo+12;q<hi;q+=14)b.ball({q,p.y+41.5f,z+14},1.5f,8);
+            const V o={mid,p.y+72,z+8};
+            if(clinic){
+                b.mat=CONCRETE;b.id=773;b.box(lo+4,hi-4,p.y+48,p.y+53,z-14,z+18,1.4f);b.box(mid-15,mid+15,p.y+53,p.y+91,z-6,z+5,1.2f);
+                b.mat=GLOW;b.id=Landmarks::MINT;for(float q:{45.6f,50.2f})b.tube({{lo-2,p.y+q,z+(q<48?24.5f:18.5f)},{hi+2,p.y+q,z+(q<48?24.5f:18.5f)}},.8f,.8f,6);
+                const float w=4.4f,l=12;const vector<P> cross={{-w,l},{w,l},{w,w},{l,w},{l,-w},{w,-w},{w,-l},{-w,-l},{-w,-w},{-l,-w},{-l,w},{-w,w}};
+                vector<V> line;for(size_t k=0;k<=cross.size();k++){const P q=cross[k%cross.size()];line.push_back(o+V{q.x,q.y,-1.5f});}b.tube(line,1.25f,1.25f,7);
+            }else{
+                // Three fins swept back, a tail that stands up over them, and lines of light along the edges.
+                for(int k=0;k<3;k++){const float y=p.y+50+7.5f*k,in=11.f*k;b.mat=CONCRETE;b.id=773;b.slab({{lo-14+in,y},{hi+2-in*.4f,y},{hi-3-in*.4f,y+3.4f},{lo-6+in,y+3.4f}},z-12+3*k,z+20-4*k);
+                    b.mat=GLOW;b.id=Landmarks::PALE;b.tube({{lo-13+in,y+.6f,z+20.6f-4*k},{hi+1-in*.4f,y+.6f,z+20.6f-4*k}},.8f,.8f,6);}
+                b.mat=CONCRETE;b.id=773;b.slab({{mid-4,p.y+68},{hi-9,p.y+68},{hi-2,p.y+108},{hi-9,p.y+108}},z-3,z+3);
+                b.mat=GLOW;b.id=Landmarks::PALE;b.tube({{mid-4,p.y+68,z+3.4f},{hi-9,p.y+108,z+3.4f},{hi-2,p.y+108,z+3.4f}},.9f,.9f,6);
+            }
         }
     }
     // Weed, in stands as tall as houses. It grows thick round Arcadia, the market and the
     // range, and thinner by the wharf. Each stand sways from its foot, and none stands in
     // front of a name. The last number is how tall it is.
-    static constexpr V WEED[]={{262,-206,1.02f},{208,-262,1.20f},{300,-160,.78f},{352,-138,.66f},{618,-150,.72f},{656,-190,1.0f},{690,-330,1.28f},{830,-262,.80f},{968,-250,1.0f},{986,-170,.80f},{846,-170,.50f},{684,-420,1.05f},{-318,-330,.92f},{-296,-196,.60f}};
+    static constexpr V WEED[]={{262,-206,1.02f},{208,-262,1.20f},{300,-160,.78f},{352,-138,.66f},{618,-150,.72f},{638,-190,1.0f},{668,-330,1.28f},{830,-262,.80f},{968,-250,1.0f},{986,-170,.80f},{846,-170,.50f},{684,-420,1.05f},{-318,-330,.92f},{-296,-196,.60f}};
     void kelp(){
         Builder b(weed);b.mat=CONCRETE;b.id=781;
         for(int k=0;k<13;k++){
@@ -299,11 +294,17 @@ struct Sights : Letters {
         const float x=t<64.5f?FIRST+14+75*ramp(54,56,t):JOIN+(LAST-24-JOIN)*(1-expf((64.5f-t)*75/(LAST-24-JOIN)));
         Instance i;i.mesh=&world().pod;i.at=lane(x);i.z=norm(lane(x+1)-lane(x-1));i.x=norm(cross(V{0,1,0},i.z));i.y=cross(i.z,i.x);return i;
     }
+    // And two far off among the towers, hardly more than their lamps.
+    static Instance afar(int k,float t){
+        const V o=k?V{430+13*(t-40),348+7*sinf(t*.31f),-716}:V{-470-12*(t-40),380+5*sinf(t*.27f+2),-620},z={k?1.f:-1.f,0,.10f};
+        Instance i;i.mesh=&world().pod;i.at=o;i.z=norm(z);i.x=norm(cross(V{0,1,0},i.z));i.y=cross(i.z,i.x);return i;
+    }
     Sights(){
-        plates();crabs();suit();statue();railway();kelp();neon();
-        Builder b(quarter);
-        Landmarks::all(b);
-        for(Mesh* m:{&gauge,&quarter,&route,&word[0],&word[1],&word[2],&word[3],&weed,&diver,&crab[0],&crab[1]})m->build();
+        plates();crabs();suit();statue();stops();kelp();neon();
+        {Builder b(quarter);Landmarks::all(b);}
+        {Builder b(mouth);Entrance::build(b);}
+        {Builder b(gauge);Entrance::dock(b);}
+        for(Mesh* m:{&gauge,&mouth,&quarter,&route,&word[0],&word[1],&word[2],&word[3],&weed,&diver,&crab[0],&crab[1]})m->build();
     }
 };
 inline const Sights& sights(){static const Sights s;return s;}

@@ -175,16 +175,21 @@ namespace sdf {
 }
 
 // Every fixed or moving solid in the film. Built once per process.
-// The line the bathysphere rides: out of the lock, round the shoulder of the
-// rock and down in one long turn to the great bell. Measured along the ground;
-// heights are those of the middle of the ball.
+// The way the bathysphere goes. There is no track: it hangs in the water and steers for
+// itself. The route is the one in the owner's reference video, seen from outside. Out of
+// the lock and down the rock; away from it towards the city; across in front of the towers,
+// under a walkway of glass, to the great statue; and round into the arches at the Welcome
+// Pavilion. Measured along the ground; heights are those of the middle of the ball.
 struct Track {
-    static constexpr float LOCK=42,OUT=66,END=1180,DROP=26.6f;     // where it waits; the end of the level; the end of the line; its middle above the rails
-    static constexpr P way[]={{0,20},{0,62},{0,124},{-20,190},{-80,231},{-160,237},{-216,258},{-236,306},{-215,350},{-165,370},{-85,377},{0,374},{70,360},{130,330},{182,290},{232,248},{296,214},{372,196}};
+    static constexpr float LOCK=42,OUT=66,END=2070,RIM=1910.7f,DROP=26.6f;     // where it waits; the end of the level; the end of the way; the rim; its middle above the cradle in the lock
+    static constexpr float SLOPE=.21156f,HILL=.1278f;                // how steeply it goes in: just as the lens looks down on it; and before that
+    // The last stretch is dead straight along the line of sight, through the arches
+    // (entrance.h); then away to the right inside, where it cannot be seen any more.
+    static constexpr P way[]={{0,20},{0,62},{0,124},{-20,190},{-80,231},{-160,238},{-226,262},{-268,312},{-262,376},{-206,432},{-118,482},{-10,534},{110,588},{230,642},{340,686},{410,707.4f},{462.7f,710.3f},{489.1f,696.6f},{504.3f,670.9f},{503.5f,641.2f},{487.1f,616.4f},{460.1f,604},{409.5f,602.8f},{388.7f,594.3f},{374,577.3f},{368.7f,555.4f},{375,495.7f},{382.3f,426.1f},{389.6f,356.5f},{395.8f,296.8f},{401,247.1f},{405.8f,209},{425,184},{466,172},{520,169}};
     static constexpr int N=std::size(way),FINE=1024;
     struct Stand {V at,x,y,z;};
     vector<P> plan;                                                 // even steps along the ground
-    static float fall(float s){return .60f*ramp(OUT,OUT+110,s)-.53f*ramp(290,470,s)+.43f*ramp(610,750,s);}
+    static float fall(float s){return .60f*ramp(OUT,OUT+110,s)-.53f*ramp(290,470,s)+(HILL-.07f)*ramp(470,620,s)+(SLOPE-HILL)*ramp(1520,1620,s);}
     Track(){
         // A natural cubic through the points, by the chords between them.
         float at[N]={},g[N]={};P u[N],bend[N];
@@ -679,9 +684,18 @@ struct World {
         };
         window(0,.02f,9.6f,7,14);window(1.12f,.05f,4.4f,9,9);window(-1.12f,.05f,4.4f,9,9);
         // The hatch over the crew, bolted down from outside, with its wheel.
-        on(0,1.12f);b.mat=BRONZE;b.id=903;b.lathe({{8.4f,R-2.f},{8.4f,R-.2f},{7.2f,R+.5f},{0,R+1.1f}},40);
-        b.mat=BRASS;for(int i=0;i<10;i++){const float a=TAU*i/10;b.ball({7.5f*sinf(a),R+.35f,7.5f*cosf(a)},.5f,7);}
+        on(0,1.42f);b.mat=BRONZE;b.id=903;b.lathe({{8.f,R-2.f},{8.f,R-.2f},{6.8f,R+.5f},{0,R+1.1f}},40);
+        b.mat=BRASS;for(int i=0;i<10;i++){const float a=TAU*i/10;b.ball({7.1f*sinf(a),R+.35f,7.1f*cosf(a)},.5f,7);}
         b.lathe({{2.6f,R+1.8f},{3.1f,R+2.1f},{2.6f,R+2.4f},{2.1f,R+2.1f},{2.6f,R+1.8f}},24);
+        // Three fish over the round door, side by side, with their mouths wide open.
+        for(int k:{-1,0,1}){
+            on(k*.40f,k?.70f:.76f);b.mat=BRASS;b.id=905;b.Z=b.Z*1.22f;                       // taller than they are wide
+            b.lathe({{3.3f,R-1.5f},{3.5f,R+.6f},{2.9f,R+1.9f},{2.5f,R+2.7f},{2.9f,R+3.4f},{2.7f,R+3.9f},{2.0f,R+3.7f},{1.7f,R+2.8f}},24);
+            b.mat=IRON;b.lathe({{1.7f,R+2.8f},{1.5f,R+1.2f},{0,R+.9f}},16);b.mat=BRASS;
+            for(int e:{-1,1}){b.ball({e*2.7f,R+1.6f,-1.5f},.85f,8);
+                b.slab({{e*3.0f,R+.2f},{e*4.7f,R+1.6f},{e*4.4f,R+.1f},{e*4.9f,R-.8f},{e*3.1f,R-.9f}},-.35f,.35f);}
+            for(int q=0;q<4;q++)b.tube({{0,R+2.0f-.5f*q,-2.8f-.55f*q},{0,R+3.4f-.8f*q,-4.0f-.9f*q}},.5f,.22f,5);
+        }
         // Lamps, low against the hull. `Dive` lights the water in front of them.
         auto light=[&](V at,V look,float r,uint32_t id){
             b.O={};b.yaw(0);look=norm(look);const V in=norm(at)*(R-1);
@@ -700,27 +714,16 @@ struct World {
         for(int s:{-1,1}){b.tube({{s*9.f,-24.4f,-11},{s*9.f,-25.4f,-7},{s*9.f,-25.4f,7},{s*9.f,-24.4f,11}},1.2f,1.2f,8);
             for(int k:{-1,1})b.tube({{s*8.5f,-21,k*6.f},{s*9.f,-25,k*6.f}},1.1f,1.1f,7);}
     }
-    // Two rails on a braced girder, a lamp every so often, and tall legs that go
-    // down out of sight.
-    void railway(){
-        Builder b(line);const Track& t=track();const float from=30,to=Track::END-20;
+    // The cradle it waits in, inside the lock. From the sill on there is nothing under it.
+    void cradle(){
+        Builder b(line);const Track& t=track();const float from=24,to=60;
         auto on=[&](float s,float x,float y){const Track::Stand q=t.stand(s);return q.at+q.x*x+q.y*(y-Track::DROP);};
-        auto along=[&](float x,float y,float r,float step,int sides){vector<V> p;for(float s=from;s<=to;s+=step)p.push_back(on(s,x,y));b.tube(p,r,r,sides);};
-        b.id=910;b.mat=BRASS;for(int s:{-1,1})along(s*9.f,-1.3f,1.35f,7,6);
-        b.id=911;b.mat=IRON;for(int s:{-1,1})along(s*9.f,-4.6f,1.6f,7,6);
-        along(0,-15,1.7f,9,6);
-        int n=0;for(float s=from;s<to;s+=13,n++){
-            b.mat=IRON;b.tube({on(s,-12,-3),on(s,12,-3)},1.1f,1.1f,5);
-            for(int k:{-1,1}){b.tube({on(s,k*9.f,-4.2f),on(s+6.5f,0,-15)},.8f,.8f,5);b.tube({on(s+6.5f,0,-15),on(s+13,k*9.f,-4.2f)},.8f,.8f,5);}
-            if(n%9==4)for(int k:{-1,1}){const Track::Stand q=t.stand(s);const V p=on(s,k*13.5f,-1.5f);b.mat=IRON;b.tube({on(s,k*11.f,-3),p},.9f,.9f,5);b.mat=PILOT;b.id=1;b.ball(p+q.y*1.2f,1.3f,10);b.id=911;}
-            // A pier under every seventh frame, two legs braced together.
-            if(n%7==5){
-                const Track::Stand q=t.stand(s);const V side=q.x,top=on(s,0,-13);b.mat=IRON;
-                auto leg=[&](int k,float y){const float f=(top.y-y)/420;return V{top.x+side.x*k*(8+26*f),y,top.z+side.z*k*(8+26*f)};};
-                for(int k:{-1,1})b.tube({on(s,k*9.f,-4.5f),leg(k,top.y-4),leg(k,-1010)},1.8f,2.4f,7);
-                for(float y=top.y-8;y>-980;y-=52)for(int k:{-1,1})b.tube({leg(k,y),leg(-k,y-52)},.9f,.9f,5);
-            }
+        for(int s:{-1,1}){
+            b.mat=BRASS;b.id=910;b.tube({on(from,s*9.f,-1.3f),on(to,s*9.f,-1.3f)},1.35f,1.35f,7);
+            b.mat=IRON;b.id=911;b.tube({on(from,s*9.f,-4.6f),on(to,s*9.f,-4.6f)},1.6f,1.6f,7);
+            for(float q:{from+3,(from+to)/2,to-3})b.tube({on(q,s*9.f,-4.6f),on(q,s*11.f,-30)},1.6f,2.0f,7);
         }
+        for(float q=from+2;q<to;q+=8)b.tube({on(q,-10,-4),on(q,10,-4)},1.1f,1.1f,5);
     }
     void optic(){
         // A ball of cast glass just inside the ruby one, with six round
@@ -766,8 +769,12 @@ struct World {
             }
         }
     }
+    // Jagged stacks round the islet: place, how high they stand out of the sea, how blunt they are,
+    // and which way each is drawn out. Bare rock, like all that is above water here.
+    struct Stack {P at;float top,blunt,turn;};
+    static constexpr Stack STACK[]={{{-146,34},25,.40f,.5f},{{-168,58},11,.44f,1.1f},{{-138,-52},33,.42f,2.6f},{{142,40},28,.42f,-.7f},{{170,14},17,.46f,.3f},{{196,56},7,.60f,1.4f},{{126,-88},37,.44f,.9f},{{-22,-158},27,.46f,1.6f},{{-202,-22},8,.60f,-.9f}};
     // Plan height of the reef. The tower stands almost bare in open ocean, on
-    // a drowned pinnacle. Shared with the surf in sea.h.
+    // a drowned pinnacle: the top of a mountain. Shared with the surf in sea.h.
     static float reef(P p){
         float a=atan2f(p.y,p.x),r=len(p);P d=p/(r+1e-3f);
         float n=field.f(p.x*2.1f+400,p.y*2.1f+90),fine=field.n(p.x*.21f,p.y*.21f);
@@ -778,6 +785,10 @@ struct World {
         h-=out*(4.6f-1.9f*clamp(out/150)+1.6f*field.n(d.x*3.7f+3,d.y*3.7f+out*.012f));
         h+=(r<skirt?20:64)*n;
         h=mix(h,floorf(h/9.5f+.5f)*9.5f,.45f)+6*fine;
+        for(const Stack& s:STACK){
+            P q=rot(p-s.at,s.turn);q.y*=1.9f;q.x*=q.x>0?1.9f:.75f;const float far=len(q);if(far>95)continue;       // steep on one side, as basalt breaks
+            h=max(h,SEA+s.top-far/s.blunt+s.top*.5f*(rib+n)+17*field.n(p.x*.33f+7,p.y*.33f)+9*fine);
+        }
         // The lock and its channel stay clear of rock.
         if(abs(p.x)<70&&p.y>40)h=min(h,-588.f+14*n);
         return h;
@@ -946,29 +957,47 @@ struct World {
             }
         }
         b.O={};
-        // The heart. An arcade, a drum, and a ribbed bell of glass.
-        V at={HEART.x,0,HEART.y};
+        // The heart: Arcadia. A round hall with tall lit windows between its piers, and on it
+        // a shallow dome of clear glass, held by a few heavy ribs that meet in a hub. One
+        // sees into the gardens under it, and out through the far side.
+        V at={HEART.x,0,HEART.y};auto out=[&](float a,float r,float y){return at+V{sinf(a)*r,y,cosf(a)*r};};
         b.id=1;b.mat=CONCRETE;
-        turn(b,{{BELL*1.30f,0},{BELL*1.30f,10},{BELL*1.22f,14},{BELL*1.10f,14}},64,at);
-        b.mat=GLASSHOUSE;b.id=2;turn(b,{{BELL*.96f,14},{BELL*.96f,78}},64,at);
-        b.mat=CONCRETE;b.id=1;
-        for(int i=0;i<40;i++){
-            float a=TAU*i/40;V o=at+V{sinf(a),0,cosf(a)}*(BELL*1.02f);
-            turn(b,{{4.6f,12},{3.9f,20},{3.6f,72},{5.4f,80}},9,o);
+        turn(b,{{BELL*1.24f,-30},{BELL*1.24f,8},{BELL*1.16f,12},{BELL*1.12f,20},{BELL*1.03f,20}},72,at);
+        turn(b,{{BELL*1.03f,20},{BELL*1.03f,140}},72,at);
+        constexpr int BAY=24;
+        for(int i=0;i<BAY;i++){
+            const float a=TAU*i/BAY;b.O=at;b.yaw(a);
+            // The window: a tall round-headed light, its bars, and a stone frame.
+            const float w=15.5f,z=BELL*1.045f;vector<P> arch={{0,60},{-w,28},{w,28}};for(int k=0;k<=8;k++)arch.push_back({w*cosf(PI*k/8),112+w*sinf(PI*k/8)});arch.push_back({-w,28});
+            b.mat=GLASSHOUSE;b.id=4;for(size_t k=1;k+1<arch.size();k++)b.tri({arch[0].x,arch[0].y,z},{arch[k].x,arch[k].y,z},{arch[k+1].x,arch[k+1].y,z},arch[0]+P{w,0},arch[k]+P{w,0},arch[k+1]+P{w,0});
+            b.mat=IRON;b.id=0;for(float x:{-5.2f,5.2f})b.tube({{x,28,z+.6f},{x,124,z+.6f}},.9f,.9f,5);for(float y:{58.f,88.f,112.f})b.tube({{-w,y,z+.6f},{w,y,z+.6f}},.9f,.9f,5);
+            b.mat=CONCRETE;b.id=1;vector<V> rim={{-w-1,20,z}};for(int k=8;k>=0;k--)rim.push_back({(w+1)*cosf(PI*k/8),112+(w+1)*sinf(PI*k/8),z});rim.push_back({w+1,20,z});b.tube(rim,1.8f,1.8f,6);
+            b.yaw(a+PI/BAY);b.box(-5.2f,5.2f,12,150,BELL*1.02f,BELL*1.085f,1.4f);b.box(-3,3,150,166,BELL*1.02f,BELL*1.075f,1);
+            // Every fourth pier goes on as a fin, up past the foot of the dome.
+            if(i%4==1){const float r=BELL*1.06f;b.box(-4.2f,4.2f,150,204,r-9,r+3,1.6f);b.box(-2.4f,2.4f,204,222,r-7,r+1,1.2f);b.mat=IRON;b.tube({{0,222,r-3},{0,250,r-3}},1.1f,.4f,6);}
+            b.O={};b.yaw(0);
         }
-        turn(b,{{BELL*1.06f,78},{BELL*1.08f,82},{BELL*1.08f,92},{BELL*.99f,95}},64,at);
-        b.mat=GLASSHOUSE;b.id=3;
-        vector<P> bell;for(int i=0;i<=18;i++){float a=PI*.5f*i/18;bell.push_back({BELL*.98f*powf(max(0.f,cosf(a)),.86f),94+BELL*1.02f*sinf(a)});}
-        turn(b,bell,96,at);
         b.mat=CONCRETE;b.id=1;
-        for(int i=0;i<16;i++){                          // ribs stand proud of the glass
-            float a=TAU*(i+.5f)/16;V o={sinf(a),0,cosf(a)};vector<V> path;
-            for(int j=0;j<=14;j++){float e=PI*.5f*j/14*.97f;path.push_back(at+o*(BELL*1.0f*powf(cosf(e),.86f))+V{0,94+BELL*1.035f*sinf(e),0});}
-            b.tube(path,3.0f,1.7f,6);
-        }
-        turn(b,{{20,94+BELL-4},{22,94+BELL+4},{16,94+BELL+8}},20,at);
-        b.mat=BEACON;turn(b,{{13,94+BELL+6},{11,94+BELL+24}},16,at);
-        b.mat=CONCRETE;turn(b,{{19,94+BELL+26},{17,94+BELL+31},{7,94+BELL+42},{1.4f,94+BELL+60},{.5f,94+BELL+92}},16,at);
+        turn(b,{{BELL*1.03f,138},{BELL*1.10f,142},{BELL*1.10f,151},{BELL*1.04f,155},{BELL*1.04f,164},{BELL*1.00f,168},{BELL*1.00f,176},{BELL*.93f,176},{BELL*.93f,150}},72,at);
+        b.mat=GLOW;b.id=14;for(int i=0;i<72;i++)b.ball(out(TAU*(i+.5f)/72,BELL*1.045f,166),1.5f,7);
+        const float SPAN=BELL*.975f,RISE=122,SPRING=176;
+        auto shell=[&](float e,float up){return P{(SPAN+up)*cosf(e),SPRING+(RISE+up)*sinf(e)};};
+        b.mat=CLEARDOME;b.id=0;vector<P> dome;for(int i=0;i<=20;i++)dome.push_back(shell(PI*.5f*i/20*.96f,0));turn(b,dome,96,at);
+        b.mat=IRON;b.id=0;
+        for(int i=0;i<12;i++){const float a=TAU*(i+.5f)/12;vector<V> path;for(int j=0;j<=16;j++){const P q=shell(PI*.5f*j/16*.95f,1.5f);path.push_back(out(a,q.x,q.y));}b.tube(path,4.8f,2.8f,8);}
+        for(float e:{.0f,.36f,.72f,1.08f}){const P q=shell(e,1.2f);vector<V> hoop;for(int k=0;k<=72;k++)hoop.push_back(out(TAU*k/72,q.x,q.y));b.tube(hoop,e>0?2.6f:4.4f,-1,7);}
+        b.mat=CONCRETE;b.id=1;const float crown=SPRING+RISE;
+        turn(b,{{27,crown-9},{30,crown-3},{30,crown+4},{23,crown+8},{17,crown+9}},24,at);b.mat=BEACON;turn(b,{{13,crown+9},{12,crown+22}},16,at);
+        b.mat=CONCRETE;turn(b,{{16,crown+22},{15,crown+25},{7,crown+32},{1.6f,crown+42},{.5f,crown+66}},16,at);
+        // The gardens: lawns that rise to a hill, trees, paths of light, and one great tree.
+        b.mat=GARDEN;b.id=0;turn(b,{{BELL*.93f,150},{BELL*.70f,152},{BELL*.42f,160},{BELL*.20f,170},{0,172}},48,at);
+        auto tree=[&](V o,float high,uint32_t seed){
+            b.mat=GARDEN;b.id=1;b.tube({o,o+V{high*.05f,high*.6f,0}},high*.045f,high*.03f,6);b.id=2;
+            for(int k=0;k<7;k++){const float a=k*2.4f+seed,r=high*(.10f+.20f*rnd(seed*7+k));b.ball(o+V{r*sinf(a),high*(.62f+.30f*rnd(seed*13+k)),r*cosf(a)},high*(.17f+.09f*rnd(seed*5+k)),8);}
+        };
+        tree(at+V{0,168,0},96,3);
+        for(int i=0;i<34;i++){const float a=i*2.39996f,r=BELL*(.26f+.60f*sqrtf((i+.5f)/34));tree(out(a,r,mix(166.f,150.f,r/BELL)),26+30*rnd(hash32(i*91+7)),40+i);}
+        b.mat=GLOW;for(int i=0;i<30;i++){const float a=TAU*i/30,r=BELL*(i%2?.80f:.50f);b.id=i%3?14:9;b.ball(out(a+.1f,r,i%2?166:172),1.8f,7);}
         // Lamps down both sides of the avenue, drawing the eye to the bell.
         for(int i=0;i<15;i++)for(int side:{-1,1}){
             float z=HEART.y+BELL*1.36f+i*58;V o={HEART.x+side*42.f,-4,z};if(!fits({o.x,o.z},9))continue;
@@ -996,7 +1025,7 @@ struct World {
         #pragma omp parallel
         #pragma omp single
         if(part==COAST){
-            shaft();lantern();guardian();gate();basalt();bell();optic();bathysphere();railway();
+            shaft();lantern();guardian();gate();basalt();bell();optic();bathysphere();cradle();
             leaf(doorL,-1);leaf(doorR,1);
             Mesh* all[]={&tower,&rock,&lens,&pod,&line,&doorL,&doorR,&buoy,&tongue};
             for(Mesh* m:all){

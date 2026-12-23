@@ -9,29 +9,38 @@ struct Dive {
     static constexpr float LEAVE=40.4f;                     // the doors are open
     static inline bool lit=true;                            // tests/bottle.cpp puts the lamps out, to see what they add
     static constexpr V CRABS={-80,-645,146};               // a ledge of the rock
+    static constexpr V CITY={-578,1168,-900};               // what to add for the same place in the frame of the city, abyss.h
+    static constexpr V STATUE={746,-816,600};                // the face of the great statue: {168,352,-300} in the city
     float glare=0;                                          // far off, a lamp spreads this much further than it is wide
     float seconds;V at,lamp[2],head,beam;                   // its middle; two amber lamps; the searchlight and where it points
     V x,y,z;                                                // how it stands on the line: right, up, ahead
     static constexpr int WAKE=16;
     V bubble[WAKE];float air[WAKE];                         // what it leaves behind it: where, and how large
     static V round(float a,V p){return{p.x*cosf(a)+p.z*sinf(a),p.y,p.z*cosf(a)-p.x*sinf(a)};}
-    // How far down the line it has come. Off at a run, then hardly moving once it hangs
-    // over the roofs: from there on the line runs in among them, close. In the bottle it all but stops.
-    static float gone(float t){return Track::LOCK+36*ramp(LEAVE,LEAVE+1.4f,t)-31*ramp(60.4f,63.2f,t)-3.4f*ramp(67.5f,70.5f,t);}
+    // How far it has come. Slowly past the rock and what lives on it; then something
+    // takes hold of it, and it runs, out over the city. It slows at the statue, turns, and
+    // goes in through the arches at one every beat, and is gone before the sign is up.
+    static float gone(float t){return Track::LOCK+50*ramp(LEAVE,LEAVE+1.2f,t)+154.73f*ramp(46.5f,48.6f,t)-86.73f*ramp(51.6f,53,t)-43*ramp(54,54.9f,t)-75*ramp(59.75f,61.35f,t);}
+    static constexpr float ARCH[4]={55.5f,56.25f,57,57.75f},IN=58.65f;    // when it is at each arch, and at the rim
     explicit Dive(float t):seconds(t){
-        const Track::Stand s=track().stand(gone(t));at=s.at;x=s.x;y=s.y;z=s.z;
+        // It keeps nearly level, leans into its turns and is never quite still.
+        const Track::Stand s=track().stand(gone(t));at=s.at;z=norm(V{s.z.x,s.z.y*mix(1.f,.45f,ss(41,42.5f,t)),s.z.z});x=norm(cross(V{0,1,0},z));y=cross(z,x);
+        const float sway=ss(43,45.5f,t)*ss(54.8f,53,t),turn=cross(track().stand(gone(t-.15f)).z,track().stand(gone(t+.15f)).z).y/.3f,lean=clamp(.16f*turn,-.26f,.26f)+.03f*sway*sinf(1.1f*t);
+        {const V a=x*cosf(lean)-y*sinf(lean);y=y*cosf(lean)+x*sinf(lean);x=a;}
+        at+=s.x*(1.5f*sway*sinf(.83f*t+1))+V{0,2.2f*sway*sinf(.71f*t),0};
         auto on=[&](V p){return x*p.x+y*p.y+z*p.z;};
         lamp[0]=at+on(World::LAMP[0]);lamp[1]=at+on(World::LAMP[1]);head=at+on(World::SEEK);
-        // The searchlight looks down the line and a little below it. Beside the rock it
-        // is turned on the rock, close by, and rests on what clings there; then it
-        // swings out over open water. Once round the bend it finds the rock again.
-        beam=norm(on({.05f*sinf(.8f*t),-.42f-.05f*sinf(.55f*t),1}));
-        static const struct {float t;V d;} look[]={{42.8f,{.86f,-.42f,.28f}},{43.6f,{.70f,-.68f,-.22f}},{44.6f,{-.50f,-.58f,-.64f}},{45.6f,{-.58f,-.44f,-.70f}},
-            {47.2f,{-.36f,-.38f,-.86f}},{51,{-.05f,-.40f,-.91f}},{53.4f,{.82f,-.26f,-.50f}},{55,{.61f,-.17f,-.77f}},{57,{.62f,-.05f,-.78f}},{59,{.55f,-.14f,-.82f}}};
+        // The searchlight looks ahead and a little down. Beside the rock it is turned on the
+        // rock, close by, and rests on what clings there; then it swings out over open
+        // water. At the statue it looks that in the face, and in the arches straight ahead.
+        beam=norm(on({.05f*sinf(.8f*t),mix(-.42f,-.03f,ss(53.2f,54.8f,t))-.05f*sinf(.55f*t)*ss(54.8f,53,t),1}));
+        static const struct {float t;V d;} look[]={{42.2f,{.86f,-.42f,.28f}},{42.8f,{.70f,-.68f,-.22f}},{43.5f,{-.50f,-.58f,-.64f}},{44.2f,{-.58f,-.44f,-.70f}},
+            {45.4f,{-.36f,-.38f,-.86f}},{47.7f,{-.05f,-.40f,-.91f}}};
         const int n=std::size(look);V aim=look[n-1].d;
         for(int k=1;k<n;k++)if(t<look[k].t){aim=norm(mix(look[k-1].d,look[k].d,smooth((t-look[k-1].t)/(look[k].t-look[k-1].t))));break;}
-        aim=norm(mix(aim,norm(CRABS-head),ss(46.6f,47.4f,t)*ss(49.9f,49.2f,t)));
-        beam=norm(mix(beam,aim,max(ss(41.7f,42.8f,t)*ss(50.9f,49.3f,t),ss(52.4f,54,t)*ss(60.4f,58.6f,t))));
+        aim=norm(mix(aim,norm(CRABS-head),ss(45.0f,45.6f,t)*ss(47.2f,46.5f,t)));
+        beam=norm(mix(beam,aim,ss(41.4f,42.3f,t)*ss(48.2f,46.9f,t)));
+        beam=norm(mix(beam,norm(STATUE-head),ss(49.8f,51.3f,t)*ss(54.2f,53.0f,t)));
         // Its breath, let go now and then, climbs behind it.
         for(int k=0;k<WAKE;k++){
             const float every=.17f,born=(floorf(t/every)-k)*every,age=t-born;const uint32_t id=hash32(uint32_t(int(floorf(t/every))-k)*97u+11);

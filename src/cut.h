@@ -11,6 +11,7 @@ struct Whale {
     // perspective along her own length.
     float roll=0,yaw=0,tilt=0,arch=0,depth=.052f;
     float fan=0;                 // 0 fins trailing, 1 flung wide of the body
+    float among=-440;            // in the farewell, how far north in the city she swims: what stands south of that hides her
 };
 // A level camera with lens shift, so towers stay plumb. `center` is the
 // principal point: its row is the true horizon.
@@ -98,6 +99,7 @@ struct Cut {
     float line=-1e4f,city=0,gate=0;
     float berth=1;                                  // how bright the lock is: it goes down behind the bathysphere
     float neon=1,mark[2]={.07f,.07f};                 // the names in the city; the lamps on the depth plates
+    float arch[5]={.8f,.8f,.8f,.8f,1};                // the words on the four arches of the entrance; its lamps and its chamber
     View town;
     vector<Whale> whales;
     float note(float onset,float sustain=.35f)const{
@@ -186,18 +188,22 @@ struct Cut {
             // the first frame. It comes up to its full strength, and the names in it
             // come on, once the bathysphere is round the rock.
             city=.70f+.30f*ss(50.8f,58.2f,t);
-            neon=clamp((t-55.7f)/2.2f);
-            for(int k=0;k<2;k++){const float on=k?46.15f:43.35f;mark[k]=t<on?0:(t<on+.09f||(t>on+.17f&&t<on+.22f)?.5f:1.f)*mix(1.f,.07f,ss(on+3,on+5.5f,t));}
+            neon=t<52.5f?.246f*clamp((t-47.9f)/1.4f):min(1.f,.252f+.3365f*(t-52.5f));    // FINLEY as it comes by, the others a beat apart as it turns at the statue
+            for(int k=0;k<2;k++){const float on=k?44.95f:42.75f;mark[k]=t<on?0:(t<on+.09f||(t>on+.17f&&t<on+.22f)?.5f:1.f)*mix(1.f,.07f,ss(on+3,on+5.5f,t));}
+            // Each arch lights as it comes to it, a beat apart, and stays: at the end the whole sentence stands there.
+            for(int k=0;k<4;k++){const float on=55.5f+.75f*k-.12f;arch[k]=t<on?0:(t<on+.08f||(t>on+.15f&&t<on+.19f)?.45f:1.f)*(1+.5f*expf(-(t-on)/.35f))*mix(1.f,.8f,ss(60,63,t));}
+            arch[4]=.16f+.30f*ss(52.8f,55.2f,t)+.54f*ss(56.8f,57.7f,t)+.30f*bell((t-59)/.45f);
             town.F=1500;town.eye={40,735,1750};town.center={960,330+lift*1.42f};
             // The one time she is seen whole. She goes right across the frame behind
             // the bathysphere, turning from her back to her belly, and the city
             // lights up under her. She is gone behind the near rank before the sign
-            // comes up. The calf follows, and crosses the great bell under the title.
-            const float q=t-48,by=ss(0,11.5f,q),stroke=1.458f*(t-52.5f)-PI/2,on=t-63,back=ss(62,54.5f,t),far=1328+104*on+72*ramp(-1,1,on)-190*back;
+            // comes up. The calf comes out from behind the mountain when she has gone, high up
+            // among the towers. It dives through the searchlights and passes behind Olympus Heights.
+            const float q=t-48,by=ss(0,11.5f,q),stroke=1.458f*(t-52.5f)-PI/2,on=t-54.6f,down=ss(1.5f,8.5f,on);
             whales.push_back({{267*q+9*sinf(stroke),526-12*by-20*sinf(q*.42f+.3f)},1230-60*by,-.05f+.05f*cosf(.62f*q),stroke,.55f,
                 -.14f+.28f*by,.34f-.52f*by,.44f-.62f*by,0,.10f});
-            whales.push_back({{far+4*sinf(p*2.7f),706-15*sinf(on*.55f+.6f)+26*back},232+98*back,-.07f+.07f*cosf(.8f*on+1),p*2.7f+.9f,.9f,
-                .10f,.10f-.03f*on,-.08f+.20f*ss(60,50,t)});
+            whales.push_back({{752+66*on+1.1f*max(0.f,on)*on+4*sinf(p*2.7f),418+58*down+9*sinf(on*.5f)},268-10*down,.27f-.21f*ss(5,10.5f,on)+.03f*sinf(.8f*on),p*2.7f+.9f,.9f,
+                .10f+.10f*sinf(on*.45f),.42f-.26f*down,.16f-.14f*down,0,.07f,0,-1010});
             if(held)recede();
             break;}
         case 7:{

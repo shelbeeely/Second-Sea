@@ -136,7 +136,7 @@ struct Landmarks : Letters {
         b.mat=IRON;b.id=0;for(float x:{-52.f,40.f})b.tube({{x,110,58},{x,180,58}},1.4f,1.4f,6);b.tube({{-56,140,58},{44,140,58}},1.4f,1.4f,6);
     }
     static void wharf(Builder& b){
-        stand(b,R::at(R::NEPTUNES_BOUNTY)+P{64,0});solid(b,rect(-66,66,-50,60),-60,10,805);
+        stand(b,R::at(R::NEPTUNES_BOUNTY)+P{78,0});solid(b,rect(-66,66,-50,60),-60,10,805);
         for(int i=0;i<3;i++){const float x=-44+44.f*i,h=92-10*abs(i-1);rooms(b,rect(x-20,x+20,-44,30),10,h,806+i);
             b.mat=CONCRETE;b.id=805;b.quad({x-23,h,33},{x+23,h,33},{x,h+20,33},{x,h+20,33});b.quad({x+23,h,33},{x+23,h,-46},{x,h+20,-46},{x,h+20,33});b.quad({x-23,h,-46},{x-23,h,33},{x,h+20,33},{x,h+20,-46});
             b.mat=GLOW;b.id=DIM;b.slab({{x,20},{x-9,12},{x+9,12},{x+9,30},{x+5,37},{x-5,37},{x-9,30},{x-9,12}},30,32);}
@@ -204,14 +204,50 @@ struct Landmarks : Letters {
         b.mat=GLOW;b.id=RED;for(int i=0;i<12;i++){const float a=TAU*(i+.5f)/12;b.ball({52.6f*sinf(a),116,52.6f*cosf(a)},2.2f,8);}
         b.mat=IRON;b.id=0;for(int e:{-1,1})b.tube({{44,60,e*16.f},{96,-90,e*20.f}},3.4f,3.4f,7);        // held over the drop
     }
-    static void arcadia(Builder& b){                          // its name on a hoop over the front of the great bell
-        const V o={World::HEART.x,170,World::HEART.y+World::BELL*.99f};b.O={};b.yaw(0);
-        for(float r:{118.f,146.f}){vector<V> p;for(int i=0;i<=16;i++){const float a=mix(-.80f,.80f,i/16.f);p.push_back(o+V{r*sinf(a),r*cosf(a)-60,0});}b.mat=BRASS;b.id=0;b.tube(p,2.4f,2.4f,7);}
-        for(int i=0;i<=8;i++){const float a=mix(-.80f,.80f,i/8.f);b.mat=BRASS;b.tube({o+V{118*sinf(a),118*cosf(a)-60,0},o+V{146*sinf(a),146*cosf(a)-60,0}},1.6f,1.6f,6);}
-        for(int e:{-1,1})b.tube({o+V{e*85.f,21,0},o+V{e*88.f,-170,4}},2.4f,2.8f,7);
-        b.mat=GLOW;b.id=MINT;round(b,"ARCADIA",o+V{0,-60,3},{1,0,0},{0,1,0},132,21,2.0f);
+    static void arcadia(Builder& b){                          // its name stands on the cornice of the hall, round the front
+        const V o={World::HEART.x,0,World::HEART.y};b.O={};b.yaw(0);const float r=World::BELL*1.09f;
+        const char* name="ARCADIA";const float cap=25,gap=.40f,half=width(name,cap,gap)/2;float x=-half;
+        for(const char* c=name;*c;c++){
+            const Glyph g=glyph(*c);const float a=(x+g.wide*cap/2)/r;const V side={cosf(a),0,-sinf(a)},at=o+V{sinf(a)*r,158,cosf(a)*r};
+            b.mat=GLOW;b.id=MINT;for(const auto& line:g.stroke){vector<V> p;for(P q:line)p.push_back(at+side*((q.x-g.wide/2)*cap)+V{0,q.y*cap,0});for(size_t n=0;n<p.size();n++){if(n)b.tube({p[n-1],p[n]},2.1f,2.1f,6);b.ball(p[n],2.1f,6);}}
+            b.mat=IRON;b.id=0;b.tube({at+V{0,-8,-3},at+V{0,cap+2,-3}},1.2f,1.2f,5);
+            x+=(g.wide+gap)*cap;
+        }
+    }
+    // The smaller stops of the Metro: a round door in a ring of light, big enough for one
+    // bathysphere. Each is dressed like the district it is in.
+    enum Dress {WORKS,GARDENS,STALLS,HEIGHTS,WHARF_};
+    static void stop(Builder& b,V o,float k_,Dress dress){
+        b.yaw(0);b.O=o;b.k=k_;const uint32_t lamp[]={AMBER,MINT,AMBER,AMBER,PALE};
+        auto ring=[&](float r,float z,float thick){vector<V> p;for(int i=0;i<=32;i++)p.push_back({r*sinf(TAU*i/32),r*cosf(TAU*i/32),z});b.tube(p,thick,thick,7);};
+        b.mat=IRON;b.id=0;ring(18,0,2.4f);b.mat=GLASSHOUSE;b.id=814;for(int i=0;i<24;i++){const float p=TAU*i/24,q=TAU*(i+1)/24;b.tri({15*sinf(q),15*cosf(q),-3},{15*sinf(p),15*cosf(p),-3},{0,0,-3},{15*sinf(q),15*cosf(q)},{15*sinf(p),15*cosf(p)},{});}
+        b.mat=GLOW;b.id=lamp[dress];ring(15.4f,1,1.05f);
+        if(dress==WORKS){                                       // riveted iron, with pipes and a slot of furnace light
+            b.mat=CONCRETE;b.id=783;b.box(-27,27,-34,26,-22,-4,.8f);b.mat=IRON;b.id=0;for(int e:{-1,1}){b.tube({{e*24.f,-34,0},{e*24.f,22,0},{e*17.f,33,-6},{e*17.f,46,-10}},2.6f,2.6f,8);for(int i=0;i<5;i++)b.ball({e*20.f,-28+12.f*i,-3},1.2f,6);}
+            b.mat=GLOW;b.id=LAVA;for(int i=-1;i<=1;i++)b.box(i*9.f-3,i*9.f+3,20,22.5f,-4,-3,.2f);
+        }else if(dress==GARDENS){                               // bronze stems that branch and close over it
+            b.mat=CONCRETE;b.id=783;b.box(-22,22,-36,-17,-16,2,.8f);b.mat=BRASS;b.id=0;
+            for(int e:{-1,1})for(int i=0;i<3;i++){vector<V> p;const float out=22+5.f*i;for(int j=0;j<=9;j++){const float u=j/9.f;p.push_back({e*out*cosf(u*1.45f)*(1-.1f*u),-30+(50+7*i)*sinf(u*1.5f),2});}b.tube(p,1.5f,.7f,6);
+                for(int j=2;j<9;j++){const V q=p[j];b.slab({{q.x,q.y},{q.x+e*3.2f,q.y+4.6f},{q.x+e*.6f,q.y+7},{q.x-e*1.6f,q.y+3}},1.6f,2.4f);}}
+        }else if(dress==STALLS){                                // the awning of a stall, in stripes, on two poles
+            for(int i=0;i<8;i++){const float a=-28+7.f*i;b.mat=i%2?HULLRED:CONCRETE;b.id=i%2?40:783;b.quad({a,13,14},{a+7,13,14},{a+7,27,-6},{a,27,-6});b.quad({a+7,12.6f,14},{a,12.6f,14},{a,26.6f,-6},{a+7,26.6f,-6});}
+            b.mat=IRON;b.id=0;for(int e:{-1,1})b.tube({{e*27.f,-30,13},{e*27.f,13,13}},1.1f,1.1f,6);b.mat=GLOW;b.id=AMBER;for(int e:{-1,1})b.ball({e*27.f,8,14.5f},2.2f,8);
+        }else if(dress==HEIGHTS){                               // steps of gilt stone and a sunburst
+            b.mat=PLATE;b.id=0;for(int i=0;i<3;i++)b.box(-30.f+5*i,30.f-5*i,-34.f+4*i,20.f+7*i,-16.f+2*i,-10.f+3*i,.8f);b.mat=BRASS;b.id=0;
+            for(int i=-4;i<=4;i++){const float a=i*.30f;b.tube({{20*sinf(a),20*cosf(a),1},{(i%2?30.f:37.f)*sinf(a),(i%2?30.f:37.f)*cosf(a),-1}},1.1f,.5f,6);}
+        }else{                                                   // old timber, a net hung out, floats on it
+            b.mat=CONCRETE;b.id=781;for(float x:{-26.f,-20.f,20.f,26.f})b.tube({{x*1.06f,-60,2},{x*.94f,30+5*sinf(x),-1}},2.0f,1.6f,6);b.box(-30,30,21,25,-5,4,.6f);b.box(-28,28,-25,-21,-5,6,.6f);
+            b.mat=IRON;b.id=0;for(int i=0;i<6;i++){const float x=27+5.5f*i;b.tube({{x,24.f-3*i,0},{x-3,-6.f-3*i,2}},.4f,.4f,4);b.tube({{27,20.f-6*i,0},{54,6.f-6*i,2}},.4f,.4f,4);}
+            b.mat=GLOW;b.id=AMBER;for(int e:{-1,1})b.ball({e*23.f,17,5},2.0f,8);
+        }
+        b.k=1;b.O={};
+    }
+    static void metro(Builder& b){
+        stop(b,{-372,130,-286},.86f,WORKS);stop(b,{477,124,-208},.86f,GARDENS);stop(b,{745,116,-294},.86f,STALLS);
+        stop(b,{398,206,-850},1.35f,HEIGHTS);stop(b,{-352,118,-352},.86f,WHARF_);
     }
     static void all(Builder& b){
+        metro(b);
         for(size_t i=0;i<std::size(R::TOWER);i++)tower(b,R::TOWER[i].at,R::TOWER[i].half,R::TOWER[i].height,900+uint32_t(i)*7);
         for(size_t i=0;i<std::size(R::WALK);i++){const auto& w=R::WALK[i];const auto &p=R::TOWER[w.from],&q=R::TOWER[w.to];const P d=norm(V{q.at.x-p.at.x,q.at.y-p.at.y,0}).xy(),a=p.at+d*(p.half*.90f),c=q.at-d*(q.half*.90f);gallery(b,{a.x,w.up,a.y+8},{c.x,w.up,c.y+8},40+uint32_t(i)*13,w.grow);}
         hephaestus(b);store(b);den(b);depot(b);wharf(b);hideout(b);tail(b);market(b);range(b);resort(b);futuristics(b);persephone(b);arcadia(b);

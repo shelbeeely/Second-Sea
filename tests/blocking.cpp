@@ -51,7 +51,13 @@ void tableau(){
         Cut held(f);assert(held.fade()==1);
         assert(tail(held.whales[0])>WIDTH);
     }
-    for(int f=title;f<end;f++)assert(Cut(f).whales[1].nose.y-.2f*Cut(f).whales[1].length>600);
+    // The calf comes out from behind the mountain and goes on eastward, high among the towers:
+    // under the water line, and over the names and the great bell.
+    for(int f=1140;f<end;f++){
+        const Cut c(f),was(f-1);if(c.shot!=6||was.shot!=6)continue;const Whale& a=c.whales[1];
+        assert(a.nose.x>was.whales[1].nose.x+1.5f&&a.nose.y-.13f*a.length>c.line&&a.nose.y<c.town.project(Sights::SIGNS[1].at).y);
+        assert(a.among<c.whales[0].among);
+    }
     assert(Cut(COUNT-1).fade()==0&&Cut(0).fade()==0);
 }
 int main(){

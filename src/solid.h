@@ -1,6 +1,7 @@
 #pragma once
 #include "model.h"
 #include "cut.h"
+#include "entrance.h"
 // Materials and light transport for traced geometry. One key light with a
 // shadow ray, a sky dome with ambient occlusion, the lamp itself and, under
 // water, light falling from the surface and rising from the city.
@@ -8,6 +9,7 @@ struct Rig {
     V dir={-.62f,.50f,.42f},key,zenith,skyline,ground,haze;
     float thin=1.f/9000,lamp=0,gate=0,berth=1,wet=1,seconds=0,city=0,song=0;
     float neon=1,mark[2]={.07f,.07f};                       // the signs, in the order they come on; the lamps on the depth plates
+    float arch[5]={.8f,.8f,.8f,.8f,1};                     // the entrance: the words on its four arches; its lamps
     V spot,beam,at;                                       // the searchlight: its colour, where it points, where it is
     bool under=false;
     bool dry=false;                                       // no rain on the lamp glass
@@ -125,6 +127,20 @@ struct Shader {
                 if(!scene.nearest(o,d,h))return glare+tint*env(d);
                 continue;
             }
+            // The dome of Arcadia is clear. The light of the gardens hangs in the air under
+            // it, thickest low down, and the panes show as a fine net of bars.
+            if(m==CLEARDOME&&pass<2){
+                const V mid={World::HEART.x,150,World::HEART.y};const float c1=abs(dot(n,d)),fr=.04f+.96f*powf(1-c1,5),line=clamp((past+h.t)/9000)*.5f;
+                const float x=abs(fract(uv.x/15.5f)-.5f)*15.5f,y=abs(fract(uv.y/15)-.5f)*15,bar=1-ss(.35f,.9f+line*2,min(x,y));
+                glare+=tint*(V{.05f,.20f,.24f}*(fr*1.4f)+V{.10f,.42f,.44f}*(.05f+.22f*powf(clamp(dot(n,norm(V{-.35f,.8f,.45f}))),24)))*g.city;
+                tint=tint*V{.80f,.93f,.92f}*((1-.6f*fr)*(1-.75f*bar));
+                if(dot(o+d*h.t-mid,d)<0||pass==0){                   // the way through the air inside
+                    const V l=p-mid;const float bq=dot(l,d),R=196,in=max(0.f,-bq+sqrtf(max(0.f,bq*bq-dot(l,l)+R*R)));const float low=expf(-max(0.f,p.y+d.y*in*.5f-150)/70);
+                    if(dot(n,d)<0||dot(l,d)<0)glare+=tint*V{.10f,.74f,.66f}*(g.city*(1+.5f*g.song)*.25f*(1-expf(-in/230))*(.30f+.70f*low));
+                }
+                past+=h.t;o=p+d*.05f;h=Hit{};if(!scene.nearest(o,d,h))return glare+tint*env(d);
+                continue;
+            }
             return glare+tint*surface(p,q,d,n,flat,uv,m,s.id,I,past+h.t,depth);
         }
         return glare;
@@ -177,6 +193,7 @@ struct Shader {
             float green=clamp(ss(-.10f,.40f,age+.6f*drip+.22f*fine)*(.80f+.35f*up));
             base=mix(V{.235f,.135f,.062f},V{.070f,.165f,.140f},green*.86f);
             base*=.80f+.5f*fine;metal=mix(.86f,.22f,green);
+            if(id==905&&g.under)emit=V{.30f,.20f,.075f}*(.25f+.75f*sq(clamp(.5f+.5f*n.z)));       // the three fish, in the light of the lamps beside them
             if((id==910||id==911)&&g.under)emit=V{.060f,.205f,.190f}*((id==910?1.25f:.45f)*(.25f+.75f*sq(clamp(.5f+.6f*n.y))));   // the rails take the light from above
             if(id>900&&id<910){
                 // The bathysphere is dark from years in deep water, and the last
@@ -276,7 +293,58 @@ struct Shader {
             float near=heart(p),mine=id==1?1.5f:.35f+.9f*rnd(hash32(id)+3);
             V hue=mix(V{.16f,1,.56f},V{1,.70f,.32f},id==1?1.f:clamp(1.4f*powf(near,4)));
             emit=hue*(mine*g.city*(1+.8f*g.song));break;}
+        case ARCH:{
+            // The way in: see entrance.h. The green light of the chamber and the ring of
+            // lamps are thrown on the stone round them, and forward along the steel.
+            const V to=q-Entrance::RIM;const float far=sqrtf(dot(to,to)),open=g.arch[4],wear=fbm3(q*.35f,3);
+            const V thrown=V{.62f,.80f,.34f}*(open*.55f*expf(-far/46))+V{.05f,.30f,.21f}*(open*.42f*expf(-far/150));
+            if(id<4){base=V{.20f,.19f,.15f};emit=V{1,.90f,.56f}*(2.7f*g.arch[id])+V{.020f,.030f,.026f};}
+            else if(id<14){base=V{.085f,.10f,.10f}*(1+.5f*wear);metal=.5f;gloss=.6f;power=30;emit=V{.42f,.72f,.60f}*(.20f*g.arch[id-10]*(.4f+.6f*abs(dot(n,d))))+thrown*.35f;}
+            else if(id==14){base=V{.022f,.026f,.026f};gloss=.25f;emit=thrown*.18f;}
+            else if(id==15){base=V{.16f,.175f,.165f}*(1+.7f*wear);emit=thrown*((.07f+.42f*abs(n.z))*(1+.8f*wear));gloss=.12f;}
+            else if(id==16){base=V{.34f,.36f,.32f};metal=.4f;gloss=.5f;emit=thrown*.7f+V{.34f,.42f,.32f}*open;}
+            else if(id==23){base=V{.34f,.25f,.11f};metal=.8f;gloss=.7f;power=30;emit=V{.30f,.21f,.075f}*(open*(.30f+.45f*clamp(n.z)+.25f*wear));}
+            else if(id==20){
+                // Dressed stone; the wide walls are drawn into tall narrow flutes, as all Rapture's fronts are.
+                const float across=dot(to,Entrance::side()),flute=abs(n.y)<.3f?ss(.18f,.46f,abs(fract(across/8.6f)-.5f)):0;
+                const float row=q.y/9.2f,joint=ss(.07f,.02f,min(fract(row),1-fract(row)));base=V{.105f,.120f,.112f}*((1+.55f*wear)*(1-.45f*joint)*(.55f+.45f*flute));
+                emit=thrown*(.10f+.42f*clamp(dot(n,to*(-1/(far+1e-3f)))+.25f))+V{.010f,.050f,.036f}*(g.city*(.35f+.65f*ss(-900,-1060,q.y))*(.45f+.75f*flute));}
+            else if(id==21)emit=V{.12f,.52f,.40f}*(.30f*g.city*(.6f+.4f*wear));
+            else if(id==22){base=V{.30f,.22f,.10f};metal=.8f;gloss=.8f;power=40;emit=thrown*.5f+V{.10f,.075f,.025f}*g.city;}
+            else if(id==25){                                      // the windows of the lounge and of the waiting room
+                const float across=dot(to,Entrance::side()),bar=max(ss(.10f,.04f,min(fract(across/5.5f),1-fract(across/5.5f))),ss(.06f,.02f,min(fract(q.y/12.f),1-fract(q.y/12.f))));
+                emit=V{1,.66f,.30f}*((.95f+.4f*wear)*(1-.85f*bar)*g.city);base=V{.05f,.05f,.04f};}
+            else if(id<29&&id>25){                                // the lifts in the Atrium behind glass, each on its own round, with a wait at either end
+                const float turn=fract(g.seconds/(11.f+3*(id-26))+.37f*(id-26)),run=ss(.06f,.46f,turn)*ss(.96f,.56f,turn),at=Entrance::RIM.y+mix(-62.f,278.f,run),floor=ss(.10f,.04f,min(fract(q.y/13.f),1-fract(q.y/13.f)));
+                emit=(V{.06f,.40f,.28f}*(.55f*(1-.8f*floor))+V{1,.80f,.46f}*(2.2f*ss(6.5f,5.2f,abs(q.y-at))+.35f*expf(-sq((q.y-at)/22))))*g.city;base=V{.02f,.04f,.04f};}
+            else if(id==30){
+                // The end of the hall: the vault of green glass in its ribs, and under it the dim wall.
+                const P u={dot(to,Entrance::side()),dot(to,Entrance::top())+12};const float r=len(u),a=atan2f(u.x,u.y);
+                const float vault=ss(-1,3,u.y)*ss(56,54,r)*ss(19,21,r),rib=max(ss(.10f,.05f,min(fract(a/.392f),1-fract(a/.392f))),ss(.13f,.06f,min(fract(r/7.2f),1-fract(r/7.2f))));
+                V lit=mix(V{.030f,.22f,.150f},V{.012f,.075f,.055f},ss(4,-46,u.y))*(1+.6f*wear);
+                lit=mix(lit,mix(V{.12f,1.02f,.60f},V{.95f,1.05f,.28f},ss(.15f,.5f,wear+.25f*sinf(a*3)))*(1-.88f*rib),vault);
+                if(u.y<-34)lit=V{.30f,.030f,.020f}*(1+.5f*wear);          // the red carpet
+                emit=lit*(open*(1-.4f*ss(.4f,1,abs(n.x))));base=V{.03f,.06f,.05f};}
+            else if(id<34){                                      // a poster: a sun, a sea and a strip where words would be
+                const P u={dot(to,Entrance::side())-(int(id)-32)*30.f,dot(to,Entrance::top())+(id==32?29.f:27.f)};const float sun=ss(4.6f,3.8f,len(u-P{0,4})),ray=ss(0,.35f,sinf(atan2f(u.x,u.y-4)*12))*ss(9,5,len(u-P{0,4}));
+                if(id!=32){emit=V{.62f,.050f,.030f}*(open*(.55f+.45f*abs(sinf(u.x*.9f)))*(.7f+.6f*ss(-20,16,u.y)));break;}       // a red hanging
+                V ink=mix(V{.10f,.86f,.44f},V{.72f,1,.40f},max(sun,.6f*ray));if(u.y<-4)ink=V{.05f,.36f,.27f}*(1+.5f*sinf(u.y*2.2f+sinf(u.x*.6f)));if(abs(u.y+9.5f)<1.3f)ink=V{.75f,.95f,.55f};
+                emit=ink*(1.15f*open);}
+            else if(id<40)emit=V{.86f,1,.34f}*(2.6f*open);
+            else if(id==40)emit=V{.93f,1,.56f}*(4.6f*open);         // pale yellow with a breath of green
+            else emit=V{1,.70f,.32f}*(1.1f+1.6f*open);
+            break;}
+        case CLEARDOME:emit=V{.05f,.30f,.28f}*g.city;break;         // seen through too many panes to matter
+        case GARDEN:{
+            // Lit from lamps low among the trees: bright lawns, and crowns with light under them.
+            const float low=expf(-max(0.f,p.y-156)/34),leaf=.65f+.7f*fbm3(q*.11f,3);
+            base=id==1?V{.05f,.045f,.03f}:V{.05f,.11f,.035f}*(1+.6f*leaf);
+            emit=(id==0?V{.42f,1.15f,.50f}*(.45f+.55f*ss(-.3f,.5f,field.n(q.x*.05f,q.z*.05f))):id==1?V{.10f,.16f,.08f}:mix(V{.012f,.085f,.050f},V{.62f,1.20f,.36f},low*clamp(.60f-.55f*flat.y)))*(g.city*(1+.6f*g.song)*leaf*.95f);
+            break;}
         case GLASSHOUSE:{
+            if(id==4){                                             // the hall of Arcadia: tall windows, cold and bright, warmer at the foot
+                const float up_=clamp((p.y-28)/100),shade=.62f+.5f*fbm3(V{p.x*.05f,p.y*.02f,p.z*.05f},3);
+                emit=mix(V{.72f,.98f,.62f},V{.12f,.80f,.80f},ss(0,.55f,up_))*(g.city*(1+.7f*g.song)*shade*(1.05f-.45f*up_));base=V{.02f,.03f,.03f};gloss=.4f;power=60;break;}
             // Lit from the floor up, with planting and frames in silhouette.
             bool great=id==2||id==3;float a=great?11.2f:6.f,h=great?14.f:8.f;
             float fx=fract(uv.x/a),fy=fract(uv.y/h),line=clamp(dist/16000);
@@ -296,17 +364,17 @@ struct Shader {
             break;}
         case NEON:{
             // Each letter catches in its turn, stutters, and holds.
-            const int word=id/16%4;const float q=(g.neon*1.35f-(word*.22f+(id%16)*.022f+.05f*rnd(hash32(id))))*9;
+            const int word=id/16%4;const float q=(g.neon*2.1f-(word*.53f+(id%16)*.022f+.05f*rnd(hash32(id))))*9;
             const float on=q<=0?0:q<1?(rnd(hash32(id*31+uint32_t(q*7)))<.35f+.55f*q?.9f:.06f):1-.035f*rnd(hash32(id*7+uint32_t(g.seconds*24)));
             // The gas of the four names, then the colours of the tubes round them.
-            static const V gas[]={{1,.13f,.045f},{1,.16f,.40f},{1,.56f,.11f},{.13f,.72f,1}},tube[]={{},{.10f,.66f,.95f},{1,.52f,.10f},{1,.10f,.035f},{.42f,.14f,1},{.22f,1,.58f},{1,.80f,.68f},{1,.20f,.44f}};
+            static const V gas[]={{1,.50f,.09f},{1,.58f,.16f},{1,.24f,.62f},{.10f,1,.56f}},tube[]={{},{.06f,.92f,.50f},{1,.52f,.10f},{1,.10f,.035f},{1,.36f,.05f},{.52f,.40f,1},{1,.84f,.62f},{1,.66f,.22f}};
             const int ink=id/64;const float lone=!ink?3.4f:ink==6?1.75f:2.3f;
             emit=(ink?tube[ink%8]:gas[word])*(lone*on*(.72f+.28f*abs(dot(n,d))));base=V{.05f,.06f,.06f};gloss=.5f;power=70;
             break;}
         case BOARD:{
             // The fronts the tubes stand on: glass lit from inside, or enamel that
             // has only the light of its own tubes. q is measured from the middle.
-            const int word=id/16%4,kind=id%16;const float on=ss(0,1,(g.neon*1.35f-word*.22f)*5),wear=.82f+.36f*fbm3(q*.05f,3);
+            const int word=id/16%4,kind=id%16;const float on=ss(0,1,(g.neon*2.1f-word*.53f)*5),wear=.82f+.36f*fbm3(q*.05f,3);
             static const V coat[]={{.10f,.012f,.010f},{.20f,.035f,.07f},{.16f,.025f,.06f},{.010f,.028f,.12f},{.11f,.13f,.14f},{.012f,.045f,.055f},{.16f,.012f,.008f}};
             const float face=.35f+.65f*ss(.3f,.8f,n.z);base=coat[kind%7]*wear;gloss=.35f;power=50;V lit;
             switch(kind){
@@ -321,6 +389,10 @@ struct Shader {
             emit=lit*(on*face*wear);break;}
         case GAUGE:{
             // Two plates on the rock, white enamel letters under hooded lamps.
+            if(id>5){                                               // and the sign of the stop beside the lock, which is never out
+                const float on=.16f+.84f*g.berth;
+                if(id==8){base=V{.26f,.24f,.19f};emit=V{1,.80f,.46f}*(1.6f*on);}else if(id==6){base=V{.022f,.040f,.046f};emit=V{.040f,.062f,.056f}*on;gloss=.35f;power=50;}else emit=V{1,.74f,.38f}*(3.0f*on);
+                break;}
             const float on=g.mark[id%2];
             if(id<2){base=V{.26f,.24f,.19f};emit=V{1,.84f,.54f}*(1.15f*on);}
             else if(id<4){base=V{.020f,.046f,.046f};emit=V{.050f,.082f,.066f}*(on*(.45f+1.0f*uv.y));gloss=.35f;power=50;}

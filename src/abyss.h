@@ -168,12 +168,15 @@ void Plate::skyline(){
     sights().put(streets.all,c.t);
     Rig g=rig;g.under=true;g.lamp=0;g.gate=0;g.dir={0,1,0};g.key={};
     g.zenith=V{.004f,.020f,.030f};g.ground=V{.006f,.120f,.055f}*c.city;g.city=c.city;g.song=c.flash;g.neon=c.neon;
+    // The bathysphere is drawn with the lighthouse, but its light falls on the city too.
+    if(c.shot==6){const Dive d(c.t);g.spot=d.glow()*3.4f;g.beam=d.beam;g.at=d.head+Dive::CITY;}
     const float lift=1.45f;                // the wide needs more light to read
     g.city*=lift;
     Murk murk{1.f/1250,c.city*lift*1.30f,c.t,1080.f,c.flash};
     murk.day=day;murk.lights();
     Rig shade=g;shade.city*=.55f;shade.zenith=V{.010f,.052f,.070f};
-    veil.assign(img.size(),{});cover.assign(img.size(),0);fore.assign(img.size(),0);
+    veil.assign(img.size(),{});cover.assign(img.size(),0);fore.assign(img.size(),0);hid.assign(img.size(),0);
+    const float among=c.whales.size()>1?c.whales[1].among:0;
     const int spp=5;
     int first=max(0,int((c.line-(c.held?90:24))*s));
     vector<int> surface(w,0);
@@ -192,6 +195,7 @@ void Plate::skyline(){
             // The mountain is drawn after the city, as part of the coast. What stands well
             // south of it, Hephaestus most of all, is in front of it.
             if(!spire&&c.town.eye.z+d.z*hit.t>-440)fore[size_t(j)*w+i]+=1.f/spp;
+            if(!spire&&c.town.eye.z+d.z*hit.t>among)hid[size_t(j)*w+i]+=1.f/spp;
             Shader sh{streets,spire?shade:g,cell+k*977u,0};
             V col=sh.shade(c.town.eye,d,hit,1)*expf(-hit.t*murk.sigma*.85f);
             float peak=max({col.x,col.y,col.z});col*=min(1.f,5/(peak+1e-5f));

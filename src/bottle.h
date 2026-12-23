@@ -34,7 +34,7 @@ void Plate::scene(){sky();mirror();shaft(false);water();lighthouse();}
 void Plate::split(){
     scene();birds();shaft(true);glare();
     skyline();behind.build(img,w,h,s,8);
-    for(const Whale& a:c.whales)whale(a);                        // behind the rock, and behind the bathysphere
+    for(int k=int(c.whales.size())-1;k>=0;k--)whale(c.whales[k]);   // behind the rock and the bathysphere, and the near one before the far one
     drowned();
     shoal({1500-60*(c.t-52),c.line+330},74,90,81,V{.03f,.20f,.13f},-1);
     hoist();

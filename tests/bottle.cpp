@@ -155,24 +155,22 @@ static float away(V p,V a,V e,V f){                       // from a point to a t
     auto side=[&](V o,V u){const V r=p-o-u*clamp(dot(p-o,u)/max(1e-9f,dot(u,u)));return dot(r,r);};
     return sqrtf(min({side(a,e),side(a,f),side(a+e,f-e)}));
 }
-// The bathysphere is a round ball that rides a track: no jerk in its way, water
+// The bathysphere is a round ball that travels freely, on no track: no jerk in its way, water
 // all round it, and the same place in the running sea as in the bottle.
 static void travels(){
     const float R=World::HULL;V was,step,ahead;
     for(int f=960;f<COUNT;f++){
         const Dive d(f/float(FPS));const V go=d.at-was,jerk=go-step;
-        if(f>961){const V turn=d.z-ahead;assert(sqrtf(dot(go,go))<6&&sqrtf(dot(jerk,jerk))<.7f&&sqrtf(dot(turn,turn))<.08f&&go.y<.01f);}
-        // It sits square on the line, never leaves it, and heads where it goes.
+        if(f>961){const V turn=d.z-ahead;assert(sqrtf(dot(go,go))<9.5f&&sqrtf(dot(jerk,jerk))<.9f&&sqrtf(dot(turn,turn))<.13f&&go.y<.08f);}
+        // It hangs free in the water. It drifts a little about its way, stays upright, and heads where it goes.
         const Track::Stand s=track().stand(Dive::gone(d.seconds));const V off=d.at-s.at;
-        assert(dot(off,off)<1e-6f&&fabsf(dot(d.y,d.z))<1e-3f&&fabsf(dot(d.x,d.y))<1e-3f&&d.y.y>.8f);
-        if(f>1000)assert(dot(go,d.z)>.999f*sqrtf(dot(go,go)));
+        assert(dot(off,off)<9&&fabsf(dot(d.y,d.z))<1e-3f&&fabsf(dot(d.x,d.y))<1e-3f&&d.y.y>.94f);
+        const V along{go.x,0,go.z},nose{d.z.x,0,d.z.z};       // on the level: it keeps more upright than its way is steep
+        if(f>1000&&dot(along,along)>1)assert(dot(along,nose)>.97f*sqrtf(dot(along,along)*dot(nose,nose)));
         was=d.at;step=f>960?go:V{};ahead=d.z;
     }
-    // The rails are where its runners are, all the way down.
-    for(float s=70;s<800;s+=15){
-        const Track::Stand q=track().stand(s);
-        for(int k:{-1,1}){Hit h;h.t=60;const V from=q.at+q.x*(k*9.f)-q.y*20;assert(world().line.cast<false>(from,q.y*-1,h)&&fabsf(h.t-6.6f)<.8f);}
-    }
+    // There is no track. What it waits on ends inside the lock.
+    for(const Mesh::Face& q:world().line.face)assert(q.a.z<World::GATE.z+World::GATE_Z);
     // Round, but for its fittings: hardly a corner of it reaches past the ball.
     int out=0;const auto& hull=world().pod.face;for(const Mesh::Face& q:hull){const float r=sqrtf(dot(q.a,q.a));assert(r<R*1.32f);out+=r>R*1.18f;}
     assert(out<int(hull.size())/4);
