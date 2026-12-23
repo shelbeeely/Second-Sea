@@ -20,7 +20,8 @@ constexpr float PI=3.141592653589793f, TAU=2*PI;
 constexpr int WIDTH=1920, HEIGHT=816, FPS=24;
 // How long the bathysphere is given on its way down, in seconds. Whole bars of
 // the score, so a multiple of 1.5. Everything after it keeps its own clock.
-constexpr int RIDE=21, COUNT=(51+RIDE)*FPS;
+// DRAW is what the last move is drawn out by, at half its first pace.
+constexpr int RIDE=21, DRAW=6, COUNT=(51+RIDE+DRAW)*FPS;
 constexpr float sq(float x){return x*x;}
 inline float clamp(float x,float lo=0,float hi=1){return min(hi,max(lo,x));}
 inline float smooth(float x){x=clamp(x);return x*x*(3-2*x);}

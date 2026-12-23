@@ -23,6 +23,7 @@ constexpr float SEA=-368;            // mean sea level in the lighthouse's own f
 // Lengths are centimetres. The bottle stands on the y axis, its sea at y = 0.
 struct Pull {
     static constexpr float FROM=43.5f;              // the first frame, on the clock that leaves the ride out
+    static constexpr float PACE=.5f;                // how fast the move goes by; the sea and the whales keep their own time
     static constexpr float NEAR=15.5f,FAR=99.6f;    // from the lens to the middle of the bottle
     static constexpr float KT0=.565f*(NEAR+1)/1500,KT1=1/54.f,KC0=(NEAR-.2f)/2170,KC1=1/78.f;
     static constexpr P HEART={477,-420};            // the great bell, in the city's own plan
@@ -30,13 +31,14 @@ struct Pull {
     P centre,lamp;                                  // the principal point; the lamp in the picture
     V eye,kept,town,street,moon;                    // lens, lamp and city in the bottle; the lens in the city's units; the moon
     float disc,glass,water,traced,shown;            // the moon's radius; what the walls bend so far; the real interior; the room
+    float clock;                                    // the time of the move itself, for all that hangs on it
     static float ratio(float a,float b,float f){return a*powf(b/a,f);}
     // How far the lens has drifted since the farewell began, a little at a time.
     static float drift(float seconds){return (seconds-36)/(9+1.2f*RIDE);}
     explicit Pull(float seconds){
-        const float t=seconds-RIDE,s=clamp((t-FROM)/6.2f),u=drift(seconds);
-        // One ease: away gently, and a long settling.
-        e=mix(smooth(s),1-powf(1-s,2.6f),ss(0,.7f,s));
+        const float late=seconds-RIDE,t=clock=late<FROM?late:FROM+(late-FROM)*PACE,s=clamp((t-FROM)/6.2f),u=drift(seconds);
+        // One ease: away gently, never in a hurry, and a long settling.
+        e=mix(smooth(s),1-powf(1-s,1.8f),ss(0,.9f,s));
         const float x=1.25f*e,k=.15f,f=x<1-k?x:x<1+k?x-sq(x-1+k)/(4*k):1;       // the scales settle before the lens does
         const float ez=ratio(NEAR,FAR,e),d=ez+1;
         F=mix(1500.f,2040.f,e);KT=ratio(KT0,KT1,f);KC=ratio(KC0,KC1,f);
@@ -54,7 +56,7 @@ struct Pull {
         disc=mix(46.f/1500*far,.76f,ss(.02f,.9f,e));
         eye=kept+(eye-kept)*(1+.012f*ss(46,51.5f,t));                              // it never quite stops
         street=(eye-town)/KC;
-        glass=ss(43.55f,44.5f,t);water=ss(43.7f,45.9f,t);traced=ss(44.61f,45.5f,t);    // by then the tallest roof is under
+        glass=ss(43.55f,44.5f,t);water=ss(43.7f,45.9f,t);traced=ss(44.8f,45.7f,t);    // by then the tallest roof is under
         shown=ss(17.5f,46,ez);
     }
     // The row where the water in the glass ends, against its far wall.
@@ -78,7 +80,7 @@ struct Cut {
     static constexpr const char* names[]={"Open water","The call","Undertow","Breach","Iris","The passing","The second sea","The bottle"};
     int frame,shot;
     bool held=false;                                // shot 7 still running, for the inside of the glass in shot 8
-    float t,u,local,late;                           // `late` leaves the ride out: the clock of the sign and the bottle
+    float t,u,local,late,close;                     // `late` leaves the ride out: the clock of the sign. `close` is that of the last seconds
     float skyX=0,skyY=0,horizon=560;
     P lamp={2000,0},moon={-400,0};
     float size=0,lens=1600,yaw=0,beam=0,turn=0,power=0,flash=0,answer=0,clear=0,rain=1;
@@ -97,12 +99,12 @@ struct Cut {
     // The optic turns one panel per beat. A panel is square-on to the lens at
     // every note of the call, so the flash is the mechanism, not an overlay.
     float spin()const{return yaw+(t-6.75f)/.75f*PI/3;}
-    Cut(int f,bool sea=false):frame(f),shot(0),t(f/float(FPS)),late(f/float(FPS)-RIDE),pull(f/float(FPS)){
+    Cut(int f,bool sea=false):frame(f),shot(0),t(f/float(FPS)),late(f/float(FPS)-RIDE),close(late-DRAW),pull(f/float(FPS)){
         while(shot<7&&f>=marks[shot+1])shot++;
         if(sea&&shot==7){held=true;shot=6;}
         local=t-marks[shot]/float(FPS);
         u=(f-marks[shot])/float(marks[shot+1]-marks[shot]);
-        flash=note(6.75f)+note(7.5f)+note(9,.73f)+note(37.5f)+note(38.25f)+note(39.75f,.7f)+note(46.5f+RIDE)+note(47.25f+RIDE)+note(48.75f+RIDE,.7f);
+        flash=note(6.75f)+note(7.5f)+note(9,.73f)+note(37.5f)+note(38.25f)+note(39.75f,.7f)+note(46.5f+RIDE+DRAW)+note(47.25f+RIDE+DRAW)+note(48.75f+RIDE+DRAW,.7f);
         // Her answer swells into each note and out of it. An iris is not a shutter.
         auto swell=[&](float onset,float sustain){return ss(onset-.30f,onset+.02f,t)*ss(onset+sustain+.45f,onset+sustain-.11f,t);};
         answer=min(1.f,swell(24,.40f)+swell(24.75f,.5f)+swell(26.25f,1.05f));
@@ -204,7 +206,7 @@ struct Cut {
         case 7:{
             lens=pull.F;lamp=pull.lamp;city=1;gate=1;
             power=.62f+flash*1.7f;turn=swung();
-            answer=.75f*ss(48.9f,49.6f,late);
+            answer=.75f*ss(48.9f,49.6f,close);
             whales.push_back({{1440,400},960,-.05f,p*2.1f,.6f,.05f,-.05f,-.10f,0,.09f});
             whales.push_back({{1120,405},420,.04f,p*2.7f+.9f,.9f,.10f,.05f,-.08f});
             break;}
@@ -215,10 +217,10 @@ struct Cut {
     float swung()const{const float s=max(0.f,late-43.5f);return 2.15f-(t-36)*((.867f+TAU)/(6+RIDE))-.16f*(s-1+expf(-s));}
     // Shot 7 seen from the lens of shot 8, for as long as it shows in the glass.
     void recede(){
-        const float a=ss(43.5f,44.6f,late),d=pull.eye.z-pull.kept.z;
+        const float a=ss(43.5f,44.6f,pull.clock),d=pull.eye.z-pull.kept.z;
         lens=pull.F;size=lens*pull.KT/d;lamp=pull.lamp;horizon=pull.centre.y;yaw=-pull.yaw;
         const float shore=pull.shore(960);
-        line=.5f*(352+shore+sqrtf(sq(352-shore)+sq(20*a*ss(45.1f,44.4f,late))));                       // it stays until the real one has come down to it
+        line=.5f*(352+shore+sqrtf(sq(352-shore)+sq(20*a*ss(45.25f,44.55f,pull.clock))));                       // it stays until the real one has come down to it
         town.F=pull.F;town.eye=pull.street;town.center=pull.centre;
         town.center.y+=44*(1-a);town.eye.y+=44*(1-a)*(pull.street.z+420)/pull.F;
         const V q=pull.moon-pull.eye;
@@ -239,5 +241,5 @@ struct Cut {
     float height()const{return 368-(horizon-lamp.y)/size;}
     float base()const{return lamp.y+368*size;}
     static float line_y(){return 640;}               // breach entry point
-    float fade()const{return ss(0,1.35f,t)*ss(50.95f,50.10f,late);}
+    float fade()const{return ss(0,1.35f,t)*ss(50.95f,50.10f,close);}
 };

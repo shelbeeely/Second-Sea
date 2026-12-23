@@ -28,7 +28,7 @@ void Plate::water(){
     const int spp=3;
     // The sea in the glass ends sooner than the open one. While the walls close,
     // what lies beyond that edge goes off into haze, and the moon's path with it.
-    const float ebb=c.held?ss(43.8f,44.55f,c.late):0,edge=c.held?c.pull.brink():0;
+    const float ebb=c.held?ss(43.8f,44.55f,c.pull.clock):0,edge=c.held?c.pull.brink():0;
     vector<V> far(w);
     for(int i=0;i<w;i++)far[i]=mix(air.at((i+.5f)*px,level-9,46),haze,.25f);
     auto sample=[&](int i,int j,int pass)->V{

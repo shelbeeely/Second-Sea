@@ -27,7 +27,7 @@ static void glass(){
 // at every scale it goes through. Nothing of the tower may stand through the
 // wall, and no roof in the city may break the surface.
 static void fits(){
-    for(int f:{LATE+1071,LATE+1073,LATE+1076,LATE+1080,LATE+1100,LATE+1190}){
+    for(int f:{LATE+1108,LATE+1112,LATE+1118,LATE+1126,LATE+1160,LATE+1334}){
         const Cut now(f);assert(now.pull.traced>0);Plate plate(f,160,"build/cache");const Bottle B(plate);
         float slope,nearest=1e9f,top=-1e9f,roof=-1e9f;
         for(const Instance& i:B.coast.all)for(const Mesh::Face& f:i.mesh->face)for(V q:{f.a,f.a+f.e,f.a+f.f}){
@@ -55,7 +55,7 @@ static void joins(){
     const View v=b.view();near(v.project(p.kept),c.lamp,.5f);near(v.project(p.moon),c.moon,.5f);
     // The city eases on to the plan of the one in the bottle before that is seen.
     int first=LATE+1044;while(Cut(first).pull.traced<=0)first++;
-    for(int f=first;f<first+24;f++){const Cut in(f,true),out(f);near(out.view().project(out.pull.town+bell*out.pull.KC),in.town.project(bell),1);near(out.view().project(out.pull.kept),in.lamp,1);}
+    for(int f=first;f<first+42;f++){const Cut in(f,true),out(f);near(out.view().project(out.pull.town+bell*out.pull.KC),in.town.project(bell),1);near(out.view().project(out.pull.kept),in.lamp,1);}
     assert(p.traced==0&&p.glass==0&&p.water==0&&p.shown==0);          // clear as air, and only the sea in it
 }
 static void pull(){
@@ -74,13 +74,13 @@ static void pull(){
         if(f==LATE+1044)assert(left<-60&&right>WIDTH+60);
         assert(right-left<wide+.5f);wide=right-left;if(!closing&&(left>0||right<WIDTH))closing=f;
     }
-    assert(fabsf(closing/float(FPS)-RIDE-44.15f)<.15f);                    // score.py: GLASS
+    assert(fabsf(closing/float(FPS)-RIDE-44.8f)<.15f);                     // score.py: GLASS
     assert(before>90);
     // The held frame: bottle, stand and cork inside the safe area.
-    const Cut last(LATE+1190);const View v=last.view();
+    const Cut last(LATE+1334);const View v=last.view();
     assert(v.project({0,CORK.hi,0}).y>24&&v.project({0,DESK,12}).y<800);
     assert(v.project({-12.2f,-12.3f,0}).x>300&&v.project({12.2f,-12.3f,0}).x<WIDTH-300);
-    assert(Cut(COUNT-1).fade()==0&&Cut(LATE+1200).fade()==1);
+    assert(Cut(COUNT-1).fade()==0&&Cut(LATE+1344).fade()==1);
 }
 static float away(V p,V a,V e,V f){                       // from a point to a triangle
     const V w=p-a;const float A=dot(e,e),B=dot(e,f),C=dot(f,f),d=dot(w,e),q=dot(w,f),D=max(1e-9f,A*C-B*B),s=(C*d-B*q)/D,t=(A*q-B*d)/D;
@@ -132,7 +132,7 @@ static void travels(){
 // the frame and the same frame with them out, so nothing else can be taken for them.
 // They are amber; what is blue in that difference is its searchlight, and left out.
 static void shines(){
-    const vector<int> at={LATE+1043,LATE+1062,LATE+1071,LATE+1076,LATE+1080,LATE+1083,LATE+1086,LATE+1089,LATE+1092,LATE+1104,LATE+1130,LATE+1200};
+    const vector<int> at={LATE+1043,LATE+1082,LATE+1108,LATE+1118,LATE+1126,LATE+1132,LATE+1138,LATE+1144,LATE+1150,LATE+1172,LATE+1220,LATE+1344};
     vector<vector<V>> with(at.size()),without(at.size());
     for(bool lit:{true,false}){
         Dive::lit=lit;
@@ -148,22 +148,23 @@ static void shines(){
         auto amber=[&](size_t i){const V q=with[k][i]-without[k][i];return max(0.f,q.x-q.z);};
         // One lone pixel is only an edge somewhere that was sampled again.
         auto add=[&](size_t i){float beside=0;for(size_t n:{i-1,i+1,i-w,i+w})if(n<all)beside=max(beside,amber(n));return min(amber(i),beside*1.5f);};
-        float most=0,sum=0;P mid;double wide=0;for(size_t i=0;i<with[k].size();i++)most=max(most,add(i));
+        // Far off a lamp is less than a pixel, which it hits or misses. All of its light together is steady.
+        float most=0,sum=0,light=0;P mid;double wide=0;for(size_t i=0;i<with[k].size();i++){most=max(most,add(i));light+=add(i);}
         for(int pass=0;pass<2;pass++)for(size_t i=0;i<with[k].size();i++){
             const float a=add(i);if(a<.4f*most)continue;
             const P q={(i%w+.5f)*WIDTH/w,(i/w+.5f)*WIDTH/w};
             if(pass==0){sum+=a;mid=mid+q*a;}else wide+=a*sq(len(q-mid/sum));
         }
         const float spread=sqrtf(float(wide/sum)),miss=len(mid/sum-o);
-        printf("Frame %d: its lamps add %.2f, %.1f px from the plan, spread %.2f of its radius.\n",at[k],most,miss,spread/r);
+        printf("Frame %d: its lamps add %.2f in all, %.1f px from the plan, spread %.2f of its radius.\n",at[k],light,miss,spread/r);
         // Near the wall the glass shifts it a good way sideways.
-        assert(most>.03f&&spread<1.5f*r&&miss<(c.shot==7?r+100:1.6f*r));
+        assert(light>.10f&&spread<1.5f*r&&miss<(c.shot==7?r+100:1.6f*r));
     }
 }
 // The moon lays its path on the water, and none of it stays behind in the sky
 // when the far edge of the water comes down.
 static void moonlight(){
-    for(int f:{LATE+1071,LATE+1077,LATE+1083,LATE+1089}){
+    for(int f:{LATE+1108,LATE+1120,LATE+1132,LATE+1144}){
         Plate p(f,480,"build/cache",true);p.scene();const float top=p.c.horizon+2,edge=p.c.pull.brink()-6;assert(edge>top+8);
         auto mean=[&](float a,float b){double s=0;int n=0;for(int j=int(top*p.s);j<int(edge*p.s);j++)for(int i=int(a*p.s);i<int(b*p.s);i++){s+=luma(p.img[size_t(j)*p.w+i]);n++;}return float(s/n);};
         const float x=p.c.moon.x,under=mean(x-50,x+50),beside=.5f*(mean(x-260,x-180)+mean(x+180,x+260));
@@ -174,7 +175,7 @@ static void moonlight(){
 static void repeatable(){
     #pragma omp parallel for schedule(dynamic,1)
     for(int k=0;k<5;k++){
-        const int f=std::array<int,5>{1046,1066,1099,1122,1190}[k]+LATE;
+        const int f=std::array<int,5>{1046,1088,1154,1200,1334}[k]+LATE;
         Plate a(f,160,"build/cache"),b(f,160,"build/cache");a.bottle();b.bottle();
         for(size_t i=0;i<a.img.size();i++){
             const V p=a.img[i],q=b.img[i];assert(std::isfinite(p.x+p.y+p.z)&&p.x>=0&&p.y>=0&&p.z>=0&&p.x==q.x&&p.y==q.y&&p.z==q.z);
@@ -184,7 +185,7 @@ static void repeatable(){
 // No cut and no flash. From before the join until the glass has closed, every
 // step is about as large as the ones beside it, and the picture never brightens.
 static void unbroken(){
-    constexpr int A=LATE+1038,N=52;vector<vector<V>> near(N);
+    constexpr int A=LATE+1038,N=112;vector<vector<V>> near(N);
     #pragma omp parallel for schedule(dynamic,1)
     for(int i=0;i<N;i++){Plate p(A+i,160,"build/cache");if(p.c.shot==7)p.bottle();else p.split();near[i]=p.img;}
     auto tone=[](V p){return sqrtf(min(1.f,luma(p)));};

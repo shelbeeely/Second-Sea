@@ -89,7 +89,7 @@ static void touch(){
 // The submersible keeps clear of the roofs, the bell and the bathysphere, and
 // the whale is long gone when it comes.
 static void rounds(){
-    float roof=1e9f,ball=1e9f;const int N=26;
+    float roof=1e9f,ball=1e9f;const int N=38;
     #pragma omp parallel for schedule(dynamic,1) reduction(min:roof,ball)
     for(int k=0;k<N;k++){
         const float t=55+k*.6f;const Instance i=sights().round(t);

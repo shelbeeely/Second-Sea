@@ -14,7 +14,9 @@ from scipy.io import wavfile
 
 SR = 48000
 RIDE = 21                        # seconds of the bathysphere's way down, as in src/core.h
-DURATION = 51 + RIDE
+DRAW = 6                         # and by how many the last move is drawn out
+END = RIDE + DRAW                # what the last notes are late by
+DURATION = 51 + END
 N = SR * DURATION
 TAU = 2 * np.pi
 BEAT = .75                       # 80 bpm; one beat is eighteen frames
@@ -26,10 +28,10 @@ CALL = [(6.75, 69), (7.5, 74), (9, 76)]
 REPLY = [(24, 57), (24.75, 62), (26.25, 64)]
 RETURN = [(37.5, 69), (38.25, 74), (39.75, 76)]
 # Once more at the very end, as small as a music box: the lamp in the bottle.
-KEPT = [(46.5 + RIDE, 69), (47.25 + RIDE, 74), (48.75 + RIDE, 76)]
+KEPT = [(46.5 + END, 69), (47.25 + END, 74), (48.75 + END, 76)]
 
 # Start, bass, voicing, level. D minor with the third withheld until the
-# breach; the only D major chords are the farewell, the title and the last.
+# breach, and withheld again in the last chord. It never turns major.
 CHORDS = [
     (0, 38, (45, 52, 57), .30),                  # D open fifth, added ninth
     (3, 34, (41, 50, 57), .34),                  # B flat major seventh
@@ -52,28 +54,29 @@ CHORDS = [
     (31.5, 34, (41, 50, 57, 64, 65), .78),
     (33, 36, (43, 52, 58, 62, 67), .86),
     (34.5, 33, (45, 52, 55, 62), .70),
-    (36, 38, (45, 54, 57, 64), .46),             # surface: D major, first time
-    (38.25, 35, (42, 50, 57, 62), .50),
-    (39.75, 31, (43, 50, 59, 66), .60),
-    (40.5, 38, (45, 50, 57), .13),               # off down the line, and the bass goes down with it,
-    (41.25, 38, (45, 50, 53), .16),              # half a step to a bar: D minor,
-    (43.5, 37, (45, 52, 55), .16),               # A seventh over its C sharp,
-    (45.75, 36, (45, 50, 53), .17),              # D minor over C,
-    (48, 35, (45, 50, 53), .19),                 # B half-diminished: she comes by
-    (50.25, 34, (46, 50, 55), .27),              # and G minor over B flat
+    (36, 38, (45, 53, 57, 64), .42),             # surface: she is gone, and only the light is left
+    (38.25, 34, (41, 50, 57, 62), .44),
+    (39.75, 31, (43, 50, 58, 65), .46),
+    (41.25, 38, (45, 50, 53), .15),              # off down the line. The bass goes down with it, half
+    (43.5, 37, (45, 52, 55), .15),               # a step to a bar, and there is next to nothing above it
+    (45.75, 36, (45, 50, 53), .16),
+    (48, 35, (45, 50, 53), .19),                 # she comes by
+    (50.25, 34, (46, 50, 55), .26),
     (51, 34, (46, 53, 55, 61), .46),             # B flat minor under it: nothing left to stand on
     (52.5, 38, (45, 53, 57, 64), .62),           # turquoise, then the first lamps
     (54, 34, (41, 50, 57, 62), .68),
     (55.5, 31, (43, 53, 58, 62, 69), .76),
     (57, 33, (45, 52, 57, 62), .74),             # the names, one after another
-    (58.5, 29, (45, 53, 57, 62, 69), .92),       # the whole city, and still D minor
-    (60, 31, (43, 50, 58, 65), .88),
-    (40.5 + RIDE, 34, (41, 50, 57, 64), .82),
-    (42 + RIDE, 38, (45, 54, 57, 62, 64, 69), .90),     # title
-    (43.5 + RIDE, 31, (50, 59, 66), .34),               # drawing back: only a thread of it
-    (45 + RIDE, 34, (41, 50, 57, 65), .56),             # B flat, C, D: the whole bottle, and the room
-    (46.5 + RIDE, 36, (43, 52, 55, 64), .70),
-    (48 + RIDE, 38, (45, 54, 57, 62, 66), .92),         # and there it stands
+    (58.5, 29, (45, 53, 57, 62, 69), 1.0),       # the whole city at once, and the crest of it
+    (60, 31, (43, 50, 58, 65), .74),
+    (40.5 + RIDE, 34, (41, 50, 57, 64), .62),
+    (42 + RIDE, 38, (45, 53, 57, 62, 64, 69), .80),     # title
+    (43.5 + RIDE, 31, (50, 58, 65), .20),               # drawing back: only a thread of it
+    (46.5 + RIDE, 28, (50, 58, 64), .16),               # and the bass sinks from under it once more
+    (49.5 + RIDE, 33, (50, 57, 64), .24),
+    (45 + END, 34, (41, 50, 57, 65), .40),              # B flat, C, D: the whole bottle, and the room
+    (46.5 + END, 36, (43, 52, 55, 64), .50),
+    (48 + END, 38, (45, 52, 57, 64), .62),              # and there it stands, neither glad nor sorry
 ]
 # Solo line, mostly in the cello register. (start, length, pitch, level)
 MELODY = [
@@ -85,39 +88,50 @@ MELODY = [
     (28.5, 1.5, 69, .52), (30, 1.5, 74, .62), (31.5, 1.5, 76, .74),
     (33, 1.5, 79, .82), (34.5, 1.5, 76, .60),
     (51, 1.4, 61, .40),
-    (40.5 + RIDE, 1.4, 65, .44), (42 + RIDE, 1.45, 66, .55),
-    (45 + RIDE, 1.5, 65, .34), (46.5 + RIDE, 1.5, 67, .46), (48 + RIDE, 2.2, 69, .56),
+    (40.5 + RIDE, 1.4, 65, .44), (42 + RIDE, 1.45, 65, .50),
+    (45 + END, 1.5, 65, .30), (46.5 + END, 1.5, 67, .36), (48 + END, 2.2, 64, .40),
 ]
-# The way down is a slow waltz in D minor, as if a band went on playing in a
-# ballroom nobody comes to: low brass under a mute, one heavy step and two light
-# ones, and a bass that sinks by half steps as the bathysphere does. One line to
-# a bar of three beats: when it starts, its bass, the chord of the light steps,
-# and the tune as (beat, length, pitch). It opens on the light's own three notes.
-WALTZ = [
-    (38.25, None, (), [(3, .95, 57)]),
-    (41.25, 38, (57, 62, 65), [(0, 1.5, 62), (1.5, .5, 64), (2, .95, 65)]),
-    (43.5, 37, (57, 64, 67), [(0, 2, 64), (2, .95, 61)]),
-    (45.75, 36, (57, 62, 65), [(0, 1.5, 62), (1.5, .5, 60), (2, .95, 57)]),
-    (48, 35, (57, 62, 65), [(0, 2, 59), (2, .95, 62)]),
-    (50.25, 34, (58, 62, 67), [(0, .95, 55), (1, 1.9, 58)]),
+# Nothing here has a tune to dance to. Low strings count the time, two strokes to
+# a beat and never a different length: up to the breach, down past the city, and
+# all the way down the line, where the bass sinks under them by half steps as the
+# bathysphere does. (start, key), and how hard they play.
+COUNT = [
+    ([(10.5, 34), (12, 33), (13.5, 31), (15, 38)], [(10.5, .25), (13.5, .60), (15, 1.10)]),
+    ([(28.5, 29), (30, 31), (31.5, 34), (33, 36), (34.5, 33), (36, 38)], [(28.5, .35), (33, .80), (36, .25)]),
+    ([(40.5, 38), (43.5, 37), (45.75, 36), (48, 35), (50.25, 34), (52.5, 38), (54, 34), (55.5, 31), (57, 33), (58.5, 29), (60, 31), (61.5, 34), (63, 38)],
+     [(40.5, .42), (43, .62), (51, .74), (52.5, .60), (58.5, 1.15), (60, .80), (63, .10)]),
 ]
+STROKE = BEAT / 2
+# One violin over it, close enough to hear the bow. It leans on the note next to
+# the one it wants, and gives way. (start, length, pitch, level)
+ALONE = [
+    (42, 1.1, 81, .50), (43.1, .4, 80, .36), (43.5, .75, 82, .60), (44.25, .75, 81, .52), (45, .75, 79, .44),
+    (45.75, 1.5, 77, .52), (47.25, .75, 76, .42), (48, .75, 77, .50), (48.75, .75, 80, .62), (49.5, .75, 81, .66),
+    (50.25, .75, 86, .84), (51, 1.45, 85, .74),
+]
+# It is there before anything else is, and it looks down on the city.
+FIRST = [(1.1, 1.7, 81, .34), (2.8, .7, 82, .40), (3.5, 2.2, 81, .32)]
+OVER = [(28.6, 1.4, 81, .46), (30, 1.1, 86, .56), (31.1, .4, 85, .44), (31.5, 1.5, 86, .62), (33, .75, 91, .80), (33.75, .75, 89, .70), (34.5, 1.4, 85, .56)]
+# And again when the lens draws back: one thin note with nothing under it, that
+# sinks to the light's own first one. Then the music box has it.
+LAST = [(64.9, 2.6, 88, .34), (67.5, 1.5, 87, .30), (69, 2.6, 86, .32), (71.6, .4, 82, .24), (72, 1.4, 81, .30)]
 # What it turns into: the violins alone at first, slow and very high by the end.
 # It climbs through the light's own three notes. (start, length, pitch, level)
 SOAR = [
     (52.5, .75, 69, .52), (53.25, .75, 74, .60), (54, .75, 76, .66), (54.75, .375, 74, .60), (55.125, .375, 77, .68),
     (55.5, 1.5, 81, .80), (57, .75, 79, .76), (57.75, .75, 76, .72), (58.5, .75, 77, .84), (59.25, .75, 84, 1.0),
-    (60, .75, 82, .94), (60.75, .375, 81, .84), (61.125, .375, 79, .80), (61.5, .75, 81, .86), (62.25, .75, 77, .74),
-    (63, 1.5, 78, .80),
+    (60, .75, 82, .94), (60.75, .375, 81, .84), (61.125, .375, 79, .80), (61.5, .75, 81, .80), (62.25, .75, 79, .68),
+    (63, 1.4, 77, .70),
 ]
 # Which side of the surface the lens is on: 0 in air, 1 under water.
 UNDER = [(0, 0), (10.48, 0), (10.52, 1), (14.98, 1), (15.02, 0), (22.48, 0), (22.52, 1),
-         (35.98, 1), (36.02, 0), (36.9, 0), (39.4, .72), (43.5 + RIDE, .72), (45.6 + RIDE, 0), (DURATION, 0)]
+         (35.98, 1), (36.02, 0), (36.9, 0), (39.4, .72), (43.5 + RIDE, .72), (47.7 + RIDE, 0), (DURATION, 0)]
 # Then the lens draws back and the sea turns out to be in a bottle. There is no
-# cut: the walls come into the frame at 65.1 s and have closed by 67, and the
+# cut: the walls come into the frame at 65.8 s and have closed by 69.5, and the
 # surf goes small behind them as a quiet room opens. The room is ashore, and
 # the first sea is a long way off behind its window.
-GLASS = 44.15 + RIDE
-CLOSED = 46.0 + RIDE
+GLASS = 44.8 + RIDE
+CLOSED = 48.5 + RIDE
 
 
 def hz(midi):
@@ -177,14 +191,15 @@ def loudness(x):
 
 def render(cache, output):
     rng = np.random.default_rng(17446)
-    mix = np.zeros((2, N))
+    mix, over = np.zeros((2, N)), np.zeros((2, N))
     hall, deep = np.zeros((2, N)), np.zeros((2, N))
     T = clock(DURATION)
     wet = curve(UNDER, T)
     events = []
 
-    def place(name, start, signal, gain, pan=0, room=.23, pitch=None, sea=0):
-        """`room` feeds the hall, `sea` the long dark reverb of open water."""
+    def place(name, start, signal, gain, pan=0, room=.23, pitch=None, sea=0, near=0.):
+        """`room` feeds the hall, `sea` the long dark reverb of open water. What
+        is `near` is heard beside the ear, not through the water."""
         k = int(round(start * SR))
         begin, end = max(0, -k), min(len(signal), N - k)
         if end <= begin:
@@ -193,7 +208,8 @@ def render(cache, output):
         dest = slice(k + begin, k + end)
         for ch, side in enumerate((-1, 1)):
             part = clip * np.sqrt(.5 + side * pan * .5)
-            mix[ch, dest] += part
+            mix[ch, dest] += part * (1 - near)
+            over[ch, dest] += part * near
             hall[ch, dest] += part * room
             deep[ch, dest] += part * sea
         events.append(dict(source=name, start=start, end=(k + end) / SR, midi=pitch))
@@ -208,7 +224,7 @@ def render(cache, output):
         return depth * np.interp(np.arange(n), np.linspace(0, n, points), rng.normal(size=points))
 
     # ---- Instruments ----------------------------------------------------
-    def strings(name, at, length, key, level, pan, attack=.62, release=1.5, bright=1., players=6, sea=0, slide=0.):
+    def strings(name, at, length, key, level, pan, attack=.62, release=1.5, bright=1., players=6, sea=0, slide=0., near=0.):
         t = clock(length + release)
         env = smooth(t / attack) * smooth((length + release - t) / release)
         env *= .90 + .10 * np.sin(TAU * t / max(length, 1.5) - 1.2)
@@ -221,7 +237,7 @@ def render(cache, output):
             tone = play(tab, np.cumsum(f * (1 + vib + cents)) / SR + rng.random())
             rosin = noise(len(t), max(300, hz(key) * 2), 6000) * .035
             spread = np.clip(pan + (i / (players - 1) - .5) * .7, -.95, .95)
-            place(name, at, (tone + rosin) * env, level / players ** .5, spread, .50, key, sea)
+            place(name, at, (tone + rosin) * env, level / players ** .5, spread, .50, key, sea, near)
 
     def horn(name, at, length, key, level, pan=0, room=.7, sea=0, soft=False, tail=.9, tongue=.075):
         """Brass speaks darkly, opens as it swells, and closes again."""
@@ -239,6 +255,45 @@ def render(cache, output):
                 sound += h ** -.72 * open_ ** (.28 * (h - 1)) * np.exp(-h * f / 3000) * np.sin(TAU * h * cycles + h * h)
             sound += .05 * noise(len(t), 500, 3800) * np.exp(-t * 18)
             place(name, at, sound * swell, level * .115, np.clip(pan + side * .16, -1, 1), room, key, sea)
+
+    def violin(name, notes, level, pan, room=.34, sea=.30):
+        """One player, one bow, one string at a time: the pitch slides from note to
+        note, and the vibrato starts only once a note has settled."""
+        begin, end = notes[0][0] - .06, notes[-1][0] + notes[-1][1]
+        t = clock(end - begin + .7) + begin
+        path, bow, shake = [(begin, notes[0][2] - .7)], [(begin, 0)], np.zeros_like(t)
+        for k, (at, length, key, force) in enumerate(notes):
+            far = min(.16, .05 + .02 * abs(key - path[-1][1]))
+            path += [(at - far * .7, path[-1][1]), (at + far * .5, key)]
+            swell = .16 * min(length, 1.5)
+            bow += [(at + .02, .50 * force), (at + .16 + swell, force), (at + length * .72, .92 * force), (at + length - .03, .56 * force)]
+            shake += np.where((t >= at) & (t < at + length), smooth((t - at - .14) / .5), 0)
+        bow += [(end + .65, 0)]
+        # Points may meet where notes are short; interpolation wants them in order.
+        order = lambda points: sorted(points, key=lambda q: q[0])
+        key = uniform_filter1d(curve(order(path), t), int(.035 * SR))
+        force = uniform_filter1d(curve(order(bow), t), int(.05 * SR)) * (1 + drift(len(t), 7, .06))
+        shake = uniform_filter1d(shake, int(.08 * SR))
+        rate = np.cumsum(5.7 + drift(len(t), 1.5, .35)) / SR
+        cents = 26 * shake * (np.sin(TAU * rate) - .25) + drift(len(t), 2.5, 3.5)
+        f = hz(key + cents / 100)
+        top = int(10500 / hz(max(n[2] for n in notes)))
+        tab = table([h ** -.80 for h in range(1, max(4, top))])
+        string = play(tab, np.cumsum(f) / SR) + (.16 * noise(len(t), 900, 7500)) * (.6 + .4 * np.clip(force, 0, 1))
+        # The box round it stands still while the string moves, and that is what makes it sing.
+        box = .30 * string + 1.1 * band(string, 250, 340) + .95 * band(string, 420, 580) + .70 * band(string, 850, 1250) + 1.7 * band(string, 2000, 4200)
+        soft = low(box, 3200)
+        open_ = np.clip(force, 0, 1) ** .8
+        place(name, begin, (soft * (1 - open_) + box * open_) * force, level, pan, room, None, sea, .85)
+
+    def stroke(name, at, key, level, pan, sea=0):
+        """A short bow in the low strings: it bites, and lets go."""
+        t = clock(.42)
+        f = hz(key)
+        tab = table([h ** -.9 * np.exp(-h * f / 1500) for h in range(1, max(6, min(40, int(4200 / f))))])
+        for side in (-1, 1):
+            tone = play(tab, f * (1 + side * .0011) * t + rng.random()) + .10 * noise(len(t), 400, 3200) * np.exp(-t * 30)
+            place(name, at + .004 * side + .004, tone * smooth(t / .028) * np.exp(-t * 6.5) * smooth((.42 - t) / .12), level, pan + side * .3, .30, key, sea, .45)
 
     def pluck(name, at, key, level, pan, sea=0):
         t = clock(.9)
@@ -279,7 +334,7 @@ def render(cache, output):
 
     # ---- Music ------------------------------------------------------------
     for k, (at, bass, voicing, amp) in enumerate(CHORDS):
-        length = (CHORDS[k + 1][0] if k + 1 < len(CHORDS) else 50.3 + RIDE) - at
+        length = (CHORDS[k + 1][0] if k + 1 < len(CHORDS) else 50.3 + END) - at
         below = float(curve(UNDER, at + .1))
         sea = .55 * below
         lead = .10 if amp > .8 else .30
@@ -297,29 +352,43 @@ def render(cache, output):
             horn("Horns", at, length, key - 12, .50 * level, .24, .75, 0, True)
         strings("Solo cello" if key < 66 else "Solo viola", at - .06, length, key, .062 * level, -.12,
                 .16, .8, 1.25, 2, .6 * below)
-    # The waltz. Each step a little late, as on a floor that is not quite level.
-    for bar, (at, root, chord, tune) in enumerate(WALTZ):
-        fade = (.8, 1, 1, 1, .9, .62)[bar]
-        if root:
-            horn("Tuba", at, .95, root, .74 * fade, -.12, .45, .45, True)
-            pluck("Plucked basses", at, root, .135 * fade, .10, .35)
-            for step in (1, 2):
-                when = at + step * BEAT + .03
-                for j, key in enumerate(chord):
-                    strings("Strings off the beat", when, .20, key, .042 * fade * (1 if step == 1 else .82),
-                            (-.55, .1, .6)[j], .05, .32, 1.0, 3, .35)
-                pluck("Plucked strings", when, chord[1], .040 * fade, .35, .35)
-        for beat, length, key in tune:
-            when = at + beat * BEAT + (.02 if beat else 0)
-            horn("Muted horn", when, length * BEAT * .92, key, .80 * fade, .20, .60, .50, True, .40)
-            strings("Muted strings", when, length * BEAT * .95, key + 12, .034 * fade, -.32, .16, .55, .8, 5, .45, -.4)
+    # The count. It grows as the city comes up, and is gone under the title.
+    for steps, growth in COUNT:
+        for k, at in enumerate(np.arange(steps[0][0], steps[-1][0] - .01, STROKE)):
+            key = [bass for start, bass in steps if start <= at + .01][-1]
+            force = float(curve(growth, at)) * (1, .52, .74, .52)[k % 4]
+            stroke("Low strings count", at, key, .080 * force, 0, .15)
+            stroke("Low strings count", at, key + 12, .062 * force, .10, .15)
+            if k % 4 == 0:                             # and a hollow octave, struck like a far-off piano
+                glass(at, key + 24, .010 * force, -.15, "Low strings count", .5)
+    # Others are awake as well, up in the dark, and none of them together.
+    awake = np.random.default_rng(1946)
+    for k in range(230):
+        at = 40.2 + 18.6 * awake.random() ** .92
+        crowd = float(curve([(40, 0), (43, .55), (48, .8), (51.5, 1.2), (52.6, .45), (56, .8), (58.4, 1.6), (59, 0)], at))
+        near_ = (69, 70, 74, 76, 77) if at < 48 else (68, 71, 74, 77, 80) if at < 50.25 else (70, 73, 77, 79, 85) if at < 52.5 else (69, 74, 77, 81, 82, 86)
+        key = int(awake.choice(near_)) + 12 * int(awake.random() < .3)
+        strings("Strings awake", at, awake.uniform(.05, .22), key, .024 * crowd * (.4 + awake.random()), awake.uniform(-.95, .95), .035, .16, 2.4, 2, .5, awake.uniform(-.5, .5), .6)
+    violin("Violin alone", FIRST, .085, -.15, .50)
+    violin("Violin alone", OVER, .105, -.12, .45)
+    violin("Violin alone", ALONE, .150, -.10)
+    violin("Violin alone", SOAR, .125, -.10)           # and leads the others up
+    violin("Violin alone", LAST, .110, -.20, .55, .10)
     last = SOAR[0][2]
     for at, length, key, level in SOAR:
         lean, last = float(np.clip(last - key, -4, 4)), key
-        strings("Violins", at - .05, length, key, .074 * level, -.25, .14, .75, 1.7, 7, .35, lean)
-        strings("Violas", at - .05, length, key - 12, .052 * level, .22, .16, .75, 1.35, 5, .35, lean)
+        strings("Violins", at - .05, length, key, .074 * level, -.25, .14, .75, 3.0, 7, .35, lean, .85)
+        strings("Violas", at - .05, length, key - 12, .052 * level, .22, .16, .75, 2.0, 5, .35, lean, .60)
         if at >= 58.5:
             strings("Cellos", at - .05, length, key - 24, .050 * level, .05, .18, .8, 1.2, 4, .35, lean)
+    # One wave of it, up to the moment the whole city is alight, and out again.
+    t = clock(6.4)
+    wash = np.where(t < 2.2, np.clip(t / 2.2, 0, 1) ** 2.6, np.exp(-(t - 2.2) * 1.05)) * smooth((6.4 - t) / 1.5)
+    for side in (-1, 1):
+        place("The wave", 56.3, (noise(len(t), 60, 420) * .8 + noise(len(t), 420, 2600) * .42 + noise(len(t), 2600, 7000) * .22 * wash) * wash, .050, side * .8, .35, None, .5, .5)
+    for key, level in ((29, .50), (41, .42), (53, .26)):
+        horn("Low brass", 57.0, 2.9, key, level, .10, .7, .5, True, 1.6)
+    thump("The wave", 58.5, 52, 29, .22, 4, 1.1, 0, .4)
     # Under the names the horns remember the light.
     for at, key in ((57, 57), (57.75, 62), (59.25, 64)):
         horn("Signal", at, .66 if key < 64 else 1.6, key, .30, .15, .8, .6, True)
@@ -338,12 +407,12 @@ def render(cache, output):
         glass(at, int(rng.choice(glow[[0, 1, 2, 3, 4, 6, 7]])) + 12 * int(rng.random() < .3),
               .0065 * (.35 + rng.random()), rng.uniform(-.9, .9))
     for i in range(30):
-        glass(55.4 + 3.4 * rng.random(), int(rng.choice(glow)), .006 * (.4 + rng.random()), rng.uniform(-.9, .9))
+        glass(55.4 + 3.4 * rng.random(), int(rng.choice(glow[[0, 1, 2, 3, 4, 6, 7, 8]])), .006 * (.4 + rng.random()), rng.uniform(-.9, .9))
     for i, key in enumerate((74, 81, 88)):
         glass(42 + RIDE + .012 * i, key, .021 - .005 * i, -.3 + .3 * i, "Title bell", .7)
     kept = np.random.default_rng(4350)                 # its own draws, like the sign's
     for i in range(12):                                # the walls catch the light as they come in
-        glass(GLASS + .1 + 2.0 * kept.random(), int(kept.choice(glow[2:])) + 12, .0042 * (.4 + kept.random()), kept.uniform(-.8, .8), "Glass closing", .5)
+        glass(GLASS + .1 + 3.6 * kept.random(), int(kept.choice(glow[[2, 3, 4, 6, 7, 8]])) + 12, .0042 * (.4 + kept.random()), kept.uniform(-.8, .8), "Glass closing", .5)
     for at, key in KEPT:
         glass(at, key + 12, .036 if key < 76 else .040, -.22, "Music box", .25)
         glass(at + .006, key + 24, .011, -.12, "Music box", .25)
@@ -361,7 +430,7 @@ def render(cache, output):
     whale("Mother", 40.9 + RIDE, [(0, 110), (.9, 147), (1.9, 165), (2.9, 147), (3.6, 110)], .054, .40, 260)
     whale("Calf", 42.75 + RIDE, [(0, 440), (.4, 587), (1.2, 660), (1.7, 587)], .022, .75, 760, .02)
     # From far out on the first sea she answers the music box.
-    whale("Mother outside", 48.3 + RIDE, [(0, 98), (.55, 146), (1.1, 147), (1.35, 164), (1.9, 165), (2.5, 112)], .034, .30, 190, .02, .95)
+    whale("Mother outside", 48.3 + END, [(0, 98), (.55, 146), (1.1, 147), (1.35, 164), (1.9, 165), (2.5, 112)], .034, .30, 190, .02, .95)
 
     # ---- The sea, from both sides ----------------------------------------
     calm = 1 - .80 * smooth((T - 22) / 14)
@@ -580,11 +649,11 @@ def render(cache, output):
 
     # The walls of the bottle come into the frame: a ring too low for a wine
     # glass, swelling with them, and the air of a room on the other side.
-    t = clock(4.2)
-    ring = sum(a * np.sin(TAU * f * t + f) * np.exp(-d * t) for f, a, d in ((412, 1, 1.7), (418, .7, 1.9), (1130, .42, 2.8), (2170, .20, 4.5), (3480, .07, 7)))
-    place("The glass closes", GLASS - .1, ring * np.exp(1.1 * np.minimum(t, 1.6)) * smooth(t / 1.5), .0075, .12, .45)
-    t = clock(2.6)
-    place("The glass closes", GLASS - .5, band(kept.normal(size=len(t)), 180, 1300) * np.sin(np.pi * t / 2.6) ** 2, .016, .05, .2)
+    t = clock(6)
+    ring = sum(a * np.sin(TAU * f * t + f) * np.exp(-d * np.maximum(0, t - 2.4)) for f, a, d in ((412, 1, 1.7), (418, .7, 1.9), (1130, .42, 2.8), (2170, .20, 4.5), (3480, .07, 7)))
+    place("The glass closes", GLASS - .1, ring * smooth(t / 2.9), .0036, .12, .45)
+    t = clock(4.8)
+    place("The glass closes", GLASS - .7, band(kept.normal(size=len(t)), 180, 1300) * np.sin(np.pi * t / 4.8) ** 2, .016, .05, .2)
 
     # The bell is struck at peak excursions of Bullet's independent clapper.
     motion = np.fromfile(cache / "buoy.bin", "<f4").reshape(144, 4)
@@ -614,7 +683,7 @@ def render(cache, output):
         dull = low(mix[k], 1900, 2)
         mix[k] = mix[k] * (1 - .78 * wet) + dull * (.78 * wet)
         mix[k] = sosfilt(butter(2, 27, btype="highpass", fs=SR, output="sos"), mix[k])
-    mix *= smooth(T / .5) * smooth((50.96 + RIDE - T) / 1.5)
+    mix = (mix + over) * smooth(T / .5) * smooth((50.96 + END - T) / 1.5)
 
     # ---- Master ------------------------------------------------------------------
     for _ in range(3):

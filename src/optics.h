@@ -53,7 +53,7 @@ void Plate::print(unsigned char* buf){
         }
     }
     const float fade=c.fade();
-    const float ember=c.shot==7?ss(50.94f,50.62f,c.late)*ss(50.12f,50.3f,c.late):0;
+    const float ember=c.shot==7?ss(50.94f,50.62f,c.close)*ss(50.12f,50.3f,c.close):0;
     for(int j=0;j<h;j++)for(int i=0;i<w;i++){
         float u=(i+.5f)/w-.5f,v=(j+.5f)/h-.5f;
         float dist=2.6f*u*u+1.54f*v*v;

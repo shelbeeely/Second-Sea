@@ -15,12 +15,13 @@ BUILD = Path("build")
 CACHE = BUILD / "cache"
 RENDERER = BUILD / "renderer"
 RIDE = 21                        # seconds the bathysphere is given on its way down, as in src/core.h
-FPS, FRAMES = 24, (51+RIDE)*24
+DRAW = 6                         # and seconds the last move is drawn out by
+FPS, FRAMES = 24, (51+RIDE+DRAW)*24
 # The film does not say this on screen, so every copy carries it. The same words
 # open DISCLAIMER.md and the README.
 DISCLAIMER = ("The Second Sea is an unofficial, non-profit fan work. It is not affiliated with "
               "or endorsed by 2K Games or Take-Two Interactive.")
-SWELL = 1608                     # frames of open sea the solver writes; by then the glass has closed over it
+SWELL = 1656                     # frames of open sea the solver writes; by then the glass has closed over it
 BLENDER = os.environ.get("BLENDER", "blender")
 JOBS = max(1, int(os.environ.get("JOBS", os.cpu_count() or 1)))
 os.environ.update(OMP_NUM_THREADS=str(JOBS), OPENBLAS_NUM_THREADS="1")
@@ -100,8 +101,8 @@ def bake():
 COST = ((0, .5), (143, .6), (144, 2.1), (163, 1.9), (202, .9), (251, .5), (252, .5), (359, .65),
         (360, .8), (539, .75), (540, .5), (683, .55), (684, 1.1), (863, .9), (864, .4),
         (903, .7), (922, 1.15), (946, 1.4), (1030, 1.5), (1170, 1.45), (1290, 1.5), (1330, 1.75),
-        (1380, 1.85), (1450, 2.0), (1547, 2.1), (1548, 4.0), (1556, 4.6), (1574, 4.4), (1582, 6.8),
-        (1590, 7.6), (1598, 4.5), (1616, 3.5), (1629, 2.4), (1669, 1.7), (1699, 1.4), (1727, 1.7))
+        (1380, 1.85), (1450, 2.0), (1547, 2.1), (1548, 4.0), (1564, 4.6), (1600, 4.4), (1616, 6.8),
+        (1632, 7.6), (1648, 4.5), (1684, 3.5), (1710, 2.4), (1790, 1.7), (1842, 1.4), (1871, 1.7))
 
 
 def checked_index(value):

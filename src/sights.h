@@ -238,9 +238,10 @@ struct Sights {
     }
     // On its rounds: out from behind the rock, over the roofs, then about the great
     // bell on the side away from the rock, which in the bottle stands close to it.
-    // `t` is the film's own clock, the same in the bottle.
+    // `t` is the film's own clock, the same in the bottle, where it takes its time
+    // and so never comes round to the rock again.
     Instance round(float t)const{
-        const float R=360,s=100*(t-61.6f),y=420+9*(t-56)+4*sinf(t*.8f);Instance i;i.mesh=&sub;
+        const float R=360,on=t-.7f*ramp(68,71,t),s=100*(on-61.6f),y=420+9*(on-56)+4*sinf(t*.8f);Instance i;i.mesh=&sub;
         const V c={World::HEART.x,y,World::HEART.y};V go;
         if(s<0){i.at=c+V{s,0,R};go={1,0,0};}
         else{const float a=s/R;i.at=c+V{R*sinf(a),0,R*cosf(a)};go={cosf(a),0,-sinf(a)};}

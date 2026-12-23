@@ -56,7 +56,7 @@ class Edit(unittest.TestCase):
             self.assertNotEqual(bad.returncode, 0)
 
     def test_out_of_order_and_thread_count(self):
-        ids = [41, 183, 317, 455, 595, 744, 1100, 1210, 1390, 1570, 1634]
+        ids = [41, 183, 317, 455, 595, 744, 1100, 1210, 1390, 1592, 1720]
         chronological = render_raw(ids, 1)
         np.testing.assert_array_equal(chronological, render_raw(ids[::-1], 3)[::-1])
         for frame in chronological:
@@ -66,7 +66,7 @@ class Edit(unittest.TestCase):
 
     def test_every_shot_at_any_size(self):
         # A small proof has to be the same picture as a large one, glow included.
-        ids = [60, 200, 330, 474, 640, 800, 1130, 1400, 1534, 1570, 1694]
+        ids = [60, 200, 330, 474, 640, 800, 1130, 1400, 1534, 1592, 1838]
         self.assertGreater(render_raw(ids, 4, 160).std(), 9)
         small, large = render_raw(ids, 4, 320).astype(float), render_raw(ids, 4, 960).astype(float)
         large = large.reshape(len(ids), 136, 3, 320, 3, 3).mean(axis=(2, 4))
@@ -76,16 +76,17 @@ class Edit(unittest.TestCase):
     def test_exposure_is_continuous(self):
         # Away from cuts, notes and lightning, no shot may flicker. The last
         # shot begins at 1548, and nothing may show there: no cut, no flash.
-        for first in (100, 300, 440, 672, 800, 978, 1060, 1200, 1272, 1330, 1380, 1482, 1514, 1544, 1546, 1566, 1590, 1684):
+        for first in (100, 300, 440, 672, 800, 978, 1060, 1200, 1272, 1330, 1380, 1482, 1514, 1544, 1546, 1584, 1632, 1828):
             frames = render_raw(range(first, first+4), 4).astype(float)
             self.assertLess(abs(np.diff(frames.mean(axis=(1,2,3)))).max(), 1.5, first)
 
     def test_split_level(self):
         # Two seas, two colours: steel blue above the line, green below it.
         frame = render_raw([1519], 4)[0].astype(float)
-        # The great bell is gold on purpose, so the water is read to its left.
-        # The sign is brass too, so the sky is read beyond the tower.
-        sky, city = frame[10:60, :130], frame[150:200, :200]
+        # The great bell and the names light the water round them on purpose, so
+        # it is read low down between two of them, under the rock. The sign is
+        # brass too, so the sky is read beyond the tower.
+        sky, city = frame[10:60, :130], frame[186:204, 140:180]
         self.assertGreater(sky[..., 2].mean(), 1.1*sky[..., 1].mean())
         self.assertGreater(city[..., 1].mean(), 1.2*city[..., 2].mean())
         self.assertGreater(city[..., 1].mean(), 3*city[..., 0].mean())
@@ -104,10 +105,11 @@ class Edit(unittest.TestCase):
     def test_world_in_a_bottle(self):
         # The glass has closed, and everything is standing in it: a blue night
         # over a green sea and a gold bell. The sign went under for good: none on the desk.
-        before, after, frame = render_raw([1547, 1548, 1694], 3).astype(float)
+        before, after, frame = render_raw([1547, 1548, 1838], 3).astype(float)
         self.assertLess(np.abs(after-before).mean(), 4)
         self.assertLess(after.max(axis=2).mean(), 1.02*before.max(axis=2).mean())
-        night, sea = frame[82:100, 200:215], frame[125:140, 152:165]
+        # The sea is read near the floor, left of the bell and below the names.
+        night, sea = frame[82:100, 200:215], frame[144:152, 150:178]
         self.assertGreater(night[..., 2].mean(), 1.15*night[..., 0].mean())
         self.assertGreater(sea[..., 1].mean(), 1.2*sea[..., 2].mean())
         self.assertGreater(sea[..., 1].mean(), 2*sea[..., 0].mean())
@@ -133,20 +135,21 @@ class Edit(unittest.TestCase):
     def test_cues_of_the_way_down(self):
         # What is heard starts when it is seen.
         events = json.loads((film.BUILD/"score.json").read_text())
-        first = lambda name: min(e["start"] for e in events if e["source"] == name)
-        for name, at, by in (("Hydraulics", 39.2, .1), ("Tuba", 40.5, .1), ("Depth plate", 43.35, .05), ("Crabs", 47.1, .2),
+        first = lambda name: min(e["start"] for e in events if e["source"] == name and e["start"] > 38)
+        for name, at, by in (("Hydraulics", 39.2, .1), ("Low strings count", 40.5, .1), ("Depth plate", 43.35, .05), ("Crabs", 47.1, .2),
                              ("Violins", 52.5, .1), ("Neon", 55.7, .1), ("Arm on the window", 59.2, .1)):
             self.assertAlmostEqual(first(name), at, delta=by, msg=name)
         self.assertEqual(sum(e["source"] == "Depth plate" for e in events), 2)
-        self.assertLess(max(e["start"] for e in events if e["source"] == "Muted trumpet"), 52.5)
         with wave.open(str(film.BUILD/"score.wav"), "rb") as wav:
             data = np.frombuffer(wav.readframes(wav.getnframes()), "<i2").reshape(-1, 2)/32768
-        # The band is there, the whale does not drown it, and the theme carries on up to the title.
+        # Quiet while the violin is alone, but never lost; one great wave as the city
+        # lights up; then almost nothing while the lens draws back.
         level = lambda a, b: score.loudness(data[int(a*48000):int(b*48000)].T)
-        band, whale, theme = level(42, 48), level(49, 52), level(58, 63)
-        self.assertGreater(band, -20)
-        self.assertLess(abs(whale-band), 5)
-        self.assertGreater(theme, band+.5)
+        alone, wave_, back = level(42, 48), level(58, 63), level(66, 71)
+        self.assertGreater(alone, -23)
+        self.assertGreater(wave_, alone+6)
+        self.assertGreater(alone, back+2)
+        self.assertGreater(back, -30)
 
     def test_music_box_meets_picture(self):
         for onset, midi in score.KEPT:

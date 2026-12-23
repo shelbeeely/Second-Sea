@@ -52,7 +52,7 @@ def sheet(movie, output):
     # Three positions per shot, preserving the film aspect ratio. Keep this
     # proof outside the source tree, just like the rendered master.
     frames = (41, 85, 128, 153, 183, 219, 262, 314, 353, 410, 475, 525,
-              552, 595, 636, 717, 769, 846, 875, 957, 1040, 1110, 1190, 1250, 1300, 1350, 1410, 1440, 1534, 1574, 1626, 1694)
+              552, 595, 636, 717, 769, 846, 875, 957, 1040, 1110, 1190, 1250, 1300, 1350, 1410, 1440, 1534, 1600, 1704, 1838)
     expr = "+".join(f"eq(n\\,{i})" for i in frames)
     vf = f"select={expr},scale=480:204,tile=4x8:padding=4:margin=4:color=0x07101c"
     output.parent.mkdir(parents=True, exist_ok=True)

@@ -15,8 +15,8 @@ struct Dive {
     V bubble[WAKE];float air[WAKE];                         // what it leaves behind it: where, and how large
     static V round(float a,V p){return{p.x*cosf(a)+p.z*sinf(a),p.y,p.z*cosf(a)-p.x*sinf(a)};}
     // How far down the line it has come. Off at a run, then hardly moving once it hangs
-    // over the roofs: from there on the line runs in among them, close.
-    static float gone(float t){return Track::LOCK+36*ramp(LEAVE,LEAVE+1.4f,t)-31*ramp(60.4f,63.2f,t);}
+    // over the roofs: from there on the line runs in among them, close. In the bottle it all but stops.
+    static float gone(float t){return Track::LOCK+36*ramp(LEAVE,LEAVE+1.4f,t)-31*ramp(60.4f,63.2f,t)-3.4f*ramp(67.5f,70.5f,t);}
     explicit Dive(float t):seconds(t){
         const Track::Stand s=track().stand(gone(t));at=s.at;x=s.x;y=s.y;z=s.z;
         auto on=[&](V p){return x*p.x+y*p.y+z*p.z;};

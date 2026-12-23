@@ -107,12 +107,12 @@ struct Bottle {
     struct Card {Pyramid ink,shape;P at;};
     Card card[2];
     const float away,clear,veil;                                  // the room come up; the colour of the glass; how far its night hides the room
-    Bottle(Plate& p):c(p.c),t(p.c.late),L(p.c.pull),KT(L.KT),KC(L.KC),T(L.kept),C(L.town),GL(mix(1.f,1.5f,L.glass)),WA(mix(1.f,1.333f,L.water)),dive(p.dive.turned(L.yaw)),beyond(outside(p.cache)),
+    Bottle(Plate& p):c(p.c),t(p.c.t),L(p.c.pull),KT(L.KT),KC(L.KC),T(L.kept),C(L.town),GL(mix(1.f,1.5f,L.glass)),WA(mix(1.f,1.333f,L.water)),dive(p.dive.turned(L.yaw)),beyond(outside(p.cache)),
         away(L.shown),clear(L.glass),veil(mix(1.f,.42f,away)){
         const World& W=world();const float yaw=L.yaw;
         auto put=[&](const Mesh& m,V at={},float turn=0){const float s=sinf(yaw),k=cosf(yaw);coast.all.push_back(Instance::turned(m,{at.x*k+at.z*s,at.y,at.z*k-at.x*s},yaw+turn));};
         const V e=L.eye-T;
-        put(W.tower);put(W.rock);put(W.lens,{},(c.t-6.75f)/.75f*PI/3+atan2f(e.x,e.z)*ss(44,46,t)-yaw);
+        put(W.tower);put(W.rock);put(W.lens,{},(c.t-6.75f)/.75f*PI/3+atan2f(e.x,e.z)*ss(44,46,L.clock)-yaw);
         put(W.doorL,World::GATE+V{-31,0,World::GATE_Z-9});put(W.doorR,World::GATE+V{31,0,World::GATE_Z-9});
         coast.all.push_back(dive.stand(W.pod));put(W.line);put(sights().gauge);
         streets.all.push_back(Instance::turned(town().city));
@@ -176,7 +176,7 @@ struct Bottle {
             // By the direction it is seen in, so it stays as far off as it is.
             const float a=d.x/-d.z,e=d.y/-d.z,k=1875,stir=e<0?2.2f*field.n(a*260+t*.7f,e*900-t*.9f):0;
             view=beyond.far.at(1284+a*k+stir,beyond.level-e*k,7+soft*9)*.95f;view*=1/(1+2.6f*luma(view));
-            const float up=ss(48.25f,48.85f,t)*ss(50.25f,49.45f,t);
+            const float up=ss(48.25f,48.85f,c.close)*ss(50.25f,49.45f,c.close);
             if(up>0){
                 constexpr float AT=.097f,SEA=-.0125f,TALL=.031f;const float down=1-1.02f*up;       // how much of them is still under
                 const P q={(a-AT)/TALL,(e-SEA)/TALL};
@@ -264,7 +264,7 @@ struct Bottle {
         struct Lane {float r,y,mid,scale;};
         // They come round the edge of the glass once it is in the picture, and
         // slow to a drift.
-        const float q=t-46;auto late=[&](float from,float to){return sq(1-clamp((t-from)/(to-from)));};
+        const float q=c.close-46;auto late=[&](float from,float to){return sq(1-clamp((c.pull.clock-from)/(to-from)));};
         const Lane lane[2]={{6.6f,-2.75f,.24f+.085f*q-2.5f*late(44.9f,48.9f),1/132.f},{5.2f,-6.05f,-.66f+.11f*q-1.9f*late(45.4f,49.6f),1/132.f}};
         bool any=false;at=far;a=0;
         for(int i=0;i<2;i++){
