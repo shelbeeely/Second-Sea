@@ -2,7 +2,7 @@
 
 **Document status:** Canon foundation / working production bible  
 **Applies to:** The wider *Second Sea* setting and the planned five-minute narrative short  
-**Continuity note:** The repository's existing 78-second lighthouse-and-whale film is the trailer/visual prologue. It is not the runtime target for the five-minute short. The trailer's established imagery remains a continuity reference.
+**Continuity note:** The repository's existing 70.5-second lighthouse-and-whale film is the trailer/visual prologue. It is not the runtime target for the five-minute short. The trailer's established imagery remains a continuity reference.
 
 ## 1. Core concept
 
@@ -25,7 +25,7 @@ The following are established project decisions:
 5. **Big Daddies:** Both fully mechanical and experimental biomechanical variants exist.
 6. **Biomechanical inspiration:** A siphonophore, especially the Portuguese man o' war (*Physalia physalis*) or a closely related engineered colonial hydrozoan.
 7. **Aesthetic:** Original Rapture industrial design combined with survivor repairs, substitutions and field modifications.
-8. **Film format:** The planned narrative short is approximately five minutes. The existing 78-second repo film is treated as the trailer/prologue, not the five-minute film itself.
+8. **Film format:** The planned narrative short is approximately five minutes. The existing 70.5-second repo film is treated as the trailer/prologue, not the five-minute film itself.
 
 All model names, MRI corporate details, designations, MAIA terminology and new lore in this document are original *Second Sea* additions unless explicitly identified as established BioShock material.
 
@@ -498,7 +498,7 @@ Avoid generic "robot uprising" plotting. The more interesting tension is a city 
 9. Survivor modifications should be visually and historically legible.
 10. Robotics supports daily life and reconstruction, not only combat.
 11. New MRI designations and lore are *Second Sea* inventions, not established BioShock canon.
-12. The 78-second trailer and five-minute narrative short are separate deliverables.
+12. The 70.5-second trailer and five-minute narrative short are separate deliverables.
 
 ## 14. Reference notes
 

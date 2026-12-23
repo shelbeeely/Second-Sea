@@ -1,5 +1,35 @@
 # Render Review Log and Acceptance Gates
 
+## One descent, an Art Deco bottle, Jones Beach — 23 December 2026
+
+The owner asked for the whale scene to be merged with the descent, for a more Art Deco bottle with the whole city in it, for a round lens, and during the work for a good deal more. The film is now 70.5 seconds, 1,692 frames.
+
+| Point | Now | State |
+|---|---|---|
+| Two whale passages | One, on the way down, larger and slower. The scene over the city is gone, the clock of everything else is untouched | Done |
+| Lens of the lighthouse | A glass ball with rings round a bright centre, inside the ruby one. No panels, no straight edges | Done |
+| City dark after the shine in her eye | It shines below the line from the first frame after the eye | Done |
+| Bottle | Clear glass with a flat front, stepped shoulders, ribs on the corners, a double gold line, neck band, cork, dark cap and plinth. 12.8 inches from foot to cap | Done, tested |
+| Whole city in the bottle | Four names, three bridges, the statue and the great bell stand inside, in the picture and in front of the rock. No house touches the glass | Done, tested |
+| Title | Stays up once it has risen and ends inside the bottle. There is only the one | Done, tested |
+| Neon signs | Four own designs of tubes over painted panels | Done |
+| Statue | It had been taken for the Statue of Liberty. The figure is now "BioShock statue" by JlJ, supplied by the owner and credited (MODEL-01) | Done |
+| Submarine | Replaced by a second bathysphere of the same model, on a line of its own with a stop at either end | Done, tested |
+| Round opening in the water, seen from below | The surface is moving water from edge to edge. The opening was the true optical effect, and it read as a hole | Done |
+| Light of the city | Pools of light between dark towers, searchlights, more and warmer windows near the bell, a glowing trench at the right edge, a hot vent, weed | Done, not yet seen by the owner in motion |
+| Last room | Close to Jones Beach, New York: surf, boardwalk, dunes and the water tower of 1930 outside the window | Done |
+
+Found and fixed on the way:
+
+- In the bottle the lamps of the bathysphere fell below what the check asks for, because it is smaller there. They spread a little as it draws off.
+- The first line of the second bathysphere crossed three signs and the statue's face. It runs lower now, in front of the bell.
+- The check on the second bathysphere measured the tower close to the lens at the wrong place. It is measured where it stands.
+
+Still open:
+
+- **The owner's verdict on the music, the pace of the move back and this round of changes.**
+- The page of the statue model refuses automated reading. Its license is recorded as the owner read it.
+
 ## A slower way back, and a lonelier score — 23 December 2026
 
 After hearing and seeing the way down, the owner asked for less cheerful music, supplied a recording as the example for its mood, and asked for the move back to the bottle to be slower. The film is now 78 seconds, 1,872 frames. Everything before 36 s is unchanged in the picture.

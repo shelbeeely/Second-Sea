@@ -91,8 +91,8 @@ struct Murk {
     // right edge the floor drops into a trench that glows blue from below, and far
     // on the left a hot vent smoulders. `tall` is how much further up it reaches.
     struct Well {V at;float wide,tall;V ink;};
-    static constexpr Well WELL[]={{{-190,40,-700},150,1.9f,{.16f,1.10f,.80f}},{{150,70,-860},185,2.2f,{.42f,1.45f,1.12f}},{{800,40,-640},150,1.7f,{.12f,.98f,.62f}},
-        {{-640,30,-330},150,1.3f,{.09f,.80f,.50f}},{{1190,-60,-660},210,2.4f,{.05f,.42f,1.05f}},{{-1010,10,-760},105,2.6f,{1.15f,.30f,.055f}}};
+    static constexpr Well WELL[]={{{-190,40,-700},150,1.9f,{.035f,1.10f,.74f}},{{150,70,-860},185,2.2f,{.24f,1.45f,1.08f}},{{800,40,-640},150,1.7f,{.05f,.98f,.60f}},
+        {{-640,30,-330},150,1.3f,{.03f,.80f,.48f}},{{1190,-60,-660},210,2.4f,{.05f,.42f,1.05f}},{{-1010,10,-760},105,2.6f,{1.15f,.30f,.055f}}};
     // Searchlights on the roofs, feeling about in the water above them.
     struct Beam {V at,to;};
     Beam beam[5]={};
@@ -123,8 +123,8 @@ struct Murk {
             const F8 reach=step*(F8{0,1,2,3,4,5,6,7}+float(o)+jitter);
             const F8 x=eye.x+d.x*reach,y=eye.y+d.y*reach,z=eye.z+d.z*reach,h=hi8(y,all8(0));
             const F8 silt=.74f+.75f*field.f8<M>(x*.115f+z*.05f+seconds*1.3f,h*.21f-z*.07f)+.35f*field.f8<M>(x*.36f-seconds*2,h*.55f+z*.2f);
-            const F8 hx=x-World::HEART.x,hz=z-World::HEART.y,ix=x-170,near=exp8.of<M>(-(ix*ix+hz*hz)/sq(880)),mid=(.10f+.90f*near)*ss8(1100,-100,z);
-            const F8 lamps=glow*mid*exp8.of<M>(-h/105)*1.55f,wash=glow*mid*exp8.of<M>(-h/360)*.62f,rise=glow*mid*exp8.of<M>(-h/330)*.42f;
+            const F8 hx=x-World::HEART.x,hz=z-World::HEART.y,ix=x-170,near=exp8.of<M>(-(ix*ix+hz*hz)/sq(800)),mid=(.10f+.90f*near)*ss8(1100,-100,z);
+            const F8 lamps=glow*mid*exp8.of<M>(-h/110)*3.3f,wash=glow*mid*exp8.of<M>(-h/360)*.62f,rise=glow*mid*exp8.of<M>(-h/330)*.42f;
             const F8 oy=y-150,bell=song8*exp8.of<M>(-(hx*hx+oy*oy+hz*hz)/sq(235));
             const F8 blue=(.40f+1.9f*ss8(260,ceiling,y))*(1-dim*ss8(620,240,y))*day;
             const F8 fade=exp8.of<M>(-step*sigma*(.8f+.4f*silt)),thick=hi8(all8(.12f),silt);
@@ -151,7 +151,7 @@ void Plate::skyline(){
     Scene streets;
     streets.all.push_back(Instance::turned(built.city));
     // A dark rank close to the lens. It is kept apart, so she can pass behind.
-    streets.all.push_back(Instance::turned(built.spire,{626,0,700}));
+    streets.all.push_back(Instance::turned(built.spire,World::SPIRE));
     sights().put(streets.all,c.t);
     Rig g=rig;g.under=true;g.lamp=0;g.gate=0;g.dir={0,1,0};g.key={};
     g.zenith=V{.004f,.020f,.030f};g.ground=V{.006f,.120f,.055f}*c.city;g.city=c.city;g.song=c.flash;g.neon=c.neon;

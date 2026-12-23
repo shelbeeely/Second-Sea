@@ -827,6 +827,7 @@ struct World {
     static constexpr P HEART={477,-420};           // the glass bell, in plan
     static constexpr V COLOSSUS={168,0,-300},COLOSSUS_LAMP={168,86,-222};   // the statue, and the light at its feet; see sights.h
     static constexpr float PLINTH=106;
+    static constexpr V SPIRE={626,0,700};          // the dark rank close to the lens
     static constexpr float BELL=190;               // its radius
     static const vector<Block>& plan(){
         static const vector<Block> blocks=[]{

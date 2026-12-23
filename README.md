@@ -4,7 +4,7 @@
 >
 > It is free and strictly non-commercial: never sold, never monetized, no ads, no donations, no merchandise. If you share it, keep it that way and keep this notice with it. The full wording is in [DISCLAIMER.md](DISCLAIMER.md).
 
-A lighthouse calls into an Atlantic storm, and a whale answers. The camera follows her under, past her calf, to a drowned city glowing green on the sea floor. Then both seas share one frame, the light above the water line and the dark below it. A lock opens in the rock, and a bathysphere rides down its track: past the depth plates, past crabs in its searchlight, past the whale, until the city lights up in front of it. Then, without a cut, the camera draws back, and walls of glass close in around that frame from its edges. The ocean, the tower and the city stand in a corked bottle on a desk.
+A lighthouse calls into an Atlantic storm, and a whale answers. The camera follows her under, up to the breach and close to her eye, where the lights of a city show. Then both seas share one frame, the light above the water line and the dark below it. A lock opens in the rock, and a bathysphere rides down its track: past the depth plates, past crabs in its searchlight, past the whale and her calf, until the drowned city stands in its full light. A sign rises out of the sea: SECOND SEA. Then, without a cut, the camera draws back, and walls of glass close in around that frame from its edges. The ocean, the tower, the sign and the whole city stand in an Art Deco bottle, in a room by the window, close to Jones Beach, New York.
 
 **Trailer: 70.5 seconds · 1,692 frames · 1920 × 816 · 24 fps · stereo 48 kHz**
 
@@ -12,7 +12,7 @@ This repository contains the source and production pipeline for the trailer, whi
 
 Every frame of the trailer is computed by the source in this repository. A small C++ program on the CPU ray traces the lighthouse, the city and the bottle, rasterises the whales, marches the sea and the murk, and writes raw pixels to FFmpeg. NumPy and SciPy synthesise the music and sound. Blender supplies simulation data only: waves, rain, spray and a buoy. It never renders a picture.
 
-A language model helped write the source. The build uses no image, video, speech or music generation model, and reads no footage, textures, samples or recordings. The title is the project owner's own logo, drawn by the renderer from its outlines and formulas ([record](docs/ASSET_REGISTER.md)). The build bundles no third-party assets. After dependencies are installed, rendering works offline.
+A language model helped write the source. The build uses no image, video, speech or music generation model, and reads no footage, textures, samples or recordings. The title is the project owner's own logo, drawn by the renderer from its outlines and formulas ([record](docs/ASSET_REGISTER.md)). The build bundles one third-party asset, the figure of the statue in the city, credited below. After dependencies are installed, rendering works offline.
 
 The figure of the statue in the city is the 3D model ["BioShock statue"](https://cults3d.com/en/3d-model/gadget/bioshock-statue) by JlJ, used under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). It was stood upright, scaled, shaded smoothly and lit, and given a plinth and a fan of light of our own.
 
@@ -99,9 +99,8 @@ The frame command writes `build/frame-0475.png`. Frame indices start at zero. Th
 | 252–359 | Undertow | [Looking up through the surface](src/abyss.h), [whale](src/cetacean.h) |
 | 360–539 | Breach | [Whale](src/cetacean.h), [spray](src/weather.h), [droplet solver](splash.py) |
 | 540–683 | Iris | [Eye and hide](src/cetacean.h), [her reply](score.py) |
-| 684–863 | The passing | [Drowned city](src/model.h), [its light](src/abyss.h), [separation test](tests/blocking.cpp) |
-| 864–1547 | The second sea | [Camera and staging](src/cut.h), [split water line](src/abyss.h), [the bathysphere and its searchlight](src/dive.h), [what it passes on the way down](src/sights.h), [what must hold on that way](tests/descent.cpp), [the sign](src/sign.h), [its rise and the water coming off it](src/title.h) |
-| 1548–1871 | The bottle | [Glass, water, room and desk](src/bottle.h), [the move](src/cut.h), [what must fit inside](tests/bottle.cpp) |
+| 684–1367 | The second sea | [Camera and staging](src/cut.h), [split water line](src/abyss.h), [the bathysphere and its searchlight](src/dive.h), [what it passes on the way down](src/sights.h), [what must hold on that way](tests/descent.cpp), [the sign](src/sign.h), [its rise and the water coming off it](src/title.h) |
+| 1368–1691 | The bottle | [Glass, water, room and desk](src/bottle.h), [the move](src/cut.h), [what must fit inside](tests/bottle.cpp) |
 
 The render order is in [main.cpp](src/main.cpp). [Production notes](PRODUCTION.md) document the physics, the artistic approximations and the checks. The [score map](docs/SCORE_MAP_V2.md) describes the music.
 

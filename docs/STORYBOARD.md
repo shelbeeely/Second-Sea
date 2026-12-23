@@ -1,6 +1,6 @@
 # The Second Sea — Storyboard and Shot Specification
 
-**Cut:** 78 seconds / 1,872 frames / 24 fps  
+**Cut:** 70.5 seconds / 1,692 frames / 24 fps  
 **Creative authority:** [Creative Direction V2](CREATIVE_DIRECTION_V2.md). This storyboard describes the current cut. It is not creative sign-off.  
 **Frame ranges:** zero-based. Timecodes use frame ÷ 24.  
 **Story rule:** The lighthouse is the anchor. The film goes under it and comes back to it. Then it backs away until the whole world is small enough to hold.
@@ -14,11 +14,10 @@
 | 03 | 252–359 | 00:10.5–00:15 | Undertow | Under water, something vast rises toward the light |
 | 04 | 360–539 | 00:15–00:22.5 | Breach | She breaks the surface and falls |
 | 05 | 540–683 | 00:22.5–00:28.5 | Iris | Near silence, then she answers. A city lights her eye |
-| 06 | 684–863 | 00:28.5–00:36 | The passing | Past mother and calf, down to the city |
-| 07 | 864–1547 | 00:36–01:04.5 | The second sea | Both seas in one frame. The lock opens, and we watch the bathysphere go all the way down to the city. Title |
-| 08 | 1548–1871 | 01:04.5–01:18 | The bottle | No cut. The lens draws back, slowly, and glass closes in round the same sea. All of it stands in a bottle |
+| 06 | 684–1367 | 00:28.5–00:57 | The second sea | Both seas in one frame. The lock opens, and we watch the bathysphere go all the way down to the city, past the whales. Title |
+| 07 | 1368–1691 | 00:57–01:10.5 | The bottle | No cut. The lens draws back, slowly, and glass closes in round the same sea. All of it stands in a bottle, in a house near Jones Beach |
 
-Shots 01, 06 and 07 were restaged after the owner supplied a split-level reference (REF-04 in the [asset register](ASSET_REGISTER.md)). Shot 08 was added at the owner's request on 2026-12-22 and made the film six seconds longer. On 2026-12-23 the owner asked for the bathysphere's descent to be played out in shot 07, seen from outside in the picture it already had, at whatever length it needs. That added 21 seconds. Later the same day the owner asked for the move back to the bottle to be slower, which added six more to shot 08, and for the music to lose its cheerfulness. Shot 06 was called "Descent" until then. The earlier headland and storm transit are in Git history and in the `original-cut` branch.
+The shots were staged after a split-level reference from the owner (REF-04 in the [asset register](ASSET_REGISTER.md)). The bottle was added at the owner's request on 2026-12-22. On 2026-12-23 the owner asked for the bathysphere's descent to be played out in the lighthouse picture, for a slower move back, and then for the whale scene over the city to be merged with the descent. That scene, "The passing", is gone, and the film is 7.5 seconds shorter. The code keeps the longer clock and skips frames 684–863 of it: see [PRODUCTION.md](../PRODUCTION.md). The earlier headland and storm transit are in Git history and in the `original-cut` branch.
 
 ## Shot cards
 
@@ -38,7 +37,7 @@ Shots 01, 06 and 07 were restaged after the owner supplied a split-level referen
 
 ### 03 — Undertow (252–359)
 
-- **Picture:** Straight up at the surface. The storm sky is a bright disc ringed by foam. She crosses it from below, throat grooves lit by the lamp.
+- **Picture:** Up at the underside of the sea, all of it in motion, the lamp broken into pieces on the waves. She crosses it from below, throat grooves lit by the lamp. In real water the sky would shrink to one round window. It did here too until the owner took it for a hole in the surface, so it is left out on purpose.
 - **Sound:** Everything above is cut off. Pressure, bubbles, her low call. Low strings start to count time.
 - **Review frames:** 252, 300, 330, 359.
 
@@ -54,13 +53,7 @@ Shots 01, 06 and 07 were restaged after the owner supplied a split-level referen
 - **Sync:** Her reply at 576, 594 and 630: A3, D4, E4.
 - **Review frames:** 540, 560, 595, 630, 683.
 
-### 06 — The passing (684–863)
-
-- **Picture:** The lens falls from above her back to below her belly. The city rises into frame, and she passes behind its nearest tower. The calf follows with clear water between them.
-- **Sound:** City hum, struck glass as lights appear, the calf answering high. The low strings count again, with one violin above them.
-- **Review frames:** 684, 744, 772, 812, 846, 863.
-
-### 07 — The second sea (864–1547)
+### 06 — The second sea (684–1367)
 
 The view does not change. The lens never follows the bathysphere and never goes inside it.
 
@@ -68,32 +61,33 @@ The view does not change. The lens never follows the bathysphere and never goes 
 
 | Time | Frames | Picture | Sound |
 |---|---|---|---|
-| 36.0–39.6 | 864–950 | Farewell above the surface, storm clearing. The lens sinks until the water line divides the frame. The light repeats its three notes at 900, 918 and 954. Below the line almost nothing can be seen | Surf, air, the signal |
-| 39.2–42.0 | 941–1008 | The lock under the tower opens. The bathysphere stands dark against the lit arch, runs out over the sill in a rush of bubbles and down its track. The arch dims behind it | Hydraulics let go, a heavy clunk. Low strings count time, two strokes to a beat |
-| 42.0–47.0 | 1008–1128 | Its pale blue-white searchlight slides over the uneven rock, close by. Two depth plates light up as it comes down to them: 10 FATHOMS (1041), 18 FATHOMS (1108) | Rail joints, a small bell for each plate. One violin, close, while the bass sinks by half steps |
-| 46.5–49.5 | 1116–1188 | The beam rests on crabs on a ledge. They shift, stop and shift again. The beam swings open | Claws on stone |
-| 48.5–54.0 | 1164–1296 | The mother passes behind the bathysphere and the rock, right across the frame. Her calf follows. A small glowing diver sinks beyond them | Her low call. The calf answers. The violin climbs, and more and more short, scattered strings stir around it |
-| 51.0–58.5 | 1224–1404 | Turquoise comes into the water. Once the ball is out past the rock, the city lights from the great bell outward: towers, bridges, a statue with a lantern, then four names in neon, FINLEY, BELLA MIA'S, SIR PRIZE and FLEET HALL | From 52.5 s the violins climb through the light's own three notes. Hum of the city, tubes catching. One great wave gathers and crests at 58.5 s |
-| 56.0–64.5 | 1344–1547 | A submersible comes out from behind the rock and passes over the roofs. An arm reaches out of the dark under the track, feels its way across the bathysphere's window (1421–1457) and lets go | Skin over wet glass |
-| 59.5–64.5 | 1428–1547 | The sign rises in front of the great bell, breaks the surface at 1470–1474, S first, and settles on the title chord at 63 s, the moon over the space between its two words. The calf crosses the great bell. The sign begins to sink again as the next shot starts | The count stops. The strings come to rest on the title chord, D minor |
+| 28.5–32.1 | 684–770 | Farewell above the surface, storm clearing. The lens sinks until the water line divides the frame. The light repeats its three notes at 720, 738 and 774. The city that shone in her eye shines below the line from the first frame, faintly | Surf, air, the signal |
+| 31.7–34.5 | 761–828 | The lock under the tower opens. The bathysphere stands dark against the lit arch, runs out over the sill in a rush of bubbles and down its track | Hydraulics let go, a heavy clunk. Low strings count time, two strokes to a beat |
+| 34.5–39.5 | 828–948 | Its pale searchlight slides over the uneven rock, close by. Two depth plates light up as it comes down to them: 10 FATHOMS (861), 18 FATHOMS (928) | Rail joints, a small bell for each plate. One violin, close, while the bass sinks by half steps |
+| 39.0–42.0 | 936–1008 | The beam rests on crabs on a ledge. They shift, stop and shift again. The beam swings open | Claws on stone |
+| 40.5–52.0 | 972–1248 | Mother and calf pass once, large and slow, behind the bathysphere and the rock and right across the frame. She turns from her back to her belly over the lights. A small glowing diver sinks beyond them | Her low call. The calf answers. Short, scattered strings stir round the violin |
+| 43.5–51.0 | 1044–1224 | Once the ball is out past the rock, the city comes up to its full light: pools of teal between dark towers, searchlights feeling about over the roofs, a trench that glows at the right edge, a hot vent on the left, weed. Then four names in neon, each of a design of its own: FINLEY, BELLA MIA'S, SIR PRIZE and FLEET HALL. A bronze figure with raised arms stands in a fan of light | From 45 s the violins climb through the light's own three notes. Hum of the city, tubes catching. One great wave gathers and crests at 51 s |
+| 46.5–57.0 | 1116–1367 | A second bathysphere, built like ours, leaves its stop and runs along a line of its own, over the low roofs and past the great bell. An arm reaches out of the dark under our track, feels its way across the window (1241–1277) and lets go | Skin over wet glass |
+| 52.0–57.0 | 1248–1367 | The sign rises in front of the great bell, breaks the surface at 1290–1294, S first, and settles on the title chord at 55.5 s, the moon over the space between its two words | The count stops. The strings come to rest on the title chord, D minor |
 
-- **Acceptance gate:** At 50% scale the late frames must show the lighthouse, the open lock, the track and the lit bathysphere on it. The city must stay dark until the ball is past the rock. There is one bathysphere and one trip.
-- **Review frames:** 864, 900, 950, 975, 1010, 1040, 1080, 1110, 1150, 1190, 1220, 1250, 1284, 1300, 1330, 1360, 1400, 1440, 1474, 1519, 1547.
+- **Acceptance gate:** At 50% scale the late frames must show the lighthouse, the open lock, the track and the lit bathysphere on it. The four names, the statue's face and the great bell must stay clear of the second line. Our bathysphere makes one trip.
+- **Review frames:** 684, 720, 770, 795, 830, 860, 900, 930, 970, 1010, 1040, 1070, 1104, 1120, 1150, 1180, 1220, 1260, 1294, 1339, 1367.
 
-### 08 — The bottle (1548–1871)
+### 07 — The bottle (1368–1691)
 
 - **Picture and timing:**
-  1. 1548: The first frame is the frame before it. The sea, the lamp, the drifting snow, the calf and the bathysphere all carry on. There is no cut, flash or dissolve to black or white.
-  2. 1548–1845: One move straight back, 12.4 seconds long, slow to start, never in a hurry and long to settle. It has its own clock. Waves, whales and lamp keep their natural pace. The lens is outside the bottle from the first frame and never passes through anything.
-  3. 1580–1668: The walls of the bottle come into the frame, from the right at 1580 and from the left at 1598, and close round the picture. They are clear as air at first, then start to bend light. The water line curves to meet them.
-  4. 1548–1590: The title sinks back into the sea it came from. It does not come up again.
-  5. 1611–1654: The traced inside of the bottle takes over from the running sea, with the same bathysphere at the same place on its track. The window and the desk come up outside it. The mother swims in round the left side of the glass from about 1654.
-  6. 1764, 1782, 1818: The light plays its three notes once more, tiny.
-  7. 1777–1850: The whole bottle is in the frame, and the last of the move becomes a slow drift that never quite stops. By 1838 cork and stand are inside the safe area. The room is ashore, and a whale shows out on the first sea, beyond the window, from 1806.
-  8. 1851–1871: Fade to black, the lamp last.
-- **Sound:** One thin violin note, sinking, with almost nothing under it. Surf and city go small behind the glass. The light's three notes as a music box at 73.5, 74.25 and 75.75 s, and a last chord without a third.
-- **Acceptance gate:** Played at speed, the join at 1547/1548 cannot be seen. The bottle stands upright. At 50% scale the held frame must show the ocean, the lighthouse and the city as three things inside one bottle.
-- **Review frames:** 1547, 1548, 1564, 1580, 1592, 1600, 1611, 1632, 1654, 1704, 1764, 1838, 1860.
+  1. 1368: The first frame is the frame before it. The sea, the lamp, the drifting snow, the calf and both bathyspheres all carry on. There is no cut, flash or dissolve to black or white.
+  2. 1368–1665: One move straight back, 12.4 seconds long, slow to start and long to settle. It has its own clock. Waves, whales and lamp keep their natural pace. The lens is outside the bottle from the first frame and never passes through anything.
+  3. From about 1412: The walls of the bottle come into the frame and close round the picture. They are clear as air at first, then start to bend light. The water line curves to meet them.
+  4. The title stays up. It ends inside the bottle, over the sea it came from. There is only the one.
+  5. 1431–1474: The traced inside of the bottle takes over from the running sea, with the same bathysphere at the same place on its track. The names grow a little, so that they can still be read. The mother swims out from behind the rock.
+  6. 1584, 1602, 1638: The light plays its three notes once more, tiny.
+  7. 1597–1670: The whole bottle is in the frame: an Art Deco flask of clear glass, 12.8 inches tall, with stepped shoulders, ribs on its corners, a double gold line, a cork under a dark cap and a low plinth. The whole city stands in it, and no house touches the glass.
+  8. The room is on the south shore of Long Island, close to Jones Beach, New York (40°35' N 73°30' W). Through the window: surf in the moon's path, a boardwalk with its lamps, dunes, and the water tower of 1930. A whale shows out on the first sea from 1626.
+  9. 1671–1691: Fade to black, the lamp last.
+- **Sound:** One thin violin note, sinking, with almost nothing under it. Surf and city go small behind the glass. The light's three notes as a music box at 66, 66.75 and 68.25 s, and a last chord without a third.
+- **Acceptance gate:** Played at speed, the join at 1367/1368 cannot be seen. The bottle stands upright. At 50% scale the held frame must show the ocean, the lighthouse, the sign and the city as things inside one bottle, and the four names must be readable at full size.
+- **Review frames:** 1367, 1368, 1412, 1431, 1440, 1474, 1520, 1600, 1658, 1680.
 
 ## Storyboard review protocol
 

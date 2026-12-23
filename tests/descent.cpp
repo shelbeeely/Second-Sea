@@ -104,11 +104,15 @@ static void touch(){
 // The second bathysphere keeps clear of the roofs, the bell and the first, and
 // the whale is long gone when it comes.
 static void rounds(){
-    float roof=1e9f,ball=1e9f;const int N=38;
-    #pragma omp parallel for schedule(dynamic,1) reduction(min:roof,ball)
+    float roof=1e9f,ball=1e9f,rail=1e9f;const int N=38;
+    #pragma omp parallel for schedule(dynamic,1) reduction(min:roof,ball,rail)
     for(int k=0;k<N;k++){
         const float t=55+k*.6f;const Instance i=sights().round(t);
-        for(const Mesh* m:{&town().city,&town().spire,&sights().quarter})for(const Mesh::Face& q:m->face){if(fabsf(q.a.x-i.at.x)>160||fabsf(q.a.z-i.at.z)>160)continue;roof=min(roof,apart(i.at,q));}
+        // The tower close to the lens is built about its own foot and stands at SPIRE.
+        for(const Mesh* m:{&town().city,&town().spire,&sights().quarter}){
+            const V at=m==&town().spire?i.at-World::SPIRE:i.at;
+            for(const Mesh::Face& q:m->face){if(fabsf(q.a.x-at.x)>160||fabsf(q.a.z-at.z)>160)continue;roof=min(roof,apart(at,q));}}
+        for(const Mesh::Face& q:sights().route.face)if(fabsf(q.a.x-i.at.x)<160)rail=min(rail,apart(i.at,q));
         const Cut c(min(COUNT-1,int(t*FPS)));if(c.shot==6)ball=min(ball,len(c.town.project(i.at)-c.view().project(Dive(c.t).at)));
     }
     // In the bottle the rock and the wall are close to the city.
@@ -120,8 +124,8 @@ static void rounds(){
         for(const Instance& k:B.streets.all)for(const Mesh& m:sights().word)if(k.mesh==&m)for(const Mesh::Face& q:m.face){const V d=(k.grown(q.a)+k.at-i.at);name=min(name,sqrtf(dot(d,d)));}
         for(const Instance& k:B.coast.all)if(k.mesh==&W.rock||k.mesh==&W.tower||k.mesh==&sights().gauge)for(const Mesh::Face& q:k.mesh->face){const V d=((k.out(q.a)+k.at)*B.KT+B.T-g)*(1/B.KC);rock=min(rock,sqrtf(dot(d,d)));}
     }
-    printf("The second bathysphere passes %.0f from the nearest roof and %.0f px from the first; in the bottle %.0f from the rock, %.0f from the glass and %.0f from the names.\n",roof,ball,rock,wall,name);
-    assert(roof>World::HULL*1.32f+4&&ball>60&&rock>half+10&&wall>half+10&&name>half+10);
+    printf("The second bathysphere rides %.1f over its rails, passes %.0f from the nearest roof and %.0f px from the first; in the bottle %.0f from the rock, %.0f from the glass and %.0f from the names.\n",rail,roof,ball,rock,wall,name);
+    assert(rail>World::HULL&&rail<World::HULL+4&&roof>World::HULL*1.32f+4&&ball>60&&rock>half+10&&wall>half+10&&name>half+10);
 }
 int main(int argc,char** argv){
     setvbuf(stdout,nullptr,_IOLBF,0);cloud.data=readData<V>("build/cache/sky.bin",Cloud::W*Cloud::H);

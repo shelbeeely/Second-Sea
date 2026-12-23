@@ -6,7 +6,7 @@
 // four names in neon and a second bathysphere on its rounds. Drawn only in the
 // farewell and in the bottle, so the city she passes earlier is left alone.
 struct Sights {
-    Mesh gauge,quarter,word[4],weed,diver,crab[2];
+    Mesh gauge,quarter,route,word[4],weed,diver,crab[2];
     // An alphabet of single strokes, as a glass-bender would lay them out. One
     // unit high; only the letters the film needs.
     struct Glyph {float wide;vector<vector<P>> stroke;};
@@ -290,7 +290,7 @@ struct Sights {
     // The quarter, its names and the other bathysphere. In the bottle the names grow on
     // the roofs as the lens draws off, or nobody could read them at the end.
     void put(vector<Instance>& all,float t,float grow=1)const{
-        all.push_back(Instance::turned(quarter));
+        all.push_back(Instance::turned(quarter));all.push_back(Instance::turned(route));
         for(int k=0;k<4;k++){
             const Sign& s=SIGNS[k];const float f=(grow-1)/(GROWN-1);Instance i=Instance::turned(word[k],s.at+V{s.aside*f,.13f*s.at.y*f,0});
             for(V* v:{&i.x,&i.y,&i.z})*v=*v*(1/grow);
@@ -309,7 +309,7 @@ struct Sights {
     static constexpr float JOIN=FIRST+14+75*9.5f;            // where it is when the picture turns out to be a bottle
     static V lane(float x,float side=0,float up=0){const float a=PI*(x-FIRST)/(LAST-FIRST);return{x,250+up,-40-16*sinf(a)-side};}
     void railway(){
-        Builder b(quarter);constexpr float LOW=-26.6f;
+        Builder b(route);constexpr float LOW=-26.6f;
         auto along=[&](float z,float y,float r,int sides){vector<V> p;for(int k=0;k<=70;k++)p.push_back(lane(mix(FIRST,LAST,k/70.f),z,LOW+y));b.tube(p,r,r,sides);};
         b.mat=BRASS;b.id=910;for(int k:{-1,1})along(k*9.f,-1.3f,1.35f,6);
         b.mat=IRON;b.id=911;for(int k:{-1,1})along(k*9.f,-4.6f,1.6f,6);along(0,-13,1.7f,6);
@@ -335,7 +335,7 @@ struct Sights {
             b.mat=CONCRETE;b.id=773;b.box(lo,hi,p.y-6,p.y-1,z-18,z+20,.8f);b.box(lo+22,hi-22,-6,p.y-6,z-10,z+10,.8f);
             for(float q:{lo+5,hi-5}){b.mat=IRON;b.id=911;b.tube({{q,p.y-1,z+12},{q,p.y+44,z+12}},1.5f,1.5f,6);}
             b.mat=CONCRETE;b.id=773;b.box(lo-6,hi+6,p.y+44,p.y+48,z-20,z+24,1.4f);b.box(lo+4,hi-4,p.y+48,p.y+52,z-14,z+18,1.4f);
-            b.mat=GLOW;b.id=4;b.box(lo+3,hi-3,p.y+4,p.y+40,z-17,z-15,.4f);for(float q=lo+12;q<hi;q+=14)b.ball({q,p.y+41.5f,z+14},1.6f,8);
+            b.box(lo+2,hi-2,p.y-1,p.y+44,z-18,z-15,.4f);b.mat=GLOW;b.id=4;for(float q=lo+12;q<hi;q+=14)b.ball({q,p.y+41.5f,z+14},1.5f,8);
             const V o={(lo+hi)/2,p.y+72,z+8};b.mat=IRON;b.id=911;b.tube({o+V{0,-20,0},o+V{0,-14,0}},1.6f,1.6f,6);
             vector<V> ring;for(int k=0;k<=36;k++)ring.push_back(o+V{14*sinf(TAU*k/36),14*cosf(TAU*k/36),0});
             b.O=o;b.Y={0,0,1};b.X={1,0,0};b.Z={0,-1,0};b.lathe({{0,-2},{12.4f,-2},{12.4f,1},{0,1}},32);b.O={};b.yaw(0);
@@ -365,7 +365,7 @@ struct Sights {
         bridge(b,{-1000,212,-36},{-570,212,-52},34,92,20);
         bridge(b,{694,196,-196},{1046,204,-248},30,84,18);
         bridge(b,{82,212,-846},{-186,220,-694},-26,76,16);
-        for(Mesh* m:{&gauge,&quarter,&word[0],&word[1],&word[2],&word[3],&weed,&diver,&crab[0],&crab[1]})m->build();
+        for(Mesh* m:{&gauge,&quarter,&route,&word[0],&word[1],&word[2],&word[3],&weed,&diver,&crab[0],&crab[1]})m->build();
     }
 };
 inline const Sights& sights(){static const Sights s;return s;}

@@ -2,7 +2,7 @@
 
 **Status:** active development brief; supersedes conflicting creative restrictions in revision-1 documents.  
 **Branch:** `creative-direction-v2`  
-**Target cut:** 78 s / 1,872 frames / 24 fps. The first six beats keep the timing of the 45-second cut. The owner asked for an eighth on 2026-12-22, and on 2026-12-23 for a seventh that lasts as long as the bathysphere's way down needs and for a slower move back in the eighth.
+**Target cut:** 70.5 s / 1,692 frames / 24 fps. The first five beats keep the timing of the 45-second cut. The sixth lasts as long as the bathysphere's way down needs. The seventh, the bottle, was asked for on 2026-12-22 and slowed down on 2026-12-23, when the owner also asked for the whale scene over the city to be merged with the descent.
 
 ## 1. Creative mandate
 
@@ -81,15 +81,14 @@ Retain the story and shot grammar while raising the authored quality:
 
 ## 6. Story and runtime
 
-The first seven beats start where they always did. Two of them were restaged and renamed after the owner's split-level reference:
+The first five beats start where they always did. Two of them were restaged and renamed after the owner's split-level reference:
 1. Open water (0–143), formerly Headland
 2. The call (144–251)
 3. Undertow (252–359)
 4. Breach (360–539)
 5. Iris (540–683)
-6. The passing (684–863), formerly Transit, then Descent
-7. The second sea (864–1547), with the bathysphere's whole way down
-8. The bottle (1548–1871), added at the owner's request
+6. The second sea (684–1367), with the bathysphere's whole way down and the whales on it
+7. The bottle (1368–1691), added at the owner's request
 
 Do not change timings just to fit the old score. If the new composition needs a different phrase length, propose a timing adjustment with an animatic and update every frame-based cue, physics bake range, storyboard and test together.
 

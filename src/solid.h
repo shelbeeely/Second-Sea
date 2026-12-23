@@ -258,15 +258,15 @@ struct Shader {
             float fx=fract(U),fy=fract(W),edge=clamp(dist/2600);
             float glass=ss(.16f,.27f+edge,fx)*ss(.88f,.77f-edge*.4f,fx)*ss(.16f,.26f+edge,fy)*ss(.94f,.84f-edge*.4f,fy);
             uint32_t w=hash32(id*97+i*7919+j*104729);
-            float quarter=.5f+.5f*field.n(i*.31f+id%64,j*.23f),share=(.13f+.60f*quarter)*(.62f+.6f*near);
+            float quarter=.5f+.5f*field.n(i*.31f+id%64,j*.23f),share=(.10f+.54f*quarter)*(.56f+.66f*near);
             float on=rnd(w)<share?.30f+1.35f*sq(rnd(w+5)):0.f;
             if(j%8==5){on=0;glass=0;}               // string courses
             V hue=mix(V{.06f,.95f,.50f},V{.40f,1,.70f},rnd(w+1));
             if(rnd(k+4)<.22f)hue=mix(hue,V{.25f,.85f,1},.6f);
-            if(rnd(w+2)<.16f+.44f*powf(near,4))hue=mix(V{1,.72f,.32f},V{1,.50f,.17f},rnd(w+6));
-            if(rnd(k+8)<.10f&&rnd(w+7)<.6f)hue=V{.80f,.96f,1};            // some houses burn white
-            float flick=rnd(w+3)<.02f?(.6f+.4f*sinf(g.seconds*9+rnd(w+4)*40)):1,far=ss(2300,4200,dist);
-            emit=hue*(mix(on*glass*flick,share*.34f,far)*(2.0f+1.5f*near)*g.city)+flood(p,flat);
+            if(rnd(w+2)<.07f+.53f*powf(near,3))hue=mix(V{1,.72f,.32f},V{1,.50f,.17f},rnd(w+6));
+            if(rnd(k+8)<.07f&&rnd(w+7)<.6f)hue=V{.62f,.95f,1};            // some houses burn white
+            float flick=rnd(w+3)<.02f?(.6f+.4f*sinf(g.seconds*9+rnd(w+4)*40)):1,far=ss(2000,3800,dist);
+            emit=hue*(mix(on*glass*flick,share*.27f,far)*(1.75f+1.7f*near)*g.city)+flood(p,flat);
             base=V{.046f,.060f,.056f}*(1+.6f*fbm3(q*.05f,3))*(j%8==5?1.5f:1.f);
             base*=1-.6f*glass;gloss=.08f*glass;power=40;
             break;}
