@@ -87,7 +87,7 @@ struct Bottle {
         Rig& g=night;g.seconds=t;g.lamp=c.power;g.gate=1;g.berth=c.berth;g.city=1;g.dry=true;g.dir=norm(V{.62f,.60f,.35f});g.key=V{.40f,.55f,.66f}*1.8f;g.zenith={.030f,.055f,.075f};g.skyline={.085f,.140f,.165f};g.ground={.010f,.050f,.045f};
         Rig& u=deep;u=g;u.under=true;u.lamp=0;u.dir=norm(V{.25f,.95f,.30f});u.key=V{.16f,.62f,.72f}*1.5f;u.zenith=V{.030f,.150f,.180f};u.ground=V{.016f,.420f,.230f};
         Rig& k=city;k.under=true;k.dir={0,1,0};k.key={};k.zenith=V{.006f,.030f,.040f};k.ground=V{.006f,.120f,.055f};k.city=1.9f;k.seconds=t;
-        murk={1.f/1500,1.45f,t,680.f,0};murk.lights();
+        murk=Murk{1.f/1500,1.45f,t,680.f,0};murk.lights();
         for(int i=0;i<2&&i<int(c.whales.size());i++){
             Rorqual a(p,c.whales[i]);a.run(-1e5f,1e5f,1);if(a.W<=0||a.H<=0)continue;
             vector<V> ink(a.ink.size()),on(a.ink.size());
