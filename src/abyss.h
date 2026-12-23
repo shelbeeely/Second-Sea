@@ -88,11 +88,12 @@ struct Murk {
     float day=1;                                    // how much of the blue from above
     // The city is an island of light in dark water. The light stands in pools
     // between the towers, one bright and nearly white, the others green; at its
-    // right edge the floor drops into a trench that glows blue from below, and far
-    // on the left a hot vent smoulders. `tall` is how much further up it reaches.
+    // right edge the floor drops into a trench that glows blue from below, and at
+    // its left edge a hot vent smoulders behind the towers. `tall` is how much further up it reaches.
     struct Well {V at;float wide,tall;V ink;};
     static constexpr Well WELL[]={{{-190,40,-700},150,1.9f,{.035f,1.10f,.74f}},{{150,70,-860},185,2.2f,{.24f,1.45f,1.08f}},{{800,40,-640},150,1.7f,{.05f,.98f,.60f}},
-        {{-640,30,-330},150,1.3f,{.03f,.80f,.48f}},{{1190,-60,-660},210,2.4f,{.05f,.42f,1.05f}},{{-1010,10,-760},105,2.6f,{1.15f,.30f,.055f}}};
+        {{-640,30,-330},150,1.3f,{.03f,.80f,.48f}},{{1210,-20,-780},235,2.3f,{.05f,.80f,2.10f}}};
+    static constexpr V VENT={-1195,-30,-330};
     // Searchlights on the roofs, feeling about in the water above them.
     struct Beam {V at,to;};
     Beam beam[5]={};
@@ -107,6 +108,18 @@ struct Murk {
             if(s<=0||a<0||a>900)continue;
             const V m=w+d*s-q.to*a;const float r=5+a*.060f,e=sqrtf(dot(m,m))/r;if(e>=1.2f)continue;
             sum+=V{.30f,.86f,.78f}*(glow*.26f*ss(1.2f,.25f,e)*ss(0,16,a)*expf(-a/330)*(12/(12+a*.05f))*ss(-r,r,far-s)*expf(-s*sigma*.8f));
+        }
+        return sum;
+    }
+    // The vent: a hot foot and the plume over it. Both are too narrow for the steps
+    // of `along`, so the light along the ray is summed up exactly.
+    V ember(V o,V d,float far)const{
+        V sum;if(glow<=.01f)return sum;
+        for(auto [wide,tall,ink]:{std::tuple{78.f,3.4f,V{4.2f,1.05f,.16f}},std::tuple{44.f,1.7f,V{10.5f,3.9f,.70f}}}){
+            const V a={(o.x-VENT.x)/wide,(o.y-VENT.y)/(wide*tall),(o.z-VENT.z)/wide},b={d.x/wide,d.y/(wide*tall),d.z/wide};
+            const float k=dot(b,b),s=-dot(a,b)/k,off=dot(a,a)-k*s*s;if(off>7||s<=0)continue;
+            const float root=sqrtf(k),part=.5f*(erff((far-s)*root)+erff(s*root));
+            sum+=ink*(glow*sigma*expf(-off-s*sigma*.8f)*part*1.7725f/root*(1+.16f*sinf(seconds*1.9f+wide)+.09f*sinf(seconds*4.7f)));
         }
         return sum;
     }
@@ -141,7 +154,7 @@ struct Murk {
         for(int k=0;k<n;k++){
             sum+=V{R[k],G[k],B[k]}*(through*(1-T[k])*S[k]);through*=T[k];
         }
-        return sum+searching(eye,d,dist);
+        return sum+searching(eye,d,dist)+ember(eye,d,dist);
     }
 };
 

@@ -331,7 +331,8 @@ struct Sign {
     // ---- reading the maps
     static F4 tap(const Level& a,float u,float v){
         float x=clamp(u*a.w-.5f,0,a.w-1.001f),y=clamp(v*a.h-.5f,0,a.h-1.001f);int i=int(x),j=int(y);x-=i;y-=j;
-        const F4* p=&a.p[size_t(j)*a.w+i];const F4 q=p[0]+(p[1]-p[0])*x,r=p[a.w]+(p[a.w+1]-p[a.w])*x;return q+(r-q)*y;
+        const int right=a.w>1,down=a.h>1?a.w:0;                     // the smallest copies are a single row high
+        const F4* p=&a.p[size_t(j)*a.w+i];const F4 q=p[0]+(p[right]-p[0])*x,r=p[down]+(p[down+right]-p[down])*x;return q+(r-q)*y;
     }
     static F4 tap(const Maps& m,P u,float lod){
         lod=clamp(lod,0,m.size()-1.001f);int l=int(lod);float f=lod-l;const F4 a=tap(m[l],u.x,u.y);

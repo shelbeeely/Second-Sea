@@ -24,6 +24,7 @@ Found and fixed on the way:
 - In the bottle the lamps of the bathysphere fell below what the check asks for, because it is smaller there. They spread a little as it draws off.
 - The first line of the second bathysphere crossed three signs and the statue's face. It runs lower now, in front of the bell.
 - The check on the second bathysphere measured the tower close to the lens at the wrong place. It is measured where it stands.
+- The sign's smallest copy of itself is one row high, and it was read one row too far. In 160-pixel pictures a few dots in the bottle came out differently from run to run. At 480, 1,920 and 2,560 pixels the frames before and after the fix are identical. A new check reads every copy to its edges, and 36 frames from all over the film were rendered with the compiler's address and arithmetic checks on.
 
 Still open:
 

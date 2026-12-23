@@ -508,7 +508,7 @@ struct Bottle {
         return c+(room(r)+V{1,.62f,.3f}*(.8f*powf(max(0.f,dot(r,u)),power)))*(f*gloss);
     }
     V look(V o,V d,int depth,float soft,P off={-1e9f,0})const{
-        const uint32_t seed=hash32(uint32_t(o.x*4096)^uint32_t(d.x*1e7f)*31u^uint32_t(d.y*1e7f)*131u);
+        const uint32_t seed=hash32(uint32_t(int(o.x*4096))^uint32_t(int(d.x*1e7f))*31u^uint32_t(int(d.y*1e7f))*131u);
         float best=1e9f;int what=0;V n,m;
         float s=GLASS.hit(o,d,false,1,1e-3f,m);if(s>0){best=s;what=1;n=m;}
         // The plinth and the cap, each looked for only by rays that come near it.

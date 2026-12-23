@@ -28,6 +28,19 @@ static void cast(){
     for(const Sign::Lip& a:s.lips)assert(a.x>Sign::X0&&a.x<-Sign::X0&&a.y>-80&&a.y<80);
     assert(s.lips.size()>60&&s.lips.size()<400);
 }
+// Every smaller copy of the maps is read inside its own table, the last of them,
+// a single row, too: a reading never leaves the range of what the copy holds.
+static void copies(){
+    const Sign& s=sign();
+    for(const Sign::Maps* maps:{&s.relief,&s.paint,&s.finish})for(const Sign::Level& a:*maps){
+        assert(a.w>0&&a.h>0&&a.p.size()==size_t(a.w)*a.h);
+        F4 lo=a.p[0],hi=a.p[0];for(const F4& q:a.p)for(int k=0;k<4;k++){lo[k]=min(lo[k],q[k]);hi[k]=max(hi[k],q[k]);}
+        for(float u:{-1.f,0.f,.31f,.5f,.99f,1.f,2.f})for(float v:{-1.f,0.f,.27f,.5f,.99f,1.f,2.f}){
+            const F4 q=Sign::tap(a,u,v);for(int k=0;k<4;k++){const float slack=1e-3f+.002f*(hi[k]-lo[k]);assert(q[k]>=lo[k]-slack&&q[k]<=hi[k]+slack);}
+        }
+    }
+    const Sign::Level& last=s.relief.back();assert(last.h==1);
+}
 static void haul(){
     typedef Hoist G;
     // It breaks the surface after the last farewell note, S first, is clear of
@@ -58,7 +71,7 @@ static void hang(){
     }
 }
 int main(){
-    cast();haul();hang();
+    cast();copies();haul();hang();
     puts("The sign is whole, comes up on time and hangs clear.");
     return 0;
 }
