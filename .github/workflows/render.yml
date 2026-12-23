@@ -34,8 +34,8 @@ env:
   QUALITY: ${{ inputs.quality || (github.event_name == 'pull_request' && 'proofs' || 'master') }}
   PYTHONUNBUFFERED: '1'
 
-# bake ─┬─ render × up to 18 parts, and the ten stills ──┬─ package ── tidy
-#       └─ test ─────────────────────────────────────────┘
+# bake ─┬─ render × up to 18 parts, and the twelve stills ──┬─ package ── tidy
+#       └─ test ────────────────────────────────────────────┘
 # One bake feeds every machine. Blender's ocean differs in the last bit from run
 # to run, so parts baked separately would not match where they meet. The solved
 # physics travels through the cache, which is several times faster than artifacts.
@@ -179,6 +179,15 @@ jobs:
           merge-multiple: true
       - name: Encode, decode and verify
         run: python3 deliver.py "$QUALITY" --join
+      # One line a frame, as it was before encoding. They are kept in the log
+      # alone, to be compared with review/reference.frames or to replace it.
+      - name: Print the fingerprint of every frame
+        if: env.QUALITY != 'proofs'
+        run: |
+          frames=build/delivery/The-Second-Sea.frames
+          echo "===== begin $frames ====="
+          cat "$frames"
+          echo "===== end $frames ====="
       # The run keeps one thing: the film, as it is, not in a ZIP.
       - name: Save the film
         id: film
