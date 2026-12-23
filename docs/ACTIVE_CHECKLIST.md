@@ -104,7 +104,7 @@ No typeface is on screen now: the title is the owner's logo, and the line under 
 
 - [ ] Run the complete automated test suite on the current `main`.
 - [ ] Generate a fresh proof package and inspect its images, audio and cue data.
-- [ ] Confirm the movie decodes to exactly 1,692 frames at 24 fps. The 78-second cut before it did ([run #45](https://github.com/shelbeeely/Second-Sea/actions/runs/51274054294)).
+- [x] Confirm the movie decodes to exactly 1,692 frames at 24 fps ([run 51380019654](https://github.com/shelbeeely/Second-Sea/actions/runs/51380019654)).
 - [x] Confirm 1920 × 816 delivery dimensions and stereo 48 kHz audio.
 - [ ] Verify frame hashes, audio/video synchronization, archive contents and checksums.
 - [ ] Render a new full master only after creative proof gates pass.
