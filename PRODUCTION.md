@@ -2,7 +2,7 @@
 
 ## Story and timing
 
-A three-note signal passes between a lighthouse and a whale. She breaches, answers, and leads us down past her calf to a city on the sea floor. The lens rises and sinks again until the water line divides the frame. A lock opens in the rock under the tower, and a bathysphere runs out and down its track: the light was never only a warning to ships. The lens stays where it is, outside, and watches the whole way down. It is dark. A searchlight slides over the rock, two depth plates light up, crabs shift in the beam, and the whale goes by behind with her calf. Once the ball is out past the rock the water turns turquoise, and the city comes on from its great bell outward. The title rises, is held, and sinks for good. Then the lens starts to draw back. Nothing cuts and nothing flashes: the same sea keeps moving in the same frame, and walls of glass come in from its edges and close round it. All of it is standing in a bottle in a quiet room. Something very large goes by outside the window.
+A three-note signal passes between a lighthouse and a whale. She breaches, answers, and leads us down past her calf to a city on the sea floor. The lens rises and sinks again until the water line divides the frame. A lock opens in the rock under the tower, and a bathysphere runs out and down its track: the light was never only a warning to ships. The lens stays where it is, outside, and watches the whole way down. It is dark. A searchlight slides over the rock, two depth plates light up, crabs shift in the beam, and the whale goes by behind with her calf. Once the ball is out past the rock the water turns turquoise, and the city comes on from its great bell outward. The title rises, is held, and sinks for good. Then the lens starts to draw back, slowly. Nothing cuts and nothing flashes: the same sea keeps moving in the same frame, and walls of glass come in from its edges and close round it. All of it is standing in a bottle in a quiet room. Something very large goes by outside the window.
 
 At 80 bpm each beat lasts 18 frames. Picture and stereo mix share an origin at frame zero.
 
@@ -11,11 +11,20 @@ At 80 bpm each beat lasts 18 frames. Picture and stereo mix share an origin at f
 | Lighthouse | 6.75, 7.50, 9.00 | 162, 180, 216 | A4, D5, E5 |
 | Whale | 24.00, 24.75, 26.25 | 576, 594, 630 | A3, D4, E4 |
 | Farewell | 37.50, 38.25, 39.75 | 900, 918, 954 | A4, D5, E5 |
-| In the bottle | 67.50, 68.25, 69.75 | 1620, 1638, 1674 | A5, D6, E6 |
+| In the bottle | 73.50, 74.25, 75.75 | 1764, 1782, 1818 | A5, D6, E6 |
 
 The optic turns one panel per beat, and a panel faces the lens exactly on each note. The flash is the mechanism, not an overlay. Her body lands flat on the beat at 19.5 s.
 
-The way down takes 21 seconds that were not in the film before. One constant, `RIDE`, holds them in `src/core.h`, `film.py` and `score.py`. It has to stay a multiple of 1.5 s, so that the title still falls on a bar. `Cut::t` is the film's own clock and drives the sea, the snow, the whale and the bathysphere. `Cut::late` leaves the ride out and drives what is scripted after it: the title, the move back and the room. The music is described in [the score map](docs/SCORE_MAP_V2.md).
+The way down takes 21 seconds that were not in the film before, and the last move is drawn out by six. Two constants, `RIDE` and `DRAW`, hold them in `src/core.h`, `film.py` and `score.py`. `RIDE` has to stay a multiple of 1.5 s, so that the title still falls on a bar.
+
+Four clocks follow from that:
+
+- `Cut::t` is the film's own. It drives the sea, the snow, the whale and the bathysphere, and the same things inside the bottle.
+- `Cut::late` leaves the ride out and drives the title.
+- `Pull::clock` is the time of the move back. It runs at half pace (`PACE`), so the move takes 12.4 seconds, from 64.5 to 76.9 s, while waves, whales and lamp keep their natural pace. The walls, the refraction and the change to the traced inside hang on it.
+- `Cut::close` leaves out both and drives the last seconds: the whale beyond the window, the fade at 77.1 s and the lamp that goes out last.
+
+The music is described in [the score map](docs/SCORE_MAP_V2.md).
 
 ## How a frame is made
 
@@ -26,7 +35,7 @@ The way down takes 21 seconds that were not in the film before. One constant, `R
 5. `src/abyss.h` draws everything seen from under water: the round window of sky overhead, the murk around the city, shafts, plankton, a shoal and the water line that crosses the lens.
 6. `src/cetacean.h` bends a sculpted body along a moving spine, poses it in three dimensions and rasterises it with a depth buffer. The close shot adds a lid, an iris and a curved reflection of the city.
 7. `src/sign.h` casts the owner's logo as metal and `src/title.h` hauls it out of the water and lets it sink again.
-8. `src/bottle.h` puts the same tower, city, whales and bathysphere into one scene measured in centimetres. A ray bends into the glass, through it, into air or water, and out of the far side to the room, the desk and the window. The bottle has a true wall thickness. The last shot opens on the sea of the one before it, still running, seen through walls that are as clear as air and wider than the frame. As they close in they start to bend light, and by 66.5 s the traced inside of the bottle has taken the place of the running sea. `Pull` in `src/cut.h` lays the move out in the picture and works out from it how large the tower and the city have to stand in the glass.
+8. `src/bottle.h` puts the same tower, city, whales and bathysphere into one scene measured in centimetres. A ray bends into the glass, through it, into air or water, and out of the far side to the room, the desk and the window. The bottle has a true wall thickness. The last shot opens on the sea of the one before it, still running, seen through walls that are as clear as air and wider than the frame. As they close in they start to bend light. They enter the frame at 65.8 s, and between 67.1 and 68.9 s the traced inside of the bottle takes the place of the running sea. `Pull` in `src/cut.h` lays the move out in the picture and works out from it how large the tower and the city have to stand in the glass.
 9. `src/optics.h` adds bloom, vignette, a highlight shoulder, grain and fades. FFmpeg downsamples, hashes each RGB frame and encodes BT.709 H.264 with stereo AAC.
 
 ## What makes it fast
@@ -50,8 +59,8 @@ All parts of one film must come from the same bake. Blender's ocean differs in t
 - The lighthouse beam in the wide shots is art-directed. It is not linked to the angle of the traced optic.
 - The sky and the lens blur behind the guardian are layered plates.
 - The whales in the bottle are drawn once and hung on drums inside the glass, so they keep the same side to the lens. The bottle holds a thin night of its own, which hides the room until the glass has closed.
-- In the last shot the tower and the city change scale inside the bottle for about two seconds, so that the first frame matches the one before it.
-- The bathysphere is one object on one track, in the running sea and in the bottle. Its searchlight lights the rock and the crabs without casting shadows from them.
+- In the last shot the tower and the city change scale inside the bottle for the first eight and a half seconds of the move, so that the first frame matches the one before it.
+- The bathysphere is one object on one track, in the running sea and in the bottle. It slows down over the roofs and all but stops in the bottle, so that it does not come near the rock. Its searchlight lights the rock and the crabs without casting shadows from them.
 - The plates, crabs, diver and arm are larger than life, so that they can be seen from this far away.
 - Light does not focus through the glass onto the desk. The green and gold spill there is painted by formula.
 - The owner's logo page solves the water on its letters step by step. Here every frame has to stand alone, so the running film, the drips and the spray are worked out from the clock instead. They look alike but do not follow the same drops.

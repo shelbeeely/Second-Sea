@@ -1,7 +1,7 @@
 # The Second Sea — Visual Design Bible
 
 **Status:** Continuity reference, revision 1; subordinate to [Creative Direction V2](CREATIVE_DIRECTION_V2.md)  
-**Format target:** 72 s · 1,728 frames · 24 fps · 1920 × 816 (2.353:1)  
+**Format target:** 78 s · 1,872 frames · 24 fps · 1920 × 816 (2.353:1)  
 **Setting:** Open Atlantic, above and below the surface. BioShock-universe fan film  
 **Authority:** This document governs new shots and revisions. If a render conflicts with it, record the deviation in the shot review log and correct the render or explicitly approve the deviation.
 
@@ -13,7 +13,7 @@ The owner supplied a split-level reference (REF-04) and said it was close to wha
 |---|---|---|
 | 1, 4 | The tower stands on an island with a battered plinth | It rises straight from open sea on a drowned rock stack |
 | 2, 5 | Suggest the city, do not show it | Shows an original city: towers like ranks of organ pipes around a glass bell |
-| 5 | The lock is above the water line, with a cable below | The lock is under the water line. The bathysphere goes down lit, on a track |
+| 5 | The lock is set in the rock and plinth of the tower, above the water line | The lock is under the water line. The bathysphere goes down lit |
 | 6 | Mother and calf are both readable in the last wide shot | They cross at different times. The mother has passed before the title rises |
 | 7 | Sea is teal and steel blue | Steel blue above the line, emerald below it |
 
@@ -24,7 +24,7 @@ On 2026-12-22 the owner decided two more, and they are not open:
 | 4 | Five receding storeys, bronze lantern housing, smoked blue-green glass | The lighthouse as it is in the game: a stepped plinth, one tall leaning shaft with a slot window in each face, a small watch room, and a slim winged figure holding a ruby globe |
 | 6 | A humpback | The species of the supplied reference model |
 
-The owner also asked for a new ending. The ocean, the lighthouse and the city stand in one corked bottle, upright so that it can hold the sea. On 2026-12-23 the owner chose how the film gets there: one continuous pull-back, with no cut or flash, in which the glass closes in.
+The owner also asked for a new ending. The ocean, the lighthouse and the city stand in one corked bottle, upright so that it can hold the sea. On 2026-12-23 the owner chose how the film gets there: one continuous pull-back, with no cut or flash, in which the glass closes in. Later that day they asked for it to be slower. The track in place of a cable is the owner's request too, and section 5 now says so.
 
 The Fresnel optic, warm light rationing and motif rules still apply unchanged.
 
@@ -50,7 +50,7 @@ The lighthouse is the protagonist's visual anchor. The storm makes it vulnerable
 - Lighthouse remains a recurring visual landmark. Do not crop its crown/guardian in establishing or reveal views.
 - Keep the whale silhouette legible against water/sky; avoid tangencies between flukes, pectorals, spray and island.
 - Protect negative space around the beacon beam and around the mother/calf pair.
-- Reserve the final shot's lower tower/base area for the entrance mechanism; do not let foam, rock silhouette or title lettering obscure it.
+- In shot 07, reserve the lower tower/base area for the entrance mechanism; do not let foam, rock silhouette or title lettering obscure it.
 - Titles must never cover the guardian, Fresnel optic, whale eye or bathysphere.
 
 ## 4. Lighthouse — canonical silhouette
@@ -72,7 +72,7 @@ Required silhouette cues:
 
 ## 5. Rapture entrance — required final reveal
 
-The final shot must visibly communicate all of the following in a single continuous composition:
+Shot 07 must visibly communicate all of the following in a single continuous composition:
 - The Art Deco tower and guardian above the waterline.
 - A monumental arched pressure-lock aperture integrated into the rock/tower plinth.
 - Split/retracting pressure doors with visible thickness and mechanical travel.
@@ -83,7 +83,7 @@ The final shot must visibly communicate all of the following in a single continu
 
 **Readability gate:** At 1920 × 816, a viewer unfamiliar with the code must identify the opening as an engineered underwater transit entrance, not a decorative arch or tiny detail. The bathysphere silhouette and door separation must survive a 50%-scale review. The reveal is not approved if it is hidden by the horizon, clipped by the frame, crushed into the rock silhouette or visible only in a zoomed crop.
 
-**Timing:** conceal the function early in the final shot; progressively reveal the lock, door movement, bathysphere and track. Keep the lighthouse in frame throughout.
+**Timing:** conceal the function early in shot 07; progressively reveal the lock, door movement, bathysphere and track. Keep the lighthouse in frame throughout.
 
 **The way down** (owner's request, 2026-12-23): one bathysphere, one continuous trip, seen from outside in the wide picture with the lighthouse above and the city below. Never from inside, and never with a lens that follows it. It is dark at first. The searchlight is a pale blue-white and shows massive, uneven rock close by. The city must not be readable until the ball is past the rock, and then it is revealed gradually, from the great bell outward. The whale in this scene is the mother of the film, with her calf.
 
@@ -131,8 +131,8 @@ Warm light is scarce and meaningful. Keep the Fresnel beam warm against the cold
 | Breach | controlled reveal with readable silhouette | wonder |
 | Eye | intimate, stable close-up | recognition |
 | The passing | falls past the pair with clear separation | tenderness / passage |
-| Final reveal | wide enough to preserve tower + gateway; slow deliberate settle | recontextualization |
-| Bottle | one unbroken move straight back from the lamp, then still | how small it all is, and that someone kept it |
+| The reveal (shot 07) | wide enough to preserve tower + gateway; slow deliberate settle | recontextualization |
+| Bottle | one slow, unbroken move straight back from the lamp that never quite stops | how small it all is, and that someone kept it |
 
 No gratuitous handheld shake. Motion blur must not destroy the eye, fluke tips, guardian or lock doors. Match camera direction and subject travel at every cut.
 
@@ -142,7 +142,7 @@ The title is the owner's logo, a brass and verdigris sign hauled out of the sea 
 
 ## 11. Sound identity — revision-1 motif continuity
 
-The call/answer motif remains useful continuity: lighthouse A4–D5–E5 and whale A3–D4–E4. The existing bowed/piano arrangement and chord progression are not locked. Follow [Creative Direction V2](CREATIVE_DIRECTION_V2.md) for the replacement composition, orchestration, synthesis, cueing and acceptance. No copyrighted game score or unlicensed recordings.
+The call/answer motif remains useful continuity: lighthouse A4–D5–E5 and whale A3–D4–E4. The bowed/piano arrangement of revision 1 has been replaced. The present score, low strings that count time under one close violin, is described in the [score map](SCORE_MAP_V2.md). Follow [Creative Direction V2](CREATIVE_DIRECTION_V2.md) for its aims and acceptance. No copyrighted game score or unlicensed recordings.
 
 ## 12. Continuity checklist
 

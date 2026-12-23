@@ -2,7 +2,8 @@
 
 All times are seconds except the MIDI pitches. The picture cuts between two
 worlds, so the sound does too: every ambience bed is authored twice, above and
-below the waterline, and one curve decides which side of it the lens is on.
+below the waterline, and one curve decides which side of it the lens is on, or
+how the two are mixed while the line divides the frame.
 """
 from pathlib import Path
 import argparse
@@ -49,7 +50,7 @@ CHORDS = [
     (24.75, 31, (43, 50, 58), .32),
     (26.25, 36, (43, 52, 55, 62), .42),
     (27.75, 33, (45, 52, 55, 62), .44),
-    (28.5, 29, (41, 48, 57, 64, 67), .62),       # descent: F major ninth
+    (28.5, 29, (41, 48, 57, 64, 67), .62),       # the passing: F major ninth
     (30, 31, (43, 50, 59, 64, 69), .68),
     (31.5, 34, (41, 50, 57, 64, 65), .78),
     (33, 36, (43, 52, 58, 62, 67), .86),
@@ -123,7 +124,9 @@ SOAR = [
     (60, .75, 82, .94), (60.75, .375, 81, .84), (61.125, .375, 79, .80), (61.5, .75, 81, .80), (62.25, .75, 79, .68),
     (63, 1.4, 77, .70),
 ]
-# Which side of the surface the lens is on: 0 in air, 1 under water.
+# Which side of the surface the lens is on: 0 in air, 1 under water. While the
+# line divides the frame in shot 7 it rests at .72, more below than above, and it
+# comes back to air as the glass closes.
 UNDER = [(0, 0), (10.48, 0), (10.52, 1), (14.98, 1), (15.02, 0), (22.48, 0), (22.52, 1),
          (35.98, 1), (36.02, 0), (36.9, 0), (39.4, .72), (43.5 + RIDE, .72), (47.7 + RIDE, 0), (DURATION, 0)]
 # Then the lens draws back and the sea turns out to be in a bottle. There is no
