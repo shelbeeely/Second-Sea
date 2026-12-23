@@ -3,7 +3,7 @@
 void Plate::sky(){
     const float weather=c.clear;
     float dusk=weather;
-    float roll=c.shot==0?0.f:c.shot==1?1000.f:c.shot==3?26.f:5.f;
+    float roll=c.shot==0?0.f:c.shot==1?1000.f:5.f;
     float sx=c.skyX+c.local*5+roll,sy=c.skyY;
     float band=c.shot==1?570:c.horizon;
     V zenith=mix(rgb(0x0e263b),rgb(0x061225),dusk);
@@ -55,7 +55,7 @@ void Plate::sky(){
         out=mix(out,mist*(.46f+.31f*scatter),fog);
         out*=clamp(1+f*.18f+g*.21f,.54f,1.45f);
         if(c.shot==1)out*=.27f+.30f*bell((v-1300)/420)*bell((y-250)/330);
-        if(c.shot==0||c.shot==3)out*=.77f+.32f*bell((v-725)/400);
+        if(c.shot==0)out*=.77f+.32f*bell((v-725)/400);
     });
     if(weather>.3f){
         RNG r{5611};
@@ -82,7 +82,7 @@ void Plate::bird(P o,float size,float phase){
 }
 // A loose flock around the light, each bird on its own slow circuit.
 void Plate::birds(){
-    if(c.shot!=0&&c.shot!=3&&c.shot!=6)return;
+    if(c.shot!=0&&c.shot!=6)return;
     RNG r{714};
     for(int i=0;i<17;i++){
         float a=r(0,TAU),q=r(.35f,1),rate=r(.16f,.30f),z=r(.6f,1.5f),up=r(-1,1),beat=r(4.2f,6.f);

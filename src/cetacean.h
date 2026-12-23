@@ -85,12 +85,12 @@ struct Rorqual {
         float move=.23f*sinf(phase*.82f+side*.42f-.91f*r);
         float u=.352f+.098f*r+.030f*r*r;
         float width=(.0235f+.0095f*sinf(PI*powf(r,.62f)))*powf(max(0.f,1-powf(r,2.6f)),.72f)+.021f*sq(max(0.f,1-r/.20f));
-        const float ly=mix(.105f,.030f,a.fan)+move*.34f,lz=mix(.074f,.150f,a.fan)-.20f*move,li=1/sqrtf(ly*ly+lz*lz);
+        const float ly=.105f+move*.34f,lz=.074f-.20f*move,li=1/sqrtf(ly*ly+lz*lz);
         const float thick=face*(.0125f*(1-.70f*r)+.012f*sq(max(0.f,1-r/.20f)))*sqrtf(max(0.f,1-v*v))*sqrtf(max(0.f,1-powf(r,6.f)));
-        float y=.066f+(mix(.105f,.030f,a.fan)+move*.34f)*r-.012f*r*r;
-        float z=(.096f+.012f*ss(0,.21f,r)+(mix(.074f,.150f,a.fan)-.20f*move)*r-.010f*r*r)*side;
+        float y=.066f+(.105f+move*.34f)*r-.012f*r*r;
+        float z=(.096f+.012f*ss(0,.21f,r)+(.074f-.20f*move)*r-.010f*r*r)*side;
         if(side<0){u-=.040f*r;y-=.022f*r;}
-        return place(u+v*width,y-mix(.62f,-.12f,a.fan)*v*width+.006f*sinf(3*r)-thick*lz*li,
+        return place(u+v*width,y-.62f*v*width+.006f*sinf(3*r)-thick*lz*li,
                      z+v*width*.31f+thick*ly*li*side);
     }
     V fluke(float r,float v,int side)const{
@@ -203,7 +203,7 @@ struct Rorqual {
         float grainy=cuts[0]*ss(.75f,.28f,2900*fp);
         n.x+=.13f*ridge+.05f*grainy;n.y+=.16f*B[B3100]+.17f*grainy-.30f*pit;
         pigment*=1+.34f*ridge+.22f*grainy-.55f*pit;
-        float line=0,groovy=0,plates=0,rough=.5f+.5f*mid,edge=0;
+        float line=0,groovy=0,plates=0,edge=0;
         n.x+=.10f*mid+.055f*tiny+.10f*B[B33];n.y+=.10f*B[B120b]+.055f*B[B1300]+.10f*B[B37];
         if(part==BODY){
             float seam=v-lip(u),mouth=ss(.235f,.195f,u);
@@ -252,7 +252,6 @@ struct Rorqual {
                 const float k=.02f;const Lid lid=relief(e,k);float h=lid.h[0],on=ss(14,7,far);
                 on*=seen;
                 float dx=(lid.h[1]-h)/k,dy=(lid.h[2]-h)/k;
-                if(c.shot==3)on*=.42f;
                 n.x-=dx*.95f*on;n.y-=dy*.95f*on;
                 pigment*=1-.62f*on*clamp(lid.fold);
             }
@@ -279,47 +278,36 @@ struct Rorqual {
         float patch=.35f*ss(.30f,.62f,low+.45f*mid+.25f*B[B63])*(1-plates);
         pigment+=V{.055f,.078f,.086f}*patch;
         n=norm(n);if(n.z<0)n.z=-n.z;
-        return light(part,n,uv,pigment,x,y,rough,groovy,line,edge);
+        return light(part,n,uv,pigment,x,y,groovy,line,edge);
     }
-    V light(Part part,V n,P uv,V pigment,float x,float y,float rough,float crease,float line,float edge)const{
+    V light(Part part,V n,P uv,V pigment,float x,float y,float crease,float line,float edge)const{
         float u=uv.x;V color;
         float rim=powf(1-clamp(n.z),3.2f);
         float hide=(1-.55f*crease)*(1-.85f*line);
-        if(c.shot==3){
-            // Wet skin in air. Broad sky, a break in the cloud up-left, lamp right.
-            float up=clamp(-n.y*.62f+.38f),sun=clamp(dot(n,norm(V{-.42f,-.80f,.36f})));
-            float lamp=clamp(dot(n,norm(V{.86f,-.22f,.38f})));
-            color=pigment*(V{.20f,.30f,.35f}*(1.05f*up)+V{.62f,.84f,.94f}*(1.25f*sun)+V{1,.55f,.22f}*((part==BODY?.40f:.16f)*lamp*c.power));
-            float s1=powf(clamp(dot(n,norm(V{-.26f,-.62f,.74f}))),46),s2=powf(clamp(dot(n,norm(V{-.50f,-.80f,.28f}))),14);
-            float s3=powf(clamp(dot(n,norm(V{.62f,-.16f,.77f}))),40);
-            color+=(V{.62f,.84f,.92f}*(.34f*s1+.15f*s2)+V{1,.58f,.26f}*(.22f*s3*c.power))*(.55f+.75f*rough)*hide;
-            color+=V{.26f,.40f,.46f}*(rim*(.18f+.62f*up));
-        }else{
-            // Under water: blue from the surface with moving caustics, green
-            // from the streets below, and the beacon through the swell.
-            float up=clamp(-n.y*.78f+.22f),down=clamp(n.y*.80f+.16f);
-            float depthLight=c.shot==2?.40f:c.shot==4?1.f:c.shot==6?.62f*mix(.66f,1.f,p.day):.80f;
-            float net=p.net(P{x+.30f*y+c.t*L*.020f,y*1.25f-.2f*x}*(1/(L*.046f)));
-            float key=(.42f+2.1f*net*ss(.22f,.80f,up))*up;
-            color=pigment*(V{.34f,.92f,1.18f}*(1.55f*depthLight*key)+V{.05f,.12f,.16f}*(.75f+.4f*n.z));
-            float city=c.city*(c.shot==4?1.05f:c.shot==6?.52f:.95f);
-            color+=pigment*V{.16f,1.05f,.62f}*(2.1f*city*down);
-            float s=powf(clamp(dot(n,norm(V{.10f,-.80f,.60f}))),20);
-            color+=V{.16f,.46f,.56f}*(s*(.10f+.65f*net)*depthLight*hide);
-            color+=V{.07f,.26f,.33f}*(rim*(.12f+.75f*up)*depthLight);
-            color+=V{.03f,.33f,.19f}*(rim*down*city*.95f);
-            if(c.shot==2){
-                float back=powf(1-clamp(n.z),2.2f)*clamp(-n.y*.9f+.25f*n.x+.1f);
-                color+=V{.95f,.52f,.20f}*(.36f*back*(.5f+.5f*c.power)*bell((x-1330)/420)*(.5f+1.2f*net));
-                // The bright disc overhead rims her back and fills the raised fin.
-                color+=V{.16f,.42f,.50f}*(powf(1-clamp(n.z),1.7f)*clamp(-n.y*.9f+.25f)*(.45f+.9f*net));
-                color+=pigment*V{.30f,.85f,1.05f}*(.42f*clamp(.35f-n.y*.5f));
-            }
-            // The call reaches her: warm light rakes the brow on every note.
-            float warm=c.shot==4?c.answer*.20f:c.shot==6?.5f*c.flash:c.shot==2?.32f*c.power:0;
-            float rake=clamp(dot(n,norm(V{.55f,-.62f,.52f})));
-            color+=(pigment*V{1,.52f,.20f}*(3.1f*rake)+V{1,.55f,.22f}*(.10f*powf(rake,9)))*(warm*(.5f+1.1f*net));
+        // Under water: blue from the surface with moving caustics, green
+        // from the streets below, and the beacon through the swell.
+        float up=clamp(-n.y*.78f+.22f),down=clamp(n.y*.80f+.16f);
+        float depthLight=c.shot==2?.40f:c.shot==4?1.f:c.shot==6?.62f*mix(.66f,1.f,p.day):.80f;
+        float net=p.net(P{x+.30f*y+c.t*L*.020f,y*1.25f-.2f*x}*(1/(L*.046f)));
+        float key=(.42f+2.1f*net*ss(.22f,.80f,up))*up;
+        color=pigment*(V{.34f,.92f,1.18f}*(1.55f*depthLight*key)+V{.05f,.12f,.16f}*(.75f+.4f*n.z));
+        float city=c.city*(c.shot==4?1.05f:c.shot==6?.52f:.95f);
+        color+=pigment*V{.16f,1.05f,.62f}*(2.1f*city*down);
+        float s=powf(clamp(dot(n,norm(V{.10f,-.80f,.60f}))),20);
+        color+=V{.16f,.46f,.56f}*(s*(.10f+.65f*net)*depthLight*hide);
+        color+=V{.07f,.26f,.33f}*(rim*(.12f+.75f*up)*depthLight);
+        color+=V{.03f,.33f,.19f}*(rim*down*city*.95f);
+        if(c.shot==2){
+            float back=powf(1-clamp(n.z),2.2f)*clamp(-n.y*.9f+.25f*n.x+.1f);
+            color+=V{.95f,.52f,.20f}*(.36f*back*(.5f+.5f*c.power)*bell((x-1330)/420)*(.5f+1.2f*net));
+            // The bright disc overhead rims her back and fills the raised fin.
+            color+=V{.16f,.42f,.50f}*(powf(1-clamp(n.z),1.7f)*clamp(-n.y*.9f+.25f)*(.45f+.9f*net));
+            color+=pigment*V{.30f,.85f,1.05f}*(.42f*clamp(.35f-n.y*.5f));
         }
+        // The call reaches her: warm light rakes the brow on every note.
+        float warm=c.shot==4?c.answer*.20f:c.shot==6?.5f*c.flash:c.shot==2?.32f*c.power:0;
+        float rake=clamp(dot(n,norm(V{.55f,-.62f,.52f})));
+        color+=(pigment*V{1,.52f,.20f}*(3.1f*rake)+V{1,.55f,.22f}*(.10f*powf(rake,9)))*(warm*(.5f+1.1f*net));
         if(part==FLIPPER)color*=.60f+.40f*ss(.02f,.5f,u);
         if(part==FLUKE)color*=.42f+.30f*ss(0,.6f,u);
         (void)edge;
@@ -327,8 +315,8 @@ struct Rorqual {
     }
     // Aerial perspective through air or water.
     V veil(V color,float y)const{
-        float k=c.shot==3?.05f:c.shot==2?.34f:c.shot==4?.035f:.20f+.16f*clamp((900-L)/700)+(c.shot==6?a.among<-900?.16f:.13f:0);
-        V water=c.shot==3?V{.075f,.120f,.140f}:mix(V{.0045f,.030f,.045f},V{.006f,.090f,.060f},c.city*ss(330,816,y));
+        float k=c.shot==2?.34f:c.shot==4?.035f:.20f+.16f*clamp((900-L)/700)+(c.shot==6?a.among<-900?.16f:.13f:0);
+        V water=mix(V{.0045f,.030f,.045f},V{.006f,.090f,.060f},c.city*ss(330,816,y));
         if(c.shot==6)water*=p.day;
         return mix(color,water,k);
     }
@@ -451,7 +439,7 @@ struct Rorqual {
             if(seen<1)col=mix(skin,col,seen);
         }
     }
-    void run(float ceiling=-1e5f,float floorY=1e5f,float scale=0){
+    void run(float scale=0){
         // Bounds from the spine and both sets of fins.
         P lo={1e6f,1e6f},hi={-1e6f,-1e6f};
         auto grow=[&](V q){lo={min(lo.x,q.x),min(lo.y,q.y)};hi={max(hi.x,q.x),max(hi.y,q.y)};};
@@ -461,7 +449,6 @@ struct Rorqual {
         }
         orbit=body(.231f,.158f).xy();
         seen=ss(.10f,.45f,turned({0,-.12f,.99f}).z);squash=max(.35f,turned({1,0,0}).x);
-        lo.y=max(lo.y,ceiling);hi.y=min(hi.y,floorY);
         float q=c.shot==4?1.35f:2;S=scale>0?scale:p.s*q;fp=1/(L*S);bands();
         X0=max(0,int((lo.x-6)*S));Y0=max(0,int((lo.y-6)*S));
         W=min(int(WIDTH*S),int((hi.x+6)*S))-X0;H=min(int(HEIGHT*S),int((hi.y+6)*S))-Y0;
@@ -496,106 +483,9 @@ struct Rorqual {
 };
 
 void Plate::whale(Whale a){
-    if(c.shot==3){
-        // Clip at the sea, which heaps up around the body.
-        Rorqual animal(*this,a);animal.run(-1e5f,Cut::line_y()+40);
-        auto lineAt=[&](float x){return Cut::line_y()+6*sinf(x*.021f+c.t*2.3f)+9*field.f(x*.9f+c.t*30,c.t*21);};
-        // Mirror image first, stretched and broken by the swell.
-        Canvas image(w);
-        {
-            std::swap(image.img,img);
-            animal.lay([&](float x,float y){return ss(1.5f,-1.5f,y-lineAt(x));});
-            std::swap(image.img,img);
-        }
-        box(0,Cut::line_y(),WIDTH,HEIGHT,[&](V& out,float x,float y){
-            float d=y-Cut::line_y();
-            float wob=(field.f(x*.9f+c.t*11,y*3.4f+c.t*26)+.6f*field.f(x*2.3f,y*7.4f-c.t*31))*(9+d*.42f);
-            // The swell smears a reflection downwards, more with distance.
-            V r;for(int k=0;k<6;k++){
-                float g=field.n(x*.045f+k*7.3f,y*.11f+c.t*2.1f+k*3.1f);
-                r+=image.sample(x+wob+g*(4+d*.16f),Cut::line_y()-d*(.85f+.16f*k)-wob*.8f);
-            }
-            r=r/6;
-            float on=clamp((r.x+r.y+r.z)*30);
-            out=mix(out,r*.55f+out*.30f,on*.50f*ss(250,10,d));
-        });
-        animal.lay([&](float x,float y){return ss(1.5f,-1.5f,y-lineAt(x));});
-        // White water where anything cuts the surface: body, fins or flukes.
-        // Contact is kept for a second and a half, so foam outlives its cause.
-        vector<float> churn(WIDTH/4+1);
-        for(int back=0;back<=36;back+=4){
-            if(c.frame-back<Cut::marks[3])break;
-            Rorqual past(*this,Cut(c.frame-back).whales[0]);
-            float w=expf(-back/15.f);
-            auto touch=[&](V q){
-                float near=ss(24,4,abs(q.y-Cut::line_y()));if(near<=0)return;
-                for(int k=-9;k<=9;k++){int i=int(q.x/4)+k;if(i>=0&&i<int(churn.size()))churn[i]=max(churn[i],w*near*(1-abs(k)/10.f));}
-            };
-            for(int i=0;i<=150;i++)for(int k=0;k<8;k++)touch(past.body(i/160.f,k*PI/4-PI/2));
-            for(int side:{-1,1})for(int i=0;i<=40;i++)for(int e=0;e<3;e++){touch(past.fin(i/40.f,e-1.f,side));touch(past.fluke(i/40.f,e*.5f,side));}
-        }
-        box(0,Cut::line_y()-70,WIDTH,Cut::line_y()+80,[&](V& p,float x,float y){
-            float f=clamp(x/4,0,churn.size()-1.01f);int i=int(f);float on=mix(churn[i],churn[i+1],f-i);
-            if(on<.02f)return;
-            float d=y-lineAt(x);
-            float n=field.f(x*1.5f+c.t*24,y*2.1f-c.t*60),g=field.f(x*4.6f-c.t*40,y*6.2f-c.t*90);
-            float fine=field.n(x*.31f+c.t*3,y*.42f-c.t*7)+.6f*field.n(x*.83f,y*.97f-c.t*11);
-            // Uneven heaps above the line, torn lace trailing below it.
-            float heap=(5+40*sq(clamp(.42f+1.3f*field.f(x*1.05f+c.t*52,77)+.5f*field.f(x*3.3f-c.t*30,31))))*on;
-            float up=ss(-heap,-heap*.35f,d+6*g+3*fine),down=ss(34*on+5,3,d-11*n);
-            float torn=ss(-.35f+.5f*ss(4,34,d),.35f+.5f*ss(4,34,d),n+.8f*g+.35f*fine);
-            float a=clamp(up*down*torn*1.25f)*ss(.02f,.35f,on);
-            float lit=.70f+.35f*g+.22f*fine+.34f*ss(6,-heap,d);
-            p=mix(p,V{.42f,.56f,.62f}*max(.25f,lit),a*.94f);
-        });
-        return;
-    }
     Rorqual animal(*this,a);animal.run();
     // In the city she goes between the houses: what stands nearer than she swims hides her.
     if(c.shot==6){const vector<float>& off=a.among<-900?hid:fore;
         animal.lay([&](float x,float y){const int i=int(x*s),j=int(y*s);return ss(-2,10,y-lap(x))*(off.empty()||i<0||j<0||i>=w||j>=h?1.f:1-off[size_t(j)*w+i]);});}
     else animal.lay([](float,float){return 1.f;});
-}
-
-// Water shed by the body. Each drop leaves a point on an earlier pose, with
-// that point's own velocity, and then falls freely, so sheets trail the motion
-// instead of following it. The heavy ones also feed a soft sheet of mist.
-void Plate::runoff(){
-    if(c.shot!=3)return;
-    RNG rng{3871u};
-    Rorqual source(*this,c.whales[0]);
-    auto pose=[&](int frame){source.a=Cut(frame).whales[0];source.phase=source.a.phase;source.L=source.a.length;};
-    const float g=620,level=Cut::line_y();
-    vector<V> cloud(img.size());
-    struct Fall {P at;float speed,size,alpha;V ink;};vector<Fall> falls;
-    for(int i=0;i<34000;i++){
-        float life=rng(.40f,1.25f),age=fract(c.t/life+rng())*life;
-        // Most of it runs to the lowest edge of the body and leaves from there.
-        float u=.02f+.90f*rng(),v=1.57f-1.5f*powf(rng(),2.2f),z=rng(),size=rng(),jx=rng(-1,1),jy=rng(-1,1);
-        int from=c.frame-int(age*FPS);
-        if(from<Cut::marks[3])continue;
-        auto point=[&]{return (i%5==0?source.fin(u,.95f,1):source.body(u,v)).xy();};
-        pose(from);P pos=point();
-        if(pos.y>level-6)continue;
-        // Rivulets: water leaves in strings, not as an even curtain.
-        float string=field.n(u*46+3,i%5?0.f:9.f)+.6f*field.n(u*131,2);
-        float wet=ss(-.25f,.7f,string)*ss(.15f,.8f,c.local)*ss(6.8f,4.6f,c.local);
-        if(wet<.02f)continue;
-        pose(min(from+1,Cut::marks[4]-1));P kick=(point()-pos)*float(FPS);
-        pos.x+=kick.x*age*.55f+jx*18*age-20*age;
-        float vy=kick.y*.55f+jy*22;
-        pos.y+=vy*age+.5f*g*age*age;
-        if(pos.y>level+12)continue;
-        float f=ss(life,life*.45f,age)*ss(0,.08f,age)*wet;
-        falls.push_back({pos,vy+g*age,size,f*(.10f+.30f*z*z),mix(V{.16f,.25f,.29f},V{.56f,.72f,.78f},z*z)});
-        float x=pos.x*s,y=pos.y*s;
-        if(x>=1&&y>=1&&x<w-2&&y<h-2)cloud[int(y)*w+int(x)].x+=f*s*s*(.4f+2*size*size);
-    }
-    Pyramid soft;soft.build(cloud,w,h,s,8);
-    box(0,40,WIDTH,level+12,[&](V& p,float x,float y){
-        float n=field.f(x*5.2f,y*.8f-c.t*260);
-        float d=(soft.tap(2,x,y).x*.9f+soft.tap(3,x,y).x*1.6f+soft.tap(5,x,y).x*1.7f)*(1+.9f*n);
-        p=mix(p,V{.27f,.38f,.43f}*(.85f+.4f*n),(1-expf(-max(0.f,d)*.42f))*.60f);
-    });
-    for(auto& d:falls)line(d.at,d.at+P{-.8f,-min(9.f,.0085f*d.speed)},.35f+1.15f*powf(d.size,5),d.ink,d.alpha,false,.4f);
 }

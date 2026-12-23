@@ -12,14 +12,6 @@ void Plate::water(){
     haze=air.at(960,level-14,90);
     V moonDir;float moonlight=0;
     if(c.radius>0){moonDir=cam.ray(c.moon.x,c.moon.y);moonlight=1;}
-    // Breach: two impacts, each with an expanding ring and a foam field.
-    struct Burst {P at;float age,strength;};
-    Burst burst[2]={};int bursts=0;
-    if(c.shot==3){
-        auto ground=[&](float x,float y){float z=H*F/(y-level);V p=cam.eye+cam.fwd*z+cam.right*((x-960)*z/F);return P{p.x,p.z};};
-        burst[bursts++]={ground(455,Cut::line_y()+34),c.local-.25f,.80f};
-        burst[bursts++]={ground(850,Cut::line_y()+34),c.local-4.52f,1.30f};
-    }
     Rig mirror=rig;mirror.haze=haze;
     int j0=max(0,int(level*s)),j1=min(h,int(bottom*s)+1);
     const float facing=.22f+.78f*sq(clamp(cosf(c.turn)*.5f+.5f)),lit=.26f+.10f*rig.key.y+.35f*c.clear*moonlight;
@@ -69,25 +61,7 @@ void Plate::water(){
         }
         float foam=0;
         const bool near=depth<9000;               // farther out, foam fades to nothing
-        F8 swirl={};
-        if(near){
-            const F8 u={at.x*2.3f+c.t*6,at.x*7.7f,at.x*3.1f+c.t*9,at.x*9,at.x*1.1f+burst[0].age*8,at.x*1.1f+burst[1].age*8},
-                     v={at.y*2.3f+c.t*2,at.y*7.7f+c.t*12,at.y*3.1f,at.y*9+c.t*15,at.y*1.1f,at.y*1.1f};
-            if(bursts)swirl=field.f8(u,v);
-            else{swirl[0]=field.f(u[0],v[0]);swirl[1]=field.f(u[1],v[1]);}
-        }
-        for(int k=0;k<bursts;k++){
-            const Burst& B=burst[k];if(B.age<=0)continue;
-            P d=at-B.at;float r=len(d)+1e-3f,front=60+150*powf(B.age,.72f);
-            float wobble=26*(near?swirl[4+k]:field.f(at.x*1.1f+B.age*8,at.y*1.1f));
-            float wave=expf(-sq((r-front+wobble)/26))*ss(7,.5f,B.age)*B.strength;
-            float slope=.30f*wave*(r-front+wobble)/26;
-            W.x+=d.x/r*slope;W.z+=d.y/r*slope;
-            if(!near)continue;
-            float lace=swirl[2]+.6f*swirl[3];
-            foam+=wave*ss(-.15f,.5f,lace)*.85f;
-            foam+=B.strength*ss(front*.95f+40,front*.2f,r+wobble)*ss(8.5f,.4f,B.age)*ss(-.42f+.075f*B.age,.40f+.05f*B.age,lace);
-        }
+        const float swirl[2]={near?field.f(at.x*2.3f+c.t*6,at.y*2.3f+c.t*2):0,near?field.f(at.x*7.7f,at.y*7.7f+c.t*12):0};
         V n=norm(V{-W.x,1,-W.z}),eye=norm(ray)*-1;
         float sigma2=W.s+.0016f,sigma=sqrtf(sigma2);
         float cosv=dot(n,eye);

@@ -18,7 +18,6 @@ void Plate::draw(unsigned char* buf){
     case 0:birds();scene();shaft(true);glare();rain();break;
     case 1:sky();lighthouse();glare();rain();break;
     case 2:abyss();whale(c.whales[0]);snow(900,1);break;
-    case 3:scene();birds();spray(false);whale(c.whales[0]);runoff();spray(true);shaft(true);glare();rain();break;
     case 4:abyss();whale(c.whales[0]);focus({835+70*c.u,470-26*c.u},300,1150,11);snow(700,1);break;
     case 6:split();break;
     case 7:bottle();break;

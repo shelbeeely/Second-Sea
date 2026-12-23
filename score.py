@@ -1,7 +1,7 @@
 """Original score and Foley. No sampler, synthesizer plug-ins or sound files.
 
 All times are seconds except the MIDI pitches, on the clock the picture is timed
-by. That clock has a gap in it, which the film steps over: `film_time` closes it,
+by. That clock has two gaps in it, which the film steps over: `film_time` closes them,
 and does so in one place only, where a sound is laid into the mix. The picture cuts between two
 worlds, so the sound does too: every ambience bed is authored twice, above and
 below the waterline, and one curve decides which side of it the lens is on, or
@@ -19,8 +19,8 @@ SR = 48000
 RIDE = 21                        # seconds of the bathysphere's way down, as in src/core.h
 DRAW = 6                         # and by how many the last move is drawn out
 END = RIDE + DRAW                # what the last notes are late by
-GAP, SKIPPED = 28.5, 7.5         # the clock's gap and how long it is, as in src/core.h: five bars
-DURATION = 51 + END - SKIPPED
+GAPS, SKIPPED = (15, 28.5), 7.5  # the clock's gaps and how long each is, as in src/core.h: five bars
+DURATION = 51 + END - 2 * SKIPPED
 N = round(SR * DURATION)
 TAU = 2 * np.pi
 BEAT = .75                       # 80 bpm; one beat is eighteen frames
@@ -35,7 +35,7 @@ RETURN = [(37.5, 69), (38.25, 74), (39.75, 76)]
 KEPT = [(46.5 + END, 69), (47.25 + END, 74), (48.75 + END, 76)]
 
 # Start, bass, voicing, level. D minor with the third withheld until the
-# breach, and withheld again in the last chord. It never turns major.
+# eye opens, and withheld again in the last chord. It never turns major.
 CHORDS = [
     (0, 38, (45, 52, 57), .30),                  # D open fifth, added ninth
     (3, 34, (41, 50, 57), .34),                  # B flat major seventh
@@ -44,12 +44,7 @@ CHORDS = [
     (10.5, 34, (41, 50, 57, 64), .44),           # below: B flat, raised fourth
     (12, 33, (40, 50, 55, 60), .46),
     (13.5, 31, (43, 50, 58, 65), .60),
-    (15, 38, (45, 53, 57, 60, 64), .98),         # breach: the minor third at last
-    (18, 34, (41, 50, 57, 60, 65), .86),
-    (19.5, 31, (43, 50, 58, 62, 65), 1.0),       # she falls back
-    (20.25, 33, (45, 53, 57, 60), .80),
-    (21.75, 36, (43, 50, 52, 55), .52),
-    (22.5, 38, (45, 52, 53), .26),               # the eye: nearly nothing
+    (22.5, 38, (45, 52, 53), .26),               # the eye: the minor third at last, and nearly nothing
     (24.75, 31, (43, 50, 58), .32),
     (26.25, 36, (43, 52, 55, 62), .42),
     (27.75, 33, (45, 52, 55, 62), .44),          # and it leans on the cut: A, then D
@@ -81,16 +76,13 @@ CHORDS = [
 MELODY = [
     (1.5, 2.6, 57, .30), (4.5, 1.6, 53, .24),
     (11.25, 1.4, 60, .34), (12.75, 1.4, 62, .38), (14.25, .8, 65, .46),
-    (15, .72, 62, .75), (15.75, .72, 69, .85), (16.5, 1.5, 76, .95),
-    (18, .75, 74, .82), (18.75, .75, 72, .74), (19.5, 1.5, 69, .72),
-    (21, 1.4, 67, .42),
     (51, 1.4, 61, .40),
     (40.5 + RIDE, 1.4, 65, .44), (42 + RIDE, 1.45, 65, .50),
     (45 + END, 1.5, 65, .30), (46.5 + END, 1.5, 67, .36), (48 + END, 2.2, 64, .40),
 ]
 # Nothing here has a tune to dance to. Low strings count the time, two strokes to
-# a beat and never a different length: up to the breach, and all the way down the line, where the bass sinks under them by half steps as the
-# bathysphere does. (start, key), and how hard they play.
+# a beat and never a different length: as she swims up, where they break off at the cut to her eye, and all the way down
+# the line, where the bass sinks under them by half steps as the bathysphere does. (start, key), and how hard they play.
 COUNT = [
     ([(10.5, 34), (12, 33), (13.5, 31), (15, 38)], [(10.5, .25), (13.5, .60), (15, 1.10)]),
     ([(40.5, 38), (43.5, 37), (45.75, 36), (48, 35), (50.25, 34), (52.5, 38), (54, 34), (55.5, 31), (57, 33), (58.5, 29), (60, 31), (61.5, 34), (63, 38)],
@@ -120,7 +112,7 @@ SOAR = [
 # Which side of the surface the lens is on: 0 in air, 1 under water. While the
 # line divides the frame it rests at .72, more below than above, and it
 # comes back to air as the glass closes.
-UNDER = [(0, 0), (10.48, 0), (10.52, 1), (14.98, 1), (15.02, 0), (22.48, 0), (22.52, 1),
+UNDER = [(0, 0), (10.48, 0), (10.52, 1),
          (28.48, 1), (28.5, .5), (36, .5), (36.02, 0), (36.9, 0), (39.4, .72), (43.5 + RIDE, .72), (47.7 + RIDE, 0), (DURATION, 0)]
 # Then the lens draws back and the sea turns out to be in a bottle. There is no
 # cut: the walls come into the frame at 66.3 s and have closed by 70, when the
@@ -141,9 +133,9 @@ def clock(length):
 def film_time(at):
     """From the clock everything is timed by to seconds of the film. What leads
     into the first beat after the gap starts before it, so it moves along."""
-    if GAP < at < GAP + SKIPPED - 1:
-        raise ValueError(f"{at} s is in the gap, and nothing of it is in the film")
-    return at if at <= GAP else at - SKIPPED
+    if any(gap < at < gap + SKIPPED - 1 for gap in GAPS):
+        raise ValueError(f"{at} s is in a gap, and nothing of it is in the film")
+    return at - SKIPPED * sum(at > gap for gap in GAPS)
 
 
 def smooth(t):
@@ -198,7 +190,8 @@ def render(cache, output):
     mix, over = np.zeros((2, N)), np.zeros((2, N))
     hall, deep = np.zeros((2, N)), np.zeros((2, N))
     T = clock(DURATION)
-    T[T >= GAP] += SKIPPED
+    for gap in GAPS:
+        T[T >= gap] += SKIPPED
     wet = curve(UNDER, T)
     events = []
 
@@ -353,9 +346,6 @@ def render(cache, output):
                     .75 + .9 * amp * (1 - .45 * below), 5, sea)
     for at, length, key, level in MELODY:
         below = float(curve(UNDER, at + .1))
-        if 15 <= at < 21:
-            horn("Horns", at, length, key, .62 * level, -.18, .75)
-            horn("Horns", at, length, key - 12, .50 * level, .24, .75, 0, True)
         strings("Solo cello" if key < 66 else "Solo viola", at - .06, length, key, .062 * level, -.12,
                 .16, .8, 1.25, 2, .6 * below)
     # The count. It grows as the city comes up, and is gone under the title.
@@ -420,7 +410,6 @@ def render(cache, output):
 
     # ---- Voices -----------------------------------------------------------
     whale("Mother", 11.0, [(0, 62), (.9, 118), (2.0, 146), (2.8, 139), (3.9, 74)], .080, -.25, 210)
-    whale("Mother", 15.35, [(0, 96), (.7, 178), (2.0, 236), (3.0, 220), (4.2, 120)], .070, -.30, 330, .09, .15)
     whale("Mother sings the signal", 23.55, [(0, 130), (.40, 218), (1.08, 220), (1.24, 292), (2.45, 293.7),
           (2.72, 327), (3.95, 329.6), (4.9, 176)], .078, .05, 420)
     whale("Mother", 48.7, [(0, 68), (.9, 104), (2.0, 131), (3.1, 123), (4.4, 73)], .052, -.30, 230, .05, .9)
@@ -512,23 +501,6 @@ def render(cache, output):
         t = clock(.18)
         place("Shutter relay", at - .023, noise(len(t), 520, 3060) * np.exp(-49 * t) * smooth(t / .001), .040, .21, .18)
 
-    def splash(at, level, pan, fall):
-        """A body of water moved: pressure, sheet, then everything it threw up."""
-        thump("Breach", at, 74, 31, .34 * level, 2.8, 1.5, pan)
-        t = clock(5.2)
-        sheet = noise(len(t), 160, 1500) * smooth(t / .09) * np.exp(-t * 1.7)
-        spray = noise(len(t), 1300, 8200) * smooth(t / .22) * (np.exp(-t * 1.5) + .42 * np.exp(-sq(t - fall) * 2.6))
-        for side in (-.55, .55):
-            place("Spray", at, np.roll(sheet, int(side * 900)) * .092 * level + np.roll(spray, int(side * 1700)) * .046 * level,
-                  1, np.clip(pan + side, -1, 1), .30)
-
-    splash(15.02, .9, -.45, 1.4)
-    splash(19.46, 1.35, -.10, 1.5)                    # flat on the beat
-    # Forty tonnes landing: most of the blow is below hearing the water itself.
-    thump("Breach", 19.47, 47, 25, .30, 3.4, 1.15, -.05, .4)
-    t = clock(2.4)
-    place("Breach", 19.47, noise(len(t), 45, 230) * smooth(t / .012) * np.exp(-t * 2.6), .105, -.05, .35)
-    splash(21.35, .20, -.30, .8)                      # the flukes go under
     thump("Downbeat", 58.5, 56, 36, .13, 3, 1.4)
     thump("Downbeat", 42 + RIDE, 58, 36.7, .20, 3, 1.5)
     for beat in range(6):                              # the close-up has a pulse

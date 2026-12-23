@@ -90,7 +90,7 @@ struct Bottle {
         // The lamps end at the brink of the shelf. Below it only the trenches glow.
         murk.brink=30;murk.deep[0]={{1130,-1080,120},300,2.1f,{.04f,.42f,1.15f}};murk.deep[1]={{-655,-1120,170},190,2.4f,{.03f,.36f,.92f}};
         for(int i=0;i<2&&i<int(c.whales.size());i++){
-            Rorqual a(p,c.whales[i]);a.run(-1e5f,1e5f,1);if(a.W<=0||a.H<=0)continue;
+            Rorqual a(p,c.whales[i]);a.run(1);if(a.W<=0||a.H<=0)continue;
             vector<V> ink(a.ink.size()),on(a.ink.size());
             for(size_t q=0;q<on.size();q++)if(a.depth[q]>-1e5f){ink[q]=a.ink[q];on[q]={1,1,1};}
             card[i].ink.build(ink,a.W,a.H,a.S,7);card[i].shape.build(on,a.W,a.H,a.S,7);card[i].at={a.X0/a.S,a.Y0/a.S};
@@ -110,14 +110,6 @@ struct Bottle {
         const V q=p+V{seed,seed*1.7f,0};const float warp=fbm3(q*.05f,4)*5;
         const float ring=.5f+.5f*sinf((q.z*1.15f+q.x*.05f+warp)*2.6f),fine=fbm3(V{q.x*.35f,q.y*3,q.z*5.5f},4);
         return mix(V{.050f,.018f,.0085f},V{.150f,.058f,.024f},clamp(.45f*ring+.35f+1.1f*fine));
-    }
-    // She is out there too, far off. Her flukes come up in the moon's path, stand
-    // and slide under. x and y in units of their height, from the water.
-    static float flukes(P p){
-        const float a=abs(p.x),lobe=a/.74f;if(a>.80f||p.y<-.1f||p.y>1.2f)return 0;
-        const float stem=ss(.03f,-.03f,a-.075f-.13f*sq(clamp(1-p.y/.8f)))*ss(.84f,.74f,p.y);
-        const float low=.65f+.37f*powf(lobe,.9f)-.11f*sq(sq(lobe)),high=.86f+.22f*powf(lobe,.6f)-.15f*sq(sq(lobe))*lobe-.10f*expf(-sq(p.x/.06f));
-        return max(stem,ss(-.05f,.05f,p.y-low)*ss(-.05f,.05f,high-p.y)*ss(1.04f,.94f,lobe));
     }
     static constexpr float WEST=.042f;                        // how far round to the right the moon's path lies
     // The window looks along the south shore of Long Island, close to Jones Beach
@@ -208,13 +200,6 @@ struct Bottle {
             // By the direction it is seen in, so it stays as far off as it is.
             const float a=d.x/-d.z,e=d.y/-d.z,k=1875,stir=e<0?2.2f*field.n(a*260+t*.7f,e*900-t*.9f):0;
             view=beyond.far.at(1284+(a-WEST)*k+stir,beyond.level-e*k,7+soft*9)*.95f;view*=1/(1+2.6f*luma(view));
-            const float up=ss(48.25f,48.85f,c.close)*ss(50.25f,49.45f,c.close);
-            if(up>0){
-                constexpr float AT=.097f+WEST,SEA=-.0125f,TALL=.031f;const float down=1-1.02f*up;       // how much of them is still under
-                const P q={(a-AT)/TALL,(e-SEA)/TALL};
-                const float shape=flukes({q.x-.12f*down*q.y,q.y+down})*ss(-.05f,.05f,q.y+.10f*field.n(a*900+t*2,t*3));view=mix(view,V{.0045f,.0085f,.011f},.95f*shape*(soft<4?1.f:.6f));
-                view+=V{.17f,.23f,.26f}*(up*expf(-sq(q.y/.05f)-sq(q.x/.40f))*(.5f+.5f*field.n(a*700-t,e*2000+t*2)));
-            }
             view=beach(a,e,view,soft);
         }
         // Three rows of panes, so the horizon runs clear through the middle one.

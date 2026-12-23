@@ -16,8 +16,8 @@ CACHE = BUILD / "cache"
 RENDERER = BUILD / "renderer"
 RIDE = 21                        # seconds the bathysphere is given on its way down, as in src/core.h
 DRAW = 6                         # and seconds the last move is drawn out by
-GAP, SKIPPED = 684, 180           # the frame where the clock has a gap, and how many the film steps over
-FPS, FRAMES = 24, (51+RIDE+DRAW)*24-SKIPPED
+GAPS, SKIPPED = (360, 684), 180   # the frames of the clock where it has gaps, and how many the film steps over at each
+FPS, FRAMES = 24, (51+RIDE+DRAW)*24-2*SKIPPED
 # The film does not say this on screen, so every copy carries it. The same words
 # open DISCLAIMER.md and the README.
 DISCLAIMER = ("The Second Sea is an unofficial, non-profit fan work. It is not affiliated with "
@@ -53,12 +53,12 @@ def bake():
     """Build everything the frames need. Steps that do not depend on each other overlap."""
     CACHE.mkdir(parents=True, exist_ok=True)
     version = blender_version()
-    scripts = ["physics.py", "buoy.py", "splash.py"]
+    scripts = ["physics.py", "buoy.py"]
     fingerprint = hashlib.sha256(version.encode()+b"".join(Path(p).read_bytes() for p in scripts)).hexdigest()
     stamp = CACHE / "solver.id"
-    expected = ([f"sea{i:04d}.bin" for i in range(SWELL) if not 144 <= i < 252 and not 540 <= i < 684]
+    expected = ([f"sea{i:04d}.bin" for i in range(SWELL) if not 144 <= i < 252 and not 360 <= i < 864]
                 + [f"rain{i:03d}.bin" for i in range(288)]
-                + [f"foam{i:03d}.bin" for i in range(9,161)] + ["buoy.bin"])
+                + ["buoy.bin"])
     stale = not stamp.exists() or stamp.read_text().split("\n")[0] != fingerprint or not all(
         (CACHE/name).is_file() and (CACHE/name).stat().st_size > 0 for name in expected)
     if stale:
@@ -89,9 +89,9 @@ def bake():
 
     with ThreadPoolExecutor(max_workers=8) as pool:
         built = pool.submit(run, "make", "-s", RENDERER)
-        sea, spray = pool.submit(solve, "physics.py"), pool.submit(solve, "splash.py")
+        sea = pool.submit(solve, "physics.py")
         buoy = pool.submit(solve, "buoy.py", sea)       # it floats on the finished sea
-        steps = [built, sea, spray, buoy, pool.submit(clouds, built), pool.submit(score, buoy)]
+        steps = [built, sea, buoy, pool.submit(clouds, built), pool.submit(score, buoy)]
         for step in steps:
             step.result()
     if not all((CACHE/f).stat().st_size for f in expected):
@@ -103,10 +103,10 @@ def bake():
 # the film out evenly between machines. It changes how long a render takes, never
 # what it draws.
 COST = ((0, .5), (143, .5), (144, 2.6), (163, 2.5), (202, .85), (251, .45), (252, .7), (359, .7),
-        (360, 1.3), (539, .7), (540, .9), (683, .9), (684, 1.5),
-        (742, 2.4), (766, 2.8), (850, 2.4), (990, 3.1), (1110, 3.2), (1150, 2.6), (1200, 2.5), (1270, 2.7),
-        (1367, 3.3), (1368, 10), (1384, 10), (1420, 15.5), (1436, 20), (1468, 19), (1504, 14), (1570, 13.5),
-        (1610, 6), (1691, 6))
+        (360, .9), (503, .9), (504, 1.5),
+        (562, 2.4), (586, 2.8), (670, 2.4), (810, 3.1), (930, 3.2), (970, 2.6), (1020, 2.5), (1090, 2.7),
+        (1187, 3.3), (1188, 10), (1204, 10), (1240, 15.5), (1256, 20), (1288, 19), (1324, 14), (1390, 13.5),
+        (1430, 6), (1511, 6))
 
 
 def checked_index(value):
@@ -132,7 +132,6 @@ def describe(n):
         "Open water": ["buoy.py", *tower, "src/sea.h", "src/weather.h"],
         "The call": [*tower, "src/weather.h"],
         "Undertow": ["src/abyss.h", *whale],
-        "Breach": [*whale, "splash.py", *tower, "src/sea.h", "src/weather.h"],
         "Iris": [*whale, "src/abyss.h"],
         "The second sea": [*tower, *city, *whale, "src/dive.h", "src/sights.h", "src/sea.h", "src/title.h", "src/sign.h"],
         "The bottle": ["src/bottle.h", *tower, *city, *whale, "src/dive.h", "src/sights.h", "src/title.h", "src/sign.h"]

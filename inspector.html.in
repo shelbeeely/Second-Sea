@@ -68,7 +68,7 @@ const shots=data.frames.filter(f=>f.local===0);
 const total=data.frames.length, last=total-1, seconds=total/24;
 let current=-1, part=-1, panel='source', ready=false, url='';
 const pad=n=>String(n).padStart(2,'0');
-const files=['src/cut.h','src/main.cpp','src/model.h','src/solid.h','src/trace.h','src/lighthouse.h','src/abyss.h','src/cetacean.h','src/sea.h','src/sky.h','src/weather.h','src/title.h','src/sign.h','src/optics.h','score.py','physics.py','buoy.py','splash.py'].filter(name=>name in data.sources);
+const files=['src/cut.h','src/main.cpp','src/model.h','src/solid.h','src/trace.h','src/lighthouse.h','src/abyss.h','src/cetacean.h','src/sea.h','src/sky.h','src/weather.h','src/title.h','src/sign.h','src/optics.h','score.py','physics.py','buoy.py'].filter(name=>name in data.sources);
 for(const name of new Set([...files,...Object.keys(data.sources)]))chooser.add(new Option(name,name));
 const active=n=>data.events.filter(e=>e.start<(n+1)/24&&e.end>n/24);
 function showCode(){

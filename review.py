@@ -49,11 +49,11 @@ def verify(ref, frames):
 
 
 def sheet(movie, output):
-    # Thirty-two positions, three to a shot and thirteen down the long ride of
-    # the second sea, preserving the film aspect ratio. Keep this proof outside the
+    # Thirty-two positions, three or four to a shot and fourteen down the long ride
+    # of the second sea, preserving the film aspect ratio. Keep this proof outside the
     # source tree, just like the rendered master.
-    frames = (41, 85, 128, 153, 183, 219, 262, 314, 353, 410, 475, 525,
-              552, 595, 636, 695, 777, 860, 930, 970, 1010, 1040, 1070, 1120, 1170, 1230, 1260, 1354, 1420, 1524, 1600, 1658)
+    frames = (41, 85, 128, 153, 183, 219, 262, 300, 330, 353, 375, 415, 456,
+              515, 597, 680, 750, 790, 830, 860, 890, 940, 990, 1030, 1060, 1080, 1174, 1240, 1300, 1340, 1420, 1478)
     expr = "+".join(f"eq(n\\,{i})" for i in frames)
     vf = f"select={expr},scale=480:204,tile=4x8:padding=4:margin=4:color=0x07101c"
     output.parent.mkdir(parents=True, exist_ok=True)

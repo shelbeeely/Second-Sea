@@ -9,7 +9,7 @@ import film
 def page(frames, events, hashes, rendered=False):
     """The whole page as text. It is as long as the frames it is given, and needs no bake."""
     sources = {str(p): p.read_text() for p in sorted(Path("src").glob("*"))}
-    for name in ["score.py", "physics.py", "buoy.py", "splash.py", "film.py"]:
+    for name in ["score.py", "physics.py", "buoy.py", "film.py"]:
         sources[name] = Path(name).read_text()
     data = {"frames": frames, "events": events, "sources": sources, "hashes": hashes}
     payload = json.dumps(data, ensure_ascii=True, separators=(",", ":")).replace("<", "\\u003c")

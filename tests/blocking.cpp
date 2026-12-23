@@ -16,20 +16,8 @@ void continuous(const Cut& a,const Cut& b){
     }
     if(a.shot==6)assert(fabsf(b.line-a.line)<14&&fabsf(b.horizon-a.horizon)<10);
 }
-// She has to leave the water and come back to it inside the shot.
-void breach(){
-    float start=0,top=1e9f,end=0;
-    for(int f=360;f<540;f++){
-        float y=Cut(f).whales[0].nose.y;
-        if(f==360)start=y;
-        top=min(top,y);end=y;
-    }
-    assert(start>Cut::line_y()&&end>Cut::line_y()&&top<Cut::line_y()-380);
-}
-// She turns as she falls: belly out before the slap, and never a flat cut-out
-// sliding across the frame. Every shot of her has its own attitude.
+// Never a flat cut-out sliding across the frame: she turns as she goes by.
 void attitude(){
-    assert(Cut(466).whales[0].roll-Cut(384).whales[0].roll>.7f);
     assert(Cut(1160).whales[0].tilt>.4f&&Cut(1420).whales[0].tilt<-.1f);    // from above her to below, as she goes by
     for(int f=1150;f<1430;f++)assert(Cut(f).whales[0].length>1150);          // as big as the frame can hold beside the rock
     assert(Cut(1180).whales[0].yaw-Cut(1290).whales[0].yaw>.15f);            // and away
@@ -62,25 +50,27 @@ void tableau(){
 }
 int main(){
     float nearest=std::numeric_limits<float>::infinity();
-    int closest=-1;
-    breach();attitude();tableau();
+    int closest=-1;float clear=1e9f;
+    attitude();tableau();
     for(int i=0;i<FRAMES;i++){
         const int f=onClock(i);Cut cut(f);
         if(f)continuous(Cut(f-1),cut);
-        assert(*Cut::names[cut.shot]&&(f<GAP||f>=GAP+SKIPPED));               // nothing in the film comes from the gap
+        assert(*Cut::names[cut.shot]&&(f<GAPS[0]||f>=GAPS[0]+SKIPPED)&&(f<GAPS[1]||f>=GAPS[1]+SKIPPED));     // nothing in the film comes from a gap
         assert(cut.u>=0 && cut.u<1 && cut.power>=0);
-        assert(cut.whales.size()==size_t(f<252?0:f<684?1:2));
-        if(f<684||f>=1044+RIDE*FPS)continue;
+        assert(cut.whales.size()==size_t(f<252?0:f<GAPS[1]?1:2));
+        if(f<GAPS[1]||f>=1044+RIDE*FPS)continue;
         Plate plate(f,320,"build/cache");
         Rorqual adult(plate,cut.whales[0]),calf(plate,cut.whales[1]);
         vector<P> edges;
         for(int j=0;j<=40;j++)for(int side:{-1,1})for(float e:{0.f,1.f}){
             edges.push_back(adult.fluke(j/40.f,e,side).xy());
             edges.push_back(adult.fin(j/40.f,2*e-1,side).xy());
+            for(P q:{edges[edges.size()-2],edges.back(),calf.fluke(j/40.f,e,side).xy()})if(q.x>-40&&q.x<WIDTH+40)clear=min(clear,q.y-cut.line);
         }
         for(int j=0;j<=50;j++)for(int m:{-1,0,1}){
             P point=calf.body(j/54.f,1.57f*m).xy();
             assert(std::isfinite(point.x)&&std::isfinite(point.y));
+            for(P q:{point,adult.body(j/54.f,1.57f*m).xy()})if(q.x>-40&&q.x<WIDTH+40)clear=min(clear,q.y-cut.line);
             if(point.x<-20||point.x>WIDTH+20)continue;                  // not in the picture yet
             for(P edge:edges){
                 float dist=len(edge-point);
@@ -88,6 +78,7 @@ int main(){
             }
         }
     }
+    printf("The whales stay %.0f design pixels or more under the surface.\n",clear);assert(clear>8);       // neither ever breaks the surface
     printf("Closest sampled fin-to-calf distance is %.2f design pixels at frame %d.\n",nearest,closest);
     return nearest<18.f?1:0;
 }

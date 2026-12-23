@@ -25,7 +25,7 @@ import review
 
 PRESETS = {"proofs": (1280, 1280), "preview": (960, 960),
            "master": (1920, 2560), "uhd": (3840, 3840)}
-SAMPLES = tuple(n for n in (41, 148, 183, 219, 314, 475, 595, 910, 1104, 1210, 1354, 1658) if n < film.FRAMES)
+SAMPLES = tuple(n for n in (41, 148, 183, 219, 314, 415, 730, 924, 1030, 1174, 1340, 1478) if n < film.FRAMES)
 PARTS = film.BUILD/"parts"
 PLAN = film.BUILD/"plan.json"
 MACHINES, WORTHWHILE = 18, 240          # most parts, and core-seconds that justify one

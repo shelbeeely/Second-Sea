@@ -22,12 +22,12 @@ constexpr int WIDTH=1920, HEIGHT=816, FPS=24;
 // the score, so a multiple of 1.5. Everything after it keeps its own clock.
 // DRAW is what the last move is drawn out by, at half its first pace.
 constexpr int RIDE=21, DRAW=6, COUNT=(51+RIDE+DRAW)*FPS;
-// The clock everything is timed by has a gap in it. A scene once stood there, and
-// the film steps over it: five whole bars, so the beat holds. `Cut` and all that is
-// built on it take frames of the clock; only what is asked for by the user, and
-// what is told to them, counts frames of the film.
-constexpr int GAP=684, SKIPPED=180, FRAMES=COUNT-SKIPPED;
-constexpr int onClock(int frame){return frame<GAP?frame:frame+SKIPPED;}
+// The clock everything is timed by has two gaps in it. A scene once stood in each,
+// and the film steps over them: five whole bars both times, so the beat holds. `Cut`
+// and all that is built on it take frames of the clock; only what is asked for by the
+// user, and what is told to them, counts frames of the film.
+constexpr int GAPS[2]={360,684}, SKIPPED=180, FRAMES=COUNT-2*SKIPPED;
+constexpr int onClock(int frame){for(int gap:GAPS)if(frame>=gap)frame+=SKIPPED;return frame;}
 constexpr float sq(float x){return x*x;}
 inline float clamp(float x,float lo=0,float hi=1){return min(hi,max(lo,x));}
 inline float smooth(float x){x=clamp(x);return x*x*(3-2*x);}

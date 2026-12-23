@@ -35,9 +35,9 @@ class Notice(unittest.TestCase):
 
 
 class Edit(unittest.TestCase):
-    def test_seven_cuts(self):
-        for n, name in zip((0, 144, 252, 360, 540, 684, 1368),
-                           ("Open water", "The call", "Undertow", "Breach", "Iris", "The second sea", "The bottle")):
+    def test_six_shots(self):
+        for n, name in zip((0, 144, 252, 360, 504, 1188),
+                           ("Open water", "The call", "Undertow", "Iris", "The second sea", "The bottle")):
             state = film.describe(n)
             self.assertEqual(state["shot"], name)
             self.assertEqual(state["local"], 0)
@@ -61,7 +61,7 @@ class Edit(unittest.TestCase):
             self.assertNotEqual(bad.returncode, 0)
 
     def test_out_of_order_and_thread_count(self):
-        ids = [41, 183, 317, 455, 595, 920, 1030, 1104, 1210, 1412, 1540]
+        ids = [41, 183, 317, 415, 740, 850, 924, 1030, 1232, 1360]
         chronological = render_raw(ids, 1)
         np.testing.assert_array_equal(chronological, render_raw(ids[::-1], 3)[::-1])
         for frame in chronological:
@@ -71,7 +71,7 @@ class Edit(unittest.TestCase):
 
     def test_every_shot_at_any_size(self):
         # A small proof has to be the same picture as a large one, glow included.
-        ids = [60, 200, 330, 474, 640, 950, 1104, 1220, 1354, 1412, 1658]
+        ids = [60, 200, 330, 460, 770, 924, 1040, 1174, 1232, 1478]
         self.assertGreater(render_raw(ids, 4, 160).std(), 9)
         small, large = render_raw(ids, 4, 320).astype(float), render_raw(ids, 4, 960).astype(float)
         large = large.reshape(len(ids), 136, 3, 320, 3, 3).mean(axis=(2, 4))
@@ -80,14 +80,14 @@ class Edit(unittest.TestCase):
 
     def test_exposure_is_continuous(self):
         # Away from cuts, notes and lightning, no shot may flicker. The last
-        # shot begins at 1368, and nothing may show there: no cut, no flash.
-        for first in (100, 300, 440, 672, 798, 880, 1020, 1092, 1110, 1150, 1200, 1302, 1334, 1364, 1366, 1404, 1452, 1648):
+        # shot begins at 1188, and nothing may show there: no cut, no flash.
+        for first in (100, 300, 492, 618, 700, 840, 912, 930, 970, 1020, 1122, 1154, 1184, 1186, 1224, 1272, 1468):
             frames = render_raw(range(first, first+4), 4).astype(float)
             self.assertLess(abs(np.diff(frames.mean(axis=(1,2,3)))).max(), 1.5, first)
 
     def test_split_level(self):
         # Two seas, two colours: steel blue above the line, green below it.
-        frame = render_raw([1339], 4)[0].astype(float)
+        frame = render_raw([1159], 4)[0].astype(float)
         # The fire of Hephaestus and the statue's fan light the water round them on
         # purpose, so it is read low down between the two. The sign is brass, so
         # the sky is read beyond the tower.
@@ -98,8 +98,8 @@ class Edit(unittest.TestCase):
 
     def test_title_is_revealed_and_held(self):
         # Brass in the sky; nothing else in the box is warm.
-        # The lamp crosses the letters at 1332-1338, so the hold is measured after it.
-        ids = [1264, 1344, 1364]
+        # The lamp crosses the letters at 1152-1158, so the hold is measured after it.
+        ids = [1084, 1164, 1184]
         frames = render_raw(ids, 3).astype(float)
         box = frames[:, 33:68, 190:446]
         ink = ((box[..., 0] > 95) & (box[..., 0] > box[..., 2]+15)).mean(axis=(1, 2))
@@ -111,7 +111,7 @@ class Edit(unittest.TestCase):
         # The glass has closed, and everything is standing in it: a blue night with
         # a warm lamp, over a green city, over a mountain with a blue glow at its foot.
         # The sign is in there with it, read while the lens rests: none on the desk.
-        before, after, held, frame = render_raw([1367, 1368, 1520, 1658], 4).astype(float)
+        before, after, held, frame = render_raw([1187, 1188, 1340, 1478], 4).astype(float)
         self.assertLess(np.abs(after-before).mean(), 4)
         self.assertLess(after.max(axis=2).mean(), 1.02*before.max(axis=2).mean())
         night, city, foot = frame[84:102, 175:190], frame[137:144, 165:205], frame[158:171, 163:170]
@@ -128,7 +128,7 @@ class Edit(unittest.TestCase):
     def test_the_way_down(self):
         # The city that shines in her eye shines in the next picture too: green light in
         # the water under the lens, then the lamps themselves, all the way down.
-        ids = [film.GAP-1, film.GAP, 775, 860, 1020, 1240]
+        ids = [503, 504, 595, 680, 840, 1060]
         eye, first, town_, lock, whale, all_ = render_raw(ids, 4).astype(float)
         green = lambda f, box: f[box][..., 1].mean()-f[box][..., 2].mean()
         under, near = (slice(150, 200), slice(20, 460)), (slice(196, 204), slice(200, 340))
@@ -146,7 +146,7 @@ class Edit(unittest.TestCase):
     def test_cues_of_the_way_down(self):
         # What is heard starts when it is seen.
         events = json.loads((film.BUILD/"score.json").read_text())
-        first = lambda name: min(e["start"] for e in events if e["source"] == name and e["start"] > 30.5)
+        first = lambda name: min(e["start"] for e in events if e["source"] == name and e["start"] > 23)
         for name, at, by in (("Hydraulics", 39.2, .1), ("Low strings count", 40.5, .1), ("Depth plate", 42.75, .05), ("Crabs", 45.4, .2), ("Arm on the window", 45.75, .1),
                              ("Neon", 47.9, .1), ("Violins", 52.5, .1), ("Arches", 55.5, .05), ("Station", 57.6, .1)):
             self.assertAlmostEqual(first(name), score.film_time(at), delta=by, msg=name)
@@ -157,7 +157,7 @@ class Edit(unittest.TestCase):
         # Quiet while the violin is alone, but never lost; one great wave as the city
         # lights up; then almost nothing while the lens draws back.
         level = lambda a, b: score.loudness(data[int(a*48000):int(b*48000)].T)
-        alone, wave_, back = level(34.5, 40.5), level(50.5, 55.5), level(58.5, 63.5)
+        alone, wave_, back = level(27, 33), level(43, 48), level(51, 56)
         self.assertGreater(alone, -23)
         self.assertGreater(wave_, alone+6)
         self.assertGreater(alone, back+2)
@@ -175,17 +175,19 @@ class Edit(unittest.TestCase):
         states = [json.loads(row) for row in sp.check_output(
             [film.RENDERER, "--timeline"], text=True).splitlines()]
         self.assertEqual([s["frame"] for s in states], list(range(film.FRAMES)))
-        self.assertEqual(sum(s["local"] == 0 for s in states), 7)
-        # The film steps over the gap in the clock, in picture and in sound.
-        self.assertEqual(len({s["shot"] for s in states}), 7)
-        self.assertEqual(score.film_time(score.GAP+score.SKIPPED), score.GAP)
-        self.assertEqual((score.GAP*film.FPS, score.SKIPPED*film.FPS), (film.GAP, film.SKIPPED))
-        self.assertEqual((states[film.GAP]["shot"], states[film.GAP]["local"]), ("The second sea", 0))
-        with self.assertRaises(ValueError):
-            score.film_time(30)
+        self.assertEqual(sum(s["local"] == 0 for s in states), 6)
+        # The film steps over the gaps in the clock, in picture and in sound: 63 seconds.
+        self.assertEqual((film.FRAMES, score.DURATION, len({s["shot"] for s in states})), (1512, 63, 6))
+        self.assertEqual((tuple(g*film.FPS for g in score.GAPS), score.SKIPPED*film.FPS), (film.GAPS, film.SKIPPED))
+        for k, (gap, shot) in enumerate(zip(score.GAPS, ("Iris", "The second sea"))):
+            at = gap-k*score.SKIPPED
+            self.assertEqual((score.film_time(gap), score.film_time(gap+score.SKIPPED)), (at, at))
+            self.assertEqual((states[int(at*film.FPS)]["shot"], states[int(at*film.FPS)]["local"]), (shot, 0))
+            with self.assertRaises(ValueError):
+                score.film_time(gap+2)
 
     def test_plate_moves(self):
-        first, second = render_raw([472, 480], 2).astype(float)
+        first, second = render_raw([60, 68], 2).astype(float)
         self.assertGreater(np.abs(first-second).mean(), 2)
 
     def test_parts_cover_the_film_evenly(self):
@@ -225,9 +227,7 @@ class Solvers(unittest.TestCase):
         self.assertGreater(waves[0][:,:,2].std(), .04)
         self.assertGreater(np.mean(np.abs(waves[1]-waves[0])), .0001)
         drops = np.fromfile(film.CACHE/"rain048.bin", "<f4").reshape(-1, 7)
-        foam = np.fromfile(film.CACHE/"foam050.bin", "<f4").reshape(-1, 8)
         self.assertLess(drops[:,5].mean(), -4)
-        self.assertTrue(np.any(foam[:,5] < 0) and np.any(foam[:,5] > 0))
 
     def test_score_and_bell(self):
         with wave.open(str(film.BUILD/"score.wav"), "rb") as wav:
@@ -242,14 +242,14 @@ class Solvers(unittest.TestCase):
         events = json.loads((film.BUILD/"score.json").read_text())
         self.assertTrue(any(e["source"] == "Buoy bell" for e in events))
         self.assertTrue(any(e["source"] == "Bathysphere pressure motor" for e in events))
-        for voice in ("Mother sings the signal", "Calf", "Breach", "Title bell", "Mother outside"):
+        for voice in ("Mother sings the signal", "Calf", "Title bell", "Mother outside"):
             self.assertTrue(any(e["source"] == voice for e in events), voice)
         self.assertGreaterEqual(sum(e["source"] == "Pressure lock and cradle" for e in events), 4)
 
     def test_h264_aac_clip(self):
         with tempfile.TemporaryDirectory() as temp:
             out = Path(temp)/"clip.mp4"
-            film.render(591, 603, 480, 640, out)
+            film.render(411, 423, 480, 640, out)
             info = json.loads(sp.check_output(["ffprobe", "-v", "error", "-show_streams", "-show_format", "-of", "json", out]))
             self.assertIn(film.DISCLAIMER, info["format"]["tags"]["comment"])
             self.assertIn(film.CREDIT, info["format"]["tags"]["comment"])

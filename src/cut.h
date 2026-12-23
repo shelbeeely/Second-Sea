@@ -10,7 +10,6 @@ struct Whale {
     // on her back. `arch` bends the spine; `depth` is the strength of
     // perspective along her own length.
     float roll=0,yaw=0,tilt=0,arch=0,depth=.052f;
-    float fan=0;                 // 0 fins trailing, 1 flung wide of the body
     float among=-440;            // in the farewell, how far north in the city she swims: what stands south of that hides her
 };
 // A level camera with lens shift, so towers stay plumb. `center` is the
@@ -87,16 +86,16 @@ struct View {
     P project(V p)const{V q=local(p-eye);q.z=max(q.z,1.f);return{center.x+F*q.x/q.z,center.y-F*q.y/q.z};}
 };
 struct Cut {
-    // The fifth stands for the gap the film steps over: see core.h.
-    static constexpr int marks[]={0,144,252,360,540,GAP,GAP+SKIPPED,1044+RIDE*FPS,COUNT};
-    static constexpr const char* names[]={"Open water","The call","Undertow","Breach","Iris","","The second sea","The bottle"};
+    // The two without a name stand for the gaps the film steps over: see core.h.
+    static constexpr int marks[]={0,144,252,GAPS[0],GAPS[0]+SKIPPED,GAPS[1],GAPS[1]+SKIPPED,1044+RIDE*FPS,COUNT};
+    static constexpr const char* names[]={"Open water","The call","Undertow","","Iris","","The second sea","The bottle"};
     int frame,shot;
     bool held=false;                                // the farewell still running, for the inside of the glass
     float t,u,local,late,close;                     // `late` leaves the ride out: the clock of the sign. `close` is that of the last seconds
     float skyX=0,skyY=0,horizon=560;
     P lamp={2000,0},moon={-400,0};
     float size=0,lens=1600,yaw=0,beam=0,turn=0,power=0,flash=0,answer=0,clear=0,rain=1;
-    float radius=0,foam=0;
+    float radius=0;
     Pull pull;
     // Underwater state. `line` is the lens waterline in the split shot.
     float line=-1e4f,city=0,gate=0;
@@ -148,26 +147,6 @@ struct Cut {
                 .22f+.25f*u,.42f-.30f*u,-.42f+.10f*u,0,.16f});        // seen from below, turning up
             power=1.15f-.55f*u;
             break;}
-        case 3:{
-            horizon=470;skyX=106*u;skyY=30*u;
-            size=.70f-.05f*u;lamp={1585-70*u,horizon-190};lens=1500;yaw=-.30f;
-            turn=-.80f-1.45f*u;power=.78f;
-            // She never leaves the water entirely. Two thirds of her climbs out,
-            // then the free end topples about the waterline and slaps flat on
-            // the beat at 19.5 s, and the flukes follow her under.
-            const float slap=4.5f;
-            float out=640*(1-sq(1-clamp((local-.20f)/1.9f)))+150*smooth((local-2.2f)/2.3f);
-            float th=-1.13f+1.17f*powf(clamp((local-1.30f)/(slap-1.30f)),2.9f);
-            P nose=P{300+44*local,line_y()+520*max(0.f,.20f-local)}+P{cosf(th),sinf(th)}*out;
-            float k=max(0.f,local-slap),dive=smooth(k/1.9f);
-            nose=nose+P{150*dive,46*ss(0,.4f,k)+1180*smooth((k-.30f)/2.3f)};
-            // A breaching whale twists as she falls and lands on her side,
-            // then rolls on through the dive, so the flukes come up broad.
-            float twist=mix(.10f,1.05f,ss(1.2f,4.6f,local));
-            float bow=.10f*ss(.2f,1.8f,local)-.40f*bell((local-3.3f)/.85f)-.10f*ss(slap,slap+1.2f,local);
-            whales.push_back({nose,1090,th+.93f*dive,p*1.4f,.5f,twist,.10f-.22f*ss(2.4f,4.5f,local),.06f,bow,.10f,ss(1.1f,3.2f,local)*ss(slap+.9f,slap-.1f,local)});
-            foam=1;
-            break;}
         case 4:{
             // Framed on the eye itself, with a slow push in.
             float L=7600.f+4600*smooth(u),tilt=-.10f+.09f*u;
@@ -203,10 +182,10 @@ struct Cut {
             // comes up. The calf comes out from behind the mountain when she has gone, high up
             // among the towers. It dives through the searchlights and passes behind Olympus Heights.
             const float q=t-48,by=ss(0,11.5f,q),stroke=1.458f*(t-52.5f)-PI/2,on=t-54.6f,down=ss(1.5f,8.5f,on);
-            whales.push_back({{267*q+9*sinf(stroke),526-12*by-20*sinf(q*.42f+.3f)},1230-60*by,-.05f+.05f*cosf(.62f*q),stroke,.55f,
+            whales.push_back({{267*q+9*sinf(stroke),546-12*by-20*sinf(q*.42f+.3f)},1230-60*by,-.05f+.05f*cosf(.62f*q),stroke,.55f,
                 -.14f+.28f*by,.34f-.52f*by,.44f-.62f*by,0,.10f});
-            whales.push_back({{752+66*on+1.1f*max(0.f,on)*on+4*sinf(p*2.7f),418+58*down+9*sinf(on*.5f)},268-10*down,.27f-.21f*ss(5,10.5f,on)+.03f*sinf(.8f*on),p*2.7f+.9f,.9f,
-                .10f+.10f*sinf(on*.45f),.42f-.26f*down,.16f-.14f*down,0,.07f,0,-1010});
+            whales.push_back({{752+66*on+1.1f*max(0.f,on)*on+4*sinf(p*2.7f),449+34*down+6*sinf(on*.5f)},268-10*down,.12f-.06f*ss(5,10.5f,on)+.02f*sinf(.8f*on),p*2.7f+.9f,.9f,
+                .10f+.10f*sinf(on*.45f),.42f-.26f*down,.16f-.14f*down,0,.07f,-1010});
             if(held)recede();
             break;}
         case 7:{
@@ -254,6 +233,5 @@ struct Cut {
     }
     float height()const{return 368-(horizon-lamp.y)/size;}
     float base()const{return lamp.y+368*size;}
-    static float line_y(){return 640;}               // breach entry point
     float fade()const{return ss(0,1.35f,t)*ss(50.95f,50.10f,close);}
 };
