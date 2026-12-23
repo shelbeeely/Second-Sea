@@ -23,7 +23,9 @@ Found and fixed on the way:
 - The water line jumped slightly at frame 1055 as it bent to meet the glass.
 - The check on the colour of the great bell sampled its bright foot instead of the gilded dome. It failed on the merged version too.
 
-Measured: average brightness is 69 of 255 on each side of the join, and the change from 1043 to 1044 is the same size as its neighbours. No frame from 1009 to 1222 stands out from the two beside it. `tests/bottle.cpp` checks both.
+Measured: average brightness is 69 of 255 on each side of the join, and the change from 1043 to 1044 is the same size as its neighbours. No uncompressed frame from 1009 to 1222 stands out from the two beside it. `tests/bottle.cpp` checks both.
+
+A full master was rendered from this version on the reference toolchain. It decodes as 1,224 frames over 51 seconds, six frames rendered alone match it exactly, and all five C++ checks and 19 Python tests pass. `review/reference.frames` now holds its hashes and replaces those of the 45-second cut.
 
 Still open:
 
