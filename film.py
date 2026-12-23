@@ -14,12 +14,13 @@ os.chdir(ROOT)
 BUILD = Path("build")
 CACHE = BUILD / "cache"
 RENDERER = BUILD / "renderer"
-FPS, FRAMES = 24, 1224
+RIDE = 21                        # seconds the bathysphere is given on its way down, as in src/core.h
+FPS, FRAMES = 24, (51+RIDE)*24
 # The film does not say this on screen, so every copy carries it. The same words
 # open DISCLAIMER.md and the README.
 DISCLAIMER = ("The Second Sea is an unofficial, non-profit fan work. It is not affiliated with "
               "or endorsed by 2K Games or Take-Two Interactive.")
-SWELL = 1104                     # frames of open sea the solver writes; by then the glass has closed over it
+SWELL = 1608                     # frames of open sea the solver writes; by then the glass has closed over it
 BLENDER = os.environ.get("BLENDER", "blender")
 JOBS = max(1, int(os.environ.get("JOBS", os.cpu_count() or 1)))
 os.environ.update(OMP_NUM_THREADS=str(JOBS), OPENBLAS_NUM_THREADS="1")
@@ -128,7 +129,7 @@ def describe(n):
         "Undertow": ["src/abyss.h", *whale],
         "Breach": [*whale, "splash.py", *tower, "src/sea.h", "src/weather.h"],
         "Iris": [*whale, "src/abyss.h"],
-        "Descent": [*city, *whale],
+        "The passing": [*city, *whale],
         "The second sea": [*tower, *city, *whale, "src/sea.h", "src/title.h", "src/sign.h"],
         "The bottle": ["src/bottle.h", *tower, *city, *whale, "src/sign.h"]
     }

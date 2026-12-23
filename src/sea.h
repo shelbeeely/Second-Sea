@@ -28,7 +28,7 @@ void Plate::water(){
     const int spp=3;
     // The sea in the glass ends sooner than the open one. While the walls close,
     // what lies beyond that edge goes off into haze, and the moon's path with it.
-    const float ebb=c.held?ss(43.8f,44.55f,c.t):0,edge=c.held?c.pull.brink():0;
+    const float ebb=c.held?ss(43.8f,44.55f,c.late):0,edge=c.held?c.pull.brink():0;
     vector<V> far(w);
     for(int i=0;i<w;i++)far[i]=mix(air.at((i+.5f)*px,level-9,46),haze,.25f);
     auto sample=[&](int i,int j,int pass)->V{
@@ -139,7 +139,7 @@ void Plate::water(){
         float grain=ss(.35f,1.6f,1.f+speck[0]+.7f*speck[1]);
         V lamp=p*-1;float d2=dot(lamp,lamp);
         out+=V{1,.54f,.19f}*(min(9.f,glitter(lamp/sqrtf(d2)))*c.power*facing*(.25f+1.5f*grain)*230000/(d2+130000));
-        if(moonlight>0)out+=V{.80f,.92f,1}*(min(12.f,glitter(moonDir))*.15f*(1-.62f*ss(39.3f,41.2f,c.t))*(.2f+1.6f*grain));
+        if(moonlight>0)out+=V{.80f,.92f,1}*(min(12.f,glitter(moonDir))*.15f*(1-.62f*ss(39.3f,41.2f,c.late))*(.2f+1.6f*grain));
         if(near){
         // Whitecaps on the steep, high faces and a lace of surf at the reef.
         float lace=swirl[0]+.55f*swirl[1];

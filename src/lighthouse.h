@@ -12,6 +12,10 @@ void Plate::stage(){
         put(w.doorL,World::GATE+V{-slide,0,World::GATE_Z-9});
         put(w.doorR,World::GATE+V{slide,0,World::GATE_Z-9});
         set.all.push_back(dive.stand(w.pod));put(w.line);
+        const Sights& s=sights();put(s.gauge);
+        s.perched(set.all,c.t);
+        if(s.sinking(c.t))set.all.push_back(s.sink(c.t));
+        if(Sights::reaching(c.t)){Sights::arm(limb,dive,c.t);put(limb);}
     }
     if(c.shot==0){
         // The solver's anchor rides the same swell. Position is fixed at sea.
@@ -83,14 +87,15 @@ void Plate::lighthouse(){
 void Plate::drowned(){
     if(c.shot!=6)return;
     Rig g=rig;g.under=true;g.haze={};g.dir=norm(V{.25f,.95f,.30f});
-    g.key=V{.16f,.62f,.72f}*1.5f;g.zenith=V{.030f,.150f,.180f};g.ground=V{.016f,.420f,.230f}*c.city;
+    g.key=V{.16f,.62f,.72f}*(1.5f*day);g.zenith=V{.030f,.150f,.180f}*day;g.ground=V{.016f,.420f,.230f}*c.city;
+    g.mark[0]=c.mark[0];g.mark[1]=c.mark[1];g.spot=dive.glow();g.beam=dive.beam;g.at=dive.head;
+    vector<float> stop(img.size(),1e6f);                         // where the water ends, for the beam
     const float k=c.size;const int spp=6;
     // The rock dissolves into the water itself, never into the streets behind.
-    Pyramid water;water.build(img,w,h,s,8);
-    int a=max(0,int((c.lamp.x-330*k)*s)),b=min(w,int((c.lamp.x+330*k)*s)+1),top=max(0,int((c.line-(c.held?90:30))*s));
+    int a=max(0,int((c.lamp.x-640*k)*s)),b=min(w,int((c.lamp.x+640*k)*s)+1),top=max(0,int((c.line-(c.held?90:30))*s));
     for(int j=top;j<h;j++)for(int i=a;i<b;i++){
         if((j+.5f)*px<lap((i+.5f)*px))continue;
-        V sum,mist=water.tap(6,(i+.5f)*px,(j+.5f)*px);float cover=0;
+        V sum,mist=behind.tap(6,(i+.5f)*px,(j+.5f)*px);float cover=0;
         for(int q=0;q<spp;q++){
             uint32_t seed=hash32(i*73856093u^j*19349663u^uint32_t(c.frame)*83492791u)+q*4099u;
             float jx=fract(rnd(hash32(i+j*w))+.7548777f*(q+1)),jy=fract(rnd(hash32(i+j*w)+7)+.5698403f*(q+1));
@@ -98,10 +103,11 @@ void Plate::drowned(){
             if(!set.nearest(cam.eye,d,hit)){if(q==2&&cover==0)break;continue;}
             V p=cam.eye+d*hit.t;
             if(p.y>SEA)continue;
+            stop[size_t(j)*w+i]=min(stop[size_t(j)*w+i],hit.t);
             Shader sh{set,g,seed};
             V col=sh.shade(cam.eye,d,hit);float peak=max({col.x,col.y,col.z});
             // Water between here and there, thicker toward the bottom.
-            float T=.93f*expf(-(SEA-p.y)/900)*ss(-1010,-700,p.y),solid=ss(-1090,-930,p.y);
+            float T=.93f*expf(-(SEA-p.y)/900)*ss(-1010,-700,p.y),solid=ss(-1090,-930,p.y)*mix(ss(352,262,abs(p.x)+34*field.n(p.y*.035f,p.x>0?3.f:9.f)),1.f,ss(-860,-690,p.y));
             sum+=(col*(min(1.f,14/(peak+1e-5f))*T)+mist*(1-T))*solid;cover+=solid;
         }
         if(cover>0){V& p=pix(i,j);p=p*(1-cover/spp)+sum/spp;}
@@ -109,7 +115,11 @@ void Plate::drowned(){
     // Its lamps burn into the silt.
     {
         const P o=cam.project(dive.head);
-        box(o.x-300,o.y-150,o.x+300,o.y+330,[&](V& p,float x,float y){if(y>lap(x))p+=dive.light(cam.eye,cam.ray(x,y),1e6f);});
+        box(o.x-300,o.y-150,o.x+300,o.y+330,[&](V& p,float x,float y){if(y>lap(x))p+=dive.light(cam.eye,cam.ray(x,y),stop[&p-img.data()]);});
+    }
+    if(sights().sinking(c.t)){                                   // the diver's lamp in the murk
+        const Instance i=sights().sink(c.t);const P o=cam.project(i.at+i.y*47);const float on=ss(-1000,-760,i.at.y);
+        if(o.y>c.line+6)glow(o,46*k,46*k,V{.30f,.52f,.50f}*(.30f*on));
     }
     // Light spilling out of the lock into silty water.
     if(c.gate>0){

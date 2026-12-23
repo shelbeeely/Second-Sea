@@ -5,7 +5,7 @@
 // Heights here are in the sign's units, measured from the water.
 struct Hoist {
     static constexpr float K=.92f,EYE=46,FAR=1350,X=1246;           // pixels to a unit, lens above the water, distance, centre
-    static constexpr float FROM=38.5f,FALL=420;                     // first seen, in seconds of film; gravity, as on the owner's page
+    static constexpr float FROM=38.5f,FALL=420;                     // first seen, on the clock that leaves the ride out; gravity, as on the owner's page
     static constexpr float DEEP=-335;
     static constexpr float SINK=43.3f,GONE=45.2f;                   // let go; out of sight
     float t;
@@ -54,12 +54,12 @@ struct Hoist {
 };
 
 void Plate::hoist(){
-    if(c.shot!=6||c.t<Hoist::FROM||c.t>Hoist::GONE)return;
+    if(c.shot!=6||c.late<Hoist::FROM||c.late>Hoist::GONE)return;
     typedef Hoist G;
     // In the last shot it stays with the sea it hangs over, and shrinks with it.
     static const Cut still(Cut::marks[7]-1);
     const float shrunk=c.held?c.size/still.size:1,SK=G::K*shrunk,SX=c.held?c.lamp.x+(G::X-still.lamp.x)*shrunk:G::X,HY=c.held?mix(c.base(),c.line,.6f)-G::EYE*SK:c.horizon;
-    const Sign& S=sign();const G rig(c.t);const float t=c.t,level=HY+G::EYE*SK,k=SK*s;
+    const Sign& S=sign();const G rig(c.late);const float t=c.late,level=HY+G::EYE*SK,k=SK*s;
     const float lod=max(log2f(3/k)-.35f,0.f),height=G::lift(t);
     const int x0=max(0,int((SX-660*SK)*s)),x1=min(w,int((SX+660*SK)*s)+1);
     auto place=[&](float x,float y){return P{SX+x*SK,HY+(G::EYE-y)*SK};};

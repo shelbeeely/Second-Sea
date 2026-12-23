@@ -58,14 +58,15 @@ int main(int argc,char** argv){
     int w=atoi(argv[2]),h=w*HEIGHT/WIDTH,frames=argc-3;
     if(w<160||w>7680||w%80)return 2;
     // Build what the shots need before the workers start, on every core.
-    vector<int> order(frames);bool coast=false,city=false,title=false,last=false;
+    vector<int> order(frames);bool coast=false,city=false,title=false,last=false,names=false;
     for(int i=0;i<frames;i++){
         int f=order[i]=atoi(argv[i+3]);
         if(f<0||f>=COUNT)return 2;
-        Cut c(f);coast|=c.size>0||c.shot==7;city|=c.shot>=5;last|=c.shot==7;title|=c.shot==7||(c.shot==6&&c.t>=Hoist::FROM);
+        Cut c(f);coast|=c.size>0||c.shot==7;city|=c.shot>=5;names|=c.shot>=6;last|=c.shot==7;title|=c.shot==7||(c.shot==6&&c.late>=Hoist::FROM);
     }
     if(coast)world();
     if(city)town();
+    if(names)sights();
     if(title)sign();
     cloud.data=readData<V>(std::string(argv[1])+"/sky.bin",Cloud::W*Cloud::H);
     auto t0=std::chrono::steady_clock::now();

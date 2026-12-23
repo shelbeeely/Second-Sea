@@ -76,6 +76,7 @@ void Plate::abyss(){
 // light pooled around the streets and the last blue from above.
 struct Murk {
     float sigma,glow,seconds,ceiling,song=0;
+    float front=1e9f,teal=0,day=1;                  // see Cut; and how much of the blue from above
     V along(V eye,V d,float dist,float& through,float jitter)const{
         // Light and density at every step first, eight at a time, then one pass
         // front to back.
@@ -89,14 +90,15 @@ struct Murk {
             const F8 reach=step*(F8{0,1,2,3,4,5,6,7}+float(o)+jitter);
             const F8 x=eye.x+d.x*reach,y=eye.y+d.y*reach,z=eye.z+d.z*reach,h=hi8(y,all8(0));
             const F8 silt=.74f+.75f*field.f8<M>(x*.115f+z*.05f+seconds*1.3f,h*.21f-z*.07f)+.35f*field.f8<M>(x*.36f-seconds*2,h*.55f+z*.2f);
-            const F8 hx=x-World::HEART.x,hz=z-World::HEART.y,near=exp8.of<M>(-(hx*hx+hz*hz)/sq(820)),mid=(.46f+.54f*near)*ss8(1100,-100,z);
+            const F8 hx=x-World::HEART.x,hz=z-World::HEART.y,near=exp8.of<M>(-(hx*hx+hz*hz)/sq(820)),mid=(.46f+.54f*near)*ss8(1100,-100,z)*(.30f+.70f*ss8(sq(front),sq(max(0.f,front-900)),hx*hx+hz*hz));
             const F8 lamps=glow*mid*exp8.of<M>(-h/125)*2.15f,wash=glow*mid*exp8.of<M>(-h/360)*.95f,rise=glow*mid*exp8.of<M>(-h/330)*.55f;
             const F8 oy=y-150,bell=song8*exp8.of<M>(-(hx*hx+oy*oy+hz*hz)/sq(235));
-            const F8 blue=(.40f+1.9f*ss8(260,ceiling,y))*(1-dim*ss8(620,240,y));
+            const F8 blue=(.40f+1.9f*ss8(260,ceiling,y))*(1-dim*ss8(620,240,y))*day;
+            const F8 first=teal*(.35f+.65f*near)*exp8.of<M>(-h/300)*ss8(1300,300,z);       // turquoise, before any lamp
             const F8 fade=exp8.of<M>(-step*sigma*(.8f+.4f*silt)),thick=hi8(all8(.12f),silt);
             const F8 r=.006f*lamps+.003f*wash+1.f*bell+.003f*rise+.0022f*blue;
-            const F8 g=.570f*lamps+.125f*wash+.60f*bell+.112f*rise+.0175f*blue;
-            const F8 b=.235f*lamps+.058f*wash+.24f*bell+.056f*rise+.0262f*blue;
+            const F8 g=(.570f*lamps+.125f*wash+.112f*rise)*(1-.30f*teal)+.60f*bell+.0175f*blue+.21f*first;
+            const F8 b=(.235f*lamps+.058f*wash+.056f*rise)*(1+1.6f*teal)+.24f*bell+.0262f*blue+.25f*first;
             memcpy(R+o,&r,32);memcpy(G+o,&g,32);memcpy(B+o,&b,32);memcpy(T+o,&fade,32);memcpy(S+o,&thick,32);
         };
         steps(0,std::integral_constant<int,8>{});steps(8,std::integral_constant<int,n-8>{});
@@ -115,12 +117,14 @@ void Plate::skyline(){
     bool close=c.shot==5;
     // A dark rank close to the lens. It is kept apart, so she can pass behind.
     streets.all.push_back(Instance::turned(built.spire,close?V{-300,0,100}:V{626,0,700}));
+    if(!close)sights().put(streets.all,c.t,false);
     Rig g=rig;g.under=true;g.lamp=0;g.gate=0;g.dir={0,1,0};g.key={};
-    g.zenith=V{.004f,.020f,.030f};g.ground=V{.006f,.120f,.055f}*c.city;g.city=c.city;g.song=c.flash;
+    g.zenith=V{.004f,.020f,.030f};g.ground=V{.006f,.120f,.055f}*c.city;g.city=c.city;g.song=c.flash;g.front=c.front;g.neon=c.neon;
     const float lift=close?1.f:1.45f;      // the wide needs more light to read
     g.city*=lift;
     Murk murk{close?1.f/1050:1.f/1250,c.city*lift*(close?1.f:1.30f),c.t,close?1250.f:1080.f,c.flash};
-    Rig shade=g;shade.city*=.55f;shade.zenith=V{.010f,.052f,.070f};
+    murk.front=c.front;murk.teal=c.teal;murk.day=close?1.f:day;
+    Rig shade=g;shade.city*=.55f;shade.front+=1500;shade.zenith=V{.010f,.052f,.070f};
     veil.assign(img.size(),{});cover.assign(img.size(),0);
     const int spp=close?4:5;
     int first=c.shot==6?max(0,int((c.line-(c.held?90:24))*s)):0;
@@ -166,7 +170,7 @@ void Plate::skyline(){
         if(c.shot==6&&y*s<surface[std::clamp(int(x*s),0,w-1)])return;
         float fall=c.shot==6?ss(330,10,y-y0):ss(620,0,y+260*c.u);
         float r=shafts(x,y,source,c.t,1.5f);
-        p+=V{.010f,.058f,.072f}*(r*fall*(close?1.f-.55f*c.city:.95f));
+        p+=V{.010f,.058f,.072f}*(r*fall*(close?1.f-.55f*c.city:.95f*day));
         if(c.shot==6)p+=V{.12f,.066f,.022f}*(r*fall*bell((x-c.lamp.x)/260)*(.12f+.6f*c.flash));
     });
 }
@@ -218,10 +222,10 @@ void Plate::shoal(P at,float size,int count,uint32_t seed,V tint,float heading){
 
 float Plate::lap(float x)const{
     // As the glass closes, the line bends to where the water meets its near wall.
-    const float a=c.held?ss(43.55f,44.8f,c.t):0,bend=c.held?a*(c.pull.shore(x)-c.pull.shore(960)):0;
+    const float a=c.held?ss(43.55f,44.8f,c.late):0,bend=c.held?a*(c.pull.shore(x)-c.pull.shore(960)):0;
     float swell=ocean.ready()?ocean.height({x*.22f+cam.eye.x,c.t*9},3)*.9f:0;
     // The sign lets go of the sea, and the ring reaches the lens.
-    const float kick=c.t-40.72f-abs(x-1246)/5200;if(kick>0)swell+=7*expf(-2.6f*kick)*sinf(8.5f*kick);
+    const float kick=c.late-40.72f-abs(x-1246)/5200;if(kick>0)swell+=7*expf(-2.6f*kick)*sinf(8.5f*kick);
     return c.line+bend+(1-a)*(swell+4.5f*sinf(x*.0052f+c.t*1.35f)+2.2f*sinf(x*.0131f-c.t*2.1f));
 }
 

@@ -22,7 +22,7 @@ constexpr float SEA=-368;            // mean sea level in the lighthouse's own f
 // the world all but holds still while the walls come in, and only then recedes.
 // Lengths are centimetres. The bottle stands on the y axis, its sea at y = 0.
 struct Pull {
-    static constexpr float FROM=43.5f;              // the first frame
+    static constexpr float FROM=43.5f;              // the first frame, on the clock that leaves the ride out
     static constexpr float NEAR=15.5f,FAR=99.6f;    // from the lens to the middle of the bottle
     static constexpr float KT0=.565f*(NEAR+1)/1500,KT1=1/54.f,KC0=(NEAR-.2f)/2170,KC1=1/78.f;
     static constexpr P HEART={477,-420};            // the great bell, in the city's own plan
@@ -31,8 +31,10 @@ struct Pull {
     V eye,kept,town,street,moon;                    // lens, lamp and city in the bottle; the lens in the city's units; the moon
     float disc,glass,water,traced,shown;            // the moon's radius; what the walls bend so far; the real interior; the room
     static float ratio(float a,float b,float f){return a*powf(b/a,f);}
-    explicit Pull(float t){
-        const float s=clamp((t-FROM)/6.2f),u=(t-36)/9;
+    // How far the lens has drifted since the farewell began, a little at a time.
+    static float drift(float seconds){return (seconds-36)/(9+1.2f*RIDE);}
+    explicit Pull(float seconds){
+        const float t=seconds-RIDE,s=clamp((t-FROM)/6.2f),u=drift(seconds);
         // One ease: away gently, and a long settling.
         e=mix(smooth(s),1-powf(1-s,2.6f),ss(0,.7f,s));
         const float x=1.25f*e,k=.15f,f=x<1-k?x:x<1+k?x-sq(x-1+k)/(4*k):1;       // the scales settle before the lens does
@@ -72,17 +74,20 @@ struct View {
     P project(V p)const{V q=local(p-eye);q.z=max(q.z,1.f);return{center.x+F*q.x/q.z,center.y-F*q.y/q.z};}
 };
 struct Cut {
-    static constexpr int marks[]={0,144,252,360,540,684,864,1044,COUNT};
-    static constexpr const char* names[]={"Open water","The call","Undertow","Breach","Iris","Descent","The second sea","The bottle"};
+    static constexpr int marks[]={0,144,252,360,540,684,864,1044+RIDE*FPS,COUNT};
+    static constexpr const char* names[]={"Open water","The call","Undertow","Breach","Iris","The passing","The second sea","The bottle"};
     int frame,shot;
     bool held=false;                                // shot 7 still running, for the inside of the glass in shot 8
-    float t,u,local,skyX=0,skyY=0,horizon=560;
+    float t,u,local,late;                           // `late` leaves the ride out: the clock of the sign and the bottle
+    float skyX=0,skyY=0,horizon=560;
     P lamp={2000,0},moon={-400,0};
     float size=0,lens=1600,yaw=0,beam=0,turn=0,power=0,flash=0,answer=0,clear=0,rain=1;
     float radius=0,foam=0;
     Pull pull;
     // Underwater state. `line` is the lens waterline in the split shot.
     float line=-1e4f,city=0,gate=0;
+    float neon=1,mark[2]={.07f,.07f};                 // the names in the city; the lamps on the depth plates
+    float front=1e9f,teal=0;                        // how far from the great bell the lamps are lit; the first light, before them
     View town;
     vector<Whale> whales;
     float note(float onset,float sustain=.35f)const{
@@ -92,12 +97,12 @@ struct Cut {
     // The optic turns one panel per beat. A panel is square-on to the lens at
     // every note of the call, so the flash is the mechanism, not an overlay.
     float spin()const{return yaw+(t-6.75f)/.75f*PI/3;}
-    Cut(int f,bool sea=false):frame(f),shot(0),t(f/float(FPS)),pull(f/float(FPS)){
+    Cut(int f,bool sea=false):frame(f),shot(0),t(f/float(FPS)),late(f/float(FPS)-RIDE),pull(f/float(FPS)){
         while(shot<7&&f>=marks[shot+1])shot++;
         if(sea&&shot==7){held=true;shot=6;}
         local=t-marks[shot]/float(FPS);
         u=(f-marks[shot])/float(marks[shot+1]-marks[shot]);
-        flash=note(6.75f)+note(7.5f)+note(9,.73f)+note(37.5f)+note(38.25f)+note(39.75f,.7f)+note(46.5f)+note(47.25f)+note(48.75f,.7f);
+        flash=note(6.75f)+note(7.5f)+note(9,.73f)+note(37.5f)+note(38.25f)+note(39.75f,.7f)+note(46.5f+RIDE)+note(47.25f+RIDE)+note(48.75f+RIDE,.7f);
         // Her answer swells into each note and out of it. An iris is not a shutter.
         auto swell=[&](float onset,float sustain){return ss(onset-.30f,onset+.02f,t)*ss(onset+sustain+.45f,onset+sustain-.11f,t);};
         answer=min(1.f,swell(24,.40f)+swell(24.75f,.5f)+swell(26.25f,1.05f));
@@ -170,42 +175,50 @@ struct Cut {
         case 6:{
             // Open on the farewell above the surface, then sink the lens until
             // the waterline divides the frame.
-            const float u=local/9;
+            const float u=Pull::drift(t);
             float k=smooth(clamp((t-36.15f)/3.45f)),lift=356*(1-k);
             horizon=286+lift;line=352+lift*1.42f;
             size=.565f+.10f*(1-k);lens=1500;yaw=-.20f+.03f*u;
             lamp={610-8*u,horizon-52*(size/.565f)-(316-52)*size};
             skyX=41*u;skyY=lift*.35f;
             moon={1460-30*u,76+lift*.55f};radius=46;
-            power=.62f+flash*1.7f+.55f*bell((t-42)/.13f);turn=swung();beam=-.05f+.02f*cosf(5*u);
-            city=ss(36.8f,39.3f,t);gate=ss(39.2f,40.6f,t);
+            power=.62f+flash*1.7f+.55f*bell((late-42)/.13f);turn=swung();beam=-.05f+.02f*cosf(5*u);
+            gate=ss(39.2f,40.6f,t);
+            // The city keeps dark until the bathysphere has come round the rock.
+            // Turquoise first, in the water; then the lamps, from the bell outward.
+            city=.025f*ss(37,39.5f,t)+.255f*ss(50.8f,54.0f,t)+.72f*ss(53.2f,58.2f,t);
+            front=t<59.5f?2900*smooth((t-52.8f)/5.8f)*ss(52.6f,53.2f,t)-1:1e9f;teal=ss(50.9f,53,t)*ss(58,54.4f,t);
+            neon=clamp((t-55.7f)/2.2f);
+            for(int k=0;k<2;k++){const float on=k?46.15f:43.35f;mark[k]=t<on?0:(t<on+.09f||(t>on+.17f&&t<on+.22f)?.5f:1.f)*mix(1.f,.07f,ss(on+3,on+5.5f,t));}
             town.F=1500;town.eye={40,735,1750};town.center={960,330+lift*1.42f};
-            // She turns away and is gone behind the near rank by 41.6 s, which
-            // leaves the title alone for two and a half seconds before the fade.
-            float q=t-39,stroke=p*2.1f;
-            whales.push_back({{1560+346*q+9*sinf(stroke),470+lift*1.42f-14*sinf(q*.7f)},820-24*q,-.05f+.04f*cosf(1.1f*q),stroke,.6f,
-                .12f-.05f*q,.10f-.13f*q,-.10f,0,.09f});
-            whales.push_back({{800+176*q+4*sinf(p*2.7f),716+14*max(0.f,-q)+lift*1.42f-15*sinf(q*.8f+.6f)},232-7*q,-.07f+.07f*cosf(1.2f*q+1),p*2.7f+.9f,.9f,
-                .10f,.10f-.06f*q,-.08f});
+            // She passes behind the bathysphere, right across the frame, and is
+            // gone behind the near rank before the sign comes up. The calf is
+            // slower, and crosses the great bell under the title.
+            const float q=t-52.9f,stroke=p*2.1f,on=t-63,far=1328+104*on+72*ramp(-1,1,on);
+            whales.push_back({{1340+318*q+9*sinf(stroke),500-26*sinf(q*.42f+.3f)},860-14*q,-.04f+.05f*cosf(.8f*q),stroke,.6f,
+                .16f-.05f*q,.12f-.06f*q,-.10f,0,.09f});
+            whales.push_back({{far+4*sinf(p*2.7f),706-15*sinf(on*.55f+.6f)},232+5*clamp(-on,0,9),-.07f+.07f*cosf(.8f*on+1),p*2.7f+.9f,.9f,
+                .10f,.10f-.03f*on,-.08f});
             if(held)recede();
             break;}
         case 7:{
             lens=pull.F;lamp=pull.lamp;city=1;gate=1;
             power=.62f+flash*1.7f;turn=swung();
-            answer=.75f*ss(48.9f,49.6f,t);
+            answer=.75f*ss(48.9f,49.6f,late);
             whales.push_back({{1440,400},960,-.05f,p*2.1f,.6f,.05f,-.05f,-.10f,0,.09f});
             whales.push_back({{1120,405},420,.04f,p*2.7f+.9f,.9f,.10f,.05f,-.08f});
             break;}
         }
     }
-    // The beam goes on round, a little faster once the walls are in.
-    float swung()const{const float s=max(0.f,t-43.5f);return 2.15f-(t-36)*(1.30f/9)-.28f*(s-1+expf(-s));}
+    // The beam goes once round while the bathysphere is on its way, and is across
+    // the letters on the title chord. A little faster once the walls are in.
+    float swung()const{const float s=max(0.f,late-43.5f);return 2.15f-(t-36)*((.867f+TAU)/(6+RIDE))-.16f*(s-1+expf(-s));}
     // Shot 7 seen from the lens of shot 8, for as long as it shows in the glass.
     void recede(){
-        const float a=ss(43.5f,44.6f,t),d=pull.eye.z-pull.kept.z;
+        const float a=ss(43.5f,44.6f,late),d=pull.eye.z-pull.kept.z;
         lens=pull.F;size=lens*pull.KT/d;lamp=pull.lamp;horizon=pull.centre.y;yaw=-pull.yaw;
         const float shore=pull.shore(960);
-        line=.5f*(352+shore+sqrtf(sq(352-shore)+sq(20*a*ss(45.1f,44.4f,t))));                       // it stays until the real one has come down to it
+        line=.5f*(352+shore+sqrtf(sq(352-shore)+sq(20*a*ss(45.1f,44.4f,late))));                       // it stays until the real one has come down to it
         town.F=pull.F;town.eye=pull.street;town.center=pull.centre;
         town.center.y+=44*(1-a);town.eye.y+=44*(1-a)*(pull.street.z+420)/pull.F;
         const V q=pull.moon-pull.eye;
@@ -226,5 +239,5 @@ struct Cut {
     float height()const{return 368-(horizon-lamp.y)/size;}
     float base()const{return lamp.y+368*size;}
     static float line_y(){return 640;}               // breach entry point
-    float fade()const{return ss(0,1.35f,t)*ss(50.95f,50.10f,t);}
+    float fade()const{return ss(0,1.35f,t)*ss(50.95f,50.10f,late);}
 };

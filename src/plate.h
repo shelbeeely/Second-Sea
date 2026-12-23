@@ -2,7 +2,7 @@
 #include "cut.h"
 #include "volume.h"
 #include "solid.h"
-#include "dive.h"
+#include "sights.h"
 
 // The Blender ocean tile, prefiltered. Each level keeps mean slope, height and
 // the slope variance that was averaged away, so distant water turns into
@@ -167,10 +167,13 @@ struct Plate : Canvas {
     Ocean ocean;
     Caustics net;
     Pyramid air;                  // sky without foreground, for reflections
+    Pyramid behind;               // the sea and the city with nothing in front, for the rock to fade into
     View cam;
+    Mesh limb;                    // the arm that reaches for the bathysphere, built for its frame
     Scene set;                    // lighthouse, optic, reef, buoy
     Rig rig;
     Dive dive;                    // the bathysphere, on its way
+    float day=1;                  // light under the farewell: next to none until the city shows
     vector<V> veil;vector<float> cover;   // nearest building, for passing behind
     V dark=rgb(0x06111d),haze;
     float squall;
@@ -188,6 +191,7 @@ struct Plate : Canvas {
             +1.15f*bell((c.t-9.98f)*26)+.75f*bell((c.t-10.17f)*13));
         if(c.shot>1)net.build(c.t*.9f);
         if(c.size>0)cam=c.view();
+        if(c.shot==6)day=mix(1.f,.26f,ss(36.6f,39,c.t)*ss(56.5f,52,c.t));
         stage();
     }
     template<class Keep> void trace(const Scene& scene,const View& view,const Rig& g,float x0,float y0,float x1,float y1,int spp,Keep keep);

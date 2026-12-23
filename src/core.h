@@ -17,11 +17,16 @@ using std::min;
 using std::max;
 using std::abs;
 constexpr float PI=3.141592653589793f, TAU=2*PI;
-constexpr int WIDTH=1920, HEIGHT=816, FPS=24, COUNT=51*FPS;
+constexpr int WIDTH=1920, HEIGHT=816, FPS=24;
+// How long the bathysphere is given on its way down, in seconds. Whole bars of
+// the score, so a multiple of 1.5. Everything after it keeps its own clock.
+constexpr int RIDE=21, COUNT=(51+RIDE)*FPS;
 constexpr float sq(float x){return x*x;}
 inline float clamp(float x,float lo=0,float hi=1){return min(hi,max(lo,x));}
 inline float smooth(float x){x=clamp(x);return x*x*(3-2*x);}
 inline float ss(float a,float b,float x){return smooth((x-a)/(b-a));}
+// The integral of a smooth step from a to b, and of one from there on.
+inline float ramp(float a,float b,float t){const float x=clamp((t-a)/(b-a));return (b-a)*x*x*x*(1-.5f*x)+max(0.f,t-b);}
 inline float bell(float x){return 1/(1+x*x);}
 inline float fract(float x){return x-floorf(x);}
 template<class T> inline T mix(T a,T b,float f){return a+(b-a)*f;}

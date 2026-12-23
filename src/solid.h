@@ -7,6 +7,9 @@
 struct Rig {
     V dir={-.62f,.50f,.42f},key,zenith,skyline,ground,haze;
     float thin=1.f/9000,lamp=0,gate=0,wet=1,seconds=0,city=0,song=0;
+    float front=1e9f;                                     // how far from the great bell the city is lit
+    float neon=1,mark[2]={.07f,.07f};                       // the signs, in the order they come on; the lamps on the depth plates
+    V spot,beam,at;                                       // the searchlight: its colour, where it points, where it is
     bool under=false;
     bool dry=false;                                       // no rain on the lamp glass
 };
@@ -123,12 +126,15 @@ struct Shader {
     }
     // How near a point is to the heart of the city, 0 to 1.
     static float heart(V p){return expf(-(sq(p.x-World::HEART.x)+sq(p.z-World::HEART.y))/sq(820));}
+    // The lamps come on from the great bell outward. `late` holds one of them back.
+    float lit(V p,float late=0)const{
+        const float r=sqrtf(sq(p.x-World::HEART.x)+sq(p.z-World::HEART.y))+late;return ss(g.front,g.front-240,r);}
     // Street lamps wash the foot of every wall and nothing higher.
     V flood(V p,V flat)const{
         if(abs(flat.y)>.5f)return V{.010f,.13f,.075f}*(g.city*.08f);
         float pools=.70f+.30f*sinf((p.x+p.z)*.23f);
         V hue=mix(V{.018f,.66f,.33f},V{.62f,.62f,.26f},powf(heart(p),5));
-        return hue*(g.city*(.12f+.55f*heart(p))*pools*expf(-max(0.f,p.y)/27));
+        return hue*(g.city*lit(p)*(.12f+.55f*heart(p))*pools*expf(-max(0.f,p.y)/27));
     }
     V surface(V p,V q,V d,V n,V flat,P uv,Mat m,uint32_t id,const Instance& I,float dist,int depth){
         V base,emit;float metal=0,gloss=0,power=24;
@@ -261,7 +267,7 @@ struct Shader {
             if(rnd(k+4)<.22f)hue=mix(hue,V{.25f,.85f,1},.6f);
             if(rnd(w+2)<.05f+.55f*powf(near,4))hue=V{1,.72f,.32f};
             float flick=rnd(w+3)<.02f?(.6f+.4f*sinf(g.seconds*9+rnd(w+4)*40)):1,far=ss(2300,4200,dist);
-            emit=hue*(mix(on*glass*flick,share*.34f,far)*(1.5f+1.4f*near)*g.city)+flood(p,flat);
+            emit=hue*(mix(on*glass*flick,share*.34f,far)*(1.5f+1.4f*near)*g.city*lit(p,300*rnd(w+6)))+flood(p,flat);
             base=V{.046f,.060f,.056f}*(1+.6f*fbm3(q*.05f,3))*(j%8==5?1.5f:1.f);
             base*=1-.6f*glass;gloss=.08f*glass;power=40;
             break;}
@@ -269,7 +275,7 @@ struct Shader {
             // The mouths of the pipes, and the lantern over the bell.
             float near=heart(p),mine=id==1?1.5f:.35f+.9f*rnd(hash32(id)+3);
             V hue=mix(V{.16f,1,.56f},V{1,.70f,.32f},id==1?1.f:clamp(1.4f*powf(near,4)));
-            emit=hue*(mine*g.city*(1+.8f*g.song));break;}
+            emit=hue*(mine*g.city*lit(p)*(1+.8f*g.song));break;}
         case GLASSHOUSE:{
             // Lit from the floor up, with planting and frames in silhouette.
             bool great=id==2||id==3;float a=great?11.2f:6.f,h=great?14.f:8.f;
@@ -279,18 +285,56 @@ struct Shader {
             float leaf=.62f+.60f*fbm3(V{p.x*.030f,p.y*.042f,p.z*.030f}+d*1.4f,3);
             V hue=great?mix(V{1,.52f,.19f},V{1,.76f,.40f},low):rnd(hash32(id))<.35f?V{.20f,.80f,.82f}:V{.16f,.92f,.50f};
             float level=great?1.95f*(1+.85f*g.song):.42f+.4f*heart(p);
-            emit=hue*(g.city*level*(.30f+.85f*low)*(.30f+.70f*deep)*leaf*(.16f+.84f*bars));
+            emit=hue*(g.city*lit(p)*level*(.30f+.85f*low)*(.30f+.70f*deep)*leaf*(.16f+.84f*bars));
             base=V{.020f,.030f,.028f};gloss=.5f;power=70;
             break;}
         case TUBE:{
             float seg=fract((q.x+q.z)*.055f);
-            emit=mix(V{.10f,.80f,.48f},V{1,.70f,.30f},sq(heart(p)))*(g.city*(.07f+.46f*ss(.45f,.0f,abs(seg-.5f))*ss(-.2f,.5f,n.y+.5f)));
+            emit=mix(V{.10f,.80f,.48f},V{1,.70f,.30f},sq(heart(p)))*(g.city*lit(p)*(.07f+.46f*ss(.45f,.0f,abs(seg-.5f))*ss(-.2f,.5f,n.y+.5f)));
             base=V{.02f,.04f,.04f};gloss=.35f;power=50;
+            break;}
+        case NEON:{
+            // Each letter catches in its turn, stutters, and holds.
+            const int word=min(3u,id/16);const float q=(g.neon*1.35f-(word*.22f+(id%16)*.022f+.05f*rnd(hash32(id))))*9;
+            const float on=q<=0?0:q<1?(rnd(hash32(id*31+uint32_t(q*7)))<.35f+.55f*q?.9f:.06f):1-.035f*rnd(hash32(id*7+uint32_t(g.seconds*24)));
+            static const V gas[]={{1,.13f,.045f},{1,.16f,.40f},{1,.56f,.11f},{.13f,.72f,1}};
+            emit=gas[word]*(3.4f*on*(.72f+.28f*abs(dot(n,d))));base=V{.05f,.06f,.06f};gloss=.5f;power=70;
+            break;}
+        case GAUGE:{
+            // Two plates on the rock, white enamel letters under hooded lamps.
+            const float on=g.mark[id%2];
+            if(id<2){base=V{.26f,.24f,.19f};emit=V{1,.84f,.54f}*(1.15f*on);}
+            else if(id<4){base=V{.020f,.046f,.046f};emit=V{.050f,.082f,.066f}*(on*(.45f+1.0f*uv.y));gloss=.35f;power=50;}
+            else emit=V{1,.74f,.38f}*(3.2f*on);
+            break;}
+        case GLOW:{
+            static const V ink[]={{1,.62f,.24f},{1,.58f,.20f},{.70f,1,.96f},{.16f,.44f,.42f},{1,.60f,.22f},{.80f,1,.98f},{1,.10f,.05f},{.26f,.46f,.44f}};
+            static const float power_[]={3.0f,4.6f,2.6f,1,1.9f,4.0f,2.0f,.6f};
+            emit=ink[id%8]*power_[id%8];
+            if(id<2)emit*=g.city*lit(p);                            // street lamps and the lantern go on with the rest
+            if(id==3)emit*=.72f*(.10f+.75f*sq(clamp(.5f+.5f*n.y))+.35f*powf(1-min(1.f,abs(dot(n,d))),2))*(.35f+.65f*ss(2,42,q.y));   // by its own lamp, from above
+            base=V{.03f,.04f,.04f};gloss=.3f;power=50;
+            break;}
+        case SKIN:
+            base=id?V{.52f,.36f,.27f}:mix(V{.23f,.060f,.055f},V{.40f,.17f,.10f},ss(-.1f,.5f,fbm3(q*.16f,3)));
+            emit=(base+V{.02f,.02f,.01f})*V{1,.56f,.24f}*(1.5f*expf(-dot(p-g.at,p-g.at)/sq(38)));    // the window lights what lies across it
+            gloss=.55f;power=30;n=bump(n,q,.7f,.07f);
+            break;
+        case STATUE:{
+            // Old bronze gone green, floodlit from its own steps, and gold where
+            // the lantern reaches.
+            const float age=fbm3(q*.11f,4),drip=fbm3(V{q.x*.5f,q.y*.04f,q.z*.5f},3),shown=g.city*lit(p);
+            base=mix(V{.070f,.165f,.140f},V{.035f,.075f,.068f},ss(-.2f,.4f,age+.5f*drip));
+            const V up_=norm(V{-.45f,-.62f,.64f}),fill=norm(V{.75f,-.25f,.60f}),lamp=World::KEEPER_LAMP-p;const float r2=dot(lamp,lamp);
+            const float rake=clamp(dot(n,up_)),side=clamp(dot(n,fill)),gold=clamp(dot(n,lamp/sqrtf(r2)));
+            emit=base*(V{.70f,1.f,.66f}*(8.5f*rake*sqrtf(rake)*expf(-max(0.f,p.y-112)/190))+V{.22f,.60f,.56f}*(1.5f*side*side)
+                +V{1,.52f,.17f}*(15.f*gold/(1+r2/2600)))*(shown*(1-.55f*ss(.1f,-.35f,drip)));
+            gloss=.3f;power=22;n=bump(n,q,.4f,.08f);
             break;}
         case SEABED:
             base=V{.050f,.062f,.056f}*(1+fbm3(q*.03f,4));
             // Lamplight along the avenue.
-            emit=V{.62f,.42f,.17f}*(g.city*.30f*expf(-sq((q.x-World::HEART.x)/46))*ss(-330,-130,q.z)*(.55f+.45f*bell((fract((q.z-World::HEART.y-258)/58+.5f)-.5f)*4)));
+            emit=V{.62f,.42f,.17f}*(g.city*lit(p)*.30f*expf(-sq((q.x-World::HEART.x)/46))*ss(-330,-130,q.z)*(.55f+.45f*bell((fract((q.z-World::HEART.y-258)/58+.5f)-.5f)*4)));
             break;
         case PANE:base=V{.02f,.03f,.03f};gloss=.5f;power=90;break;
         }
@@ -334,7 +378,17 @@ struct Shader {
         if(g.city>0&&(m==CITY||m==CONCRETE||m==SEABED||m==TUBE)&&id!=1){
             // The bell is the brightest thing down here and models its neighbours.
             V to=V{World::HEART.x,170,World::HEART.y}-p;float l2=dot(to,to),c=clamp(.12f+.88f*dot(n,to)/sqrtf(l2));
-            color+=V{1,.66f,.30f}*(g.city*(1+.85f*g.song)*c*8.5e5f/(l2+3e4f)*expf(-l2/sq(900)));
+            color+=V{1,.66f,.30f}*(g.city*lit({World::HEART.x,0,World::HEART.y})*(1+.85f*g.song)*c*8.5e5f/(l2+3e4f)*expf(-l2/sq(900)));
+        }
+        if(g.spot.y>0){
+            // The bathysphere's own light on whatever it comes close to: a hard beam
+            // in the middle of a wide, soft pool.
+            const V to=g.at-p;const float l2=dot(to,to),r=sqrtf(l2);const V l=to/r;const float c=.12f+.88f*clamp(dot(n,l));
+            const float on=dot(l*-1,g.beam),cone=.70f*ss(.950f,.985f,on)+.30f*ss(.35f,.98f,on)+.010f;
+            if(l2<700*700&&dot(n,l)>0&&!scene.blocked(from,l,r-6)){
+                const V w=g.spot*(cone*c*150000/(l2+5200)*expf(-r/420));
+                color+=w;spec+=w*(powf(clamp(dot(mirror,l)),power)*(power+8)*.05f);
+            }
         }
         if(g.gate>0){
             V lamp=V{0,-300,World::GATE_Z-46}+World::GATE;

@@ -298,7 +298,7 @@ struct Rorqual {
             // Under water: blue from the surface with moving caustics, green
             // from the streets below, and the beacon through the swell.
             float up=clamp(-n.y*.78f+.22f),down=clamp(n.y*.80f+.16f);
-            float depthLight=c.shot==2?.40f:c.shot==4?1.f:c.shot==5?1.f-.25f*c.u:.80f;
+            float depthLight=c.shot==2?.40f:c.shot==4?1.f:c.shot==5?1.f-.25f*c.u:c.shot==6?.80f*mix(.42f,1.f,p.day):.80f;
             float net=p.net(P{x+.30f*y+c.t*L*.020f,y*1.25f-.2f*x}*(1/(L*.046f)));
             float key=(.42f+2.1f*net*ss(.22f,.80f,up))*up;
             color=pigment*(V{.34f,.92f,1.18f}*(1.55f*depthLight*key)+V{.05f,.12f,.16f}*(.75f+.4f*n.z));
@@ -329,6 +329,7 @@ struct Rorqual {
     V veil(V color,float y)const{
         float k=c.shot==3?.05f:c.shot==2?.34f:c.shot==4?.035f:c.shot==5?mix(.10f,.30f,clamp((1900-L)/1700)):.20f+.16f*clamp((900-L)/700);
         V water=c.shot==3?V{.075f,.120f,.140f}:mix(V{.0045f,.030f,.045f},V{.006f,.090f,.060f},c.city*ss(330,816,y));
+        if(c.shot==6)water*=p.day;
         return mix(color,water,k);
     }
     void triangle(const Vertex& a,const Vertex& b,const Vertex& d,Part part){

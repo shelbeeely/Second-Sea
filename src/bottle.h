@@ -75,10 +75,11 @@ void Plate::scene(){sky();mirror();shaft(false);water();lighthouse();}
 // long as it is what the glass has round it.
 void Plate::split(){
     scene();birds();shaft(true);glare();
-    skyline();drowned();
-    shoal({1500-60*c.local,c.line+330},74,90,81,V{.03f,.20f,.13f},-1);
+    skyline();behind.build(img,w,h,s,8);
+    for(const Whale& a:c.whales)whale(a);                        // behind the rock, and behind the bathysphere
+    drowned();
+    shoal({1500-60*(c.t-52),c.line+330},74,90,81,V{.03f,.20f,.13f},-1);
     hoist();
-    for(const Whale& a:c.whales)whale(a);
     curtain();snow(800,.75f);meniscus();
 }
 struct Bottle {
@@ -106,20 +107,21 @@ struct Bottle {
     struct Card {Pyramid ink,shape;P at;};
     Card card[2];
     const float away,clear,veil;                                  // the room come up; the colour of the glass; how far its night hides the room
-    Bottle(Plate& p):c(p.c),t(p.c.t),L(p.c.pull),KT(L.KT),KC(L.KC),T(L.kept),C(L.town),GL(mix(1.f,1.5f,L.glass)),WA(mix(1.f,1.333f,L.water)),dive(p.dive.turned(L.yaw)),beyond(outside(p.cache)),
+    Bottle(Plate& p):c(p.c),t(p.c.late),L(p.c.pull),KT(L.KT),KC(L.KC),T(L.kept),C(L.town),GL(mix(1.f,1.5f,L.glass)),WA(mix(1.f,1.333f,L.water)),dive(p.dive.turned(L.yaw)),beyond(outside(p.cache)),
         away(L.shown),clear(L.glass),veil(mix(1.f,.42f,away)){
         const World& W=world();const float yaw=L.yaw;
         auto put=[&](const Mesh& m,V at={},float turn=0){const float s=sinf(yaw),k=cosf(yaw);coast.all.push_back(Instance::turned(m,{at.x*k+at.z*s,at.y,at.z*k-at.x*s},yaw+turn));};
         const V e=L.eye-T;
-        put(W.tower);put(W.rock);put(W.lens,{},(t-6.75f)/.75f*PI/3+atan2f(e.x,e.z)*ss(44,46,t)-yaw);
+        put(W.tower);put(W.rock);put(W.lens,{},(c.t-6.75f)/.75f*PI/3+atan2f(e.x,e.z)*ss(44,46,t)-yaw);
         put(W.doorL,World::GATE+V{-31,0,World::GATE_Z-9});put(W.doorR,World::GATE+V{31,0,World::GATE_Z-9});
-        coast.all.push_back(dive.stand(W.pod));put(W.line);
+        coast.all.push_back(dive.stand(W.pod));put(W.line);put(sights().gauge);
         streets.all.push_back(Instance::turned(town().city));
         // The tall ranks of the skyline, gathered in behind the bell. Their
         // feet go down into the silt, so they stop short of the surface.
         const float k1=Pull::KC1;
         auto rank=[&](float x,float z,float drop,float turn){streets.all.push_back(Instance::turned(town().spire,V{(x-2.3f)/k1+Pull::HEART.x,-drop,(z-.2f)/k1+Pull::HEART.y},turn));};
         rank(6.1f,-3.4f,150,0);rank(.1f,-6.0f,95,1.9f);rank(3.4f,-6.6f,210,3.6f);rank(-6.6f,1.6f,330,.8f);rank(7.4f,.6f,360,2.6f);rank(-3.6f,3.9f,470,4.4f);
+        sights().put(streets.all,c.t,true);
         Rig& g=night;g.seconds=t;g.lamp=c.power;g.gate=1;g.city=1;g.dry=true;g.dir=norm(V{.62f,.60f,.35f});g.key=V{.40f,.55f,.66f}*1.8f;g.zenith={.030f,.055f,.075f};g.skyline={.085f,.140f,.165f};g.ground={.010f,.050f,.045f};
         Rig& u=deep;u=g;u.under=true;u.lamp=0;u.dir=norm(V{.25f,.95f,.30f});u.key=V{.16f,.62f,.72f}*1.5f;u.zenith=V{.030f,.150f,.180f};u.ground=V{.016f,.420f,.230f};
         Rig& k=city;k.under=true;k.dir={0,1,0};k.key={};k.zenith=V{.006f,.030f,.040f};k.ground=V{.006f,.120f,.055f};k.city=1.9f;k.seconds=t;

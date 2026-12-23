@@ -179,13 +179,11 @@ namespace sdf {
 // heights are those of the middle of the ball.
 struct Track {
     static constexpr float LOCK=42,OUT=66,END=1180,DROP=26.6f;     // where it waits; the end of the level; the end of the line; its middle above the rails
-    static constexpr P way[]={{0,20},{0,62},{0,124},{-20,190},{-80,231},{-160,237},{-216,258},{-236,306},{-215,350},{-165,370},{-85,377},{0,370},{68,344},{110,296},{134,235},{170,175},{250,140},{350,130}};
+    static constexpr P way[]={{0,20},{0,62},{0,124},{-20,190},{-80,231},{-160,237},{-216,258},{-236,306},{-215,350},{-165,370},{-85,377},{0,374},{70,360},{130,330},{182,290},{232,248},{296,214},{372,196}};
     static constexpr int N=std::size(way),FINE=1024;
     struct Stand {V at,x,y,z;};
     vector<P> plan;                                                 // even steps along the ground
-    // The integral of a smooth step from a to b, and of one from there on.
-    static float run(float a,float b,float t){const float x=clamp((t-a)/(b-a));return (b-a)*x*x*x*(1-.5f*x)+max(0.f,t-b);}
-    static float fall(float s){return .60f*run(OUT,OUT+110,s)-.53f*run(290,470,s)+.43f*run(610,750,s);}
+    static float fall(float s){return .60f*ramp(OUT,OUT+110,s)-.53f*ramp(290,470,s)+.43f*ramp(610,750,s);}
     Track(){
         // A natural cubic through the points, by the chords between them.
         float at[N]={},g[N]={};P u[N],bend[N];
@@ -836,6 +834,7 @@ struct World {
     struct Block {P at;float half,height;uint32_t id;int kind;};
     enum {PIPES,BALEEN,DOME};
     static constexpr P HEART={477,-420};           // the glass bell, in plan
+    static constexpr V KEEPER={168,0,-300},KEEPER_LAMP={201,378,-280};   // the statue, and its lantern; see sights.h
     static constexpr float BELL=190;               // its radius
     static const vector<Block>& plan(){
         static const vector<Block> blocks=[]{

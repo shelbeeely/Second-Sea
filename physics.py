@@ -4,7 +4,8 @@
 
 The Ocean surface has a periodic boundary. Store the first 256 x 256 samples.
 Rain starts two seconds before camera roll. Every shot starts on a different
-offset of one 12-second particle take. No take loops inside a shot.
+offset of one 12-second particle take. It only loops in the farewell, where the
+rain has all but stopped.
 """
 from pathlib import Path
 import math
@@ -93,7 +94,7 @@ def ocean():
     water.random_seed = 5377
     pos = np.empty((257, 257, 3), dtype="<f4")
     normal = np.empty_like(pos)
-    for frame in range(1104):
+    for frame in range(1608):
         if 144 <= frame < 252 or 540 <= frame < 684:
             continue  # Tight shots have no water plane in frame.
         path = ROOT / f"sea{frame:04d}.bin"
