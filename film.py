@@ -83,8 +83,8 @@ def bake():
     def score(buoy):
         buoy.result()
         audio = BUILD / "score.wav"
-        if not audio.exists() or not audio.with_suffix(".json").exists() or newer(
-                audio, "score.py", CACHE/"buoy.bin"):
+        made = audio, audio.with_name("surround.wav"), audio.with_suffix(".json")
+        if not all(p.exists() for p in made) or newer(audio, "score.py", CACHE/"buoy.bin"):
             run(sys.executable, "score.py")
 
     with ThreadPoolExecutor(max_workers=8) as pool:
@@ -173,13 +173,15 @@ def render(first, end, width, internal, out, still=False):
     else:
         # Keep sha256 checksums of the reviewed RGB frames *before* the lossy
         # codec. Trim audio on exact sample boundaries, including arbitrary clips.
+        # The ceiling is 14 Mbit/s at 1920, and rises and falls with the size.
+        rate = 14*(width/1920)**1.7
         graph = (f"[0:v]{resize},split=2[scene][checks];"
                  "[scene]scale=in_range=pc:out_range=tv:out_color_matrix=bt709,format=yuv420p[film];"
                  f"[1:a]atrim=start_sample={first*2000}:end_sample={end*2000},asetpts=PTS-STARTPTS[a]")
         command += ["-i", str(BUILD/"score.wav"), "-filter_complex_threads", "2",
                     "-filter_complex", graph, "-map", "[film]", "-map", "[a]",
                     "-c:v", "libx264", "-threads", "5", "-crf", "16", "-preset", "medium",
-                    "-maxrate", "14M", "-bufsize", "22M", "-colorspace", "bt709",
+                    "-maxrate", f"{rate:.1f}M", "-bufsize", f"{rate*11/7:.1f}M", "-colorspace", "bt709",
                     "-color_primaries", "bt709", "-color_trc", "bt709", "-c:a", "aac",
                     "-b:a", "256k", "-movflags", "+faststart", "-metadata", "title=The Second Sea",
                     "-metadata", f"comment={DISCLAIMER} Not for sale or monetization. {CREDIT}",
@@ -199,7 +201,7 @@ def render(first, end, width, internal, out, still=False):
 def cli():
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
-    sub.add_parser("bake", help="Build renderer, physical solvers, clouds and stereo audio")
+    sub.add_parser("bake", help="Build renderer, physical solvers, clouds, and the audio in stereo and 5.1")
     inspect = sub.add_parser("inspect", help="Print the state and source map for one frame")
     inspect.add_argument("frame", type=checked_index)
     for mode in ("movie", "frame"):

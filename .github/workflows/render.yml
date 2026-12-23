@@ -1,11 +1,11 @@
 name: Render film
-run-name: The Second Sea · ${{ inputs.cut || 'current' }} · ${{ inputs.quality || (github.event_name == 'pull_request' && 'proofs' || 'master') }}
+run-name: The Second Sea · ${{ inputs.cut || 'current' }} · ${{ inputs.quality || (github.event_name == 'pull_request' && 'proofs' || 'fast') }}
 on:
   push:
     branches: [main]
-    paths-ignore: ['**.md']
+    paths-ignore: ['**.md', 'review/**']
   pull_request:
-    paths-ignore: ['**.md']
+    paths-ignore: ['**.md', 'review/**']
   workflow_dispatch:
     inputs:
       cut:
@@ -15,10 +15,10 @@ on:
         default: current
         required: true
       quality:
-        description: Output (proofs, 960 × 408, 1920 × 816, or 3840 × 1632)
+        description: fast is 720p, master 1080p, uhd 4K, all is every size with surround sound
         type: choice
-        options: [proofs, preview, master, uhd]
-        default: master
+        options: [fast, master, uhd, all, proofs]
+        default: fast
         required: true
 
 permissions:
@@ -31,7 +31,7 @@ concurrency:
 env:
   DEBIAN_FRONTEND: noninteractive
   CUT: ${{ inputs.cut || 'current' }}
-  QUALITY: ${{ inputs.quality || (github.event_name == 'pull_request' && 'proofs' || 'master') }}
+  QUALITY: ${{ inputs.quality || (github.event_name == 'pull_request' && 'proofs' || 'fast') }}
   PYTHONUNBUFFERED: '1'
 
 # bake ─┬─ render × up to 18 parts, and the twelve stills ──┬─ package ── tidy
@@ -126,7 +126,7 @@ jobs:
     name: render ${{ matrix.part }}
     runs-on: ubuntu-24.04
     container: debian:13-slim
-    timeout-minutes: 60
+    timeout-minutes: 90
     strategy:
       matrix:
         part: ${{ fromJSON(needs.bake.outputs.parts) }}
@@ -162,12 +162,12 @@ jobs:
     needs: [bake, test, render]
     runs-on: ubuntu-24.04
     container: debian:13-slim
-    timeout-minutes: 30
+    timeout-minutes: 90
     steps:
       - name: Install FFmpeg
         run: |
           apt-get -o Acquire::Retries=3 update
-          apt-get -o Acquire::Retries=3 install -y --no-install-recommends ffmpeg libgomp1 make python3
+          apt-get -o Acquire::Retries=3 install -y --no-install-recommends ffmpeg libgomp1 make python3 python3-numpy
       - uses: actions/download-artifact@v8
         with:
           name: work-film
@@ -184,17 +184,91 @@ jobs:
       - name: Print the fingerprint of every frame
         if: env.QUALITY != 'proofs'
         run: |
-          frames=build/delivery/The-Second-Sea.frames
-          echo "===== begin $frames ====="
-          cat "$frames"
-          echo "===== end $frames ====="
-      # The run keeps one thing: the film, as it is, not in a ZIP.
+          for frames in build/delivery/*.frames; do
+            echo "===== begin $frames ====="
+            cat "$frames"
+            echo "===== end $frames ====="
+          done
+      # The run keeps one thing: the film, as it is, not in a ZIP. An upload without a ZIP
+      # takes one file, so `all` has a step for each of its eight.
       - name: Save the film
         id: film
-        if: env.QUALITY != 'proofs'
+        if: env.QUALITY != 'proofs' && env.QUALITY != 'all'
         uses: actions/upload-artifact@v7
         with:
           path: build/delivery/The-Second-Sea.mp4
+          archive: false
+          overwrite: true
+          if-no-files-found: error
+          retention-days: 30
+      - name: Save 4K, stereo
+        if: env.QUALITY == 'all'
+        uses: actions/upload-artifact@v7
+        with:
+          path: build/delivery/The-Second-Sea-4K.mp4
+          archive: false
+          overwrite: true
+          if-no-files-found: error
+          retention-days: 30
+      - name: Save 4K, surround
+        if: env.QUALITY == 'all' && env.CUT != 'original'
+        uses: actions/upload-artifact@v7
+        with:
+          path: build/delivery/The-Second-Sea-4K.mkv
+          archive: false
+          overwrite: true
+          if-no-files-found: error
+          retention-days: 30
+      - name: Save 1440p, stereo
+        if: env.QUALITY == 'all'
+        uses: actions/upload-artifact@v7
+        with:
+          path: build/delivery/The-Second-Sea-1440p.mp4
+          archive: false
+          overwrite: true
+          if-no-files-found: error
+          retention-days: 30
+      - name: Save 1440p, surround
+        if: env.QUALITY == 'all' && env.CUT != 'original'
+        uses: actions/upload-artifact@v7
+        with:
+          path: build/delivery/The-Second-Sea-1440p.mkv
+          archive: false
+          overwrite: true
+          if-no-files-found: error
+          retention-days: 30
+      - name: Save 1080p, stereo
+        if: env.QUALITY == 'all'
+        uses: actions/upload-artifact@v7
+        with:
+          path: build/delivery/The-Second-Sea-1080p.mp4
+          archive: false
+          overwrite: true
+          if-no-files-found: error
+          retention-days: 30
+      - name: Save 1080p, surround
+        if: env.QUALITY == 'all' && env.CUT != 'original'
+        uses: actions/upload-artifact@v7
+        with:
+          path: build/delivery/The-Second-Sea-1080p.mkv
+          archive: false
+          overwrite: true
+          if-no-files-found: error
+          retention-days: 30
+      - name: Save 720p, stereo
+        if: env.QUALITY == 'all'
+        uses: actions/upload-artifact@v7
+        with:
+          path: build/delivery/The-Second-Sea-720p.mp4
+          archive: false
+          overwrite: true
+          if-no-files-found: error
+          retention-days: 30
+      - name: Save 720p, surround
+        if: env.QUALITY == 'all' && env.CUT != 'original'
+        uses: actions/upload-artifact@v7
+        with:
+          path: build/delivery/The-Second-Sea-720p.mkv
           archive: false
           overwrite: true
           if-no-files-found: error
@@ -214,7 +288,9 @@ jobs:
       - name: Link to this render
         env:
           ARTIFACT_URL: ${{ steps.film.outputs.artifact-url || steps.stills.outputs.artifact-url }}
-        run: echo "[Download it]($ARTIFACT_URL)" >> "$GITHUB_STEP_SUMMARY"
+        run: |
+          if [ -n "$ARTIFACT_URL" ]; then echo "[Download it]($ARTIFACT_URL)"
+          else echo "The files are under **Artifacts**, below."; fi >> "$GITHUB_STEP_SUMMARY"
 
   # The jobs hand their work to one another as artifacts. Once the film is saved
   # they are only in the way. After a failure they stay a day, for a re-run.

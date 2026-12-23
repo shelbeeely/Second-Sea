@@ -1,9 +1,12 @@
 """Create the same verified, portable render package locally and in CI.
 
-One machine:    python3 deliver.py master
-Many machines:  python3 deliver.py master --plan          (after one bake; prints the parts)
-                python3 deliver.py master --part 0-91     (once for each part, anywhere)
-                python3 deliver.py master --join          (with every part in build/parts)
+One machine:    python3 deliver.py fast
+Many machines:  python3 deliver.py fast --plan          (after one bake; prints the parts)
+                python3 deliver.py fast --part 0-91     (once for each part, anywhere)
+                python3 deliver.py fast --join          (with every part in build/parts)
+
+`fast` is for every day. `master` is the film at 1920. `all` renders it once at 3840 and
+makes four sizes of that, each as an .mp4 with stereo sound and an .mkv with surround.
 
 All parts must share one bake. Blender's ocean differs in the last bit from run
 to run, so parts from separate bakes would not match where they meet.
@@ -23,9 +26,11 @@ import film
 import inspect_film
 import review
 
-PRESETS = {"proofs": (1280, 1280), "preview": (960, 960),
-           "master": (1920, 2560), "uhd": (3840, 3840)}
+PRESETS = {"proofs": (1280, 1280), "fast": (1280, 1280),
+           "master": (1920, 2560), "uhd": (3840, 3840), "all": (3840, 3840)}
+SIZES = {3840: "4K", 2560: "1440p", 1920: "1080p", 1280: "720p"}        # the films of `all`
 SAMPLES = tuple(n for n in (41, 148, 183, 219, 314, 415, 730, 924, 1030, 1174, 1340, 1478) if n < film.FRAMES)
+BASS = 1.58
 PARTS = film.BUILD/"parts"
 PLAN = film.BUILD/"plan.json"
 MACHINES, WORTHWHILE = 18, 240          # most parts, and core-seconds that justify one
@@ -106,8 +111,12 @@ def part(quality, name):
         raise RuntimeError(f"Renderer exited with {renderer.returncode}")
 
 
-def join(movie, width):
-    """Encode the finished parts in one pass, exactly as one machine would."""
+def join(movies):
+    """Encode the finished parts in one pass, exactly as one machine would.
+
+    `movies` has the width of each. The parts are as wide as the widest, and their
+    pictures have to come out of that one unchanged.
+    """
     pieces, hashes = [], []
     for piece in sorted(PARTS.glob("*.mkv")):
         if int(piece.stem) != len(hashes):
@@ -124,17 +133,95 @@ def join(movie, width):
     reel.chmod(0o755)
     renderer, film.RENDERER = film.RENDERER, reel
     try:
-        film.render(0, film.FRAMES, width, width, movie)
+        for width, movie in movies.items():
+            film.render(0, film.FRAMES, width, max(movies), movie)
     finally:
         film.RENDERER = renderer
-    if list(film.frame_hashes(movie.with_suffix(".frames")).values()) != hashes:
+    if list(film.frame_hashes(movies[max(movies)].with_suffix(".frames")).values()) != hashes:
         raise RuntimeError("The joined pictures differ from the rendered parts")
     return len(pieces)
+
+
+def theatre(movie):
+    """The same picture with the sound for a home cinema: surround twice over, and stereo.
+
+    Every player and receiver takes Dolby Digital, so that comes first, in 5.1. DTS follows
+    at its full rate. Few players take that in an .mp4.
+
+    FFmpeg's DTS encoder spoils the subwoofer channel: `shift_history` in its dcaenc.c
+    keeps the past of the speaker on the right behind for it, so a pure tone comes back
+    weak, with false ones beside it. The other five are cleaner than in Dolby Digital. So
+    the DTS track is 5.0, and its front speakers have the sound of the subwoofer, `BASS`
+    times: a receiver plays that channel 10 dB louder, and two speakers are 6 dB louder
+    than one. It sends what is deep to the subwoofer in any case.
+    """
+    out = movie.with_suffix(".mkv")
+    six = "pan=5.1(side)|" + "|".join(f"c{i}=c{i}" for i in range(6))
+    bass = f"pan=5.0(side)|c0=c0+{BASS}*c3|c1=c1+{BASS}*c3|c2=c2|c3=c4|c4=c5"
+    tracks = ("Dolby Digital 5.1", "DTS 5.0", "Stereo")
+    names = [v for i, name in enumerate(tracks) for v in (f"-metadata:s:a:{i}", f"title={name}", f"-metadata:s:a:{i}", "language=eng")]
+    film.run("ffmpeg", "-nostdin", "-v", "error", "-y", "-i", movie, "-i", film.BUILD/"surround.wav",
+             "-filter_complex", f"[1:a]asplit=2[a][b];[a]{six}[dolby];[b]{bass}[dts]", "-map", "0:v:0", "-map", "[dolby]", "-map", "[dts]", "-map", "0:a:0",
+             "-c:v", "copy", "-c:a:0", "ac3", "-b:a:0", "640k", "-c:a:1", "dca", "-strict", "-2", "-b:a:1", "1509k", "-c:a:2", "copy",
+             *names, "-disposition:a:0", "default", "-disposition:a:1", "0", "-disposition:a:2", "0", "-map_metadata", "0", out)
+    return out
 
 
 def checksum(path):
     with path.open("rb") as handle:
         return hashlib.file_digest(handle, "sha256").hexdigest()
+
+
+def picture(movie):
+    """A fingerprint of the encoded pictures, whatever file they are in."""
+    return subprocess.check_output(["ffmpeg", "-v", "error", "-i", movie, "-map", "0:v:0", "-c", "copy",
+                                    "-bsf:v", "h264_mp4toannexb", "-f", "md5", "-"])
+
+
+def sound(path, track=0):
+    """One track, decoded, as (samples, channels)."""
+    import numpy as np
+    count = json.loads(subprocess.check_output(["ffprobe", "-v", "error", "-select_streams", f"a:{track}",
+                                                "-show_entries", "stream=channels", "-of", "json", path]))["streams"][0]["channels"]
+    raw = subprocess.check_output(["ffmpeg", "-v", "error", "-xerror", "-i", path, "-map", f"0:a:{track}", "-f", "f32le", "-"])
+    return np.frombuffer(raw, "<f4").reshape(-1, count)
+
+
+def fidelity(copy, source):
+    """How far the error of a decoded track lies under its source, in dB. The codecs start late by up to a frame."""
+    import numpy as np
+    n = min(len(copy), len(source))
+    a, b = copy[:n], source[:n]
+    size = 2*n
+    lag = int(np.argmax(np.fft.irfft(np.fft.rfft(a[:, 0], size)*np.conj(np.fft.rfft(b[:, 0], size)))))
+    lag = lag if lag < n else lag-size
+    if abs(lag) > 2048:
+        raise RuntimeError(f"A sound track is {lag} samples out of step")
+    a, b = (a[lag:], b[:n-lag]) if lag >= 0 else (a[:n+lag], b[-lag:])
+    return 10*np.log10(np.sum(b.astype(float)**2)/np.sum((a-b).astype(float)**2))
+
+
+def validate_theatre(movie):
+    """The .mkv shows the very pictures of its .mp4, and each of its tracks is whole and true."""
+    home = movie.with_suffix(".mkv")
+    if picture(home) != picture(movie):
+        raise RuntimeError(f"{home.name} and {movie.name} do not show the same pictures")
+    info = json.loads(subprocess.check_output(["ffprobe", "-v", "error", "-show_streams", "-of", "json", home]))["streams"]
+    found = [(s["codec_name"], s["channels"], int(s["sample_rate"]), s.get("channel_layout")) for s in info[1:]]
+    if found != [("ac3", 6, 48000, "5.1(side)"), ("dts", 5, 48000, "5.0(side)"), ("aac", 2, 48000, "stereo")]:
+        raise RuntimeError(f"Unexpected sound tracks: {found}")
+    source, report = sound(film.BUILD/"surround.wav").copy(), []
+    for track, least in ((0, 25), (1, 45)):
+        if track == 1:                                       # as `theatre` says
+            source[:, :2] += BASS*source[:, 3:4]
+            source = source[:, [0, 1, 2, 4, 5]]
+        heard = sound(home, track)
+        if abs(len(heard)-len(source)) > 2048:
+            raise RuntimeError(f"{info[track+1]['codec_name']} ends early or late")
+        report.append(fidelity(heard, source))
+        if report[-1] < least:
+            raise RuntimeError(f"{info[track+1]['codec_name']} is only {report[-1]:.1f} dB from its source")
+    return report
 
 
 def validate(movie, width):
@@ -169,16 +256,29 @@ def assemble(folder, quality, joined=False):
     frames = None
     manifest = None
     machines = 1
-    movie = folder/"The-Second-Sea.mp4"
+    movies = {width: folder/"The-Second-Sea.mp4"}
+    homes = []
+    if quality == "all":
+        movies = {w: folder/f"The-Second-Sea-{name}.mp4" for w, name in SIZES.items()}
+        if not joined:                                       # every size is made from the same lossless pictures
+            shutil.rmtree(PARTS, ignore_errors=True)
+            part(quality, f"0-{film.FRAMES}")
+    movie = movies[width]
     if quality != "proofs":
-        if joined:
-            machines = join(movie, width)
+        if joined or quality == "all":
+            machines = join(movies)
         else:
             film.render(0, film.FRAMES, width, internal, movie)
-        with ThreadPoolExecutor() as pool:
-            checked = pool.submit(validate, movie, width)
-            sheet = pool.submit(review.sheet, movie, folder/"Contact-Sheet.png")
-            frames, _ = checked.result(), sheet.result()
+        # The original cut has no sound for six speakers.
+        if quality == "all" and (film.BUILD/"surround.wav").exists():
+            homes = [theatre(m) for m in movies.values()]
+        with ThreadPoolExecutor(max_workers=3) as pool:
+            sheet = pool.submit(review.sheet, movies[min(movies)], folder/"Contact-Sheet.png")
+            checked = {w: pool.submit(validate, m, w) for w, m in movies.items()}
+            tracks = [pool.submit(validate_theatre, m.with_suffix(".mp4")) for m in homes]
+            frames, _ = checked[width].result(), sheet.result()
+            for step in (*checked.values(), *tracks):
+                step.result()
         manifest = movie.with_suffix(".frames")
     proofs = folder/"proofs"
     if joined:
@@ -191,13 +291,15 @@ def assemble(folder, quality, joined=False):
         if frames is not None and hashlib.sha256(rgb).hexdigest() != frames[index]:
             raise RuntimeError(f"Independent RGB render of frame {index} differs")
     inspect_film.build(manifest)
-    for name in ("Frame-Inspector.html", "score.json", "score.wav"):
-        shutil.copyfile(film.BUILD/name, folder/name)
+    for name in ("Frame-Inspector.html", "score.json", "score.wav", "surround.wav"):
+        if (film.BUILD/name).exists():
+            shutil.copyfile(film.BUILD/name, folder/name)
     shutil.copyfile("DISCLAIMER.md", folder/"DISCLAIMER.md")
     baked = json.loads(PLAN.read_text()) if joined else {"revision": revision(), "blender": blender()}
     metadata = {"revision": baked["revision"],
                 "workflow_revision": os.getenv("GITHUB_SHA"), "preset": quality, "width": width,
                 "height": width*816//1920, "internal_width": internal, "samples": SAMPLES,
+                "films": [m.name for m in (*movies.values(), *homes) if m.exists()],
                 "frames_verified": len(frames or {}), "fps": film.FPS, "parts": machines,
                 "blender": baked["blender"],
                 "ffmpeg": subprocess.check_output(["ffmpeg", "-version"], text=True).splitlines()[0]}
@@ -212,12 +314,14 @@ def assemble(folder, quality, joined=False):
             if frames:
                 print(f"Verified {film.FRAMES:,} frames at 24 fps and both {film.FRAMES/film.FPS:g}-second streams. "
                       f"All {len(SAMPLES)} PNGs matched their pre-encode frames.\n", file=out)
-                print(f"MP4 SHA-256 `{checksum(movie)}`\n", file=out)
+                for m in sorted((*movies.values(), *homes)):
+                    print(f"- {m.name} · {m.stat().st_size/1e6:.0f} MB · SHA-256 `{checksum(m)}`", file=out)
+                print(file=out)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("quality", choices=PRESETS, nargs="?", default="master")
+    parser.add_argument("quality", choices=PRESETS, nargs="?", default="fast")
     step = parser.add_mutually_exclusive_group()
     step.add_argument("--plan", action="store_true", help="Print the parts to share out, as JSON")
     step.add_argument("--part", metavar="FIRST-END", help="Render one part, or `stills`")

@@ -5,9 +5,11 @@ from pathlib import Path
 import subprocess as sp
 import tempfile
 import unittest
+from unittest import mock
 import wave
 
 import numpy as np
+from scipy.io import wavfile
 
 import deliver
 import film
@@ -200,7 +202,7 @@ class Edit(unittest.TestCase):
         cost = deliver.costs()
         self.assertEqual(len(cost), film.FRAMES)
         self.assertEqual(deliver.plan("proofs"), ["stills"])
-        for quality in ("preview", "master", "uhd"):
+        for quality in ("fast", "master", "uhd", "all"):
             parts = deliver.plan(quality)
             self.assertEqual(parts[0], "stills")
             spans = [tuple(map(int, p.split("-"))) for p in parts[1:]]
@@ -251,6 +253,42 @@ class Solvers(unittest.TestCase):
         for voice in ("Mother sings the signal", "Calf", "Title bell", "Mother outside"):
             self.assertTrue(any(e["source"] == voice for e in events), voice)
         self.assertGreaterEqual(sum(e["source"] == "Pressure lock and cradle" for e in events), 4)
+
+    def test_surround(self):
+        rate, six = wavfile.read(film.BUILD/"surround.wav")
+        six = six.T/2**31
+        two = wavfile.read(film.BUILD/"score.wav")[1].T/2**15
+        self.assertEqual((rate, six.shape), (48000, (6, film.FRAMES*2000)))
+        self.assertLess(np.abs(six).max(), .96)
+        self.assertAlmostEqual(score.loudness(score.around(six)), score.LOUDNESS, delta=.5)
+        self.assertLess(np.abs(six[:, -100:]).max(), .005)
+        # Folded down to two speakers it is the stereo mix again, second for second.
+        down = score.folded(six)
+        self.assertLess(np.abs(down).max(), 1)
+        self.assertAlmostEqual(score.loudness(down), score.loudness(two), delta=1.2)
+        level = lambda x: 20*np.log10(x.reshape(-1, film.FRAMES//24, 48000).std((0, 2))+1e-6)
+        self.assertLess(np.abs(level(down)-level(two)).max(), 2.5)
+        # The subwoofer has nothing but the deepest, and it is not left silent.
+        power = np.abs(np.fft.rfft(six[3]))**2
+        self.assertGreater(power[:120*film.FRAMES//24].sum(), .98*power.sum())
+        self.assertGreater(np.abs(six[3]).max(), .05)
+        # The sea is behind the listener until the glass closes, and hardly after it.
+        behind = lambda a, b: np.std(six[4:, a*48000:b*48000])/np.std(six[:2, a*48000:b*48000])
+        self.assertGreater(behind(26, 32), .65)
+        self.assertLess(behind(54, 59), .75*behind(26, 32))
+
+    def test_a_film_for_the_home_cinema(self):
+        # The same pictures, and 5.1 in both codecs, heard back and held against the source.
+        with tempfile.TemporaryDirectory() as temp:
+            out = Path(temp)/"clip.mp4"
+            film.render(0, 4, 480, 480, out)
+            with mock.patch.object(film, "BUILD", Path(temp)):
+                rate, six = wavfile.read("build/surround.wav")
+                wavfile.write(Path(temp)/"surround.wav", rate, six[40*rate:44*rate])
+                self.assertEqual(deliver.theatre(out).name, "clip.mkv")
+                dolby, dts = deliver.validate_theatre(out)
+        self.assertGreater(dolby, 25)
+        self.assertGreater(dts, 45)
 
     def test_h264_aac_clip(self):
         with tempfile.TemporaryDirectory() as temp:

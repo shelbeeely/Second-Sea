@@ -5,7 +5,11 @@ by. That clock has two gaps in it, which the film steps over: `film_time` closes
 and does so in one place only, where a sound is laid into the mix. The picture cuts between two
 worlds, so the sound does too: every ambience bed is authored twice, above and
 below the waterline, and one curve decides which side of it the lens is on, or
-how the two are mixed while the line divides the frame.
+how how the two are mixed while the line divides the frame.
+
+The film is mixed twice from the same sounds: in stereo, and for five speakers and
+a subwoofer (`SEATS`). The second is no stereo spread out. Every sound is given its
+own place in the room, and the sea is all around until the bottle closes over it.
 """
 from pathlib import Path
 import argparse
@@ -23,6 +27,23 @@ GAPS, SKIPPED = (15, 28.5), 7.5  # the clock's gaps and how long each is, as in 
 DURATION = 51 + END - 2 * SKIPPED
 N = round(SR * DURATION)
 TAU = 2 * np.pi
+# The 5.1 mix: left, right, centre, subwoofer, left and right behind.
+SEATS = ("L", "R", "C", "LFE", "Ls", "Rs")
+# How much of a sound comes from behind, 0 to 1, and how much of what is in the middle
+# comes from the centre speaker. Whatever is not named here is in front: (.08, .35).
+# Folded down to two, every sound is exactly where the stereo mix has it.
+ROOM = {
+    "Thunder": (.75, .2), "Signal echo": (1., 0), "Shutter relay": (.35, .5), "Optic drive": (.45, .4),
+    "Buoy bell": (.15, .3), "Bubbles": (.6, .1), "Mother": (.7, .2), "Mother sings the signal": (.45, .5), "Calf": (.7, .1),
+    "Heartbeat": (.35, .6), "Swell": (.55, .2), "Strings awake": (.7, .1), "Arm on the window": (.5, .2), "Crabs": (.2, .3),
+    "City lights": (.55, .1), "The wave": (.6, .1), "Water off the sign": (.4, .3), "Sign dripping": (.35, .2), "Glass closing": (.3, .2),
+    "The glass closes": (.5, .2), "Signal": (.05, .7), "Solo cello": (.05, .6), "Solo viola": (.05, .6), "Violin alone": (.05, .7),
+    "Bathysphere pressure motor": (.1, .6), "Depth plate": (0, .6), "Depth plate bell": (0, .6), "Neon": (0, .4), "Arches": (.1, .6),
+    "Title bell": (.15, .5), "Music box": (0, .8), "Mother outside": (0, .5),
+}
+# What shakes the floor as well, and how hard. A receiver plays the subwoofer 10 dB louder.
+FLOOR = {"Thunder": .4, "Heartbeat": .35, "Downbeat": .4, "Mother": .25, "Mother sings the signal": .15, "Station": .3,
+         "Arm on the window": .3, "Sign hauled up": .25}
 BEAT = .75                       # 80 bpm; one beat is eighteen frames
 LOUDNESS = -16.0                 # integrated target, LUFS
 
@@ -185,10 +206,21 @@ def loudness(x):
     return -.691 + 10 * np.log10(power.mean())
 
 
+def around(six):
+    """The speakers of the 5.1 mix as `loudness` is to count them."""
+    return six[[0, 1, 2, 4, 5]] * np.sqrt([1, 1, 1, 1.41, 1.41])[:, None]
+
+
+def folded(six):
+    """What two speakers make of the 5.1 mix, as every player does it."""
+    return six[:2] + np.sqrt(.5) * (six[2] + six[4:6])
+
+
 def render(cache, output):
     rng = np.random.default_rng(17446)
     mix, over = np.zeros((2, N)), np.zeros((2, N))
     hall, deep = np.zeros((2, N)), np.zeros((2, N))
+    five, beside, sub = np.zeros((5, N)), np.zeros((5, N)), np.zeros(N)       # L R C Ls Rs, in the water and at the ear
     T = clock(DURATION)
     for gap in GAPS:
         T[T >= gap] += SKIPPED
@@ -205,6 +237,15 @@ def render(cache, output):
             return
         clip = signal[begin:end] * gain
         dest = slice(k + begin, k + end)
+        behind, middle = ROOM.get(name, (.08, .35))
+        sides = np.sqrt(.5 - pan * .5), np.sqrt(.5 + pan * .5)
+        centre = middle * np.sqrt(2) * min(sides)
+        for ch, part in enumerate((*((g - centre / np.sqrt(2)) * (1 - behind / np.sqrt(2)) for g in sides),
+                                   centre * (1 - behind / np.sqrt(2)), *(g * behind for g in sides))):
+            five[ch, dest] += clip * part * (1 - near)
+            beside[ch, dest] += clip * part * near
+        if name in FLOOR:
+            sub[dest] += low(clip, 90, 4) * FLOOR[name]
         for ch, side in enumerate((-1, 1)):
             part = clip * np.sqrt(.5 + side * pan * .5)
             mix[ch, dest] += part * (1 - near)
@@ -213,14 +254,14 @@ def render(cache, output):
             deep[ch, dest] += part * sea
         events.append(dict(source=name, start=start, end=(k + end) / SR, midi=pitch))
 
-    def noise(n, lo, hi):
-        y = band(rng.normal(size=n), lo, hi)
+    def noise(n, lo, hi, dice=rng):
+        y = band(dice.normal(size=n), lo, hi)
         return y / max(1.e-9, y.std())
 
-    def drift(n, rate, depth):
+    def drift(n, rate, depth, dice=rng):
         """Slow random wander, for players who are never quite in tune."""
         points = max(3, int(n / SR * rate) + 2)
-        return depth * np.interp(np.arange(n), np.linspace(0, n, points), rng.normal(size=points))
+        return depth * np.interp(np.arange(n), np.linspace(0, n, points), dice.normal(size=points))
 
     # ---- Instruments ----------------------------------------------------
     def strings(name, at, length, key, level, pan, attack=.62, release=1.5, bright=1., players=6, sea=0, slide=0., near=0.):
@@ -429,42 +470,57 @@ def render(cache, output):
     # The same surf again, and then behind glass.
     size = 1 - .96 * closing
     room = smooth((T - GLASS) / (CLOSED - GLASS + .5))
-    for ch in range(2):
+    def water(out, ch, dice):
+        """Both sides of the sea, and the city's own voice, into one speaker."""
         swell = .62 + .26 * np.sin(1.11 * T + ch * .7) + .16 * np.sin(.59 * T + ch)
-        mix[ch] += noise(N, 1500, 7600) * rain * .0135
-        mix[ch] += noise(N, 260, 1700) * rain * (.012 - .007 * glassy)
-        mix[ch] += noise(N, 70, 520) * swell * (1 - wet) * calm * (.034 - .020 * glassy)
-        mix[ch] += noise(N, 28, 90) * (1 - wet) * calm * .012
-        gust = np.clip(.5 + drift(N, .7, .34), 0, 1.4)
-        mix[ch] += noise(N, 340, 880) * gust * (1 - wet) * calm * .012       # wind
+        out += noise(N, 1500, 7600, dice) * rain * .0135
+        out += noise(N, 260, 1700, dice) * rain * (.012 - .007 * glassy)
+        out += noise(N, 70, 520, dice) * swell * (1 - wet) * calm * (.034 - .020 * glassy)
+        out += noise(N, 28, 90, dice) * (1 - wet) * calm * .012
+        gust = np.clip(.5 + drift(N, .7, .34, dice), 0, 1.4)
+        out += noise(N, 340, 880, dice) * gust * (1 - wet) * calm * .012       # wind
         # The farewell is calm but wide awake: surf at the tower, air over it.
         last = smooth((T - 35.98) / .05) * (1 - wet) ** 1.4 * size
-        mix[ch] += noise(N, 900, 9500) * last * (.0068 + .0042 * np.sin(.92 * T + 1.1 * ch))
-        mix[ch] += noise(N, 240, 1300) * last * (.55 + .45 * np.sin(.92 * T - .5 + ch)) * .0085
+        out += noise(N, 900, 9500, dice) * last * (.0068 + .0042 * np.sin(.92 * T + 1.1 * ch))
+        out += noise(N, 240, 1300, dice) * last * (.55 + .45 * np.sin(.92 * T - .5 + ch)) * .0085
         # Drops: on water, and close and bright on the panes.
         for gate, count, f0, sweep, decay, gain in ((rain * (1 - glassy), 6800, 2630, 89000, 255, .060),
                                                     (rain * glassy, 9200, 4100, -52000, 420, .085)):
             hits = np.zeros(N)
-            hits[rng.integers(0, N, count)] = rng.uniform(.06, .8, count) ** 2
+            hits[dice.integers(0, N, count)] = dice.uniform(.06, .8, count) ** 2
             t = clock(.035)
-            drop = (np.sin(TAU * (f0 * t + sweep * t * t)) + .71 * noise(len(t), 1000, 5430)) * np.exp(-decay * t)
-            mix[ch] += fftconvolve(hits, drop)[:N] * gate * gain
+            drop = (np.sin(TAU * (f0 * t + sweep * t * t)) + .71 * noise(len(t), 1000, 5430, dice)) * np.exp(-decay * t)
+            out += fftconvolve(hits, drop)[:N] * gate * gain
         # Below: pressure, a filtered memory of the surface, and slow creaks.
         near = 1 - .5 * smooth((T - 22.5) / 1) * smooth((36 - T) / .1)
-        mix[ch] += noise(N, 30, 105) * wet * .030
-        mix[ch] += noise(N, 110, 420) * wet * near * (.75 + .25 * np.sin(.83 * T + ch)) * .013
-        mix[ch] += noise(N, 700, 1500) * wet * near * .0016
+        out += noise(N, 30, 105, dice) * wet * .030
+        out += noise(N, 110, 420, dice) * wet * near * (.75 + .25 * np.sin(.83 * T + ch)) * .013
+        out += noise(N, 700, 1500, dice) * wet * near * .0016
         # The city has a voice: transformers, pumps, ventilation.
         power = .8 * smooth((T - 52.4) / 5.6) * (1 - .62 * closing)
         hum = sum(a * np.sin(TAU * f * T * (1 + .0006 * ch) + ch) for f, a in
                   ((36.7, .6), (73.4, 1), (110.1, .5), (146.9, .32), (220.2, .13)))
-        mix[ch] += power * hum * .0072 * (.86 + .14 * np.sin(TAU * .31 * T + ch))
-        mix[ch] += power * noise(N, 160, 640) * .0058
-        # The room: still air, and beyond the window the tide on the stones.
+        out += power * hum * .0072 * (.86 + .14 * np.sin(TAU * .31 * T + ch))
+        out += power * noise(N, 160, 640, dice) * .0058
+
+    def indoors(out, ch, dice):
+        """The room: still air, and beyond the window the tide on the stones."""
         wave = np.clip(.5 + .5 * np.sin(1.35 * T - 1.2 + .25 * ch), 0, 1) ** 2
-        mix[ch] += noise(N, 45, 160) * room * .0065 * (.55 + .45 * wave)
-        mix[ch] += noise(N, 160, 900) * room * .0050 * (.25 + .75 * wave)
-        mix[ch] += noise(N, 700, 3200) * room * .0016 * (.15 + .85 * wave)
+        out += noise(N, 45, 160, dice) * room * .0065 * (.55 + .45 * wave)
+        out += noise(N, 160, 900, dice) * room * .0050 * (.25 + .75 * wave)
+        out += noise(N, 700, 3200, dice) * room * .0016 * (.15 + .85 * wave)
+
+    beds = np.zeros((2, 4, N))                             # the sea and the room, in front and behind
+    behind = np.random.default_rng(5101)                   # the speakers behind have water of their own
+    for ch in range(4):
+        water(beds[0, ch], ch, rng if ch < 2 else behind)
+        indoors(beds[1, ch], ch, rng if ch < 2 else behind)
+    mix += beds[:, :2].sum(axis=0)
+    # The sea is all round the listener. As the glass closes it draws off to the front, and
+    # the room stays. The front gives up as much as the back is given.
+    for bed, back in zip(beds, (.8 * (1 - closing), .6 * np.ones(N))):
+        five[:2] += bed[:2] * np.sqrt(1 - .5 * back * back)
+        five[3:] += bed[2:] * back
     # Bubbles, thickest just after anything large has passed.
     for start, length, count, level in ((10.6, 4.2, 70, .020), (22.6, 5.6, 40, .012), (39.6, 3.4, 70, .018), (43, 12, 60, .010)):
         for _ in range(count):
@@ -660,36 +716,52 @@ def render(cache, output):
             last = idx
 
     # ---- Space ----------------------------------------------------------------
-    for bus, length, tail, lo, hi, taps in (
-            (hall, 3.8, 1.75, 140, 5600, [(41, .30), (79, .20), (127, .16), (192, .12), (305, .07)]),
-            (deep, 6.0, .95, 90, 1500, [(120, .20), (330, .18), (610, .14)])):
-        for k in range(2):
+    for bus, length, tail, lo, hi, back, taps in (
+            (hall, 3.8, 1.75, 140, 5600, .55, [(41, .30), (79, .20), (127, .16), (192, .12), (305, .07)]),
+            (deep, 6.0, .95, 90, 1500, .75, [(120, .20), (330, .18), (610, .14)])):
+        for k in range(4):                                 # and the walls behind answer a little later
             t = clock(length)
-            ir = noise(len(t), lo, hi) * np.exp(-tail * t) * smooth((t - .019) / .084)
+            ir = noise(len(t), lo, hi, rng if k < 2 else behind) * np.exp(-tail * t) * smooth((t - .019) / .084)
             ir *= .80 / np.linalg.norm(ir)
             for ms, level in taps:
                 ir[round(SR * (ms + k * 11) / 1000)] += level
-            mix[k] += fftconvolve(bus[k], ir)[:N]
+            tail_ = fftconvolve(bus[k % 2], ir)[:N]
+            if k < 2:
+                mix[k] += tail_
+                five[k] += tail_ * np.sqrt(1 - .5 * back * back)
+            else:
+                five[k + 1] += tail_ * back
     # Under water nothing sharp survives. Music keeps a little of its air.
-    for k in range(2):
-        dull = low(mix[k], 1900, 2)
-        mix[k] = mix[k] * (1 - .78 * wet) + dull * (.78 * wet)
-        mix[k] = sosfilt(butter(2, 27, btype="highpass", fs=SR, output="sos"), mix[k])
-    mix = (mix + over) * smooth(T / .5) * smooth((50.96 + END - T) / 1.5)
+    fade = smooth(T / .5) * smooth((50.96 + END - T) / 1.5)
+
+    def under(bus):
+        for k, x in enumerate(bus):
+            x = x * (1 - .78 * wet) + low(x, 1900, 2) * (.78 * wet)
+            bus[k] = sosfilt(butter(2, 27, btype="highpass", fs=SR, output="sos"), x)
+        return bus
 
     # ---- Master ------------------------------------------------------------------
-    for _ in range(3):
-        mix *= 10 ** ((LOUDNESS - loudness(mix)) / 20)
-        # Look-ahead limiter at -1.6 dBFS, 5 ms ahead with an 80 ms release.
-        peak = maximum_filter1d(np.abs(mix).max(0), int(.010 * SR))
-        gain = np.minimum(1, .83 / np.maximum(peak, 1e-9))
-        gain = np.minimum(uniform_filter1d(gain, int(.005 * SR)), gain)
-        slow = np.minimum(gain, uniform_filter1d(gain, int(.080 * SR)))
-        mix *= uniform_filter1d(slow, int(.004 * SR))
-    mix = np.clip(mix, -.9, .9)
+    def master(x, heard):
+        """To the target, and never over the ceiling. `heard` picks what counts as loud."""
+        for _ in range(3):
+            x *= 10 ** ((LOUDNESS - loudness(heard(x))) / 20)
+            # Look-ahead limiter at -1.6 dBFS, 5 ms ahead with an 80 ms release.
+            peak = maximum_filter1d(np.abs(x).max(0), int(.010 * SR))
+            gain = np.minimum(1, .83 / np.maximum(peak, 1e-9))
+            gain = np.minimum(uniform_filter1d(gain, int(.005 * SR)), gain)
+            slow = np.minimum(gain, uniform_filter1d(gain, int(.080 * SR)))
+            x *= uniform_filter1d(slow, int(.004 * SR))
+        return np.clip(x, -.9, .9)
+
+    mix = master((under(mix) + over) * fade, lambda x: x)
     wavfile.write(output, SR, np.rint(32767 * mix.T).astype("<i2"))
+    # What is behind counts for almost half as much again, and the subwoofer for nothing: BS.1770.
+    five = (under(five) + beside) * fade
+    six = master(np.stack([*five[:3], sub * fade, *five[3:]]), around)
+    wavfile.write(output.with_name("surround.wav"), SR, np.rint((2 ** 31 - 1) * six.T).astype("<i4"))
     output.with_suffix(".json").write_text(json.dumps(sorted(events, key=lambda e: e["start"]), indent=2) + "\n")
-    print(f"{len(events)} events. {loudness(mix):.1f} LUFS. Peak {20*np.log10(np.abs(mix).max()):.2f} dBFS.")
+    print(f"{len(events)} events. {loudness(mix):.1f} LUFS. Peak {20*np.log10(np.abs(mix).max()):.2f} dBFS. "
+          f"In 5.1: {loudness(around(six)):.1f} LUFS, {20*np.log10(np.abs(six).max()):.2f} dBFS.")
 
 
 if __name__ == "__main__":
