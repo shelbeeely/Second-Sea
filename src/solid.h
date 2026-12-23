@@ -33,11 +33,11 @@ struct Shader {
         float hit=0;
         for(int layer=0;layer<3;layer++){
             float s=layer==0?.86f:layer==1?1.7f:3.6f;
-            P q=p*s;
+            P q=p*s;q.x+=.37f*sinf(q.y*.9f+layer*2.1f);             // no two rows line up
             if(layer==2)q.y+=seconds*(1.2f+2.2f*rnd(int(floorf(q.x))*71+9));
             int i=int(floorf(q.x)),j=int(floorf(q.y));
             uint32_t h=hash32(i*7919+j*104729+layer*31337);
-            if(rnd(h)>(layer==2?.14f:.52f))continue;
+            if(rnd(h)>(layer==0?.10f:layer==1?.26f:.13f))continue;
             float rad=.16f+.26f*rnd(h+1);
             P o={i+.5f+(rnd(h+2)-.5f)*(1-2*rad),j+.5f+(rnd(h+3)-.5f)*(1-2*rad)},d=q-o;
             d.y*=.84f;float l=len(d)/rad;
@@ -46,33 +46,39 @@ struct Shader {
         return hit;
     }
     V flameColor(float x)const{return mix(V{1,.36f,.075f},V{1,.76f,.40f},clamp(x));}
-    // A Fresnel panel focuses the lamp to a parallel beam. Seen from outside,
-    // a ring looks bright only where its deflected ray meets the flame.
-    V glassPanel(P uv,V d,uint32_t panel)const{
-        float a=d.x/max(.05f,-d.z),b=d.y/max(.05f,-d.z);
-        float rad=len(uv)+1e-4f;P e=uv/rad;
-        const float w=1.38f,core=3.3f;
-        float ring=rad<core?0:floorf((rad-core)/w)+1,mid=rad<core?0:core+(ring-.5f)*w;
-        float q=rad<core?rad/core:(rad-core)/w-(ring-1);
-        float miss=rad<core?.24f*rad:(rad-mid)*.95f;
-        uint32_t h=hash32(panel*131+int(ring)*17+3);
-        P err={(rnd(h)-.5f)*1.5f,(rnd(h+1)-.5f)*1.9f};
-        V light;
-        for(int k=0;k<3;k++){
-            float n=(k-1)*.055f*min(rad,16.f);
-            float X=World::DRUM*a+e.x*(miss+n)+err.x,Y=World::DRUM*b*.62f+e.y*(miss+n)*.8f+err.y;
-            float l=expf(-sq(X/2.0f)-sq(Y/4.1f))+.085f*expf(-sq(X/7.2f)-sq(Y/9.5f))+.012f;
-            (k==0?light.x:k==1?light.y:light.z)=l;
+    // The lens ball. Six bull's-eyes stand about its waist, each a bright centre
+    // in even, unbroken rings that follow the ball. Like any Fresnel lens, one
+    // throws the lamp out along its own axis, so it flares only while it faces
+    // the lens. `n` is the point on the ball and `d` the ray, in the ball's own
+    // turning frame; `px` is the width of a pixel there.
+    V glassPanel(V n,V d,float px)const{
+        const float core=.19f,step=.078f;                       // in radians from the axis
+        // The eye that faces the lens has the wider reach. A point halfway between
+        // two belongs to neither, so there is no seam to see.
+        float own=-1e9f,next=-1e9f,rad=0;V axis;
+        for(int i=0;i<6;i++){
+            const float a=i*PI/3;const V e={sinf(a),0,cosf(a)};
+            const float r=acosf(clamp(dot(n,e),-1.f,1.f)),s=-r-.85f*acosf(clamp(-dot(d,e),-1.f,1.f));
+            if(s>own){next=own;own=s;rad=r;axis=e;}else next=max(next,s);
         }
-        float seam=rad<core?ss(1,.93f,q):ss(0,.16f,q)*ss(1,.80f,q);
-        V tint=flameColor(.25f+1.1f*light.y);
-        V c=light*tint*(g.lamp*2.9f*(.06f+.94f*seam*seam));
-        // Riser faces catch the sky as thin pale arcs.
-        V n=norm(V{-e.x*(rad<core?.25f*q:.34f+.02f*ring),-e.y*(rad<core?.25f*q:.34f+.02f*ring),1});
-        V m=d-n*(2*dot(d,n));
-        c+=env(m)*(.055f+.40f*bell((q-.95f)*22)*(rad>core))*V{.86f,1,.94f};
-        c+=V{.004f,.010f,.010f}+V{.05f,.026f,.008f}*(g.lamp*(.35f+.65f*seam));
-        return c;
+        const float round=ss(.92f,.74f,rad)*ss(0,.16f,own-next),facing=clamp(-dot(n,d));
+        const V out=norm(n*cosf(rad)-axis+V{0,1e-6f,0}),side={axis.z,0,-axis.x};
+        // Where the lamp stands as this ring sees it, off the axis of the eye.
+        const float x=dot(d,side)/max(.05f,-dot(d,axis)),y=.30f*d.y/max(.05f,-dot(d,axis));
+        const P off={x+.11f*rad*dot(out,side),y+.11f*rad*out.y};
+        const float fire=expf(-dot(off,off)/sq(.125f)),near=expf(-dot(off,off)/sq(.42f));
+        // Rings: a dark riser, then a face that rounds up to the next one. They
+        // soften to plain glass where a ring is only a few pixels wide.
+        const float fine=ss(2.f,6.f,step*World::LENS_BALL*(.35f+.65f*facing)/px)*round;
+        const float q=rad<core?rad/core:fract((rad-core)/step);
+        const float face=rad<core?ss(1.f,.90f,q):ss(0,.20f,q)*ss(1,.86f,q);
+        const float cut=1-fine*(1-face);
+        V c=V{.17f,.070f,.022f}*(g.lamp*(.30f+.70f*facing*facing)*(.45f+.55f*cut)*(1+1.6f*near*round));
+        c+=flameColor(.35f+.9f*fire)*(g.lamp*2.2f*fire*round*(.10f+.90f*cut*cut)*(rad<core?1.15f:1.f));
+        // The faces lean, and catch a little of the sky.
+        const V lean=norm(n+out*(fine*(rad<core?.10f*q:.05f+.26f*q)));
+        c+=env(d-lean*(2*dot(d,lean)))*(.045f+.16f*fine*(rad>core)*bell((q-.80f)*9))*V{.86f,1,.94f};
+        return c+V{.004f,.008f,.008f};
     }
     V bump(V n,V p,float f,float amount)const{
         V q=p*f;float e=.35f;
@@ -104,7 +110,7 @@ struct Shader {
                 if(drop>0&&dot(n,d)<0){
                     glare+=tint*V{.55f,.70f,.74f}*(drop*.10f*bell((bend.y-.52f)*5)*bell((bend.x+.25f)*3));
                     glare+=tint*V{1,.55f,.2f}*(drop*g.lamp*.22f*bell((bend.y+.55f)*5));
-                    d=norm(d+(side*bend.x+V{0,bend.y,0})*(-.55f*drop));
+                    d=norm(d+(side*bend.x+V{0,bend.y,0})*(-.16f*drop));
                     tint*=1-.22f*drop;
                 }
                 // Ruby in the glass: deepest at the limb, where the path is longest.
@@ -242,11 +248,7 @@ struct Shader {
             base=V{.05f,.01f,.01f};gloss=.4f;power=60;
             break;}
         case FLAME:return flameColor(1)*(9*g.lamp+1);
-        case LENS:{
-            float a=-(id*PI/3.f);V l=I.dir(d);
-            l={l.x*cosf(a)+l.z*sinf(a),l.y,l.z*cosf(a)-l.x*sinf(a)};
-            if(l.z>0)l.z=-l.z;
-            return glassPanel(uv,l,id);}
+        case LENS:return glassPanel(norm(q),I.dir(d),dist/2200);
         case TUNNEL:
             base=V{.17f,.16f,.135f}*(1+.5f*fbm3(q*.4f,3));gloss=.12f;power=20;
             if(g.under)emit=V{1,.54f,.19f}*(g.gate*g.berth*.55f*(.7f+.6f*fbm3(q*.3f,2)));

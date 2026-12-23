@@ -215,8 +215,8 @@ struct Track {
 inline const Track& track(){static const Track t;return t;}
 struct World {
     Mesh tower,rock,lens,pod,line,doorL,doorR,buoy,tongue,city,spire;
-    static constexpr float GATE_Z=132,GATE_HALF=33,GATE_SPRING=-318,DRUM=17.2f;
-    static constexpr float OPTIC=.42f,GLOBE=12.2f,FEET=-98;   // scale of the optic, the glass about it, the guardian's plinth
+    static constexpr float GATE_Z=132,GATE_HALF=33,GATE_SPRING=-318;
+    static constexpr float GLOBE=12.2f,LENS_BALL=11.2f,FEET=-98;   // the lamp glass, the lens inside it, the guardian's plinth
     static constexpr V GATE={0,-186,-24};       // offset of the submerged lock
 
     // ---- Lighthouse ------------------------------------------------------
@@ -376,10 +376,8 @@ struct World {
         b.mat=BRASS;b.lathe({{.1f,-R-3.5f},{1.5f,-R-3.2f},{2.0f,-R-2.3f},{1.7f,-R-1.7f},{3.4f,-R-.9f},{4.3f,-R-.1f},{4.0f,-R+.5f}},144);
         // A yoke from wrist to wrist, so it is carried and does not float.
         b.mat=BRONZE;{vector<V> bar;for(int i=0;i<=24;i++){const float f=mix(-1.f,1.f,i/24.f);bar.push_back({10.0f*f,-R-2.6f+.2f*(1-f*f),2.7f*f*f});}b.tube(bar,.62f,.62f,12);}
-        // Lamp, pedestal and mercury bath, at the scale of the optic.
-        b.k=OPTIC;
-        b.mat=BRASS;b.lathe({{15,-26},{15,-25.5f},{11,-24.6f},{9,-22.4f}},48);
-        b.mat=FLAME;b.lathe({{.1f,-4.2f},{1.6f,-3.2f},{2.1f,0},{1.6f,3.2f},{.1f,4.2f}},20);
+        // The flame, in the middle of the lens ball.
+        b.k=.42f;b.mat=FLAME;b.lathe({{.1f,-4.2f},{1.6f,-3.2f},{2.1f,0},{1.6f,3.2f},{.1f,4.2f}},20);
     }
     // Upright on both feet, broad at the shoulder, wrapped from the waist and
     // tapering to the ankle, with both arms raised to the light.
@@ -724,24 +722,12 @@ struct World {
         }
     }
     void optic(){
-        // Six bull's-eye panels around the lamp. The glass itself is shaded
-        // from its focal length, so a whole panel flares only on axis.
-        Builder b(lens);b.k=OPTIC;
-        float half=DRUM*tanf(PI/6);
-        for(int i=0;i<6;i++){
-            b.yaw(i*PI/3);b.mat=LENS;b.id=i;
-            float z=DRUM,w=half-.62f,t=21.5f;
-            V a={-w,-t,z},c={w,-t,z},d={w,t,z},e={-w,t,z};
-            b.tri(a,c,d,{-w,-t},{w,-t},{w,t});b.tri(a,d,e,{-w,-t},{w,t},{-w,t});
-            b.mat=BRASS;
-            b.yaw(i*PI/3+PI/6);float r=DRUM/cosf(PI/6);
-            b.box(-.8f,.8f,-22.4f,22.4f,r-1.3f,r+.35f,.15f);
-            b.yaw(i*PI/3);
-            for(int s:{-1,1})b.box(-half,half,s>0?21.3f:-22.6f,s>0?22.6f:-21.3f,z-1,z+.6f,.2f);
-        }
-        b.yaw(0);
-        b.lathe({{DRUM*1.02f,22.4f},{DRUM*.7f,24.6f},{4,25.2f}},36);
-        b.lathe({{11,-24.6f},{DRUM*.96f,-23.6f},{DRUM*1.06f,-22.4f}},36);
+        // A ball of cast glass just inside the ruby one, with six round
+        // bull's-eyes about its waist. Their rings are shaded, not modelled:
+        // see glassPanel(), which lights one only while it faces the lens.
+        Builder b(lens);b.mat=LENS;vector<P> p;
+        for(int i=0;i<=48;i++){const float f=PI*(i/48.f-.5f);p.push_back({max(0.f,LENS_BALL*cosf(f)),LENS_BALL*sinf(f)});}
+        b.lathe(p,144);
     }
     // ---- Basalt ----------------------------------------------------------
     // Columnar jointing: a jittered honeycomb whose cells break at different
