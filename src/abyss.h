@@ -88,12 +88,12 @@ struct Murk {
     float day=1;                                    // how much of the blue from above
     // The city is an island of light in dark water. The light stands in pools
     // between the towers, one bright and nearly white, the others green; at its
-    // right edge the floor drops into a trench that glows blue from below, and at
-    // its left edge a hot vent smoulders behind the towers. `tall` is how much further up it reaches.
+    // right edge the shelf breaks off into a trench that glows blue from below, and in
+    // the south the vent smoulders that Hephaestus lives off. `tall` is how much further up it reaches.
     struct Well {V at;float wide,tall;V ink;};
     static constexpr Well WELL[]={{{-190,40,-700},150,1.9f,{.035f,1.10f,.74f}},{{150,70,-860},185,2.2f,{.24f,1.45f,1.08f}},{{800,40,-640},150,1.7f,{.05f,.98f,.60f}},
-        {{-640,30,-330},150,1.3f,{.03f,.80f,.48f}},{{1210,-20,-780},235,2.3f,{.05f,.80f,2.10f}}};
-    static constexpr V VENT={-1195,-30,-330};
+        {{-640,30,-330},150,1.3f,{.03f,.80f,.48f}},{{1300,-40,-560},235,2.3f,{.05f,.80f,2.10f}}};
+    static constexpr V VENT={Rapture::at(Rapture::HEPHAESTUS).x,Rapture::CONE-22,Rapture::at(Rapture::HEPHAESTUS).y-34};
     // Searchlights on the roofs, feeling about in the water above them.
     struct Beam {V at,to;};
     Beam beam[5]={};
@@ -119,7 +119,7 @@ struct Murk {
             const V a={(o.x-VENT.x)/wide,(o.y-VENT.y)/(wide*tall),(o.z-VENT.z)/wide},b={d.x/wide,d.y/(wide*tall),d.z/wide};
             const float k=dot(b,b),s=-dot(a,b)/k,off=dot(a,a)-k*s*s;if(off>7||s<=0)continue;
             const float root=sqrtf(k),part=.5f*(erff((far-s)*root)+erff(s*root));
-            sum+=ink*(glow*sigma*expf(-off-s*sigma*.8f)*part*1.7725f/root*(1+.16f*sinf(seconds*1.9f+wide)+.09f*sinf(seconds*4.7f)));
+            sum+=ink*(.42f*glow*sigma*expf(-off-s*sigma*.8f)*part*1.7725f/root*(1+.16f*sinf(seconds*1.9f+wide)+.09f*sinf(seconds*4.7f)));
         }
         return sum;
     }
@@ -173,7 +173,7 @@ void Plate::skyline(){
     Murk murk{1.f/1250,c.city*lift*1.30f,c.t,1080.f,c.flash};
     murk.day=day;murk.lights();
     Rig shade=g;shade.city*=.55f;shade.zenith=V{.010f,.052f,.070f};
-    veil.assign(img.size(),{});cover.assign(img.size(),0);
+    veil.assign(img.size(),{});cover.assign(img.size(),0);fore.assign(img.size(),0);
     const int spp=5;
     int first=max(0,int((c.line-(c.held?90:24))*s));
     vector<int> surface(w,0);
@@ -189,6 +189,9 @@ void Plate::skyline(){
             V d=c.town.ray((i+jx)*px,(j+jy)*px);Hit hit;
             if(!streets.nearest(c.town.eye,d,hit)){reach+=3600;continue;}
             bool spire=hit.inst==1;
+            // The mountain is drawn after the city, as part of the coast. What stands well
+            // south of it, Hephaestus most of all, is in front of it.
+            if(!spire&&c.town.eye.z+d.z*hit.t>-440)fore[size_t(j)*w+i]+=1.f/spp;
             Shader sh{streets,spire?shade:g,cell+k*977u,0};
             V col=sh.shade(c.town.eye,d,hit,1)*expf(-hit.t*murk.sigma*.85f);
             float peak=max({col.x,col.y,col.z});col*=min(1.f,5/(peak+1e-5f));

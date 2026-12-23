@@ -107,7 +107,7 @@ void Plate::drowned(){
             Shader sh{set,g,seed};
             V col=sh.shade(cam.eye,d,hit);float peak=max({col.x,col.y,col.z});
             // Water between here and there, thicker toward the bottom.
-            float T=.93f*expf(-(SEA-p.y)/900)*ss(-1010,-700,p.y),solid=ss(-1090,-930,p.y)*mix(ss(352,262,abs(p.x)+34*field.n(p.y*.035f,p.x>0?3.f:9.f)),1.f,ss(-860,-690,p.y));
+            float T=.93f*expf(-(SEA-p.y)/900)*ss(-1010,-700,p.y),solid=ss(-1090,-930,p.y)*mix(ss(352,262,abs(p.x)+34*field.n(p.y*.035f,p.x>0?3.f:9.f)),1.f,ss(-860,-690,p.y));solid*=1-(fore.empty()?0.f:fore[size_t(j)*w+i]);
             sum+=(col*(min(1.f,14/(peak+1e-5f))*T)+mist*(1-T))*solid;cover+=solid;
         }
         if(cover>0){V& p=pix(i,j);p=p*(1-cover/spp)+sum/spp;}

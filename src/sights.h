@@ -1,55 +1,13 @@
 #pragma once
 #include "dive.h"
+#include "landmarks.h"
 #include "colossus.h"
 // What there is to see on the way down: two depth plates on the rock, the crabs,
-// a diver, an arm out of the dark, and in the city three bridges, a colossus,
+// a diver, an arm out of the dark, and in the city its landmarks, a colossus,
 // four names in neon and a second bathysphere on its rounds. Drawn only in the
 // farewell and in the bottle, so the city she passes earlier is left alone.
-struct Sights {
+struct Sights : Letters {
     Mesh gauge,quarter,route,word[4],weed,diver,crab[2];
-    // An alphabet of single strokes, as a glass-bender would lay them out. One
-    // unit high; only the letters the film needs.
-    struct Glyph {float wide;vector<vector<P>> stroke;};
-    static Glyph glyph(char ch){
-        auto arc=[](P o,float rx,float ry,float from,float to,int n){vector<P> p;for(int i=0;i<=n;i++){const float a=mix(from,to,float(i)/n);p.push_back({o.x+rx*cosf(a),o.y+ry*sinf(a)});}return p;};
-        auto join=[](vector<P> a,const vector<P>& b){a.insert(a.end(),b.begin(),b.end());return a;};
-        const float q=PI/2;
-        switch(ch){
-            case 'A':return{.66f,{{{0,0},{.33f,1},{.66f,0}},{{.13f,.36f},{.53f,.36f}}}};
-            case 'B':return{.56f,{join(join({{0,0},{0,1},{.28f,1}},arc({.28f,.77f},.24f,.23f,q,-q,8)),{{0,.54f}}),join(arc({.30f,.27f},.26f,.27f,q,-q,8),{{0,0}})}};
-            case 'E':return{.52f,{{{.52f,1},{0,1},{0,0},{.52f,0}},{{0,.54f},{.42f,.54f}}}};
-            case 'F':return{.52f,{{{0,0},{0,1},{.52f,1}},{{0,.54f},{.42f,.54f}}}};
-            case 'H':return{.60f,{{{0,0},{0,1}},{{.60f,0},{.60f,1}},{{0,.54f},{.60f,.54f}}}};
-            case 'I':return{.02f,{{{0,0},{0,1}}}};
-            case 'L':return{.50f,{{{0,1},{0,0},{.50f,0}}}};
-            case 'M':return{.78f,{{{0,0},{.06f,1},{.39f,.26f},{.72f,1},{.78f,0}}}};
-            case 'N':return{.62f,{{{0,0},{0,1},{.62f,0},{.62f,1}}}};
-            case 'O':return{.76f,{arc({.38f,.5f},.38f,.5f,q,q+TAU,22)}};
-            case 'P':return{.54f,{join(join({{0,0},{0,1},{.28f,1}},arc({.28f,.74f},.26f,.26f,q,-q,8)),{{0,.48f}})}};
-            case 'R':return{.58f,{join(join({{0,0},{0,1},{.28f,1}},arc({.28f,.74f},.26f,.26f,q,-q,8)),{{0,.48f}}),{{.26f,.48f},{.58f,0}}}};
-            case 'S':return{.54f,{join(arc({.28f,.75f},.25f,.25f,.35f,q*2.9f,10),arc({.27f,.26f},.27f,.26f,q*.95f,-q*1.85f,11))}};
-            case 'T':return{.60f,{{{0,1},{.60f,1}},{{.30f,1},{.30f,0}}}};
-            case 'Y':return{.62f,{{{0,1},{.31f,.50f},{.62f,1}},{{.31f,.50f},{.31f,0}}}};
-            case 'Z':return{.58f,{{{0,1},{.58f,1},{0,0},{.58f,0}}}};
-            case '\'':return{.06f,{{{.06f,1},{.02f,.76f}}}};
-            case '0':return{.58f,{arc({.29f,.5f},.29f,.5f,q,q+TAU,20)}};
-            case '1':return{.22f,{{{0,.80f},{.22f,1},{.22f,0}}}};
-            case '8':return{.56f,{arc({.28f,.76f},.23f,.24f,-q,-q+TAU,16),arc({.28f,.26f},.28f,.26f,q,q+TAU,16)}};
-        }
-        return{.30f,{}};
-    }
-    static float width(const char* s,float cap,float gap){float w=0;for(;*s;s++)w+=(glyph(*s).wide+gap)*cap;return w-gap*cap;}
-    // A word in bent tube, centred at `o` and facing the lens. `id` counts letters
-    // on from the first, for the ones that come on in turn; `step` keeps it still.
-    static void write(Builder& b,const char* s,V o,float cap,float r,uint32_t id,int step=1,bool down=false,float gap=.26f,float arch=0){
-        const int count=int(strlen(s));const float half=width(s,cap,gap)/2;float x=-half;
-        for(int i=0;i<count;i++){
-            const Glyph g=glyph(s[i]);b.id=id+i*step;
-            const P at=down?P{-g.wide*cap/2,(count-1)*cap*.62f-i*cap*1.24f-cap/2}:P{x,-cap/2-arch*sq((x+g.wide*cap/2)/half)};
-            for(const auto& line:g.stroke){vector<V> p;for(P q:line)p.push_back(o+V{at.x+q.x*cap,at.y+q.y*cap,0});for(size_t n=0;n<p.size();n++){if(n)b.tube({p[n-1],p[n]},r,r,8);b.ball(p[n],r,8);}}
-            x+=(g.wide+gap)*cap;
-        }
-    }
     // ---- On the rock ------------------------------------------------------
     // The lamps over each plate come on as the bathysphere comes down to it.
     static constexpr V PLATE[2]={{152,-585,202},{158,-662,210}};
@@ -147,26 +105,6 @@ struct Sights {
         m.build();
     }
     // ---- In the city ------------------------------------------------------
-    static void bridge(Builder& b,V a,V c,float bow,float rise,int n){
-        const V along=c-a,side=norm(V{-along.z,0,along.x});
-        auto deck=[&](float u,float x,float y){const float f=4*u*(1-u);return mix(a,c,u)+side*(bow*f+x)+V{0,7*f+y,0};};
-        auto run=[&](float x,float y,float r){vector<V> p;for(int i=0;i<=n;i++)p.push_back(deck(float(i)/n,x,y));b.tube(p,r,r,6);};
-        b.mat=CONCRETE;b.id=771;
-        for(int i=0;i<n;i++){const float u=float(i)/n,v=float(i+1)/n;for(int f:{0,1}){const float y=f?0:-4;V p[]={deck(u,-9,y),deck(v,-9,y),deck(v,9,y),deck(u,9,y)};f?b.quad(p[0],p[1],p[2],p[3]):b.quad(p[3],p[2],p[1],p[0]);}}
-        for(int s:{-1,1}){
-            b.mat=IRON;b.id=0;run(s*9.f,1,2.0f);run(s*9.f,-13,1.8f);
-            for(int i=0;i<n;i++)b.tube({deck(float(i)/n,s*9.f,i%2?1.f:-13.f),deck(float(i+1)/n,s*9.f,i%2?-13.f:1.f)},.9f,.9f,5);
-            // The arch rides over the deck and carries it.
-            vector<V> top;for(int i=0;i<=n;i++){const float u=float(i)/n;top.push_back(deck(u,s*9.f,-6+rise*4*u*(1-u)));}
-            b.tube(top,3.2f,3.2f,8);for(int i=2;i<n-1;i++)b.tube({deck(float(i)/n,s*9.f,0),top[i]},.7f,.7f,5);
-            b.mat=GLOW;b.id=0;for(int i=1;i<n;i+=2)b.ball(deck(float(i)/n,s*10.f,6),1.9f,8);
-        }
-        for(V p:{a,c}){                                              // stepped pylons, each with a lamp
-            const float h=p.y+rise*.62f;b.mat=CONCRETE;b.id=772;
-            b.box(p.x-17,p.x+17,0,h*.72f,p.z-17,p.z+17,1.2f);b.box(p.x-12.5f,p.x+12.5f,h*.72f,h*.90f,p.z-12.5f,p.z+12.5f,1.2f);b.box(p.x-8,p.x+8,h*.90f,h,p.z-8,p.z+8,1);
-            b.mat=GLOW;b.id=0;b.ball(p+V{0,h-p.y+6,0},4.2f,10);
-        }
-    }
     // The colossus: a slim figure drawn up to its full height, arms raised and hands
     // joined overhead, before a fan of bronze that springs from its feet. The figure
     // is not ours: see colossus.h.
@@ -199,8 +137,8 @@ struct Sights {
     // `aside` is how far they move over on the roofs when they grow in the bottle.
     struct Sign {const char* text;V at;float cap,r;bool down;float aside;};
     static constexpr Sign SIGNS[4]={
-        {"FINLEY",{1014,344,-236},29,2.6f,true,-40},{"BELLA MIA'S",{716,330,-520},31,2.5f,false,-16},
-        {"SIR PRIZE",{-34,296,-122},30,2.7f,false,-92},{"FLEET HALL",{-731,352,30},32,2.3f,false,36}};
+        {"FINLEY",{-838,372,-262},29,2.6f,true,0},{"BELLA MIA'S",{724,360,-560},31,2.5f,false,0},
+        {"SIR PRIZE",{812,262,-330},30,2.7f,false,0},{"FLEET HALL",{1036,410,-500},32,2.3f,false,0}};
     static constexpr float GROWN=1.42f;
     enum Gas {OWN,CYAN,GOLD,RED,VIOLET,MINT,IVORY,PINK};           // solid.h has the colours
     enum Enamel {OXBLOOD,ROSE,FAN,NAVY,STEEL,TEAL,SCARLET};
@@ -298,35 +236,34 @@ struct Sights {
         }
         if(t>50)all.push_back(round(t));
         for(size_t k=0;k<std::size(WEED);k++){
-            Instance i=Instance::turned(weed,{WEED[k].x,-4,WEED[k].y},k*1.7f);const float a=.085f*sinf(t*.8f+k*1.9f)+.04f*sinf(t*1.7f+k),c=cosf(a),q=sinf(a);
-            for(V* v:{&i.x,&i.y,&i.z})*v={v->x*c+v->y*q,v->y*c-v->x*q,v->z};
+            const V o=WEED[k];Instance i=Instance::turned(weed,{o.x,Rapture::ground({o.x,o.y})-3,o.y},k*1.7f);const float a=.085f*sinf(t*.8f+k*1.9f)+.04f*sinf(t*1.7f+k),c=cosf(a),q=sinf(a);
+            for(V* v:{&i.x,&i.y,&i.z})*v=V{v->x*c+v->y*q,v->y*c-v->x*q,v->z}*(1/o.z);
             all.push_back(i);
         }
     }
     // The city has lines of its own, with stops, and other bathyspheres on them,
     // built like ours. This one runs over the low roofs in front of the great bell.
-    static constexpr float FIRST=-250,LAST=905;              // from one stop to the other
+    static constexpr float FIRST=-120,LAST=1035;              // from one stop to the other
     static constexpr float JOIN=FIRST+14+75*9.5f;            // where it is when the picture turns out to be a bottle
-    static V lane(float x,float side=0,float up=0){const float a=PI*(x-FIRST)/(LAST-FIRST);return{x,250+up,-40-16*sinf(a)-side};}
+    static V lane(float x,float side=0,float up=0){const float a=PI*(x-FIRST)/(LAST-FIRST);return{x,222+up,-40-16*sinf(a)-side};}
     void railway(){
         Builder b(route);constexpr float LOW=-26.6f;
         auto along=[&](float z,float y,float r,int sides){vector<V> p;for(int k=0;k<=70;k++)p.push_back(lane(mix(FIRST,LAST,k/70.f),z,LOW+y));b.tube(p,r,r,sides);};
         b.mat=BRASS;b.id=910;for(int k:{-1,1})along(k*9.f,-1.3f,1.35f,6);
-        b.mat=IRON;b.id=911;for(int k:{-1,1})along(k*9.f,-4.6f,1.6f,6);along(0,-13,1.7f,6);
+        b.mat=IRON;b.id=911;for(int k:{-1,1})along(k*9.f,-4.6f,1.6f,6);
         int n=0;for(float x=FIRST;x<LAST-13;x+=13,n++){
             b.mat=IRON;b.id=911;b.tube({lane(x,-12,LOW-3),lane(x,12,LOW-3)},1.1f,1.1f,5);
-            for(int k:{-1,1}){b.tube({lane(x,k*9.f,LOW-4.2f),lane(x+6.5f,0,LOW-13)},.8f,.8f,4);b.tube({lane(x+6.5f,0,LOW-13),lane(x+13,k*9.f,LOW-4.2f)},.8f,.8f,4);}
             if(n%6==3){const V p=lane(x,-13.5f,LOW-1.5f);b.tube({lane(x,-11,LOW-3),p},.9f,.9f,4);b.mat=GLOW;b.id=4;b.ball(p+V{0,1.2f,0},1.7f,8);}
         }
         // Piers, where there is room for them between the houses.
         float last=-1e9f;for(float x=FIRST+12;x<=LAST-6;x+=6){
             if(x-last<130)continue;
-            const V p=lane(x);bool room=true;for(const World::Block& k:World::plan())if(k.id&&len(P{p.x,p.z}-k.at)<k.half*1.15f+22)room=false;
+            const V p=lane(x);bool room=true;for(const World::Block& k:World::plan())if((k.id||k.kind==World::SITE)&&len(P{p.x,p.z}-k.at)<k.half*1.15f+22)room=false;
             if(!room)continue;
-            last=x;b.mat=IRON;b.id=911;const float top=p.y+LOW-13;
-            auto leg=[&](int k,float y){return V{p.x,y,p.z+k*(8+14*(top-y)/200)};};
-            for(int k:{-1,1})b.tube({lane(x,-k*9.f,LOW-4.5f),leg(k,top-4),leg(k,-6)},1.8f,2.6f,6);
-            for(float y=top-8;y>30;y-=40)for(int k:{-1,1})b.tube({leg(k,y),leg(-k,y-40)},.9f,.9f,4);
+            last=x;b.mat=IRON;b.id=911;const float top=p.y+LOW-5;
+            // One slender post with a fork at its head. The line only guides the ball, it carries no road.
+            for(int k:{-1,1})b.tube({lane(x,-k*9.f,LOW-4.5f),{p.x,top-22,p.z}},1.5f,1.8f,6);
+            b.tube({{p.x,top-20,p.z},{p.x,Rapture::ground({p.x,p.z})-8,p.z}},2.0f,3.0f,7);
         }
         // A stop at either end: a platform behind the line under a rounded canopy, and
         // over it the sign of the line, a dark disc in a ring of light.
@@ -342,15 +279,18 @@ struct Sights {
             b.mat=GLOW;b.id=4;b.tube(ring,1.5f,1.5f,7);
         }
     }
-    // Weed, in clumps that sway from the foot.
-    static constexpr P WEED[]={{-352,-60},{-300,-150},{-238,-40},{-420,-170},{-150,-30},{640,-40},{720,-96},{1010,-60}};
+    // Weed, in stands as tall as houses. It grows thick round Arcadia, the market and the
+    // range, and thinner by the wharf. Each stand sways from its foot, and none stands in
+    // front of a name. The last number is how tall it is.
+    static constexpr V WEED[]={{262,-206,1.02f},{208,-262,1.20f},{300,-160,.78f},{352,-138,.66f},{618,-150,.72f},{656,-190,1.0f},{690,-330,1.28f},{830,-262,.80f},{968,-250,1.0f},{986,-170,.80f},{846,-170,.50f},{684,-420,1.05f},{-318,-330,.92f},{-296,-196,.60f}};
     void kelp(){
-        Builder b(weed);b.mat=CONCRETE;b.id=780;
-        for(int k=0;k<11;k++){
-            const float a=k*2.4f,far=5+3.1f*k,tall=96+58*rnd(hash32(k*31u+5)),lean=.5f+.5f*rnd(hash32(k*17u+3));vector<V> p;
-            for(int i=0;i<=9;i++){const float u=i/9.f;p.push_back({far*sinf(a)+(9*sinf(u*5+k)+16*lean*u)*u,tall*u,far*cosf(a)+7*sinf(u*4.3f+k*2)*u});}
-            b.tube(p,1.7f,.4f,5);
-            for(int i=1;i<9;i++)for(int e:{-1,1}){const V o=p[i],q=o+V{e*(13.f-i*.5f),11,(i%2?5.f:-5.f)},m=(o+q)*.5f+V{0,-2.6f,0},t=m+V{0,5.2f,0};b.tri(o,m,q);b.tri(o,q,t);b.tri(o,q,m);b.tri(o,t,q);}
+        Builder b(weed);b.mat=CONCRETE;b.id=781;
+        for(int k=0;k<13;k++){
+            const float a=k*2.4f,far=5+3.4f*k*.6f,tall=170+92*rnd(hash32(k*31u+5)),lean=.5f+.5f*rnd(hash32(k*17u+3));vector<V> p;const int n=15;
+            for(int i=0;i<=n;i++){const float u=float(i)/n;p.push_back({far*sinf(a)+(11*sinf(u*7+k)+20*lean*u)*u,tall*u,far*cosf(a)+9*sinf(u*6.3f+k*2)*u});}
+            b.tube(p,1.8f,.5f,5);
+            // Broad blades with a wave in them, a pair at every joint.
+            for(int i=1;i<n;i++)for(int e:{-1,1}){const V o=p[i],q=o+V{e*(19.f-i*.55f),9,(i%2?7.f:-7.f)},m=(o+q)*.5f+V{0,-3.6f,e*2.f},t=m+V{0,7.6f,0};b.tri(o,m,q);b.tri(o,q,t);b.tri(o,q,m);b.tri(o,t,q);}
         }
     }
     // It leaves its stop as ours comes down, and in the bottle draws slowly up to the other.
@@ -362,9 +302,7 @@ struct Sights {
     Sights(){
         plates();crabs();suit();statue();railway();kelp();neon();
         Builder b(quarter);
-        bridge(b,{-1000,212,-36},{-570,212,-52},34,92,20);
-        bridge(b,{694,196,-196},{1046,204,-248},30,84,18);
-        bridge(b,{82,212,-846},{-186,220,-694},-26,76,16);
+        Landmarks::all(b);
         for(Mesh* m:{&gauge,&quarter,&route,&word[0],&word[1],&word[2],&word[3],&weed,&diver,&crab[0],&crab[1]})m->build();
     }
 };

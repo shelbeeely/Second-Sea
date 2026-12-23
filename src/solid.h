@@ -169,6 +169,7 @@ struct Shader {
             n=bump(n,q,.85f,.10f);
             gloss=(.035f+.11f*ss(.05f,.4f,run))*g.wet;power=26;
             if(m==CONCRETE){base=V{.05f,.062f,.06f}*(1+.5f*broad);gloss=.02f;emit=flood(p,flat);}
+            if(m==CONCRETE&&id==781){base=V{.040f,.078f,.026f}*(1+.7f*broad);emit=V{.026f,.085f,.020f}*(g.city*.42f*(.35f+.65f*abs(n.z))*(.55f+.45f*broad*2));}   // weed, olive where the light of the streets comes through it
             break;}
         case BRONZE:case DOOR:{
             float age=fbm3(q*.14f+V{5,2,8},4),fine=fbm3(q*1.3f,3);
@@ -288,8 +289,9 @@ struct Shader {
             base=V{.020f,.030f,.028f};gloss=.5f;power=70;
             break;}
         case TUBE:{
-            float seg=fract((q.x+q.z)*.055f);
-            emit=mix(V{.10f,.80f,.48f},V{1,.70f,.30f},sq(heart(p)))*(g.city*(.07f+.46f*ss(.45f,.0f,abs(seg-.5f))*ss(-.2f,.5f,n.y+.5f)));
+            // The light of the lamps on the deck, lying on the glass behind them.
+            const float seg=fract((q.x+q.z)*.040f),low=ss(1,.0f,abs(flat.y));
+            emit=(V{.30f,.86f,.66f}*(.16f+.30f*low)+V{1,.74f,.40f}*(.42f*expf(-sq((seg-.5f)/.17f))*low))*g.city;
             base=V{.02f,.04f,.04f};gloss=.35f;power=50;
             break;}
         case NEON:{
@@ -325,9 +327,12 @@ struct Shader {
             else emit=V{1,.74f,.38f}*(3.2f*on);
             break;}
         case GLOW:{
-            static const V ink[]={{1,.62f,.24f},{1,.58f,.20f},{.70f,1,.96f},{.16f,.44f,.42f},{1,.60f,.22f},{.80f,1,.98f},{1,.10f,.05f},{.26f,.46f,.44f}};
-            static const float power_[]={3.0f,4.6f,2.6f,1,1.9f,4.0f,2.0f,.6f};
-            emit=ink[id%8]*power_[id%8];
+            // From 8 on they are the ones landmarks.h names.
+            static const V ink[]={{1,.62f,.24f},{1,.58f,.20f},{.70f,1,.96f},{.16f,.44f,.42f},{1,.60f,.22f},{.80f,1,.98f},{1,.10f,.05f},{.26f,.46f,.44f},
+                {.74f,1,.86f},{1,.64f,.26f},{1,.17f,.022f},{.95f,1,.56f},{.30f,1,.62f},{1,.12f,.05f},{1,.72f,.36f},{1,.56f,.20f}};
+            static const float power_[]={3.0f,4.6f,2.6f,1,1.9f,4.0f,2.0f,.6f, 1.5f,1.7f,5.2f,4.2f,1.7f,1.7f,2.6f,.8f};
+            emit=ink[id%16]*power_[id%16];
+            if(id==10)emit*=.70f+.45f*field.n(p.x*.09f+g.seconds*.7f,p.y*.09f-g.seconds*1.9f);
             if(id<2)emit*=g.city;                            // street lamps and the lantern go on with the rest
             if(id==3)emit*=.72f*(.10f+.75f*sq(clamp(.5f+.5f*n.y))+.35f*powf(1-min(1.f,abs(dot(n,d))),2))*(.35f+.65f*ss(2,42,q.y));   // by its own lamp, from above
             base=V{.03f,.04f,.04f};gloss=.3f;power=50;
@@ -347,11 +352,25 @@ struct Shader {
                 +V{1,.52f,.17f}*((id?8.f:15.f)*gold/(1+r2/2600)))*(shown*(id?1.25f:1-.55f*ss(.1f,-.35f,drip)));
             gloss=.3f;power=22;n=bump(n,q,.4f,id?.02f:.08f);
             break;}
-        case SEABED:
-            base=V{.050f,.062f,.056f}*(1+fbm3(q*.03f,4));
-            // Lamplight along the avenue.
-            emit=V{.62f,.42f,.17f}*(g.city*.30f*expf(-sq((q.x-World::HEART.x)/46))*ss(-330,-130,q.z)*(.55f+.45f*bell((fract((q.z-World::HEART.y-258)/58+.5f)-.5f)*4)));
+        case PLATE:                                             // the skin of the airliner, dull after years
+            base=V{.30f,.33f,.33f}*(1+.35f*fbm3(q*.10f,3));base*=1-.30f*ss(.03f,0,min(fract(q.y/17),fract(q.x/23)));
+            emit=base*V{.10f,.50f,.36f}*(g.city*.34f*(.35f+.65f*clamp(.5f+.5f*n.z)));gloss=.3f;power=30;
             break;
+        case SEABED:{
+            base=V{.050f,.062f,.056f}*(1+fbm3(q*.03f,4));
+            // Where it is steep it is the bare black rock of the ridge, in columns.
+            const float steep=ss(.88f,.60f,abs(flat.y));
+            if(steep>0){const float a=atan2f(q.z-Rapture::SUMMIT.y,q.x-Rapture::SUMMIT.x)*30,rib=fbm3(V{a,q.y*.012f,q.x*.01f},4),bed=fbm3(V{q.x*.006f,q.y*.055f,q.z*.006f},3);
+                base=mix(base,V{.040f,.044f,.048f}*(1+1.1f*rib+.6f*bed),steep);n=bump(n,V{q.x,q.y*.22f,q.z},.075f,.30f*steep);}
+            // The young cone has cracks in it, and there is fire in them.
+            const P hot=P{q.x,q.z}-Rapture::at(Rapture::HEPHAESTUS);const float far=len(hot);
+            if(far<230){
+                const float a=atan2f(hot.x,hot.y),wind=.20f*field.n(far*.045f,a*1.3f+4)+.07f*field.n(far*.16f,a*3),u=(a/TAU+.5f)*17+wind*2.4f,own=abs(fract(u)-.5f)*far*TAU/17,id_=floorf(u);
+                const float reach=ss(150+70*rnd(hash32(uint32_t(int(id_)+90))),110,far),heat=(.65f+.5f*field.n(far*.05f-g.seconds*.35f,id_*3));
+                emit+=V{1,.20f,.028f}*(g.city*heat*reach*(3.4f*expf(-sq(own/2.1f))+.34f*expf(-own/11)));base*=1-.4f*reach;}
+            // Lamplight along the avenue.
+            emit+=V{.62f,.42f,.17f}*(g.city*.30f*expf(-sq((q.x-World::HEART.x)/46))*ss(-330,-130,q.z)*(.55f+.45f*bell((fract((q.z-World::HEART.y-258)/58+.5f)-.5f)*4)));
+            break;}
         case PANE:base=V{.02f,.03f,.03f};gloss=.5f;power=90;break;
         }
         if(dot(n,d)>0)n=norm(n-d*(1.02f*dot(n,d)));
@@ -391,7 +410,7 @@ struct Shader {
                 spec+=w*(.35f*powf(clamp(dot(mirror,l)),power*.6f)*(power+8)*.08f);
             }
         }
-        if(g.city>0&&(m==CITY||m==CONCRETE||m==SEABED||m==TUBE)&&id!=1){
+        if(g.city>0&&(m==CITY||m==CONCRETE||m==SEABED||m==TUBE||m==PLATE||(m==BASALT&&g.lamp<=0&&g.key.x<=0))&&id!=1){
             // The bell is the brightest thing down here and models its neighbours.
             V to=V{World::HEART.x,170,World::HEART.y}-p;float l2=dot(to,to),c=clamp(.12f+.88f*dot(n,to)/sqrtf(l2));
             color+=V{1,.66f,.30f}*(g.city*(1+.85f*g.song)*c*8.5e5f/(l2+3e4f)*expf(-l2/sq(900)));

@@ -1,6 +1,7 @@
 #pragma once
 #include "cut.h"
 #include "trace.h"
+#include "rapture.h"
 #include <functional>
 // Modelling kit and the built world. Units match the plate: one unit is one
 // design pixel when Cut::size is 1. The lamp is the origin, +Y is up and +Z
@@ -823,28 +824,31 @@ struct World {
     // around one great glass bell. Ground at y = 0, camera looking down -Z.
     // UVs are in world units along a wall so the shader can lay out storeys.
     struct Block {P at;float half,height;uint32_t id;int kind;};
-    enum {PIPES,BALEEN,DOME};
-    static constexpr P HEART={477,-420};           // the glass bell, in plan
+    enum {PIPES,BALEEN,DOME,SITE};                 // a site is kept free for something of its own: rapture.h, landmarks.h
+    static constexpr P HEART=Rapture::at(Rapture::ARCADIA);        // the glass bell, in plan
     static constexpr V COLOSSUS={168,0,-300},COLOSSUS_LAMP={168,86,-222};   // the statue, and the light at its feet; see sights.h
     static constexpr float PLINTH=106;
-    static constexpr V SPIRE={626,0,700};          // the dark rank close to the lens
+    static constexpr V SPIRE={722,0,700};          // the dark rank close to the lens
     static constexpr float BELL=190;               // its radius
     static const vector<Block>& plan(){
         static const vector<Block> blocks=[]{
             vector<Block> v;RNG r{40417};
             v.push_back({HEART,BELL+26,330,0,DOME});
+            for(const Rapture::Site& q:Rapture::sites())v.push_back({q.at,q.half,0,0,SITE});
             auto add=[&](P at,float half,float height,int kind){
                 for(auto& b:v)if(max(abs(b.at.x-at.x),abs(b.at.y-at.y))<b.half+half+15)return false;
                 // One avenue stays open, straight up to the bell.
                 if(at.y>HEART.y&&abs(at.x-HEART.x)<half+52)return false;
+                // Nobody builds over the edge, or on the steep of the mountain.
+                float low=1e9f,high=-1e9f;for(int i=0;i<8;i++){const float g=Rapture::ground(at+P{sinf(TAU*i/8),cosf(TAU*i/8)}*(half*1.3f));low=min(low,g);high=max(high,g);}
+                if(low<-60||high-low>150)return false;
                 v.push_back({at,half,height,hash32(v.size()*977+13),kind});return true;
             };
             // Hand-placed ranks: high on either side, low before the bell.
-            add({-560,-360},66,560,PIPES);add({-250,-640},74,610,PIPES);add({-900,-760},84,660,PIPES);
-            add({1130,-330},70,500,PIPES);add({1420,-700},88,640,PIPES);add({-150,-190},50,250,BALEEN);
-            add({200,-150},44,120,DOME);add({770,-150},46,150,BALEEN);add({900,-560},60,330,PIPES);
-            add({60,-470},62,290,PIPES);add({-420,-60},46,190,DOME);add({1010,-60},52,230,PIPES);
-            add({150,-900},70,300,BALEEN);add({760,-980},76,310,PIPES);add({-1300,-380},70,420,PIPES);
+            add({-1330,-640},70,600,PIPES);add({-250,-650},74,610,PIPES);add({-1090,-800},84,660,PIPES);
+            add({1290,-900},80,560,PIPES);add({-150,-190},50,250,BALEEN);add({-1230,-420},74,480,PIPES);
+            add({200,-150},44,120,DOME);add({900,-580},58,330,PIPES);
+            add({150,-900},70,300,BALEEN);add({790,-1010},76,330,PIPES);add({-1330,-240},60,330,PIPES);
             for(int i=0;i<1500;i++){
                 P at={r(-2300,2700),r(-2300,120)};
                 float half=r(24,60),q=r();
@@ -910,10 +914,14 @@ struct World {
     // For the bottle, only what stands clear of its walls, and whole.
     void metropolis(bool corked){
         auto fits=[&](P at,float half){return !corked||Kept::holds(at,half);};
+        auto land=[&](P at){return Rapture::ground(at);};
         Builder b(city);
         for(const Block& k:plan()){
             if(!k.id||!fits(k.at,k.half*1.12f)||(corked&&k.at.y>-130&&k.height>200))continue;       // nothing tall before the names
             RNG r{k.id};V at={k.at.x,0,k.at.y};const float w=k.half;
+            // It stands on the ground there, on a footing that goes down to rock.
+            const float stand=land(k.at);b.O={0,max(0.f,stand-4),0};
+            if(b.O.y>2){b.mat=CONCRETE;b.id=k.id;turn(b,{{w*1.12f,-min(b.O.y+6,90.f)},{w*1.12f,1}},20,at);}
             if(k.kind==PIPES)rank(b,at,w*.78f,k.height,k.id,k.at.y>-900?18:12);
             else if(k.kind==BALEEN){
                 // Parallel plates on an arc, with lit rooms in the slots between.
@@ -937,6 +945,7 @@ struct World {
                 b.mat=CONCRETE;turn(b,{{w*.16f,k.height-w*.16f},{w*.16f,k.height},{.4f,k.height+w*.40f}},10,at);
             }
         }
+        b.O={};
         // The heart. An arcade, a drum, and a ribbed bell of glass.
         V at={HEART.x,0,HEART.y};
         b.id=1;b.mat=CONCRETE;
@@ -966,23 +975,17 @@ struct World {
             b.mat=CONCRETE;turn(b,{{1.6f,0},{.9f,4},{.8f,24}},6,o);
             b.mat=PORTHOLE;b.id=0;b.ball(o+V{0,27,0},3.0f,8);
         }
-        // Glazed causeways strung between neighbours.
-        const auto& v=plan();RNG r{8821};
-        for(size_t i=0;i<v.size();i++)for(size_t j=i+1;j<v.size();j++){
-            P d=v[j].at-v[i].at;float l=len(d);
-            if(l>320||v[i].at.y<-1200||min(v[i].height,v[j].height)<90||r()>.30f||!fits(v[i].at,v[i].half*1.12f)||!fits(v[j].at,v[j].half*1.12f))continue;
-            d=d/l;P a=v[i].at+d*(v[i].half*.9f),c=v[j].at-d*(v[j].half*.9f);
-            float h=r(26,min(v[i].height,v[j].height)*.32f);
-            vector<V> path;for(int k=0;k<=8;k++){P p=mix(a,c,k/8.f);path.push_back({p.x,h+5*sinf(PI*k/8.f),p.y});}
-            b.mat=TUBE;b.id=i*31+j;b.tube(path,4.2f,4.2f,10);
-        }
-        b.mat=SEABED;
-        for(int j=0;j<60;j++)for(int i=0;i<80;i++){
-            // At the right edge of the city the floor drops off into the deep.
-            auto g=[&](int a,int c){float x=mix(-3000.f,3300.f,a/80.f),z=mix(-2900.f,700.f,c/60.f);
-                float lane=ss(60,150,abs(x-HEART.x));
-                return V{x,-6+18*lane*field.f(x*.3f,z*.3f)-900*ss(1090,1330,x+60*field.f(z*.4f,7))*ss(-200,-420,z),z};};
-            b.quad(g(i,j+1),g(i+1,j+1),g(i+1,j),g(i,j));
+        // The shelf, the mountain, the cone and the two edges: see rapture.h.
+        b.mat=SEABED;b.id=0;
+        constexpr int NX=250,NZ=150;const float X0=-3000,X1=3300,Z0=-2900,Z1=700;
+        auto g=[&](int i,int j){const P q={mix(X0,X1,float(i)/NX),mix(Z0,Z1,float(j)/NZ)};return V{q.x,land(q),q.y};};
+        vector<V> net((NX+1)*(NZ+1)),lie(net.size());auto of=[&](int i,int j){return size_t(j)*(NX+1)+i;};
+        #pragma omp parallel for schedule(static)
+        for(int j=0;j<=NZ;j++)for(int i=0;i<=NX;i++)net[of(i,j)]=g(i,j);
+        for(int j=0;j<=NZ;j++)for(int i=0;i<=NX;i++)lie[of(i,j)]=norm(cross(net[of(i,min(j+1,NZ))]-net[of(i,max(j-1,0))],net[of(min(i+1,NX),j)]-net[of(max(i-1,0),j)]));
+        for(int j=0;j<NZ;j++)for(int i=0;i<NX;i++){
+            const size_t p=of(i,j+1),q=of(i+1,j+1),u=of(i+1,j),v=of(i,j);
+            b.smoothTri(net[p],net[q],net[u],lie[p],lie[q],lie[u]);b.smoothTri(net[p],net[u],net[v],lie[p],lie[u],lie[v]);
         }
         // One rank stands close to the lens, dark, so that she passes behind it.
         Builder n(spire);rank(n,{},58,690,40961,40);
