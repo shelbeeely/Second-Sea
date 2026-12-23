@@ -6,7 +6,7 @@
 
 A lighthouse calls into an Atlantic storm, and a whale answers. The camera follows her under and comes close to her eye, where the lights of a city show. She is never seen above the water. Then both seas share one frame, the light above the water line and the dark below it. A lock opens in the rock, and a bathysphere swims out of it and down: past the depth plates, past crabs in its searchlight, past the whale and her calf and out over the drowned city, until it goes in under four lit arches, ALL GOOD THINGS / OF THIS EARTH / FLOW / INTO THE CITY. A sign rises out of the sea: SECOND SEA. Then, without a cut, the camera draws back, and walls of glass close in around that frame from its edges. The ocean, the tower, the sign, the whole city and the mountain it stands on are in an Art Deco bottle, in a room by the window, close to Jones Beach, New York.
 
-**Trailer: 63 seconds · 1,512 frames · 24 fps · from 1280 × 544 to 3840 × 1632 · stereo, or surround in Dolby Digital 5.1 and DTS 5.0**
+**Trailer: 63 seconds · 1,512 frames · 24 fps · from 1280 × 544 to 3840 × 1632 · stereo, 5.1 for Spatial Audio on Pixel phones, or surround in Dolby Digital 5.1 and DTS 5.0**
 
 This repository contains the source and production pipeline for the trailer, which also serves as a visual prologue. A separate **narrative short of about five minutes**, set in the same *Second Sea* world, is in development. The trailer is not the five-minute film and should remain a distinct deliverable.
 
@@ -38,30 +38,43 @@ The film is set in the BioShock universe. It contains no file from the games: no
 
 ## Render the trailer in GitHub Actions
 
-Open [Render film](https://github.com/shelbeeely/Second-Sea/actions/workflows/render.yml), select **Run workflow** on `main`, pick the cut and choose a quality. After the run passes, follow **Download it** in its summary. The download is `The-Second-Sea.mp4` itself, not a ZIP. Every push to `main` that changes more than Markdown requests the `fast` film. Anything larger is rendered only when someone picks it here. Pull requests that change more than Markdown run the tests and draw the stills. The workflow can read the repository but not write to it, and needs no custom secrets.
+Open [Render film](https://github.com/shelbeeely/Second-Sea/actions/workflows/render.yml), select **Run workflow** on `main`, pick the cut and choose a quality. After the run passes, follow **Download it** in its summary. The downloads are the films themselves, not a ZIP: `The-Second-Sea.mp4` in stereo and `The-Second-Sea-Spatial.mp4` for [Spatial Audio](#spatial-audio-on-a-pixel-phone). Every push to `main` that changes more than Markdown requests the `fast` film. Anything larger is rendered only when someone picks it here. Pull requests that change more than Markdown run the tests and draw the stills. The workflow can read the repository but not write to it, and needs no custom secrets.
 
 The work is spread over several machines. One job bakes the physics, clouds and score. Up to eighteen jobs then render a part of the film each, one more draws the twelve stills, and another runs the tests. The `package` job starts only if all of them passed. It encodes the parts as one film, checks the result, prints the fingerprint of every frame to its log and uploads the film. Solved physics is kept between runs until a solver script changes. Expect about ten minutes for `fast`, about twenty for `master` and about forty-five for `all`. These are estimates from earlier runs. Artifacts named `work-film` and `part-` only pass files between the jobs. The last job removes them. After a failure they expire in a day.
 
 | Quality | Output | Internal render |
 |---|---|---|
 | `proofs` | Twelve PNGs, and no film | 1280 × 544 |
-| `fast` | The whole film at 1280 × 544, stereo. The usual choice | 1280 × 544 |
-| `master` | The whole film at 1920 × 816, stereo | 2560 × 1088 |
-| `uhd` | The whole film at 3840 × 1632, stereo | 3840 × 1632 |
-| `all` | Eight files: the whole film in four sizes, each in stereo and in surround | 3840 × 1632 |
+| `fast` | The whole film at 1280 × 544, in stereo and for Spatial Audio. The usual choice | 1280 × 544 |
+| `master` | The same two at 1920 × 816 | 2560 × 1088 |
+| `uhd` | The same two at 3840 × 1632 | 3840 × 1632 |
+| `all` | Twelve files: the whole film in four sizes, each in stereo, for Spatial Audio and for a home cinema | 3840 × 1632 |
 
 `all` draws every frame once, in 4K, and makes the other sizes from that:
 
-| Size | `.mp4`, plays everywhere | `.mkv`, for a home cinema |
-|---|---|---|
-| 4K · 3840 × 1632 | Stereo | Dolby Digital 5.1, DTS 5.0 and stereo, to be chosen in the player |
-| 1440p · 2560 × 1088 | Stereo | The same three |
-| 1080p · 1920 × 816 | Stereo | The same three |
-| 720p · 1280 × 544 | Stereo | The same three |
+| Size | `.mp4`, plays everywhere | `-Spatial.mp4`, for a phone and earbuds | `.mkv`, for a home cinema |
+|---|---|---|---|
+| 4K · 3840 × 1632 | Stereo | AAC 5.1 and stereo | Dolby Digital 5.1, DTS 5.0 and stereo, to be chosen in the player |
+| 1440p · 2560 × 1088 | Stereo | The same two | The same three |
+| 1080p · 1920 × 816 | Stereo | The same two | The same three |
+| 720p · 1280 × 544 | Stereo | The same two | The same three |
 
-The two files of a size show the very same pictures. The 5.1 mix is a mix of its own, not stereo spread out: the sea is all round the listener until the bottle closes over it. DTS is in 5.0 because the free encoder spoils the subwoofer channel. The front speakers have that sound instead, and a receiver sends it on to the subwoofer. `theatre()` in [deliver.py](deliver.py) has the details. DTS-HD, DTS:X and Dolby Atmos cannot be made with free tools.
+The files of a size show the very same pictures. The 5.1 mix is a mix of its own, not stereo spread out: the sea is all round the listener until the bottle closes over it. DTS is in 5.0 because the free encoder spoils the subwoofer channel. The front speakers have that sound instead, and a receiver sends it on to the subwoofer. `theatre()` in [deliver.py](deliver.py) has the details. DTS-HD, DTS:X and Dolby Atmos cannot be made with free tools.
 
-Choose `current` to render the selected branch, or `original` to render the [original cut](https://github.com/shelbeeely/Second-Sea/tree/original-cut) with the current packaging tools. The original is 45 seconds long, or 1,080 frames, and eight of the stills fall inside it. It has stereo sound only. Each movie must decode, contain every frame, pass timing checks and match the independent stills before upload. A run leaves one download, the MP4. `all` leaves its eight files, and `proofs` a ZIP of the stills. They expire after 30 days. Save a copy to keep a particular render.
+#### Spatial Audio on a Pixel phone
+
+Play the file with `-Spatial` in its name. It carries the 5.1 mix in AAC, which the phone turns into a room round the listener.
+
+| Earbuds | What the phone does with it |
+|---|---|
+| Pixel Buds 2a | Spatial Audio without head tracking, which Google calls stereo Spatial Audio |
+| Pixel Buds Pro, Pixel Buds Pro 2 | Spatial Audio, and with head tracking the sound stays with the screen when the head turns |
+
+Both need a Pixel 6, Pixel 6 Pro or newer. Switch it on under **Settings → Connected devices →** the earbuds **→ Spatial Audio**. **Head tracking** is a switch of its own there, and is off at first. [Google's page](https://support.google.com/googlepixelbuds/answer/12921041) has the details.
+
+The film works the same for all of them. Whether the head is followed is up to the phone and the earbuds. Without Spatial Audio, Android's own player takes the stereo mix, which is in the file as well. The app has to pass 5.1 on to the phone. Google names streaming apps such as YouTube for this and says nothing about files of one's own, so not every player may do it. None of this has been tried on a phone yet.
+
+Choose `current` to render the selected branch, or `original` to render the [original cut](https://github.com/shelbeeely/Second-Sea/tree/original-cut) with the current packaging tools. The original is 45 seconds long, or 1,080 frames, and eight of the stills fall inside it. It has stereo sound only. Each movie must decode, contain every frame, pass timing checks and match the independent stills before upload. A run leaves its two films. `all` leaves its twelve files, and `proofs` a ZIP of the stills. They expire after 30 days. Save a copy to keep a particular render.
 
 For a local package run `make test && python3 deliver.py fast`. Substitute any quality from the table. It writes the video, the disclaimer, a contact sheet, a pre-encode hash for every frame, the source inspector, twelve separately rendered PNGs, the WAVs in stereo and 5.1, cue list, tool versions and checksums to `build/delivery/`. With `proofs` there is no video, contact sheet or list of hashes. Each success replaces the previous package. To spread a render over your own machines, see the notes at the top of [deliver.py](deliver.py).
 

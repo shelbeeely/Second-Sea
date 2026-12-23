@@ -6,7 +6,8 @@ Many machines:  python3 deliver.py fast --plan          (after one bake; prints 
                 python3 deliver.py fast --join          (with every part in build/parts)
 
 `fast` is for every day. `master` is the film at 1920. `all` renders it once at 3840 and
-makes four sizes of that, each as an .mp4 with stereo sound and an .mkv with surround.
+makes four sizes of that. Every film comes as an .mp4 with stereo sound and as a second
+one for Spatial Audio on a phone, and in `all` as an .mkv for a home cinema too.
 
 All parts must share one bake. Blender's ocean differs in the last bit from run
 to run, so parts from separate bakes would not match where they meet.
@@ -167,6 +168,29 @@ def theatre(movie):
     return out
 
 
+def spatial(movie):
+    """The same picture for Spatial Audio on a phone: the 5.1 mix in AAC, then the stereo one.
+
+    Android makes a room only of sound with more than two channels, and only of what the
+    phone decodes itself. Every one has to decode AAC in 5.1. It need not know Dolby
+    Digital or DTS, so the .mkv is no use here. The phone does the rest: it follows the
+    head with Pixel Buds Pro and Pro 2, and with Pixel Buds 2a the room stands still.
+    Nothing of that can be set in the file. The mix must not be made for headphones
+    beforehand, or it would be done twice.
+
+    Surround comes first, for players that take the first track. Android's own takes it
+    while Spatial Audio is on, and the stereo mix when it is not.
+    """
+    out = movie.with_stem(movie.stem+"-Spatial")
+    six = "pan=5.1|" + "|".join(f"c{i}=c{i}" for i in range(6))     # speakers behind, not beside: AAC has a number for that
+    film.run("ffmpeg", "-nostdin", "-v", "error", "-y", "-i", movie, "-i", film.BUILD/"surround.wav",
+             "-filter_complex", f"[1:a]{six}[room]", "-map", "0:v:0", "-map", "[room]", "-map", "0:a:0",
+             "-c:v", "copy", "-c:a:0", "aac", "-b:a:0", "512k", "-c:a:1", "copy", "-movflags", "+faststart",
+             "-metadata:s:a:0", "handler_name=Surround 5.1", "-metadata:s:a:1", "handler_name=Stereo",
+             "-disposition:a:0", "default", "-disposition:a:1", "0", "-map_metadata", "0", out)
+    return out
+
+
 def checksum(path):
     with path.open("rb") as handle:
         return hashlib.file_digest(handle, "sha256").hexdigest()
@@ -201,15 +225,40 @@ def fidelity(copy, source):
     return 10*np.log10(np.sum(b.astype(float)**2)/np.sum((a-b).astype(float)**2))
 
 
+def same_film(copy, movie, tracks):
+    """`copy` shows the very pictures of `movie`, and has these sound tracks. Returns its streams."""
+    if picture(copy) != picture(movie):
+        raise RuntimeError(f"{copy.name} and {movie.name} do not show the same pictures")
+    info = json.loads(subprocess.check_output(["ffprobe", "-v", "error", "-show_streams", "-show_data", "-of", "json", copy]))["streams"]
+    found = [(s["codec_name"], s["channels"], int(s["sample_rate"]), s.get("channel_layout")) for s in info[1:]]
+    if found != tracks:
+        raise RuntimeError(f"Unexpected sound tracks: {found}")
+    return info
+
+
+def validate_spatial(movie):
+    """What an Android phone needs to make a room of it, and a true copy of the 5.1 mix."""
+    phone = movie.with_stem(movie.stem+"-Spatial")
+    video, room, pair = same_film(phone, movie, [("aac", 6, 48000, "5.1"), ("aac", 2, 48000, "stereo")])
+    # AAC-LC, 48 kHz, layout 6: the first 13 bits a decoder reads. Any other layout has to be spelt out, and few read that.
+    if room["profile"] != "LC" or "11b0" not in room["extradata"].split(":", 1)[1][:6]:
+        raise RuntimeError(f"Not the plain 5.1 that every phone decodes: {room['extradata']}")
+    if (room["disposition"]["default"], pair["disposition"]["default"]) != (1, 0):
+        raise RuntimeError("Surround has to be the track that is on")
+    if room["tags"].get("language") != pair["tags"].get("language"):
+        raise RuntimeError("Players would choose between the tracks by language")
+    if any(abs(float(s["duration"])-float(video["duration"])) > .001 for s in (room, pair)):
+        raise RuntimeError("Picture and sound differ in length")
+    clear = fidelity(sound(phone), sound(film.BUILD/"surround.wav"))
+    if clear < 24:
+        raise RuntimeError(f"The surround track is only {clear:.1f} dB from its source")
+    return clear
+
+
 def validate_theatre(movie):
     """The .mkv shows the very pictures of its .mp4, and each of its tracks is whole and true."""
     home = movie.with_suffix(".mkv")
-    if picture(home) != picture(movie):
-        raise RuntimeError(f"{home.name} and {movie.name} do not show the same pictures")
-    info = json.loads(subprocess.check_output(["ffprobe", "-v", "error", "-show_streams", "-of", "json", home]))["streams"]
-    found = [(s["codec_name"], s["channels"], int(s["sample_rate"]), s.get("channel_layout")) for s in info[1:]]
-    if found != [("ac3", 6, 48000, "5.1(side)"), ("dts", 5, 48000, "5.0(side)"), ("aac", 2, 48000, "stereo")]:
-        raise RuntimeError(f"Unexpected sound tracks: {found}")
+    info = same_film(home, movie, [("ac3", 6, 48000, "5.1(side)"), ("dts", 5, 48000, "5.0(side)"), ("aac", 2, 48000, "stereo")])
     source, report = sound(film.BUILD/"surround.wav").copy(), []
     for track, least in ((0, 25), (1, 45)):
         if track == 1:                                       # as `theatre` says
@@ -257,7 +306,7 @@ def assemble(folder, quality, joined=False):
     manifest = None
     machines = 1
     movies = {width: folder/"The-Second-Sea.mp4"}
-    homes = []
+    phones, homes = [], []
     if quality == "all":
         movies = {w: folder/f"The-Second-Sea-{name}.mp4" for w, name in SIZES.items()}
         if not joined:                                       # every size is made from the same lossless pictures
@@ -270,12 +319,14 @@ def assemble(folder, quality, joined=False):
         else:
             film.render(0, film.FRAMES, width, internal, movie)
         # The original cut has no sound for six speakers.
-        if quality == "all" and (film.BUILD/"surround.wav").exists():
-            homes = [theatre(m) for m in movies.values()]
+        if (film.BUILD/"surround.wav").exists():
+            phones = [spatial(m) for m in movies.values()]
+            homes = [theatre(m) for m in movies.values()] if quality == "all" else []
         with ThreadPoolExecutor(max_workers=3) as pool:
             sheet = pool.submit(review.sheet, movies[min(movies)], folder/"Contact-Sheet.png")
             checked = {w: pool.submit(validate, m, w) for w, m in movies.items()}
-            tracks = [pool.submit(validate_theatre, m.with_suffix(".mp4")) for m in homes]
+            tracks = [pool.submit(check, m) for check, made in ((validate_spatial, phones), (validate_theatre, homes))
+                      if made for m in movies.values()]
             frames, _ = checked[width].result(), sheet.result()
             for step in (*checked.values(), *tracks):
                 step.result()
@@ -299,7 +350,7 @@ def assemble(folder, quality, joined=False):
     metadata = {"revision": baked["revision"],
                 "workflow_revision": os.getenv("GITHUB_SHA"), "preset": quality, "width": width,
                 "height": width*816//1920, "internal_width": internal, "samples": SAMPLES,
-                "films": [m.name for m in (*movies.values(), *homes) if m.exists()],
+                "films": [m.name for m in (*movies.values(), *phones, *homes) if m.exists()],
                 "frames_verified": len(frames or {}), "fps": film.FPS, "parts": machines,
                 "blender": baked["blender"],
                 "ffmpeg": subprocess.check_output(["ffmpeg", "-version"], text=True).splitlines()[0]}
@@ -310,11 +361,11 @@ def assemble(folder, quality, joined=False):
     if os.getenv("GITHUB_STEP_SUMMARY"):
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as out:
             print(f"## The Second Sea · {quality}\n\n{width} × {width*816//1920} · "
-                  f"{len(SAMPLES)} independent PNGs · stereo 48 kHz\n", file=out)
+                  f"{len(SAMPLES)} independent PNGs · 48 kHz\n", file=out)
             if frames:
                 print(f"Verified {film.FRAMES:,} frames at 24 fps and both {film.FRAMES/film.FPS:g}-second streams. "
                       f"All {len(SAMPLES)} PNGs matched their pre-encode frames.\n", file=out)
-                for m in sorted((*movies.values(), *homes)):
+                for m in sorted((*movies.values(), *phones, *homes)):
                     print(f"- {m.name} · {m.stat().st_size/1e6:.0f} MB · SHA-256 `{checksum(m)}`", file=out)
                 print(file=out)
 

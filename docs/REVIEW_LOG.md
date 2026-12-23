@@ -14,7 +14,8 @@ The owner asked for the whale never to come out of the water, for the three flaw
 | Hephaestus | Veined vent spires on boulders, copper mains with green collars, coral, amber water, the lit rooms of Central Control. At the southern end of the city | Done, tested for its place |
 | Point Prometheus | The one district of the second map that was missing. A hall with a torch, in the north. Its look is our own idea | Done, tested for its place |
 | Surround | A second mix in 5.1 with its own place for every sound. Folded down it is the stereo mix within 2.5 dB in every second | Done, tested, **not yet listened to** |
-| Files | `fast` is 1280 × 544 and what a push renders. `all` makes four sizes, each in stereo and in surround | Done. The eight files were rehearsed at small size with test pictures. **No real 4K run has been made** |
+| Files | `fast` is 1280 × 544 and what a push renders. `all` makes four sizes, each in stereo, for Spatial Audio and for a home cinema | Done. The twelve files were rehearsed at small size with test pictures. **No real 4K run has been made** |
+| Spatial Audio | A film of its own with the 5.1 mix in AAC, for Pixel Buds 2a without head tracking and for Pixel Buds Pro and Pro 2 with it | Done, tested, **not yet tried on a phone** |
 
 Names in lights, from the moment each is lit until the bottle is held: at least 91% of the letters of FINLEY can be seen, 97% of NEPTUNE'S BOUNTY, and all of BELLA MIA'S, SIR PRIZE and FLEET HALL.
 
@@ -23,11 +24,14 @@ Found on the way:
 - FFmpeg's DTS encoder spoils the subwoofer channel. A tone of 40 Hz came back at less than half its strength, with false tones at 54 and 134 Hz. Its source shows why: it keeps the past of the wrong channel. The five other channels came back with errors 58 dB below the sound, against 36 dB for Dolby Digital. So the DTS track is 5.0, and the front speakers have the sound of the subwoofer.
 - The check of the unbroken join failed when Hephaestus was rebuilt. The step across the join had not changed (0.00256 against 0.00254, measured at 960 pixels). At 160 pixels small lamps fall between two samples and count as movement. The check now draws the join three times finer and keeps its limits.
 
+- Android makes a room only of sound with more than two channels, and only if the phone decodes it itself. It has to know AAC in 5.1, but not Dolby Digital or DTS, so the `.mkv` would not do for Pixel Buds. FFmpeg writes AAC with speakers at the sides in a way few decoders read. The film uses the plain layout, number 6, and a check looks for it.
+- Android's player library (Media3 1.8, read in its source) takes the track with more channels while Spatial Audio is on, and otherwise the stereo one. Both tracks have the same language, or it would choose by that first.
+
 Still open:
 
 - **The owner's verdict on all of it, in motion and with sound.**
 - The surround mix has been measured and not heard. It needs a real 5.1 system.
-- A check of all 1,512 frames for sudden jumps is still running. Its result goes here.
+- All 1,512 frames were drawn at 480 pixels and searched for sudden jumps, in 128 regions of the picture. Fourteen places stood out, and none is a fault: seven flashes and turns of the lamp in "The call", the moon's path as the water line rises over it (537, 545), a depth plate (666), FINLEY (790) and BELLA MIA'S (910) as they catch, and two gold edges of the bottle that slide in from the left (1237, 1246). The film has not been watched at speed by a person.
 - The walkways in the picture of Hephaestus were left out, because the owner decided against bridges.
 - There is no `review/reference.frames` for this cut. The old one was taken out. A new one can go in once a `master` has been asked for.
 

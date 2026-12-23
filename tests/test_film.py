@@ -290,6 +290,22 @@ class Solvers(unittest.TestCase):
         self.assertGreater(dolby, 25)
         self.assertGreater(dts, 45)
 
+    def test_a_film_for_spatial_audio(self):
+        # What Google asks of a film for Pixel Buds: 5.1 that the phone decodes itself.
+        with tempfile.TemporaryDirectory() as temp:
+            out = Path(temp)/"clip.mp4"
+            film.render(0, 4, 480, 480, out)
+            with mock.patch.object(film, "BUILD", Path(temp)):
+                rate, six = wavfile.read("build/surround.wav")
+                wavfile.write(Path(temp)/"surround.wav", rate, six[40*rate:40*rate+4*rate//film.FPS])
+                self.assertEqual(deliver.spatial(out).name, "clip-Spatial.mp4")
+                self.assertGreater(deliver.validate_spatial(out), 24)
+                # With a room of only four speakers it is turned down.
+                film.run("ffmpeg", "-v", "error", "-y", "-i", out, "-i", Path(temp)/"surround.wav", "-map", "0:v", "-map", "1:a", "-map", "0:a",
+                         "-c", "copy", "-c:a:0", "aac", "-ac:a:0", "4", Path(temp)/"clip-Spatial.mp4")
+                with self.assertRaises(RuntimeError):
+                    deliver.validate_spatial(out)
+
     def test_h264_aac_clip(self):
         with tempfile.TemporaryDirectory() as temp:
             out = Path(temp)/"clip.mp4"

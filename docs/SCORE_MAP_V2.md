@@ -57,6 +57,8 @@ The film is mixed twice from the same sounds. The stereo mix is as described abo
 
 Folded down to two speakers it is the stereo mix again, within 2.5 dB in every second.
 
+This mix is also what a Pixel phone gets for Spatial Audio. The phone places the six channels round the head, so nothing is made for headphones beforehand.
+
 ## Measured
 
 `score.py` targets −16 LUFS integrated with a look-ahead limiter and prints loudness and peak on every run. `tests/test_film.py` checks loudness, peak, stereo width, clean ending, cue names and note times. In 5.1 it checks the same loudness, the six channels, the subwoofer, the fold-down and that the sea leaves the speakers behind. It also checks the shape: the lone violin quiet but never lost, the wave and the climb to the title at least 6 dB louder, and the move back the quietest of the three.
