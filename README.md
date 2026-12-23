@@ -1,6 +1,10 @@
 # The Second Sea
 
-A lighthouse calls into an Atlantic storm, and a whale answers. The camera follows her under, past her calf, to a drowned city glowing green on the sea floor. Then both seas share one frame: the light above the water line, and what it has been standing on. The last shot draws back from the lamp and out through a wall of glass. The ocean, the tower and the city stand in a corked bottle on a desk.
+> **The Second Sea is an unofficial, non-profit fan work. It is not affiliated with or endorsed by 2K Games or Take-Two Interactive.**
+>
+> It is free and strictly non-commercial: never sold, never monetized, no ads, no donations, no merchandise. If you share it, keep it that way and keep this notice with it. The full wording is in [DISCLAIMER.md](DISCLAIMER.md).
+
+A lighthouse calls into an Atlantic storm, and a whale answers. The camera follows her under, past her calf, to a drowned city glowing green on the sea floor. Then both seas share one frame: the light above the water line, and what it has been standing on. Then, without a cut, the camera draws back, and walls of glass close in around that frame from its edges. The ocean, the tower and the city stand in a corked bottle on a desk.
 
 **Trailer: 51 seconds · 1,224 frames · 1920 × 816 · 24 fps · stereo 48 kHz**
 
@@ -10,11 +14,11 @@ Every frame of the trailer is computed by the source in this repository. A small
 
 A language model helped write the source. The build uses no image, video, speech or music generation model, and reads no footage, textures, samples or recordings. The title is the project owner's own logo, drawn by the renderer from its outlines and formulas ([record](docs/ASSET_REGISTER.md)). The build bundles no third-party assets. After dependencies are installed, rendering works offline.
 
-This is an unofficial fan film set in the BioShock universe. It is not endorsed by 2K, Irrational Games or Take-Two, and it uses none of their logos, artwork, music or game files.
+The film is set in the BioShock universe. It uses none of the games' logos, artwork, music or files. The lighthouse, its statue and the whale are built from code but deliberately resemble designs from the games, as the [asset register](docs/ASSET_REGISTER.md) explains.
 
 ## Story and world documents
 
-- [Five-Minute Short Film Brief](docs/SHORT_FILM_BRIEF.md) — separates the planned five-minute narrative short from the existing 45-second trailer and proposes a focused story structure.
+- [Five-Minute Short Film Brief](docs/SHORT_FILM_BRIEF.md) — separates the planned five-minute narrative short from the existing 51-second trailer and proposes a focused story structure.
 - [Robotics Bible](docs/ROBOTICS_BIBLE.md) — McClendon's robotics program, MAIA consciousness, complete model catalog, manufacturing history and the siphonophore-inspired biomechanical Big Daddy program.
 - [Active Production Checklist](docs/ACTIVE_CHECKLIST.md) — live task-by-task checklist on `main`; update it as work is completed.
 
@@ -27,7 +31,7 @@ This is an unofficial fan film set in the BioShock universe. It is not endorsed 
 - [Asset and Reference Register](docs/ASSET_REGISTER.md) — provenance and distinction between supplied references and procedural runtime assets.
 - [Review Log and Acceptance Gates](docs/REVIEW_LOG.md) — observed defects, required evidence and delivery sign-off.
 
-**Continuity rule:** Creative Direction V2 and the seven-shot storyboard govern the 45-second trailer. The Robotics Bible and Five-Minute Short Film Brief govern development of the wider world and planned narrative short. Do not overwrite one deliverable's runtime or story with the other's.
+**Continuity rule:** Creative Direction V2 and the eight-shot storyboard govern the 51-second trailer. The Robotics Bible and Five-Minute Short Film Brief govern development of the wider world and planned narrative short. Do not overwrite one deliverable's runtime or story with the other's.
 
 ## Render the trailer in GitHub Actions
 
@@ -42,7 +46,7 @@ The work is spread over several machines. One job bakes the physics, clouds and 
 | `master` | Full 51-second trailer at 1920 × 816 | 2560 × 1088 |
 | `uhd` | Full 51-second trailer at 3840 × 1632 | 3840 × 1632 |
 
-Choose `current` to render the selected branch, or `original` to render the [original cut](https://github.com/shelbeeely/Second-Sea/tree/original-cut) with the current packaging tools. Movie packages include the video, a contact sheet, a pre-encode hash for every frame, the source inspector, ten separately rendered PNGs, stereo WAV, cue list, tool versions and checksums. Each movie must decode, contain all 1,224 frames, pass timing checks and match the independent stills before upload. Artifacts expire after 30 days. Save a copy to keep a particular render.
+Choose `current` to render the selected branch, or `original` to render the [original cut](https://github.com/shelbeeely/Second-Sea/tree/original-cut) with the current packaging tools. Movie packages include the video, the disclaimer, a contact sheet, a pre-encode hash for every frame, the source inspector, ten separately rendered PNGs, stereo WAV, cue list, tool versions and checksums. Each movie must decode, contain all 1,224 frames, pass timing checks and match the independent stills before upload. Artifacts expire after 30 days. Save a copy to keep a particular render.
 
 For a matching local package run `make test && python3 deliver.py master`. Substitute any quality from the table. To spread a render over your own machines, see the notes at the top of [deliver.py](deliver.py). Each success replaces the previous `build/delivery/` package. To check a download, run `sha256sum -c SHA256SUMS` inside its extracted folder.
 
@@ -50,11 +54,11 @@ For a matching local package run `make test && python3 deliver.py master`. Subst
 
 The release pairs `The-Second-Sea.mp4` with `Frame-Inspector.html`. Put the two files together, open the HTML in a browser and use **Open local MP4** if automatic loading fails. The inspector also works as a source reader without video. It includes every shot state, the timed score events, the film source and the reference frame fingerprints. The HTML snapshot is for reading. Edit the files in the project to change the film.
 
-Try frame **162** for the call, **475** for the breach, **595** for the eye's answer, **812** for the city, **948** for the two seas or **1190** for the bottle. The numbered buttons jump between shots. The arrow keys step frames with the page focused, Shift moves a second, and Space plays or pauses. For pixel comparisons use the lossless PNG command below. Browsers seek in the compressed preview and can round presentation timestamps.
+Try frame **162** for the call, **475** for the breach, **595** for the eye's answer, **812** for the city, **948** for the two seas, **1070** for the glass closing in or **1190** for the bottle. The numbered buttons jump between shots. The arrow keys step frames with the page focused, Shift moves a second, and Space plays or pauses. For pixel comparisons use the lossless PNG command below. Browsers seek in the compressed preview and can round presentation timestamps.
 
 ## Build on Linux or WSL2
 
-The reference frame hashes were made on Ubuntu 24.04 on x86-64 with GCC 13.3, Blender 4.0.2, FFmpeg 6.1.1, Python 3.13, NumPy 2.5.3 and SciPy 1.18.1. The render workflow uses Debian 13 with newer versions of Blender and FFmpeg, so expect its hashes to differ while the picture looks the same. The first bake needs about 0.8 GiB of cache. Allow 2 GiB of free disk and several GiB of RAM. The renderer uses every core and, where the processor has it, AVX2. The pixels are the same without.
+The reference frame hashes were made on Ubuntu 24.04 on x86-64 with GCC 13.3, Blender 4.0.2, FFmpeg 6.1.1, Python 3.13, NumPy 2.3.5 and SciPy 1.17.0. The render workflow uses Debian 13 with newer versions of Blender and FFmpeg, so expect its hashes to differ while the picture looks the same. The first bake needs about 0.8 GiB of cache. Allow 2 GiB of free disk and several GiB of RAM. The renderer uses every core and, where the processor has it, AVX2. The pixels are the same without.
 
 A distribution-package build uses these commands.
 

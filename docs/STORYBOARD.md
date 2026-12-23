@@ -16,7 +16,7 @@
 | 05 | 540–683 | 00:22.5–00:28.5 | Iris | Near silence, then she answers. A city lights her eye |
 | 06 | 684–863 | 00:28.5–00:36 | Descent | Past mother and calf, down to the city |
 | 07 | 864–1043 | 00:36–00:43.5 | The second sea | Both seas in one frame. The lock opens. Title |
-| 08 | 1044–1223 | 00:43.5–00:51 | The bottle | One move from the lamp out through the glass. All of it stands in a bottle |
+| 08 | 1044–1223 | 00:43.5–00:51 | The bottle | No cut. The lens draws back and glass closes in round the same sea. All of it stands in a bottle |
 
 Shots 01, 06 and 07 were restaged after the owner supplied a split-level reference (REF-04 in the [asset register](ASSET_REGISTER.md)). Shot 08 was added at the owner's request on 2026-12-22 and made the film six seconds longer. The earlier headland and storm transit are in Git history and in the `original-cut` branch.
 
@@ -71,22 +71,23 @@ Shots 01, 06 and 07 were restaged after the owner supplied a split-level referen
   6. 956–1008: The sea heaps up over it. It breaks the surface at 966–970, S first, drags, then tears free with its feet clear at 986. It swings past its rest and settles on the title chord at 42 s, the moon over the space between its two words. The lamp crosses the letters on that chord.
   7. 970–1043: The bathysphere is let down on its cable. The calf crosses the great bell.
   8. 1008–1036: Title held with nothing in front of it. The drips thin out to one last heavy drop.
-  9. 1036–1043: The lamp comes round and looks into the lens. The cut is made inside its light.
+  9. 1036–1043: Held. The next shot begins on this frame, with no cut to see.
 - **Acceptance gate:** At 50% scale the late frames must still show the lighthouse, the open lock, the lit bathysphere and its cable.
 - **Review frames:** 864, 900, 930, 948, 962, 970, 985, 1000, 1015, 1036, 1043.
 
 ### 08 — The bottle (1044–1223)
 
 - **Picture and timing:**
-  1. 1044–1064: Out of the light, close on the ruby globe, an echo of shot 02.
-  2. 1045–1165: One move straight back. The distance grows by equal ratios, so the globe, the guardian, the tower and the sea each get their time.
-  3. 1099: The lens passes through the wall of the bottle, at 45.8 s.
-  4. 1116, 1134, 1170: The light plays its three notes once more, tiny.
-  5. 1120–1165: Water line, city, whales, stand, desk and the owner's letters come into frame.
-  6. 1166–1202: Held. Cork, glass and letters inside the safe area. A whale far larger than the room passes the window, and her eye catches the light.
-  7. 1202–1222: Fade to black, the lantern last.
-- **Acceptance gate:** The bottle stands upright. At 50% scale the held frame must show the ocean, the lighthouse and the city as three things inside one bottle.
-- **Review frames:** 1044, 1052, 1066, 1080, 1099, 1122, 1140, 1190.
+  1. 1044: The first frame is the frame before it. The sea, the lamp, the drifting snow and the calf all carry on. There is no cut, flash or dissolve to black or white.
+  2. 1044–1165: One move straight back, slow to start and long to settle. The lens is outside the bottle from the first frame and never passes through anything.
+  3. 1056–1100: The walls of the bottle come in from both edges of the frame and close round the picture. They are clear as air at first, then start to bend light. The water line curves to meet them.
+  4. 1050–1152: The title sign travels with the lens, in front of the glass, and is let down on to the desk.
+  5. 1071–1092: The traced inside of the bottle takes over from the running sea. The window and the desk come up outside it. The mother swims in round the left side of the glass from 1090.
+  6. 1116, 1134, 1170: The light plays its three notes once more, tiny.
+  7. 1166–1202: Held, with a slow drift that never quite stops. Cork, glass and letters inside the safe area. A whale far larger than the room passes the window, and her eye catches the light.
+  8. 1202–1222: Fade to black, the lamp last.
+- **Acceptance gate:** Played at speed, the join at 1043/1044 cannot be seen. The bottle stands upright. At 50% scale the held frame must show the ocean, the lighthouse and the city as three things inside one bottle.
+- **Review frames:** 1043, 1044, 1052, 1060, 1070, 1078, 1086, 1100, 1122, 1152, 1190.
 
 ## Storyboard review protocol
 

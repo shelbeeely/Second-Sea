@@ -193,6 +193,7 @@ def assemble(folder, quality, joined=False):
     inspect_film.build(manifest)
     for name in ("Frame-Inspector.html", "score.json", "score.wav"):
         shutil.copyfile(film.BUILD/name, folder/name)
+    shutil.copyfile("DISCLAIMER.md", folder/"DISCLAIMER.md")
     baked = json.loads(PLAN.read_text()) if joined else {"revision": revision(), "blender": blender()}
     metadata = {"revision": baked["revision"],
                 "workflow_revision": os.getenv("GITHUB_SHA"), "preset": quality, "width": width,

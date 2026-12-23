@@ -26,6 +26,9 @@ def build(manifest=None):
     if manifest:
         html = html.replace("Reference RGB", "Rendered RGB")
     html = html.replace("/*BUNDLE*/null", payload)
+    # The bold line of the disclaimer goes at the foot of the page.
+    notice = Path("DISCLAIMER.md").read_text().split("**")[1]
+    html = html.replace("</main>", f"</main><footer><p>{notice} Free, and not for sale or monetization.</p></footer>", 1)
     target = film.BUILD / "Frame-Inspector.html"
     target.write_text(html)
     print(target)

@@ -55,7 +55,9 @@ Add a row with:
 
 ## Rights and provenance guardrails
 
-- This is an unofficial fan project. The film no longer says so on screen, so the README and any page that publishes it have to. Do not imply endorsement by 2K, Irrational Games or Take-Two.
+- This is an unofficial, non-profit fan work, not affiliated with or endorsed by 2K Games or Take-Two Interactive. The film no longer says so on screen, so everything around it has to: the README, the video file's own comment, the download package, the inspector, and **every page or post that publishes the film**. Use the wording in [DISCLAIMER.md](../DISCLAIMER.md).
+- **Strictly non-commercial.** The owner's rule, 2026-12-23. No sales, ads, monetized uploads, paid downloads, subscriptions, sponsorship, donations, crowdfunding or merchandise. Turn monetization off wherever the film is posted.
+- The disclaimer and the non-commercial rule make the position clear. They do not give permission, and they do not take away the rights holder's right to object.
 - The lighthouse, its guardian and the whale are built from code but deliberately follow designs from the game. That is a likeness, not a copied file, and the rights holder could still object to it. The owner should decide knowingly before publishing.
 - Do not redistribute user-supplied model files unless the user confirms rights and intended distribution.
 - Do not add ripped game assets, copyrighted soundtrack recordings, film footage, commercial fonts or unlicensed samples.

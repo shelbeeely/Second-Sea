@@ -16,7 +16,7 @@ The current master is a technical baseline, not an approved creative final. The 
 - Draw from 1930s–1950s Art Deco, Streamline Moderne, underwater industrial engineering, period maritime hardware, aged brass, oxidized bronze, dark iron, smoked glass, limestone and warm incandescent light.
 - Use the BioShock fonts reference as a research index, not as proof that any one typeface is the official game logo font. Typography should evoke the era without copying the BioShock wordmark, logos, UI, exact signage or protected game artwork.
 - No recognizable game characters, plot exposition, logos or game UI without separate approval.
-- This remains an unofficial fan work; do not imply endorsement by 2K, Irrational Games or Take-Two.
+- This remains an unofficial, non-profit fan work. Do not imply endorsement by 2K Games, Irrational Games or Take-Two Interactive. Do not sell or monetize it in any form. The wording to use is in [DISCLAIMER.md](../DISCLAIMER.md).
 
 ## 3. Typography system — replace the hand-drawn alphabet
 

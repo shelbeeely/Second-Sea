@@ -1,19 +1,19 @@
 # Active Production Checklist
 
 **Branch:** `main`  
-**Project state:** The 45-second trailer remains in V2 creative redevelopment; a separate approximately five-minute narrative short is in story development. No final master is approved.  
+**Project state:** The 51-second trailer remains in V2 creative redevelopment; a separate approximately five-minute narrative short is in story development. No final master is approved.  
 **Rule:** Keep this checklist current in the same commit as meaningful production changes. A checked item needs a verifiable artifact or human approval; code existing by itself is not proof.
 
 This is the live execution checklist. [Creative Direction V2](CREATIVE_DIRECTION_V2.md) defines the target for the existing trailer; [Robotics Bible](ROBOTICS_BIBLE.md) and [Five-Minute Short Film Brief](SHORT_FILM_BRIEF.md) govern the wider setting and planned narrative short. [Logo Inspiration](LOGO_INSPIRATION.md) records the poster reference and design guardrails; [Production Status](PRODUCTION_STATUS.md) is the concise status summary; [Review Log](REVIEW_LOG.md) records evidence and decisions.
 
 ## 1. Creative and production foundation
 
-- [x] Establish Rapture-era creative direction and acceptance criteria for the 45-second trailer.
+- [x] Establish Rapture-era creative direction and acceptance criteria for the 51-second trailer.
 - [x] Align the trailer production documents with the V2 direction.
 - [x] Preserve the previous master as a comparison baseline.
 - [ ] Complete a fresh end-to-end repository audit against the V2 brief.
 - [ ] Resolve every documentation/code mismatch found in that audit.
-- [x] Separate the existing 45-second trailer from the planned five-minute narrative short in project documentation.
+- [x] Separate the existing 51-second trailer from the planned five-minute narrative short in project documentation.
 - [x] Establish the initial robotics bible and siphonophore-inspired biomechanical Big Daddy concept.
 
 ## 2. Five-minute narrative short
@@ -102,8 +102,10 @@ No typeface is on screen now: the title is the owner's logo, and the line under 
 - [ ] Watch and listen to the complete master; document final approval.
 - [ ] Archive the approved trailer, review materials, tool versions and checksums.
 
-## 9. Release gate — 45-second trailer
+## 9. Release gate — 51-second trailer
 
+- [x] The disclaimer is in the README, the video file, the download package and the inspector, and a test checks the wording.
+- [ ] Every page that shows the film carries the disclaimer, and monetization is off on each platform.
 - [ ] Typography is licensed, integrated, deterministic and approved.
 - [ ] All eight shots pass human visual review.
 - [ ] Score and sound design pass A/B and listening review.

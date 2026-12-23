@@ -64,7 +64,7 @@ jobs:
           path: current
           persist-credentials: false
       - if: env.CUT == 'original'
-        run: mv current/deliver.py current/inspect_film.py . && rm -r current
+        run: mv current/deliver.py current/inspect_film.py current/DISCLAIMER.md . && rm -r current
       - name: Reuse solved physics
         id: solved
         uses: actions/cache/restore@v6

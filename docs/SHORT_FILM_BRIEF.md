@@ -2,14 +2,14 @@
 
 **Status:** Development brief; story not yet locked  
 **Target runtime:** Approximately 5:00  
-**Existing repository film:** 45-second trailer / visual prologue  
+**Existing repository film:** 51-second trailer / visual prologue  
 **Continuity authority:** [Robotics Bible](ROBOTICS_BIBLE.md), [Creative Direction V2](CREATIVE_DIRECTION_V2.md), [Visual Bible](VISUAL_BIBLE.md)
 
 ## 1. Deliverables and runtime distinction
 
-The current repository renders a 45-second, 1,080-frame film built around a lighthouse, a mother humpback and calf, a descent toward a drowned city, and a concealed bathysphere entrance. Preserve it as the trailer/visual prologue.
+The current repository renders a 51-second, 1,224-frame film built around a lighthouse, a mother whale and calf, a descent toward a drowned city, a concealed bathysphere entrance, and the bottle that holds all of it. Preserve it as the trailer/visual prologue.
 
-The planned narrative short is a separate work with a target runtime of approximately five minutes (about 7,200 frames at 24 fps). Do not silently stretch the existing 45-second render or replace its story. The trailer can remain a teaser for the larger short and its world.
+The planned narrative short is a separate work with a target runtime of approximately five minutes (about 7,200 frames at 24 fps). Do not silently stretch the existing 51-second render or replace its story. The trailer can remain a teaser for the larger short and its world.
 
 ## 2. Short-film creative mandate
 
@@ -98,7 +98,7 @@ The exact cast remains open. The short may use fewer characters.
 
 ## 7. Production implications
 
-Five minutes at 24 fps is approximately 7,200 frames. The existing render pipeline and 45-second trailer should remain intact while a separate narrative production plan is developed.
+Five minutes at 24 fps is approximately 7,200 frames. The existing render pipeline and 51-second trailer should remain intact while a separate narrative production plan is developed.
 
 Before extending the codebase for the short:
 1. Lock a one-page synopsis.

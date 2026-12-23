@@ -1,0 +1,16 @@
+# Disclaimer
+
+**The Second Sea is an unofficial, non-profit fan work. It is not affiliated with or endorsed by 2K Games or Take-Two Interactive.**
+
+It is not sponsored or approved by them, by Irrational Games, or by anyone else connected with the games. BioShock and its names, characters and designs belong to their respective owners. No logo, artwork, music, model, texture or other file from the games is included.
+
+## Strictly non-commercial
+
+This project is free, and it stays free.
+
+- It is not sold, rented or licensed for money.
+- It carries no advertising, and no video of it may be monetized on any platform.
+- It takes no paid downloads, subscriptions, sponsorship, donations, tips or crowdfunding.
+- It has no merchandise.
+
+If you share the film, a clip, a still or the source, keep it free, leave monetization off, and put the statement in bold above where people will see it. Nobody has permission to use any part of this project commercially.

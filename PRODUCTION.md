@@ -2,7 +2,7 @@
 
 ## Story and timing
 
-A three-note signal passes between a lighthouse and a whale. She breaches, answers, and leads us down past her calf to a city on the sea floor. The lens rises and sinks again until the water line divides the frame. A lock opens in the rock under the tower and a bathysphere is let down on its cable: the light was never only a warning to ships. The lamp swings into the lens, and out of its light comes one last move, straight back from the globe. The tower grows small, the lens passes through a wall of glass, and all of it is standing in a bottle in a quiet room. Something very large goes by outside the window.
+A three-note signal passes between a lighthouse and a whale. She breaches, answers, and leads us down past her calf to a city on the sea floor. The lens rises and sinks again until the water line divides the frame. A lock opens in the rock under the tower and a bathysphere is let down on its cable: the light was never only a warning to ships. Then the lens starts to draw back. Nothing cuts and nothing flashes: the same sea keeps moving in the same frame, and walls of glass come in from its edges and close round it. All of it is standing in a bottle in a quiet room. Something very large goes by outside the window.
 
 At 80 bpm each beat lasts 18 frames. Picture and stereo mix share an origin at frame zero.
 
@@ -24,7 +24,7 @@ The optic turns one panel per beat, and a panel faces the lens exactly on each n
 5. `src/abyss.h` draws everything seen from under water: the round window of sky overhead, the murk around the city, shafts, plankton, a shoal and the water line that crosses the lens.
 6. `src/cetacean.h` bends a sculpted body along a moving spine, poses it in three dimensions and rasterises it with a depth buffer. The close shot adds a lid, an iris and a curved reflection of the city.
 7. `src/sign.h` casts the owner's logo as metal and `src/title.h` hauls it out of the water.
-8. `src/bottle.h` puts the same tower, city, whales and sign into one scene measured in centimetres. A ray bends into the glass, through it, into air or water, and out of the far side to the room, the desk and the window. The bottle has a true wall thickness, so the lens can start inside it and leave.
+8. `src/bottle.h` puts the same tower, city, whales and sign into one scene measured in centimetres. A ray bends into the glass, through it, into air or water, and out of the far side to the room, the desk and the window. The bottle has a true wall thickness. The last shot opens on the sea of the one before it, still running, seen through walls that are as clear as air and wider than the frame. As they close in they start to bend light, and by 45.5 s the traced inside of the bottle has taken the place of the running sea. `Pull` in `src/cut.h` lays the move out in the picture and works out from it how large the tower and the city have to stand in the glass.
 9. `src/optics.h` adds bloom, vignette, a highlight shoulder, grain and fades. FFmpeg downsamples, hashes each RGB frame and encodes BT.709 H.264 with stereo AAC.
 
 ## What makes it fast
@@ -47,7 +47,9 @@ All parts of one film must come from the same bake. Blender's ocean differs in t
 - Light under water is an analytic field marched in eleven steps. It does not cast true shadows.
 - The lighthouse beam in the wide shots is art-directed. It is not linked to the angle of the traced optic.
 - The sky and the lens blur behind the guardian are layered plates.
-- The whales in the bottle are drawn once and hung on drums inside the glass, so they keep the same side to the lens. The bottle holds a thin night of its own, which hides the room until the lens has left.
+- The whales in the bottle are drawn once and hung on drums inside the glass, so they keep the same side to the lens. The bottle holds a thin night of its own, which hides the room until the glass has closed.
+- In the last shot the tower and the city change scale inside the bottle for about two seconds, so that the first frame matches the one before it. The title sign is scaled in depth the same way until it lands on the desk.
+- The bathysphere belongs to the running sea and fades into the murk with it.
 - Light does not focus through the glass onto the desk. The green and gold spill there is painted by formula.
 - The owner's logo page solves the water on its letters step by step. Here every frame has to stand alone, so the running film, the drips and the spray are worked out from the clock instead. They look alike but do not follow the same drops.
 
@@ -66,4 +68,4 @@ Three scripts start Blender with factory settings and export little-endian float
 
 ## Checks
 
-`make test` covers staging, timing, determinism, exposure steps, the two-colour split, the title reveal and hold, the casting, lift and framing of the title sign, the glass of the bottle, what fits inside it and the one move out of it, every shot at small sizes, the solvers, loudness, muxing, the split into parts, and the fast arithmetic and ray tracing against their simple versions. The measurements for the current master, and everything not yet verified, are in the [review log](docs/REVIEW_LOG.md).
+`make test` covers staging, timing, determinism, exposure steps, the two-colour split, the title reveal and hold, the casting, lift and framing of the title sign, the glass of the bottle, what fits inside it, the unbroken join and the one move back from it, the disclaimer in every copy, every shot at small sizes, the solvers, loudness, muxing, the split into parts, and the fast arithmetic and ray tracing against their simple versions. The measurements for the current master, and everything not yet verified, are in the [review log](docs/REVIEW_LOG.md).

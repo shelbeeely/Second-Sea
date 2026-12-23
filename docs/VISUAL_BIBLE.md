@@ -36,7 +36,7 @@ The lighthouse is the protagonist's visual anchor. The storm makes it vulnerable
 
 ## 2. Canon and interpretation boundary
 
-- This is an unofficial fan film in the BioShock universe, not an official game cinematic.
+- This is an unofficial, non-profit fan film in the BioShock universe, not an official game cinematic. See the [disclaimer](../DISCLAIMER.md).
 - Preserve the project's original story/emotional core: lighthouse, storm, mother whale, calf, call-and-response and farewell.
 - The Rapture connection is the film's reinterpretation: the lighthouse is also the concealed surface entrance and bathysphere transit lock.
 - Do not add recognizable game characters, plot exposition, logos or game UI unless separately approved. The project's own logo is approved for the title by the owner's request of 2026-12-22.
