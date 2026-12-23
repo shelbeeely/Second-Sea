@@ -55,19 +55,18 @@ CHORDS = [
     (36, 38, (45, 54, 57, 64), .46),             # surface: D major, first time
     (38.25, 35, (42, 50, 57, 62), .50),
     (39.75, 31, (43, 50, 59, 66), .60),
-    (40.5, 41, (48, 57, 60), .15),               # off down the line: F major under the band, barely there
-    (42, 41, (48, 57, 62), .13),
-    (43.5, 38, (48, 54, 57), .13),
-    (45, 31, (46, 53, 58), .13),
-    (46.5, 36, (46, 52, 55), .13),
-    (48, 41, (48, 57, 60), .14),                 # she comes by, and the band falls away
-    (49.5, 31, (46, 53, 58), .22),
-    (51, 34, (46, 53, 55, 61), .46),             # B flat minor: the smile goes out of it
+    (40.5, 38, (45, 50, 57), .13),               # off down the line, and the bass goes down with it,
+    (41.25, 38, (45, 50, 53), .16),              # half a step to a bar: D minor,
+    (43.5, 37, (45, 52, 55), .16),               # A seventh over its C sharp,
+    (45.75, 36, (45, 50, 53), .17),              # D minor over C,
+    (48, 35, (45, 50, 53), .19),                 # B half-diminished: she comes by
+    (50.25, 34, (46, 50, 55), .27),              # and G minor over B flat
+    (51, 34, (46, 53, 55, 61), .46),             # B flat minor under it: nothing left to stand on
     (52.5, 38, (45, 53, 57, 64), .62),           # turquoise, then the first lamps
     (54, 34, (41, 50, 57, 62), .68),
     (55.5, 31, (43, 53, 58, 62, 69), .76),
     (57, 33, (45, 52, 57, 62), .74),             # the names, one after another
-    (58.5, 29, (45, 53, 60, 65, 69), .92),       # the whole city
+    (58.5, 29, (45, 53, 57, 62, 69), .92),       # the whole city, and still D minor
     (60, 31, (43, 50, 58, 65), .88),
     (40.5 + RIDE, 34, (41, 50, 57, 64), .82),
     (42 + RIDE, 38, (45, 54, 57, 62, 64, 69), .90),     # title
@@ -89,19 +88,18 @@ MELODY = [
     (40.5 + RIDE, 1.4, 65, .44), (42 + RIDE, 1.45, 66, .55),
     (45 + RIDE, 1.5, 65, .34), (46.5 + RIDE, 1.5, 67, .46), (48 + RIDE, 2.2, 69, .56),
 ]
-# The way down starts as a lark. A little band, muted trumpet and tuba against
-# plucked and bowed strings, at two of its beats to one of the film's, swung in
-# threes. One line to a bar: when it starts, the bass and the fifth that answers
-# it, the chord on the off-beats, and the tune as (beat, length, pitch).
-STEP = BEAT / 2
-BAND = [
-    (40.5, (41, 36), (57, 60, 65), [(3.667, .30, 72)]),
-    (42.0, (41, 36), (57, 60, 65), [(0, .55, 69), (.667, .30, 72), (1, .85, 77), (2, .55, 76), (2.667, .30, 74), (3, .80, 72)]),
-    (43.5, (38, 33), (54, 60, 66), [(0, .55, 74), (.667, .30, 75), (1, .85, 78), (2, .55, 81), (2.667, .30, 78), (3, .80, 74)]),
-    (45.0, (43, 38), (58, 62, 65), [(0, .55, 70), (.667, .30, 74), (1, .85, 79), (2, .55, 77), (2.667, .30, 74), (3, .80, 70)]),
-    (46.5, (36, 43), (58, 60, 64), [(0, .55, 72), (.667, .30, 76), (1, .55, 79), (1.667, .30, 82), (2, .55, 81), (2.667, .30, 79), (3, .80, 76)]),
-    (48.0, (41, 44), (57, 60, 65), [(0, .55, 77), (.667, .30, 72), (1, .85, 69), (2, .55, 68), (2.667, .30, 71), (3, .80, 74)]),
-    (49.5, (43, 36), (58, 62, 65), [(0, 1.4, 70), (2, 1.8, 67)]),
+# The way down is a slow waltz in D minor, as if a band went on playing in a
+# ballroom nobody comes to: low brass under a mute, one heavy step and two light
+# ones, and a bass that sinks by half steps as the bathysphere does. One line to
+# a bar of three beats: when it starts, its bass, the chord of the light steps,
+# and the tune as (beat, length, pitch). It opens on the light's own three notes.
+WALTZ = [
+    (38.25, None, (), [(3, .95, 57)]),
+    (41.25, 38, (57, 62, 65), [(0, 1.5, 62), (1.5, .5, 64), (2, .95, 65)]),
+    (43.5, 37, (57, 64, 67), [(0, 2, 64), (2, .95, 61)]),
+    (45.75, 36, (57, 62, 65), [(0, 1.5, 62), (1.5, .5, 60), (2, .95, 57)]),
+    (48, 35, (57, 62, 65), [(0, 2, 59), (2, .95, 62)]),
+    (50.25, 34, (58, 62, 67), [(0, .95, 55), (1, 1.9, 58)]),
 ]
 # What it turns into: the violins alone at first, slow and very high by the end.
 # It climbs through the light's own three notes. (start, length, pitch, level)
@@ -299,31 +297,22 @@ def render(cache, output):
             horn("Horns", at, length, key - 12, .50 * level, .24, .75, 0, True)
         strings("Solo cello" if key < 66 else "Solo viola", at - .06, length, key, .062 * level, -.12,
                 .16, .8, 1.25, 2, .6 * below)
-    # The band. It keeps a straight face until the whale has gone by.
-    for bar, (at, roots, chord, tune) in enumerate(BAND):
-        full = (.55, 1, 1, 1, 1, .72, .34)[bar]
-        for beat in range(4):
-            when = at + beat * STEP
-            if beat % 2 == 0:
-                horn("Tuba", when, .20, roots[beat // 2], .66 * full, -.10, .30, .15, False, .16, .035)
-                pluck("Plucked basses", when, roots[beat // 2], .120 * full, .10, .15)
-            else:
+    # The waltz. Each step a little late, as on a floor that is not quite level.
+    for bar, (at, root, chord, tune) in enumerate(WALTZ):
+        fade = (.8, 1, 1, 1, .9, .62)[bar]
+        if root:
+            horn("Tuba", at, .95, root, .74 * fade, -.12, .45, .45, True)
+            pluck("Plucked basses", at, root, .135 * fade, .10, .35)
+            for step in (1, 2):
+                when = at + step * BEAT + .03
                 for j, key in enumerate(chord):
-                    strings("Strings off the beat", when, .07, key, .056 * full, (-.55, .1, .6)[j], .018, .15, 1.5, 3, .1)
-                    pluck("Plucked strings", when, key + 12, .056 * full, (.5, -.45, .2)[j], .1)
-                brush = clock(.16)
-                place("Brushes", when, noise(len(brush), 2600, 9500) * np.exp(-brush * 34) * smooth(brush / .004), .0110 * full, .35, .2)
-            if beat and bar < 6:                       # the lazy third of the beat before
-                brush = clock(.08)
-                place("Brushes", when - STEP / 3, noise(len(brush), 4200, 11000) * np.exp(-brush * 60) * smooth(brush / .003), .0070 * full, .42, .2)
+                    strings("Strings off the beat", when, .20, key, .042 * fade * (1 if step == 1 else .82),
+                            (-.55, .1, .6)[j], .05, .32, 1.0, 3, .35)
+                pluck("Plucked strings", when, chord[1], .040 * fade, .35, .35)
         for beat, length, key in tune:
-            when = at + beat * STEP + .012 * np.sin(beat * 2.3 + bar)
-            horn("Muted trumpet", when, length * STEP * .82, key, .86 * full, .22, .34, .12, False, .10, .022)
-            strings("Fiddles", when, length * STEP * .8, key + (0 if bar % 2 else -12), .074 * full, -.35, .03, .12, 1.5, 4, .1, -.5)
-    # Between the phrases the fiddles run up to the next one.
-    for at, run in ((44.625, (74, 76, 78, 79, 81, 82)), (47.625, (76, 77, 79, 81, 82, 84))):
-        for k, key in enumerate(run):
-            strings("Fiddles", at + k * STEP / 6, .05, key, .046, -.45, .012, .07, 1.6, 3, .1)
+            when = at + beat * BEAT + (.02 if beat else 0)
+            horn("Muted horn", when, length * BEAT * .92, key, .80 * fade, .20, .60, .50, True, .40)
+            strings("Muted strings", when, length * BEAT * .95, key + 12, .034 * fade, -.32, .16, .55, .8, 5, .45, -.4)
     last = SOAR[0][2]
     for at, length, key, level in SOAR:
         lean, last = float(np.clip(last - key, -4, 4)), key

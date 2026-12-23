@@ -97,11 +97,11 @@ def bake():
 # Measured seconds a frame at 960 pixels on one core. deliver.py uses it to share
 # the film out evenly between machines. It changes how long a render takes, never
 # what it draws.
-COST = ((0, .74), (143, .74), (144, 3.1), (163, 2.9), (202, 1.85), (251, 1.05), (252, .8), (359, .8),
-        (360, 1.24), (539, 1.24), (540, .6), (683, .75), (684, 1.35), (863, 1.25), (864, .5),
-        (903, 1.0), (922, 1.5), (946, 1.6), (960, 2.0), (1043, 2.1), (1044, 5.6), (1052, 5.8),
-        (1062, 4.8), (1070, 4.4), (1078, 7.9), (1086, 8.5), (1094, 4.5), (1102, 3.9), (1112, 3.9),
-        (1125, 5.0), (1140, 3.0), (1165, 2.7), (1195, 3.1), (1223, 3.1))
+COST = ((0, .5), (143, .6), (144, 2.1), (163, 1.9), (202, .9), (251, .5), (252, .5), (359, .65),
+        (360, .8), (539, .75), (540, .5), (683, .55), (684, 1.1), (863, .9), (864, .4),
+        (903, .7), (922, 1.15), (946, 1.4), (1030, 1.5), (1170, 1.45), (1290, 1.5), (1330, 1.75),
+        (1380, 1.85), (1450, 2.0), (1547, 2.1), (1548, 4.0), (1556, 4.6), (1574, 4.4), (1582, 6.8),
+        (1590, 7.6), (1598, 4.5), (1616, 3.5), (1629, 2.4), (1669, 1.7), (1699, 1.4), (1727, 1.7))
 
 
 def checked_index(value):
@@ -131,7 +131,7 @@ def describe(n):
         "Iris": [*whale, "src/abyss.h"],
         "The passing": [*city, *whale],
         "The second sea": [*tower, *city, *whale, "src/dive.h", "src/sights.h", "src/sea.h", "src/title.h", "src/sign.h"],
-        "The bottle": ["src/bottle.h", *tower, *city, *whale, "src/dive.h", "src/sights.h", "src/sign.h"]
+        "The bottle": ["src/bottle.h", *tower, *city, *whale, "src/dive.h", "src/sights.h", "src/title.h", "src/sign.h"]
     }
     state["sources"] = ["src/cut.h", "src/main.cpp", "src/sky.h", "src/volume.h",
                         "physics.py", "src/optics.h", "score.py", *maps[state["shot"]]]
