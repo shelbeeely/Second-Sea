@@ -16,14 +16,6 @@ void Plate::focus(P at,float sharp,float soft,float blur){
 }
 // Pyramid glare is computed before the sensor curve. Each octave gets a
 // progressively broader point-spread function with less energy in its tail.
-// The lamp looks straight into the lens. The last cut is made inside this light.
-void Plate::flood(){
-    if(c.flood<=0)return;
-    box(0,0,WIDTH,HEIGHT,[&](V& p,float x,float y){
-        const float d=(sq((x-c.lamp.x)/900)+sq((y-c.lamp.y)/620))/(.02f+2.2f*c.flood*c.flood*c.flood);
-        p=p*(1-.80f*c.flood)+V{1,.60f,.26f}*(3.6f*c.flood*expf(-d)+.55f*c.flood*c.flood);
-    });
-}
 void Plate::print(unsigned char* buf){
     // Bloom. Every level is handed up to the next through a tent, so no wide
     // level is stretched straight over the plate, and levels are matched to the

@@ -92,7 +92,7 @@ void Plate::drowned(){
     const float k=c.size;const int spp=6;
     // The rock dissolves into the water itself, never into the streets behind.
     Pyramid water;water.build(img,w,h,s,8);
-    int a=max(0,int((c.lamp.x-330*k)*s)),b=min(w,int((c.lamp.x+330*k)*s)+1),top=max(0,int((c.line-30)*s));
+    int a=max(0,int((c.lamp.x-330*k)*s)),b=min(w,int((c.lamp.x+330*k)*s)+1),top=max(0,int((c.line-(c.held?90:30))*s));
     for(int j=top;j<h;j++)for(int i=a;i<b;i++){
         if((j+.5f)*px<lap((i+.5f)*px))continue;
         V sum,mist=water.tap(6,(i+.5f)*px,(j+.5f)*px);float cover=0;

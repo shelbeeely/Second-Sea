@@ -172,7 +172,8 @@ struct Plate : Canvas {
     vector<V> veil;vector<float> cover;   // nearest building, for passing behind
     V dark=rgb(0x06111d),haze;
     float squall;
-    Plate(int f,int width,const std::string& dir):Canvas(width),c(f),cache(dir){
+    vector<V> letters,spark;vector<float> plate;      // the sign on its own, when the glass has to pass behind it
+    Plate(int f,int width,const std::string& dir,bool sea=false):Canvas(width),c(f,sea),cache(dir){
         char buf[64];
         if(!c.under()&&c.shot!=7){
             snprintf(buf,sizeof buf,"/rain%03d.bin",(f-Cut::marks[c.shot]+13*c.shot)%288);
@@ -191,7 +192,8 @@ struct Plate : Canvas {
     template<class Keep> void trace(const Scene& scene,const View& view,const Rig& g,float x0,float y0,float x1,float y1,int spp,Keep keep);
     void stage();
     void bottle();
-    void flood();
+    void scene();                  // sky, sea and tower
+    void split();                  // the second sea: air above the line, city below it
     void sky();
     void mirror();
     void lighthouse();

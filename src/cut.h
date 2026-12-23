@@ -15,7 +15,53 @@ struct Whale {
 // A level camera with lens shift, so towers stay plumb. `center` is the
 // principal point: its row is the true horizon.
 constexpr float SEA=-368;            // mean sea level in the lighthouse's own frame
-constexpr V KEPT={-2.7f,-SEA/54-.05f,-1};    // the lamp in the bottle, in centimetres
+// The last move. The sea of shot 7 does not stop: the lens draws straight back
+// from it, and a bottle closes round it from beyond the edges of the frame. The
+// move is laid out in the picture first. How large the tower and the city stand
+// in the glass follows from that, so the first frame here is the frame before it,
+// the world all but holds still while the walls come in, and only then recedes.
+// Lengths are centimetres. The bottle stands on the y axis, its sea at y = 0.
+struct Pull {
+    static constexpr float FROM=43.5f,LAND=48;      // the first frame; the letters come to rest on the desk
+    static constexpr float NEAR=15.5f,FAR=99.6f;    // from the lens to the middle of the bottle
+    static constexpr float KT0=.565f*(NEAR+1)/1500,KT1=1/54.f,KC0=(NEAR-.2f)/2170,KC1=1/78.f;
+    static constexpr P HEART={477,-420};            // the great bell, in the city's own plan
+    float e,F,KT,KC,yaw;                            // share of the way, in equal ratios; lens; the two scales; the tower's turn
+    P centre,lamp;                                  // the principal point; the lamp in the picture
+    V eye,kept,town,street,moon;                    // lens, lamp and city in the bottle; the lens in the city's units; the moon
+    float disc,glass,water,traced,shown;            // the moon's radius; what the walls bend so far; the real interior; the room
+    static float ratio(float a,float b,float f){return a*powf(b/a,f);}
+    explicit Pull(float t){
+        const float s=clamp((t-FROM)/6.2f),u=(t-36)/9;
+        // One ease: away gently, and a long settling.
+        e=mix(smooth(s),1-powf(1-s,2.6f),ss(0,.7f,s));
+        const float x=1.25f*e,k=.15f,f=x<1-k?x:x<1+k?x-sq(x-1+k)/(4*k):1;       // the scales settle before the lens does
+        const float ez=ratio(NEAR,FAR,e),d=ez+1;
+        F=mix(1500.f,2040.f,e);KT=ratio(KT0,KT1,f);KC=ratio(KC0,KC1,f);
+        yaw=mix(.20f-.03f*u,.30f,ss(.1f,.95f,e));
+        centre={960+94*ss(.5f,1,e),286};
+        const float above=6.76f+150.4f*powf(e,.75f);                              // the lens over the water, in pixels at the tower
+        kept={mix(-3.92f,-2.7f,f),-SEA*KT-.05f*f,-1};
+        lamp.x=mix(610-8*u,715.f,ss(.2f,1,e));
+        eye={kept.x+(centre.x-lamp.x)*d/F,above*d/F,ez};
+        lamp.y=centre.y+F*(eye.y-kept.y)/d;
+        town={mix(3.08f,2.3f,f)-HEART.x*KC,mix(-4.66f,-8.68f,ss(0,.5f,e)),.2f-HEART.y*KC};
+        // The moon keeps its place in the frame at first, then in the bottle.
+        const float far=NEAR+2.6f;
+        moon=mix(V{(500-30*u)/1500*far,.0744f+210.f/1500*far,-2.6f},V{3.6f,8.8f,-2.6f},ss(.02f,.9f,e));
+        disc=mix(46.f/1500*far,.76f,ss(.02f,.9f,e));
+        eye=kept+(eye-kept)*(1+.012f*ss(46,51.5f,t));                              // it never quite stops
+        street=(eye-town)/KC;
+        glass=ss(43.55f,44.5f,t);water=ss(43.7f,45.9f,t);traced=ss(44.61f,45.5f,t);    // by then the tallest roof is under
+        shown=ss(17.5f,46,ez);
+    }
+    // Where the water meets the near wall, down a column of the picture.
+    float shore(float x)const{
+        constexpr float R=8.74f;
+        const float a=(x-centre.x)/F,A=1+a*a,B=eye.x*a-eye.z,D=B*B-A*(eye.x*eye.x+eye.z*eye.z-R*R);
+        return centre.y+F*eye.y/((-B-sqrtf(max(0.f,D)))/A);
+    }
+};
 struct View {
     V eye={},right={1,0,0},fwd={0,0,-1};
     float F=1600;P center={960,400};
@@ -27,11 +73,12 @@ struct Cut {
     static constexpr int marks[]={0,144,252,360,540,684,864,1044,COUNT};
     static constexpr const char* names[]={"Open water","The call","Undertow","Breach","Iris","Descent","The second sea","The bottle"};
     int frame,shot;
+    bool held=false;                                // shot 7 still running, for the inside of the glass in shot 8
     float t,u,local,skyX=0,skyY=0,horizon=560;
     P lamp={2000,0},moon={-400,0};
     float size=0,lens=1600,yaw=0,beam=0,turn=0,power=0,flash=0,answer=0,clear=0,rain=1;
-    float radius=0,foam=0,flood=0;
-    V eye;                                          // the last shot's lens, in centimetres
+    float radius=0,foam=0;
+    Pull pull;
     // Underwater state. `line` is the lens waterline in the split shot.
     float line=-1e4f,city=0,gate=0,drop=0;
     View town;
@@ -43,8 +90,9 @@ struct Cut {
     // The optic turns one panel per beat. A panel is square-on to the lens at
     // every note of the call, so the flash is the mechanism, not an overlay.
     float spin()const{return yaw+(t-6.75f)/.75f*PI/3;}
-    Cut(int f):frame(f),shot(0),t(f/float(FPS)){
+    Cut(int f,bool sea=false):frame(f),shot(0),t(f/float(FPS)),pull(f/float(FPS)){
         while(shot<7&&f>=marks[shot+1])shot++;
+        if(sea&&shot==7){held=true;shot=6;}
         local=t-marks[shot]/float(FPS);
         u=(f-marks[shot])/float(marks[shot+1]-marks[shot]);
         flash=note(6.75f)+note(7.5f)+note(9,.73f)+note(37.5f)+note(38.25f)+note(39.75f,.7f)+note(46.5f)+note(47.25f)+note(48.75f,.7f);
@@ -128,8 +176,7 @@ struct Cut {
             lamp={610-8*u,horizon-52*(size/.565f)-(316-52)*size};
             skyX=41*u;skyY=lift*.35f;
             moon={1460-30*u,76+lift*.55f};radius=46;
-            power=.62f+flash*1.7f+.55f*bell((t-42)/.13f)+.30f*bell((t-43.5f)/.13f);turn=2.15f-1.30f*u;beam=-.05f+.02f*cosf(5*u);
-            flood=sq(ss(43.16f,43.5f,t));                    // the last sweep of the lamp fills the lens
+            power=.62f+flash*1.7f+.55f*bell((t-42)/.13f);turn=swung();beam=-.05f+.02f*cosf(5*u);
             city=ss(36.8f,39.3f,t);gate=ss(39.2f,40.6f,t);drop=ss(40.4f,45.6f,t);
             town.F=1500;town.eye={40,735,1750};town.center={960,330+lift*1.42f};
             // She turns away and is gone behind the near rank by 41.6 s, which
@@ -139,18 +186,11 @@ struct Cut {
                 .12f-.05f*q,.10f-.13f*q,-.10f,0,.09f});
             whales.push_back({{800+176*q+4*sinf(p*2.7f),716+14*max(0.f,-q)+lift*1.42f-15*sinf(q*.8f+.6f)},232-7*q,-.07f+.07f*cosf(1.2f*q+1),p*2.7f+.9f,.9f,
                 .10f,.10f-.06f*q,-.08f});
+            if(held)recede();
             break;}
         case 7:{
-            // Out of the light, and straight back: the globe, the guardian, the
-            // tower, the sea, and then the glass that holds them. The distance
-            // grows by equal ratios, so every scale gets the same time.
-            const float k=smooth(clamp((t-43.55f)/5.0f)),e=mix(k,1-sq(1-k),.35f);
-            const V from=V{.10f,-.10f,1},to=V{15.7f,.9f,93};
-            const float d=1.05f*powf(101.5f/1.05f,e);
-            eye=KEPT+norm(mix(from,to*(1/93.f),ss(.35f,.95f,e)))*d;
-            lens=2040;lamp={mix(960.f,640.f,ss(.42f,.97f,e)),mix(408.f,306.f,ss(.30f,.90f,e))};
-            flood=sq(ss(.85f,0,local));city=1;gate=1;
-            power=.62f+.25f*flood+flash*1.5f;turn=2.15f+.42f*(t-43.5f);
+            lens=pull.F;lamp=pull.lamp;city=1;gate=1;drop=lowered();
+            power=.62f+flash*1.7f;turn=swung();
             answer=.75f*ss(48.9f,49.6f,t);
             whales.push_back({{1440,400},960,-.05f,p*2.1f,.6f,.05f,-.05f,-.10f,0,.09f});
             whales.push_back({{1120,405},420,.04f,p*2.7f+.9f,.9f,.10f,.05f,-.08f});
@@ -159,13 +199,27 @@ struct Cut {
             break;}
         }
     }
+    // The bathysphere is let down as far as the roofs, and hangs there.
+    float lowered()const{return t<43.5f?ss(40.4f,45.6f,t):.642f+.0695f*(1-expf((43.5f-t)*4));}
+    // The beam goes on round, a little faster once the walls are in.
+    float swung()const{const float s=max(0.f,t-43.5f);return 2.15f-(t-36)*(1.30f/9)-.28f*(s-1+expf(-s));}
+    // Shot 7 seen from the lens of shot 8, for as long as it shows in the glass.
+    void recede(){
+        const float a=ss(43.5f,44.6f,t),d=pull.eye.z-pull.kept.z;
+        lens=pull.F;size=lens*pull.KT/d;lamp=pull.lamp;horizon=pull.centre.y;yaw=-pull.yaw;drop=lowered();
+        const float shore=pull.shore(960);
+        line=.5f*(352+shore+sqrtf(sq(352-shore)+sq(20*a*ss(45.1f,44.4f,t))));                       // it stays until the real one has come down to it
+        town.F=pull.F;town.eye=pull.street;town.center=pull.centre;
+        town.center.y+=44*(1-a);town.eye.y+=44*(1-a)*(pull.street.z+420)/pull.F;
+        const V q=pull.moon-pull.eye;
+        moon={pull.centre.x-pull.F*q.x/q.z,pull.centre.y+pull.F*q.y/q.z};radius=-pull.F*pull.disc/q.z;
+    }
     // Camera about the lighthouse. The lamp is the world origin, so the eye
     // follows from its framing.
     View view()const{
         View v;v.F=lens;v.center={960,horizon};
         if(shot==7){                                 // level lens, shifted to hold the lamp where it is wanted
-            const V q=KEPT-eye;
-            v.eye=eye;v.center={lamp.x+lens*q.x/q.z,lamp.y-lens*q.y/q.z};return v;
+            v.eye=pull.eye;v.center=pull.centre;return v;
         }
         float d=lens/size;
         v.right={cosf(yaw),0,-sinf(yaw)};v.fwd={-sinf(yaw),0,-cosf(yaw)};

@@ -21,6 +21,15 @@ def render_raw(ids, jobs, width=480):
     return np.frombuffer(out, np.uint8).reshape(len(ids), width*17//40, width, 3)
 
 
+class Notice(unittest.TestCase):
+    def test_disclaimer_travels_with_the_film(self):
+        # One wording, in every place somebody could meet the film without us.
+        self.assertIn("unofficial, non-profit fan work", film.DISCLAIMER)
+        self.assertIn("not affiliated with or endorsed by 2K Games or Take-Two Interactive", film.DISCLAIMER)
+        self.assertEqual(Path("DISCLAIMER.md").read_text().split("**")[1], film.DISCLAIMER)
+        self.assertIn(film.DISCLAIMER, Path("README.md").read_text()[:900])
+
+
 class Edit(unittest.TestCase):
     def test_eight_cuts(self):
         for n, name in zip((0, 144, 252, 360, 540, 684, 864, 1044),
@@ -47,7 +56,7 @@ class Edit(unittest.TestCase):
             self.assertNotEqual(bad.returncode, 0)
 
     def test_out_of_order_and_thread_count(self):
-        ids = [41, 183, 317, 455, 595, 744, 993, 1130]
+        ids = [41, 183, 317, 455, 595, 744, 993, 1066, 1130]
         chronological = render_raw(ids, 1)
         np.testing.assert_array_equal(chronological, render_raw(ids[::-1], 3)[::-1])
         for frame in chronological:
@@ -57,7 +66,7 @@ class Edit(unittest.TestCase):
 
     def test_every_shot_at_any_size(self):
         # A small proof has to be the same picture as a large one, glow included.
-        ids = [60, 200, 330, 474, 640, 800, 1030, 1190]
+        ids = [60, 200, 330, 474, 640, 800, 1030, 1066, 1190]
         self.assertGreater(render_raw(ids, 4, 160).std(), 9)
         small, large = render_raw(ids, 4, 320).astype(float), render_raw(ids, 4, 960).astype(float)
         large = large.reshape(len(ids), 136, 3, 320, 3, 3).mean(axis=(2, 4))
@@ -65,8 +74,9 @@ class Edit(unittest.TestCase):
             self.assertLess(np.abs(a.mean(axis=(0, 1))-b.mean(axis=(0, 1))).max(), 5, n)
 
     def test_exposure_is_continuous(self):
-        # Away from cuts, notes and lightning, no shot may flicker.
-        for first in (100, 300, 440, 672, 800, 978, 1010, 1086, 1180):
+        # Away from cuts, notes and lightning, no shot may flicker. The last
+        # shot begins at 1044, and nothing may show there: no cut, no flash.
+        for first in (100, 300, 440, 672, 800, 978, 1010, 1040, 1042, 1062, 1086, 1180):
             frames = render_raw(range(first, first+4), 4).astype(float)
             self.assertLess(abs(np.diff(frames.mean(axis=(1,2,3)))).max(), 1.5, first)
 
@@ -83,7 +93,7 @@ class Edit(unittest.TestCase):
     def test_title_is_revealed_and_held(self):
         # Brass in the sky; nothing else in the box is warm.
         # The lamp crosses the letters at 1008-1014, so the hold is measured after it.
-        ids = [940, 1020, 1056]
+        ids = [940, 1020, 1040]
         frames = render_raw(ids, 3).astype(float)
         box = frames[:, 33:68, 190:446]
         ink = ((box[..., 0] > 95) & (box[..., 0] > box[..., 2]+15)).mean(axis=(1, 2))
@@ -92,15 +102,16 @@ class Edit(unittest.TestCase):
         self.assertAlmostEqual(ink[1], ink[2], delta=.03)
 
     def test_world_in_a_bottle(self):
-        # Out of the light, through the glass, and everything is standing in it:
-        # a blue night over a green sea, a gold bell, brass letters on the desk.
-        flood, frame = render_raw([1044, 1190], 2).astype(float)
-        self.assertGreater(flood.min(), 170)
-        night, sea = frame[88:104, 124:140], frame[126:146, 146:160]
+        # The glass has closed, and everything is standing in it: a blue night
+        # over a green sea, a gold bell, brass letters on the desk.
+        before, after, frame = render_raw([1043, 1044, 1190], 3).astype(float)
+        self.assertLess(np.abs(after-before).mean(), 4)
+        self.assertLess(after.max(axis=2).mean(), 1.02*before.max(axis=2).mean())
+        night, sea = frame[82:100, 200:215], frame[125:140, 152:165]
         self.assertGreater(night[..., 2].mean(), 1.15*night[..., 0].mean())
         self.assertGreater(sea[..., 1].mean(), 1.2*sea[..., 2].mean())
         self.assertGreater(sea[..., 1].mean(), 2*sea[..., 0].mean())
-        bell, title = frame[154:168, 176:192], frame[164:194, 258:444]
+        bell, title = frame[140:149, 196:214], frame[160:178, 268:378]
         self.assertGreater(bell[..., 0].mean(), 1.3*bell[..., 2].mean())
         ink = (title[..., 0] > 80) & (title[..., 0] > title[..., 2]+12)
         self.assertGreater(ink.mean(), .10)
@@ -184,7 +195,8 @@ class Solvers(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             out = Path(temp)/"clip.mp4"
             film.render(591, 603, 480, 640, out)
-            info = json.loads(sp.check_output(["ffprobe", "-v", "error", "-show_streams", "-of", "json", out]))
+            info = json.loads(sp.check_output(["ffprobe", "-v", "error", "-show_streams", "-show_format", "-of", "json", out]))
+            self.assertIn(film.DISCLAIMER, info["format"]["tags"]["comment"])
             picture, sound = info["streams"]
             self.assertEqual((picture["codec_name"], sound["codec_name"]), ("h264", "aac"))
             self.assertEqual(int(picture["nb_frames"]), 12)

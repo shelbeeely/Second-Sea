@@ -15,7 +15,11 @@ BUILD = Path("build")
 CACHE = BUILD / "cache"
 RENDERER = BUILD / "renderer"
 FPS, FRAMES = 24, 1224
-SWELL = 1080                     # frames of open sea the solver writes; the last shot carries its own
+# The film does not say this on screen, so every copy carries it. The same words
+# open DISCLAIMER.md and the README.
+DISCLAIMER = ("The Second Sea is an unofficial, non-profit fan work. It is not affiliated with "
+              "or endorsed by 2K Games or Take-Two Interactive.")
+SWELL = 1104                     # frames of open sea the solver writes; by then the glass has closed over it
 BLENDER = os.environ.get("BLENDER", "blender")
 JOBS = max(1, int(os.environ.get("JOBS", os.cpu_count() or 1)))
 os.environ.update(OMP_NUM_THREADS=str(JOBS), OPENBLAS_NUM_THREADS="1")
@@ -94,7 +98,9 @@ def bake():
 # what it draws.
 COST = ((0, .74), (143, .74), (144, 3.1), (163, 2.9), (202, 1.85), (251, 1.05), (252, .8), (359, .8),
         (360, 1.24), (539, 1.24), (540, .6), (683, .75), (684, 1.35), (863, 1.25), (864, .5),
-        (903, 1.0), (922, 1.5), (946, 1.6), (960, 2.0), (1079, 2.1))
+        (903, 1.0), (922, 1.5), (946, 1.6), (960, 2.0), (1043, 2.1), (1044, 5.6), (1052, 5.8),
+        (1062, 4.8), (1070, 4.4), (1078, 7.9), (1086, 8.5), (1094, 4.5), (1102, 3.9), (1112, 3.9),
+        (1125, 5.0), (1140, 3.0), (1165, 2.7), (1195, 3.1), (1223, 3.1))
 
 
 def checked_index(value):
@@ -172,6 +178,7 @@ def render(first, end, width, internal, out, still=False):
                     "-maxrate", "14M", "-bufsize", "22M", "-colorspace", "bt709",
                     "-color_primaries", "bt709", "-color_trc", "bt709", "-c:a", "aac",
                     "-b:a", "256k", "-movflags", "+faststart", "-metadata", "title=The Second Sea",
+                    "-metadata", f"comment={DISCLAIMER} Not for sale or monetization.",
                     str(out), "-map", "[checks]", "-c:v", "rawvideo", "-threads", "1",
                     "-f", "framehash", "-hash", "sha256", str(out.with_suffix(".frames"))]
     args = [str(RENDERER), str(CACHE), str(internal)] + [str(i) for i in range(first, end)]

@@ -56,8 +56,8 @@ CHORDS = [
     (39.75, 31, (43, 50, 59, 66), .60),
     (40.5, 34, (41, 50, 57, 64), .82),           # the city from the surface
     (42, 38, (45, 54, 57, 62, 64, 69), .90),     # title
-    (43.5, 31, (50, 59, 66), .30),               # in the light: only a thread of it
-    (45, 34, (41, 50, 57, 65), .56),             # B flat, C, D: up and out of the bottle
+    (43.5, 31, (50, 59, 66), .34),               # drawing back: only a thread of it
+    (45, 34, (41, 50, 57, 65), .56),             # B flat, C, D: the whole bottle, and the room
     (46.5, 36, (43, 52, 55, 64), .70),
     (48, 38, (45, 54, 57, 62, 66), .92),         # and there it stands
 ]
@@ -75,10 +75,13 @@ MELODY = [
 ]
 # Which side of the surface the lens is on: 0 in air, 1 under water.
 UNDER = [(0, 0), (10.48, 0), (10.52, 1), (14.98, 1), (15.02, 0), (22.48, 0), (22.52, 1),
-         (35.98, 1), (36.02, 0), (36.9, 0), (39.4, .72), (43.44, .72), (43.5, 0), (51, 0)]
-# Then the sea is in a bottle. The lens leaves through the glass at 45.8 s into
-# a quiet room, and the real sea is on the other side of its window.
-GLASS = 45.8
+         (35.98, 1), (36.02, 0), (36.9, 0), (39.4, .72), (43.5, .72), (45.6, 0), (51, 0)]
+# Then the lens draws back and the sea turns out to be in a bottle. There is no
+# cut: the walls come into the frame at 44.1 s and have closed by 46, and the
+# surf goes small behind them as a quiet room opens. The real sea is on the
+# other side of its window.
+GLASS = 44.15
+CLOSED = 46.0
 
 
 def hz(midi):
@@ -269,8 +272,8 @@ def render(cache, output):
     for i, key in enumerate((74, 81, 88)):
         glass(42 + .012 * i, key, .021 - .005 * i, -.3 + .3 * i, "Title bell", .7)
     kept = np.random.default_rng(4350)                 # its own draws, like the sign's
-    for i in range(14):                                # the inside of the lamp
-        glass(43.42 + 1.5 * kept.random() ** 1.3, int(kept.choice(glow[2:])) + 12, .0052 * (.4 + kept.random()), kept.uniform(-.8, .8), "Lamp glass", .5)
+    for i in range(12):                                # the walls catch the light as they come in
+        glass(GLASS + .1 + 2.0 * kept.random(), int(kept.choice(glow[2:])) + 12, .0042 * (.4 + kept.random()), kept.uniform(-.8, .8), "Glass closing", .5)
     for at, key in KEPT:
         glass(at, key + 12, .036 if key < 76 else .040, -.22, "Music box", .25)
         glass(at + .006, key + 24, .011, -.12, "Music box", .25)
@@ -290,12 +293,13 @@ def render(cache, output):
 
     # ---- The sea, from both sides ----------------------------------------
     calm = 1 - .80 * smooth((T - 22) / 14)
-    calm *= 1 - .9 * smooth((T - 43.42) / .14)
-    rain = (1 - .97 * smooth((T - 14) / 21)) * (1 - wet) * smooth((43.6 - T) / .2)
+    closing = smooth((T - GLASS + .25) / (CLOSED - GLASS + .25))     # one long ease, as the picture has
+    calm *= 1 - .9 * closing
+    rain = (1 - .97 * smooth((T - 14) / 21)) * (1 - wet) * (1 - closing)
     glassy = smooth((T - 5.96) / .04) * smooth((10.52 - T) / .04)       # inside the lantern
-    # The same surf again, first at arm's length and then behind glass.
-    size = 1 - .62 * smooth((T - 43.42) / .14) - .34 * smooth((T - GLASS + .15) / .4)
-    room = smooth((T - GLASS + .1) / .45)
+    # The same surf again, and then behind glass.
+    size = 1 - .96 * closing
+    room = smooth((T - GLASS) / (CLOSED - GLASS + .5))
     for ch in range(2):
         swell = .62 + .26 * np.sin(1.11 * T + ch * .7) + .16 * np.sin(.59 * T + ch)
         mix[ch] += noise(N, 1500, 7600) * rain * .0135
@@ -322,7 +326,7 @@ def render(cache, output):
         mix[ch] += noise(N, 110, 420) * wet * near * (.75 + .25 * np.sin(.83 * T + ch)) * .013
         mix[ch] += noise(N, 700, 1500) * wet * near * .0016
         # The city has a voice: transformers, pumps, ventilation.
-        power = smooth((T - 28.6) / 5) * smooth((36.02 - T) / .05) + .8 * smooth((T - 37.2) / 2.2) * (1 - .62 * smooth((T - 43.42) / .14))
+        power = smooth((T - 28.6) / 5) * smooth((36.02 - T) / .05) + .8 * smooth((T - 37.2) / 2.2) * (1 - .62 * closing)
         hum = sum(a * np.sin(TAU * f * T * (1 + .0006 * ch) + ch) for f, a in
                   ((36.7, .6), (73.4, 1), (110.1, .5), (146.9, .32), (220.2, .13)))
         mix[ch] += power * hum * .0072 * (.86 + .14 * np.sin(TAU * .31 * T + ch))
@@ -442,13 +446,13 @@ def render(cache, output):
     motor = .72 * np.sin(phase) + .30 * np.sin(phase * 2.013 + .4) + .15 * np.sin(phase * 3.97) + .10 * noise(len(t), 90, 460)
     place("Bathysphere pressure motor", 40.4, motor * smooth(t / .5) * smooth((3.2 - t) / .7), .040, -.38, .15, None, .5)
 
-    # The lens goes out through the wall of the bottle: a ring too low for a
-    # wine glass, and the air of a room on the other side.
-    t = clock(3.0)
+    # The walls of the bottle come into the frame: a ring too low for a wine
+    # glass, swelling with them, and the air of a room on the other side.
+    t = clock(4.2)
     ring = sum(a * np.sin(TAU * f * t + f) * np.exp(-d * t) for f, a, d in ((412, 1, 1.7), (418, .7, 1.9), (1130, .42, 2.8), (2170, .20, 4.5), (3480, .07, 7)))
-    place("Through the glass", GLASS - .04, ring * smooth(t / .05), .0125, .12, .45)
-    t = clock(1.1)
-    place("Through the glass", GLASS - .75, band(kept.normal(size=len(t)), 180, 1300) * (t / 1.1) ** 2.2 * smooth((1.1 - t) / .28), .028, .05, .2)
+    place("The glass closes", GLASS - .1, ring * np.exp(1.1 * np.minimum(t, 1.6)) * smooth(t / 1.5), .0075, .12, .45)
+    t = clock(2.6)
+    place("The glass closes", GLASS - .5, band(kept.normal(size=len(t)), 180, 1300) * np.sin(np.pi * t / 2.6) ** 2, .016, .05, .2)
 
     # The bell is struck at peak excursions of Bullet's independent clapper.
     motion = np.fromfile(cache / "buoy.bin", "<f4").reshape(144, 4)

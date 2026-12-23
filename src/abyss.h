@@ -123,7 +123,7 @@ void Plate::skyline(){
     Rig shade=g;shade.city*=.55f;shade.zenith=V{.010f,.052f,.070f};
     veil.assign(img.size(),{});cover.assign(img.size(),0);
     const int spp=close?4:5;
-    int first=c.shot==6?max(0,int((c.line-24)*s)):0;
+    int first=c.shot==6?max(0,int((c.line-(c.held?90:24))*s)):0;
     vector<int> surface(w,0);
     if(c.shot==6)for(int i=0;i<w;i++)surface[i]=max(0,int(lap((i+.5f)*px)*s)-1);
     vector<V> lamps(img.size());
@@ -217,10 +217,12 @@ void Plate::shoal(P at,float size,int count,uint32_t seed,V tint,float heading){
 }
 
 float Plate::lap(float x)const{
+    // As the glass closes, the line bends to where the water meets its near wall.
+    const float a=c.held?ss(43.55f,44.8f,c.t):0,bend=c.held?a*(c.pull.shore(x)-c.pull.shore(960)):0;
     float swell=ocean.ready()?ocean.height({x*.22f+cam.eye.x,c.t*9},3)*.9f:0;
     // The sign lets go of the sea, and the ring reaches the lens.
     const float kick=c.t-40.72f-abs(x-1246)/5200;if(kick>0)swell+=7*expf(-2.6f*kick)*sinf(8.5f*kick);
-    return c.line+swell+4.5f*sinf(x*.0052f+c.t*1.35f)+2.2f*sinf(x*.0131f-c.t*2.1f);
+    return c.line+bend+(1-a)*(swell+4.5f*sinf(x*.0052f+c.t*1.35f)+2.2f*sinf(x*.0131f-c.t*2.1f));
 }
 
 // The split: air above, water below, and a bright lip of water on the port.

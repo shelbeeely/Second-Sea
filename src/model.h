@@ -1,4 +1,5 @@
 #pragma once
+#include "cut.h"
 #include "trace.h"
 #include <functional>
 // Modelling kit and the built world. Units match the plate: one unit is one
