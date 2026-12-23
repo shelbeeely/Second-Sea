@@ -103,7 +103,7 @@ class Edit(unittest.TestCase):
 
     def test_world_in_a_bottle(self):
         # The glass has closed, and everything is standing in it: a blue night
-        # over a green sea, a gold bell, brass letters on the desk.
+        # over a green sea and a gold bell. The sign went under for good: none on the desk.
         before, after, frame = render_raw([1043, 1044, 1190], 3).astype(float)
         self.assertLess(np.abs(after-before).mean(), 4)
         self.assertLess(after.max(axis=2).mean(), 1.02*before.max(axis=2).mean())
@@ -114,7 +114,7 @@ class Edit(unittest.TestCase):
         bell, title = frame[140:149, 196:214], frame[160:178, 268:378]
         self.assertGreater(bell[..., 0].mean(), 1.3*bell[..., 2].mean())
         ink = (title[..., 0] > 80) & (title[..., 0] > title[..., 2]+12)
-        self.assertGreater(ink.mean(), .10)
+        self.assertLess(ink.mean(), .03)
 
     def test_music_box_meets_picture(self):
         for onset, midi in score.KEPT:

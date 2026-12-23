@@ -7,6 +7,7 @@
 // running sea of shot 7 and the one in the bottle have it in the same place.
 struct Dive {
     static constexpr float LEAVE=40.4f;                     // the doors are open
+    static inline bool lit=true;                            // tests/bottle.cpp puts the lamps out, to see what they add
     float seconds;V at,lamp[2],head,beam;                   // its middle; two amber lamps; the searchlight and where it points
     V x,y,z;                                                // how it stands on the line: right, up, ahead
     static constexpr int WAKE=16;
@@ -36,7 +37,7 @@ struct Dive {
     }
     // What its lamps and its wake add along a ray, up to where the ray ends.
     V light(V o,V d,float far)const{
-        V sum;const float on=ss(40.0f,41,seconds);if(on<=0)return sum;
+        V sum;const float on=lit?ss(40.0f,41,seconds):0;if(on<=0)return sum;
         const V w=o-head;const float dw=dot(d,w),near=dot(w,w)-dw*dw;
         if(near>sq(420.f))return sum;
         auto spot=[&](V p,V ink,float core,float r,float halo){

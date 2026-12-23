@@ -22,7 +22,7 @@ constexpr float SEA=-368;            // mean sea level in the lighthouse's own f
 // the world all but holds still while the walls come in, and only then recedes.
 // Lengths are centimetres. The bottle stands on the y axis, its sea at y = 0.
 struct Pull {
-    static constexpr float FROM=43.5f,LAND=48;      // the first frame; the letters come to rest on the desk
+    static constexpr float FROM=43.5f;              // the first frame
     static constexpr float NEAR=15.5f,FAR=99.6f;    // from the lens to the middle of the bottle
     static constexpr float KT0=.565f*(NEAR+1)/1500,KT1=1/54.f,KC0=(NEAR-.2f)/2170,KC1=1/78.f;
     static constexpr P HEART={477,-420};            // the great bell, in the city's own plan

@@ -56,10 +56,9 @@ static void joins(){
     int first=1044;while(Cut(first).pull.traced<=0)first++;
     for(int f=first;f<first+24;f++){const Cut in(f,true),out(f);near(out.view().project(out.pull.town+bell*out.pull.KC),in.town.project(bell),1);near(out.view().project(out.pull.kept),in.lamp,1);}
     assert(p.traced==0&&p.glass==0&&p.water==0&&p.shown==0);          // clear as air, and only the sea in it
-    const Word w(b);near(w.mid,{Hoist::X,286+(Hoist::EYE-Hoist::lift(b.t))*Hoist::K},1.5f);assert(fabsf(w.k/Hoist::K-1)<.01f);
 }
 static void pull(){
-    float before=0,ratio=0,wide=1e9f;P word;int closing=0;
+    float before=0,ratio=0,wide=1e9f;int closing=0;
     for(int f=1044;f<COUNT;f++){
         const Cut c(f);const Pull& p=c.pull;assert(c.shot==7);
         // The lens never goes through anything. It is outside the glass from the start.
@@ -73,17 +72,13 @@ static void pull(){
         const float left=p.centre.x+p.F*tanf(ax-m),right=p.centre.x+p.F*tanf(ax+m);
         if(f==1044)assert(left<-60&&right>WIDTH+60);
         assert(right-left<wide+.5f);wide=right-left;if(!closing&&(left>0||right<WIDTH))closing=f;
-        // The word travels without a step, and stays in front of the bottle until it is beside it.
-        const Word w(c);if(f>1044)assert(len(w.mid-word)<16);
-        word=w.mid;assert(w.mid.x-560*w.k>right||w.away<p.eye.z-GLASS.wide);
     }
     assert(fabsf(closing/float(FPS)-44.15f)<.15f);                    // score.py: GLASS
     assert(before>90);
-    const Cut last(1190);const Word w(last);assert(fabsf(w.at.y-DESK-69*w.size)<.1f&&fabsf(w.at.x-25.8f)<.02f&&fabsf(w.size-Word::SIZE)<1e-4f);
-    // The held frame: bottle, stand, cork and letters inside the safe area.
-    const View v=last.view();
+    // The held frame: bottle, stand and cork inside the safe area.
+    const Cut last(1190);const View v=last.view();
     assert(v.project({0,CORK.hi,0}).y>24&&v.project({0,DESK,12}).y<800);
-    assert(v.project({-12.2f,-12.3f,0}).x>300&&v.project({12.2f,-12.3f,0}).x<w.mid.x-560*w.k);
+    assert(v.project({-12.2f,-12.3f,0}).x>300&&v.project({12.2f,-12.3f,0}).x<WIDTH-300);
     assert(Cut(COUNT-1).fade()==0&&Cut(1200).fade()==1);
 }
 static float away(V p,V a,V e,V f){                       // from a point to a triangle
@@ -132,28 +127,32 @@ static void travels(){
     assert(rock>1.4f*R&&roof>1.4f*R&&wall>1.4f*R&&apart<1);
 }
 // It is lit all the way, and there is one of it, while the sea in the picture
-// gives way to the sea in the glass.
+// gives way to the sea in the glass. What its lamps add is the difference between
+// the frame and the same frame with them out, so nothing else can be taken for them.
 static void shines(){
     const vector<int> at={1043,1062,1071,1076,1080,1083,1086,1089,1092,1104,1130,1200};
-    #pragma omp parallel for schedule(dynamic,1)
+    vector<vector<V>> with(at.size()),without(at.size());
+    for(bool lit:{true,false}){
+        Dive::lit=lit;
+        #pragma omp parallel for schedule(dynamic,1)
+        for(size_t k=0;k<at.size();k++){Plate p(at[k],480,"build/cache");if(p.c.shot==7)p.bottle();else p.split();(lit?with:without)[k]=p.img;}
+    }
+    Dive::lit=true;
     for(size_t k=0;k<at.size();k++){
-        Plate p(at[k],640,"build/cache");const Cut& c=p.c;const Pull& L=c.pull;const Dive d(c.t);
-        P o;float r;if(c.shot==7){p.bottle();const V q=L.kept+d.turned(L.yaw).at*L.KT;o=c.view().project(q);r=World::HULL*L.KT*L.F/(L.eye.z-q.z);}
-        else{p.split();o=c.view().project(d.at);r=World::HULL*c.size;}
-        // The glass shifts it a little toward the wall; look for its lamps round about.
-        // The bright streaks in the glass stand upright, so a lamp is what is warmer than the water over and under it.
-        auto warm=[&](int i,int j){const V v=p.img[size_t(std::clamp(j,0,p.h-1))*p.w+i];return max(0.f,v.x-1.05f*v.y);};
-        const int step=int(1.9f*r*p.s)+1;float most=0,sum=0;P mid,wide;
-        for(int pass=0;pass<2;pass++)for(int j=max(0,int((o.y-6*r)*p.s));j<min(p.h,int((o.y+3*r)*p.s));j++)for(int i=max(0,int((o.x-9*r)*p.s));i<min(p.w,int((o.x+2*r)*p.s));i++){
-            const float amber=warm(i,j)-max(warm(i,j-step),warm(i,j+step));const P q={(i+.5f)*p.px,(j+.5f)*p.px};
-            if(pass==0){most=max(most,amber);continue;}
-            if(amber<.3f*most)continue;
-            sum+=amber;mid=mid+q*amber;wide=wide+P{q.x*q.x,q.y*q.y}*amber;
+        const Cut c(at[k]);const Pull& L=c.pull;const Dive d(c.t);P o;float r;
+        if(c.shot==7){const V q=L.kept+d.turned(L.yaw).at*L.KT;o=c.view().project(q);r=World::HULL*L.KT*L.F/(L.eye.z-q.z);}
+        else{o=c.view().project(d.at);r=World::HULL*c.size;}
+        const int w=480;auto add=[&](size_t i){return luma(with[k][i]-without[k][i]);};
+        float most=0,sum=0;P mid;double wide=0;for(size_t i=0;i<with[k].size();i++)most=max(most,add(i));
+        for(int pass=0;pass<2;pass++)for(size_t i=0;i<with[k].size();i++){
+            const float a=add(i);if(a<.4f*most)continue;
+            const P q={(i%w+.5f)*WIDTH/w,(i/w+.5f)*WIDTH/w};
+            if(pass==0){sum+=a;mid=mid+q*a;}else wide+=a*sq(len(q-mid/sum));
         }
-        mid=mid/sum;const float spread=sqrtf(max(0.f,wide.x/sum-mid.x*mid.x));
-        #pragma omp critical
-        printf("Frame %d: lamps %.2f, %.1f px from the plan, spread %.2f of its radius.\n",at[k],most,len(mid-o),spread/r);
-        if(!(most>.12f&&spread<.9f*r))puts("BAD");
+        const float spread=sqrtf(float(wide/sum)),miss=len(mid/sum-o);
+        printf("Frame %d: its lamps add %.2f, %.1f px from the plan, spread %.2f of its radius.\n",at[k],most,miss,spread/r);
+        // Near the wall the glass shifts it a good way sideways.
+        assert(most>.05f&&spread<1.5f*r&&miss<r+(c.shot==7?100:3));
     }
 }
 // The moon lays its path on the water, and none of it stays behind in the sky
@@ -190,9 +189,13 @@ static void unbroken(){
     for(int i=1;i<N;i++)assert(mean[i]<1.02f*mean[0]&&fabsf(mean[i]-mean[i-1])<.03f*mean[i]);
     printf("Across the join the picture steps by %.4f, %.4f, %.4f; at most %.4f while the glass closes.\n",step[1043-A],step[1044-A],step[1045-A],most);
 }
-int main(){
+// Name one or more of the checks to run only those.
+int main(int argc,char** argv){
+    setvbuf(stdout,nullptr,_IOLBF,0);
     world();town();sign();cloud.data=readData<V>("build/cache/sky.bin",Cloud::W*Cloud::H);
-    glass();fits();joins();pull();travels();moonlight();shines();repeatable();unbroken();
+    const struct {const char* name;void (*run)();} all[]={{"glass",glass},{"fits",fits},{"joins",joins},{"pull",pull},{"travels",travels},
+        {"moonlight",moonlight},{"shines",shines},{"repeatable",repeatable},{"unbroken",unbroken}};
+    for(const auto& q:all){bool on=argc<2;for(int i=1;i<argc;i++)on|=!strcmp(argv[i],q.name);if(on)q.run();}
     puts("The sea turns out to stand in a bottle.");
     return 0;
 }

@@ -56,7 +56,7 @@ int main(){
         Cut cut(f);
         if(f)continuous(Cut(f-1),cut);
         assert(cut.u>=0 && cut.u<1 && cut.power>=0);
-        assert(cut.whales.size()==size_t(f<252?0:f<684?1:f<1044?2:3));
+        assert(cut.whales.size()==size_t(f<252?0:f<684?1:2));
         if(f<684||f>=1044)continue;
         Plate plate(f,320,"build/cache");
         Rorqual adult(plate,cut.whales[0]),calf(plate,cut.whales[1]);
