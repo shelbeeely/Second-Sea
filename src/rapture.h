@@ -79,7 +79,7 @@ struct Rapture {
     // Haze hangs in the avenues between the ranks of houses, lit from the streets. How far
     // north each bank of it is, and how much of what stands behind it it takes away.
     struct Bank {float z,thick;};
-    static constexpr Bank HAZE[]={{-395,.17f},{-690,.24f},{-1060,.36f},{-1560,.44f}};
+    static constexpr Bank HAZE[]={{-395,.17f},{-650,.22f},{-1050,.32f},{-1450,.34f},{-2060,.40f}};
 
     // The city is founded on solid rock, in and round what is left of an old volcano on the
     // Reykjanes Ridge: a broken ring of crags. The lighthouse stands on the highest of them,
