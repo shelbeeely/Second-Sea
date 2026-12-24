@@ -11,17 +11,31 @@ and `all` has each as an .mkv for a home cinema too.
 
 All parts must share one bake. Blender's ocean differs in the last bit from run
 to run, so parts from separate bakes would not match where they meet.
+
+The versions for one screen each go the same way: `tv24` and `tv60` for the television,
+`pixel24` and `pixel60` for the phone, `archive` to keep, and `tv-test` and `pixel-test`,
+twenty seconds to try first. They are HDR10 in HEVC, and their parts are encoded where
+they are drawn. See "For one screen each" below.
 """
 import argparse
 from concurrent.futures import ThreadPoolExecutor
+from fractions import Fraction
 import hashlib
+import heapq
+from itertools import groupby
 import json
+import math
 import os
 from pathlib import Path
+import re
 import shlex
 import shutil
+import struct
 import subprocess
+import sys
 import tempfile
+from typing import NamedTuple
+import wave
 
 import film
 import inspect_film
