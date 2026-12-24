@@ -738,42 +738,7 @@ struct World {
         for(int i=0;i<=48;i++){const float f=PI*(i/48.f-.5f);p.push_back({max(0.f,LENS_BALL*cosf(f)),LENS_BALL*sinf(f)});}
         b.lathe(p,144);
     }
-    // ---- Basalt ----------------------------------------------------------
-    // Columnar jointing: a jittered honeycomb whose cells break at different
-    // heights. Vertices are hashed by lattice corner so neighbours still meet.
-    template<class H> static void columns(Mesh& mesh,float rx,float rz,float r,float floor,float least,H height,uint32_t seed){
-        Builder b(mesh);b.mat=BASALT;
-        float dx=r*1.7320508f,dz=r*1.5f;
-        int nx=int(rx/dx)+2,nz=int(rz/dz)+2;
-        for(int j=-nz;j<=nz;j++)for(int i=-nx;i<=nx;i++){
-            P c={(i+.5f*(j&1))*dx,j*dz};
-            float h=height(c);
-            if(h<least)continue;
-            uint32_t id=hash32(seed+(i+500)*2003+(j+500));
-            b.id=id;
-            vector<P> foot;
-            for(int k=0;k<6;k++){
-                float a=PI/3*k+PI/6;P v={c.x+r*cosf(a),c.y+r*sinf(a)};
-                int qx=int(roundf(v.x*2/dx*1.f)),qz=int(roundf(v.y*2/r));
-                uint32_t s=hash32(seed+qx*7919+qz*104729);
-                v=v+P{rnd(s)-.5f,rnd(s+1)-.5f}*(r*.52f);
-                foot.push_back(v);
-            }
-            // Tilted, slightly domed break with a worn edge.
-            float tx=(rnd(id)-.5f)*.34f,tz=(rnd(id+1)-.5f)*.34f+.07f;
-            auto top=[&](P p,float in){
-                P d=(p-c)*(1-in);return V{c.x+d.x,h-tx*d.x-tz*d.y+(in>0?.35f*r*.2f:0),c.y+d.y};
-            };
-            V cap={c.x,h+r*.1f,c.y};
-            for(int k=0;k<6;k++){
-                P p=foot[k],q=foot[(k+1)%6];
-                V a=top(p,0),d=top(q,0),e=top(p,.13f),f=top(q,.13f);
-                b.quad({q.x,floor,q.y},{p.x,floor,p.y},a,d);
-                b.quad(d,a,e,f);
-                b.tri(f,e,cap);
-            }
-        }
-    }
+    // ---- The shaft ---------------------------------------------------------
     // The tower stands alone in open water, on a shaft that men built. Its own foundation ends a
     // little under the surface and falls away on every side. Shared with the surf in sea.h.
     static float reef(P p){const float r=len(p);return r<96?-376.f:-376-9*(r-96);}
@@ -797,9 +762,9 @@ struct World {
         b.id=70;b.prism(eight(c+22),foot,-1006,3);b.prism(eight(c+44),foot,-1026,3);
         for(int side=0;side<8;side++){
             b.yaw(side*PI/4);
-            for(size_t i=0;i+1<std::size(RINGS);i++)for(int s:{-1,1})for(int m=0;m<2;m++){
-                const float y=mix(RINGS[i],RINGS[i+1],.32f+.30f*m)-6;if(i==0&&m)continue;
-                b.mat=BRONZE;b.id=9;b.box(s*24.f-5.4f,s*24.f+5.4f,y-8.4f,y+8.4f,c-2,c+1.6f,.8f);b.mat=GLOW;b.id=9;b.box(s*24.f-3.6f,s*24.f+3.6f,y-6.6f,y+6.6f,c-1,c+2.2f,.3f);}
+            for(size_t i=0;i+1<std::size(RINGS);i++){
+                const float y=RINGS[i]-34;
+                b.mat=BRONZE;b.id=9;b.box(-5.4f,5.4f,y-13,y+13,c-2,c+1.6f,.8f);b.mat=GLOW;b.id=9;b.box(-3.2f,3.2f,y-11,y+11,c-1,c+2.2f,.3f);}
         }
         b.yaw(0);
     }

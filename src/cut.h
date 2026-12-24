@@ -59,16 +59,17 @@ struct Pull {
         const float f=ss(FROM,47.6f,late);                                         // what little still has to settle does so before the lens
         const float ez=NEAR*powf(MID/NEAR,a)*powf(FAR/MID,b);
         F=mix(mix(1500.f,1750.f,a),2040.f,b);const float less=ratio(1,Kept::SMALL,f);KT=KC=KS=Kept::PLAN*less;
-        auto held=[&](V p){const float mid=.187f/(1-Kept::SMALL);return V{mid+(p.x-mid)*less,p.y*less,p.z*less};};
+        const V bell={1.671f,0,.2f},mid=(Kept::place(HEART)-bell*Kept::SMALL)*(1/(1-Kept::SMALL));       // so that the city ends up where it was cut to stand
+        auto held=[&](V p){return V{mid.x+(p.x-mid.x)*less,p.y*less,mid.z+(p.z-mid.z)*less};};
         yaw=mix(.20f-.03f*u,.14f,ss(.1f,.95f,a));
         centre={mix(mix(960.f,930.f,ss(.3f,1,a)),900.f,b),mix(mix(286.f,240.f,a),300.f,b)};
         const float above=mix(6.76f+84*powf(a,.75f),186.f+UP*2040/FAR,b);                      // the lens over the water, in pixels at the tower
         kept=held({-2.404f,0,TOWER});kept.y=-SEA*KT-.02f*f;
         const float d=ez-kept.z;
-        lamp.x=mix(mix(610-8*u,688.f,ss(.2f,1,a)),700.f,b);
+        lamp.x=mix(mix(610-8*u,688.f,ss(.2f,1,a)),721.f,b);
         eye={kept.x+(centre.x-lamp.x)*d/F,above*d/F,ez};
         lamp.y=centre.y+F*(eye.y-kept.y)/d;
-        town=held({1.671f,mix(-2.528f,Kept::GROUND/Kept::SMALL,f),.2f});town.x-=HEART.x*KC;town.z-=HEART.y*KC;
+        town=held({bell.x,mix(-2.528f,Kept::GROUND/Kept::SMALL,f),bell.z});town.x-=HEART.x*KC;town.z-=HEART.y*KC;
         // It fits as it hangs, and only eases over from under the lamp.
         sign=held({1.19f,0,SIGN});over=ss(43.5f,44.7f,t);hung=ss(44.3f,46.1f,late);
         street=(eye-town)/KC;
