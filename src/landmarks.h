@@ -234,7 +234,7 @@ struct Landmarks : Letters {
     }
     // The far north end: a hall in steps, and on it a torch, for the one who stole the fire.
     static void prometheus(Builder& b){
-        stand(b,R::at(R::POINT_PROMETHEUS));float y=-40;const float s[][3]={{100,60,176},{80,48,246},{58,36,300}};
+        b.yaw(0);b.k=1;b.O={};float y=-170;const float s[][3]={{100,60,176},{80,48,246},{58,36,300}};
         for(int i=0;i<3;i++){const float w=s[i][0],z=s[i][1],h=s[i][2];rooms(b,rect(-w,w,-z,z),y,h,840+i);
             for(int k=-3;k<=3;k++)solid(b,rect(k*w*.30f-2.6f,k*w*.30f+2.6f,z-1,z+4),y,h+7-2*abs(k),840);
             y=h;}
@@ -308,7 +308,7 @@ struct Landmarks : Letters {
         metro(b);
         for(size_t i=0;i<std::size(R::TOWER);i++)tower(b,R::TOWER[i].at,R::TOWER[i].half,R::TOWER[i].height,900+uint32_t(i)*7);
         for(size_t i=0;i<std::size(R::WALK);i++){const auto& w=R::WALK[i];const auto &p=R::TOWER[w.from],&q=R::TOWER[w.to];const P d=norm(V{q.at.x-p.at.x,q.at.y-p.at.y,0}).xy(),a=p.at+d*(p.half*.90f),c=q.at-d*(q.half*.90f);gallery(b,{a.x,w.up,a.y+8},{c.x,w.up,c.y+8},40+uint32_t(i)*13,w.grow);}
-        hephaestus(b);store(b);den(b);depot(b);wharf(b);hideout(b);tail(b);market(b);range(b);resort(b);prometheus(b);futuristics(b);persephone(b);arcadia(b);
+        hephaestus(b);store(b);den(b);depot(b);wharf(b);hideout(b);tail(b);market(b);range(b);resort(b);futuristics(b);persephone(b);arcadia(b);
         b.O={};b.yaw(0);b.k=1;
     }
 };
