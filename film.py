@@ -161,11 +161,13 @@ def width_arg(value):
     return w
 
 
-def render(first, end, width, internal, out, still=False):
+def render(first, end, width, internal, out, still=False, pixel=False):
     """Write directly to the encoder. Never stage a sequence of input images."""
     out.parent.mkdir(parents=True, exist_ok=True)
-    size = f"{internal}x{internal*816//1920}"
-    resize = f"scale={width}:{width*816//1920}:flags=lanczos+accurate_rnd,format=rgb24"
+    height = round(width * 1080 / 2424) if pixel else width * 816 // 1920
+    internal_height = round(internal * 1080 / 2424) if pixel else internal * 816 // 1920
+    size = f"{internal}x{internal_height}"
+    resize = f"scale={width}:{height}:flags=lanczos+accurate_rnd,format=rgb24"
     command = ["ffmpeg", "-nostdin", "-v", "error", "-y", "-f", "rawvideo",
                "-pix_fmt", "rgb24", "-s", size, "-framerate", str(FPS), "-i", "pipe:0"]
     if still:
@@ -187,7 +189,7 @@ def render(first, end, width, internal, out, still=False):
                     "-metadata", f"comment={DISCLAIMER} Not for sale or monetization. {CREDIT}",
                     str(out), "-map", "[checks]", "-c:v", "rawvideo", "-threads", "1",
                     "-f", "framehash", "-hash", "sha256", str(out.with_suffix(".frames"))]
-    args = [str(RENDERER), str(CACHE), str(internal)] + [str(i) for i in range(first, end)]
+    args = [str(RENDERER), str(CACHE), str(internal)] + (["--shape", "pixel"] if pixel else []) + [str(i) for i in range(first, end)]
     with sp.Popen(args, stdout=sp.PIPE) as renderer:
         try:
             run(*command, stdin=renderer.stdout)
@@ -209,6 +211,8 @@ def cli():
         job.add_argument("--width", type=width_arg, default=1920, help="Output width")
         job.add_argument("--internal", type=width_arg, help="Supersampling width. Defaults to 2560 at 1920")
         job.add_argument("-o", "--output", type=Path)
+        job.add_argument("--shape", choices=("cinema", "pixel"), default="cinema",
+                         help="Use the native 2424:1080 Pixel 10 frame instead of the cinema frame")
         if mode == "frame":
             job.add_argument("frame", type=checked_index)
         else:
@@ -232,7 +236,7 @@ def cli():
     if out.suffix.lower() != (".png" if still else ".mp4"):
         parser.error("Use a .png for a frame or .mp4 for a movie")
     bake()
-    render(first, end, args.width, scale, out, still)
+    render(first, end, args.width, scale, out, still, args.shape == "pixel")
 
 
 if __name__ == "__main__":
