@@ -12,7 +12,6 @@ The film stays fully computed: no footage, no textures, no image generator. Ever
 | [4. Ray-traced global illumination and caustics](#4-ray-traced-global-illumination-and-caustics) | Ambient light with traced occlusion; caustics as a computed pattern | Open |
 | [5. Volumetric clouds, fog and underwater scattering](#5-volumetric-clouds-fog-and-underwater-scattering) | Clouds computed once in depth; haze and glow in the water along each ray | Open |
 | [6. High-resolution fluid and ocean simulations](#6-high-resolution-fluid-and-ocean-simulations) | One wave field of 256 × 256 points; spray and splashes are drawn | Open |
-
 | [7. Real-time browser rendering](#7-real-time-browser-rendering) | Offline CPU renderer and prerecorded browser inspector | Open |
 
 The order is on purpose. Smooth edges and motion help every later step and are nearly there. Light transport comes before bounced light, because the second builds on the first. The sea comes last among the six image-quality improvements, because a finer one only shows once light and reflections can do something with it.
