@@ -291,8 +291,10 @@ struct Rorqual {
         float net=p.net(P{x+.30f*y+c.t*L*.020f,y*1.25f-.2f*x}*(1/(L*.046f)));
         float key=(.42f+2.1f*net*ss(.22f,.80f,up))*up;
         color=pigment*(V{.34f,.92f,1.18f}*(1.55f*depthLight*key)+V{.05f,.12f,.16f}*(.75f+.4f*n.z));
-        float city=c.city*(c.shot==4?1.05f:c.shot==6?.52f:.95f);
-        color+=pigment*V{.16f,1.05f,.62f}*(2.1f*city*down);
+        // While the city is still out of sight only a part of its light gets up to her,
+        // with a touch of amber in it from the forges.
+        const float early=(c.glow-c.city)*(c.shot==4?.27f:.42f),city=c.city*(c.shot==4?1.05f:c.shot==6?.52f:.95f)+early;
+        color+=pigment*(V{.16f,1.05f,.62f}*(2.1f*city*down)+V{1.20f,.36f,.03f}*(2.2f*early*down*bell((x-560)/200)*ss(480,860,y)));
         float s=powf(clamp(dot(n,norm(V{.10f,-.80f,.60f}))),20);
         color+=V{.16f,.46f,.56f}*(s*(.10f+.65f*net)*depthLight*hide);
         color+=V{.07f,.26f,.33f}*(rim*(.12f+.75f*up)*depthLight);
@@ -316,7 +318,7 @@ struct Rorqual {
     // Aerial perspective through air or water.
     V veil(V color,float y)const{
         float k=c.shot==2?.34f:c.shot==4?.035f:.20f+.16f*clamp((900-L)/700)+(c.shot==6?a.among<-900?.16f:.13f:0);
-        V water=mix(V{.0045f,.030f,.045f},V{.006f,.090f,.060f},c.city*ss(330,816,y));
+        V water=mix(V{.0045f,.030f,.045f},V{.006f,.090f,.060f},(c.city+.5f*(c.glow-c.city))*ss(330,816,y));
         if(c.shot==6)water*=p.day;
         return mix(color,water,k);
     }
