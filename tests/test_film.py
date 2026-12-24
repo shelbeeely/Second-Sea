@@ -49,13 +49,20 @@ class Edit(unittest.TestCase):
                 self.assertTrue(Path(path).is_file())
 
     def test_notes_meet_picture(self):
-        for cue, midi in score.CALL + score.REPLY + score.RETURN:
+        # The lamp flashes the three notes, before her and after her. Only the whale sings them.
+        for cue, _ in score.CALL + score.RETURN:
+            self.assertGreater(film.describe(round(score.film_time(cue) * film.FPS))["call"], .79)
+        data = wavfile.read(film.BUILD/"score.wav")[1].mean(axis=1)/32768
+        def tone(at, midi):
+            part = data[int(at*48000):int((at+.5)*48000)]*np.hanning(24000)
+            pitch = np.fft.rfftfreq(1 << 17, 1/48000)
+            return (np.abs(np.fft.rfft(part, 1 << 17))[np.abs(pitch/score.hz(midi)-1) < .03]**2).sum()
+        for cue, midi in score.REPLY:
             onset = score.film_time(cue)
-            n = round(onset * film.FPS)
-            state = film.describe(n)
-            self.assertGreater(state["reply"] if 23 < cue < 28 else state["call"], .79)
-            self.assertIn((onset, midi), [(e["start"], e["midi"]) for e in state["active_events"]
-                                           if e["source"] == "Signal"])
+            state = film.describe(round(onset * film.FPS))
+            self.assertGreater(state["reply"], .79)
+            self.assertIn("Mother sings the signal", [e["source"] for e in state["active_events"]])
+            self.assertGreater(tone(onset+.1, midi), 4*tone(onset-.65, midi), midi)
 
     def test_endpoints_and_range(self):
         self.assertFalse(render_raw([0, film.FRAMES-1], 2).any())
@@ -91,10 +98,10 @@ class Edit(unittest.TestCase):
     def test_split_level(self):
         # Two seas, two colours: steel blue above the line, green below it.
         frame = render_raw([1159], 4)[0].astype(float)
-        # The fire of Hephaestus and the statue's fan light the water round them on
+        # Hephaestus with its lava and the statue's fan light the water round them on
         # purpose, so it is read low down between the two. The sign is brass, so
         # the sky is read beyond the tower.
-        sky, city = frame[10:60, :130], frame[186:204, 180:212]
+        sky, city = frame[10:60, :130], frame[186:204, 200:232]
         self.assertGreater(sky[..., 2].mean(), 1.1*sky[..., 1].mean())
         self.assertGreater(city[..., 1].mean(), 1.2*city[..., 2].mean())
         self.assertGreater(city[..., 1].mean(), 1.5*city[..., 0].mean())
@@ -112,12 +119,12 @@ class Edit(unittest.TestCase):
 
     def test_world_in_a_bottle(self):
         # The glass has closed, and everything is standing in it: a blue night with
-        # a warm lamp, over a green city, over a mountain with a blue glow at its foot.
+        # a warm lamp, over a green city (read clear of its lava), over a mountain with a blue glow at its foot.
         # The sign is in there with it, read while the lens rests: none on the desk.
         before, after, held, frame = render_raw([1187, 1188, 1340, 1478], 4).astype(float)
         self.assertLess(np.abs(after-before).mean(), 4)
         self.assertLess(after.max(axis=2).mean(), 1.02*before.max(axis=2).mean())
-        night, city, foot = frame[84:102, 175:190], frame[137:144, 165:205], frame[158:171, 163:170]
+        night, city, foot = frame[84:102, 175:190], frame[137:144, 188:205], frame[158:171, 163:170]
         self.assertGreater(night[..., 2].mean(), 1.15*night[..., 0].mean())
         self.assertGreater(city[..., 1].mean(), 1.2*city[..., 2].mean())
         self.assertGreater(city[..., 1].mean(), 1.6*city[..., 0].mean())
@@ -181,17 +188,17 @@ class Edit(unittest.TestCase):
 
     def test_renderer_options(self):
         # An option that is misspelt or has no value draws nothing.
-        for wrong in (("--shape", "square"), ("--rate", "25"), ("--grade", "cinema"), ("--shutter", "0"), ("--rate",)):
+        for wrong in (("--shape", "square"), ("--rate", "25"), ("--grade", "cinema"), ("--shutter", "0"), ("--rate", "24junk"), ("--shutter", "1x"), ("--rate",)):
             done = sp.run([str(film.RENDERER), str(film.CACHE), "160", *wrong, "0"], capture_output=True)
             self.assertEqual((done.returncode, done.stdout), (2, b""), wrong)
 
-    def test_music_box_meets_picture(self):
-        for cue, midi in score.KEPT:
+    def test_the_last_flashes_are_silent(self):
+        # The lamp in the bottle still flashes three times, and nothing is struck for it.
+        for cue, _ in score.KEPT:
             onset = score.film_time(cue)
             state = film.describe(round(onset*film.FPS))
             self.assertGreater(state["call"], .6)
-            self.assertIn((onset, midi+12), [(e["start"], e["midi"]) for e in state["active_events"]
-                                             if e["source"] == "Music box"])
+            self.assertFalse([e["source"] for e in state["active_events"] if e["start"] == onset])
 
     def test_timeline(self):
         states = [json.loads(row) for row in sp.check_output(
