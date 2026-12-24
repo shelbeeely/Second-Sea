@@ -112,7 +112,7 @@ class Motion(unittest.TestCase):
 
     def test_she_is_heard_where_she_is_seen(self):
         for name, which, times in (("Mother", 0, (11.5, 12.25, 13, 13.75, 14.4)), ("Mother", 0, (34.5, 35.25, 36, 36.75, 37.5)),
-                                   ("Mother", 0, (39.7, 40.2)), ("Calf", 1, (36.6, 37.4, 38.2))):
+                                   ("Mother", 0, (39.7, 40.2)), ("Calf", 1, (36.6, 37.4, 38.2, 49.2))):
             heard = [self.side(name, at) for at in times]
             for at, side in zip(times, heard):
                 whale = film.describe(round(at * film.FPS))["whales"][which]
