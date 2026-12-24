@@ -109,13 +109,13 @@ struct Entrance : Landmarks {
     // The stop it starts from. The lock under the lighthouse is one end of the Rapture
     // Metro, and has the sign of the line beside it: a dark disc in a ring of light.
     static constexpr V DOCK={-176,-512,236};
-    // The air the tower draws in goes down to the city in three mains, clamped to the rock beside
-    // the shaft, to a valve house at the foot of the mountain. They keep to the right of the
+    // The air the tower draws in goes down to the city in three mains, clamped to
+    // the front of the shaft, to a valve house on its foot. They keep to the right of the
     // crabs and of the beam that finds them.
     static void mains(Builder& b){
-        b.O={};b.yaw(0);b.k=1;const float foot=-1172;
+        b.O={};b.yaw(0);b.k=1;const float foot=-1040;
         for(int k=0;k<3;k++){
-            auto x=[&](float y){return mix(-30.f-14*k,-112.f-19*k,ss(-800,-1090,y))+4*sinf(y*.011f+k);};
+            auto x=[&](float y){(void)y;return 8.f+17*k;};
             vector<V> p;float last=0;
             for(float y=-452;y>=foot;y-=24){Hit h;h.t=2000;const V o={x(y),y,1000};float z=world().rock.cast<false>(o,{0,0,-1},h)?1000-h.t:last;z=max(z,world().tower.cast<false>(o,{0,0,-1},h)?1000-h.t:-1e9f);z=clamp(z,40,420)+11;
                 if(!p.empty())z=max(z,last-9);
@@ -135,6 +135,7 @@ struct Entrance : Landmarks {
         const V o={-70,0,3};vector<V> ring;for(int k=0;k<=36;k++)ring.push_back(o+V{18*sinf(TAU*k/36),18*cosf(TAU*k/36),0});b.id=8;b.tube(ring,2.2f,-1,8);
         b.tube({o+V{-23,0,1},o+V{23,0,1}},2.2f,2.2f,7);
         b.mat=IRON;b.id=0;for(float x:{-.8f,-.27f,.27f,.8f}){b.tube({{x*w,h*.6f,-3},{x*w*.7f,h*.6f,-130}},2.2f,2.2f,6);b.tube({{x*w,-h*.6f,-3},{x*w*.7f,h*.6f,-120}},1.5f,1.5f,6);}
+        b.tube({{-w*.56f,h*.6f,-130},{w*.56f,h*.6f,-130},{76,h*.6f,-186}},2.6f,2.6f,6);
         for(float x:{-.62f,0.f,.62f}){b.mat=IRON;b.id=0;b.tube({{x*w,h,-2},{x*w,h+9,3},{x*w,h+11,10},{x*w,h+7,14}},1.1f,1.1f,6);b.mat=GAUGE;b.id=10;b.ball({x*w,h+5,14.5f},2.5f,8);}
         b.O={};
     }

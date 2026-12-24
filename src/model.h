@@ -235,7 +235,7 @@ struct World {
         Builder b(tower);
         const float corner=1.0823922f,face=.41421356f;      // circumradius and half side of a unit octagon
         b.mat=STONE;b.id=40;
-        // Stepped plinth, seated in the basalt.
+        // Stepped plinth, seated on the shaft.
         b.prism(eight(78),-420,-374,2.4f);
         b.prism(eight(71),-376,-362,1.8f);
         b.prism(eight(64.5f),-364,-350,1.5f);
@@ -774,37 +774,34 @@ struct World {
             }
         }
     }
-    // Jagged stacks round the islet: place, how high they stand out of the sea, how blunt they are,
-    // and which way each is drawn out. Bare rock, like all that is above water here.
-    struct Stack {P at;float top,blunt,turn;};
-    static constexpr Stack STACK[]={{{-146,34},25,.40f,.5f},{{-168,58},11,.44f,1.1f},{{-138,-52},33,.42f,2.6f},{{142,40},28,.42f,-.7f},{{170,14},17,.46f,.3f},{{196,56},7,.60f,1.4f},{{126,-88},37,.44f,.9f},{{-22,-158},27,.46f,1.6f},{{-202,-22},8,.60f,-.9f}};
-    // Plan height of the reef. The tower stands almost bare in open ocean, on
-    // a drowned pinnacle: the top of a mountain. Shared with the surf in sea.h.
-    static float reef(P p){
-        float a=atan2f(p.y,p.x),r=len(p);P d=p/(r+1e-3f);
-        float n=field.f(p.x*2.1f+400,p.y*2.1f+90),fine=field.n(p.x*.21f,p.y*.21f);
-        // Buttresses and gullies run down the pinnacle; no two sides match.
-        float rib=field.n(d.x*2.2f+11,d.y*2.2f+5)+.55f*field.n(d.x*5.3f+30,d.y*5.3f);
-        float skirt=104*(1+.10f*sinf(2*a+.6f)+.20f*rib);
-        float out=max(0.f,r-skirt),h=mix(-338.f,-392.f,ss(66,skirt,r+30*n));
-        h-=out*(4.6f-1.9f*clamp(out/150)+1.6f*field.n(d.x*3.7f+3,d.y*3.7f+out*.012f));
-        h+=(r<skirt?20:64)*n;
-        h=mix(h,floorf(h/9.5f+.5f)*9.5f,.45f)+6*fine;
-        for(const Stack& s:STACK){
-            P q=rot(p-s.at,s.turn);q.y*=1.9f;q.x*=q.x>0?1.9f:.75f;const float far=len(q);if(far>95)continue;       // steep on one side, as basalt breaks
-            h=max(h,SEA+s.top-far/s.blunt+s.top*.5f*(rib+n)+17*field.n(p.x*.33f+7,p.y*.33f)+9*fine);
+    // The tower stands alone in open water, on a shaft that men built. Its own foundation ends a
+    // little under the surface and falls away on every side. Shared with the surf in sea.h.
+    static float reef(P p){const float r=len(p);return r<96?-376.f:-376-9*(r-96);}
+    // The entrance shaft: eight sides of cut stone with ribs up its corners, a ring round it every few
+    // fathoms and lamps between them, down to its stepped foot on the floor of the crater. In front
+    // it is open for the lock, and below that the bathysphere goes down beside it.
+    static constexpr float CASING=112,RINGS[]={-612,-664,-760,-856,-952};
+    void casing(){
+        Builder b(rock);b.mat=STONE;b.id=70;const float c=CASING,k=c*.41421356f,under=-606,crown=-436,foot=-1130;
+        b.prism(eight(c),foot,under,2);
+        // Round the lock: a cheek on either side and a back.
+        const float in=64,cut=c+k-in;
+        for(int s:{-1,1}){vector<P> side={{in,cut},{c,k},{c,-k},{in,-cut}};if(s<0){for(P& p:side)p.x=-p.x;std::reverse(side.begin(),side.end());}b.prism(side,under-2,crown,2);}
+        b.prism({{-in,-66},{in,-66},{in,-cut},{k,-c},{-k,-c},{-in,-cut}},under-2,crown,2);
+        for(int side=0;side<8;side++){
+            b.yaw((side+.5f)*PI/4);b.id=60+side;const float out=c*1.0823922f;const bool front=side==0||side==7;
+            b.box(-6,6,foot,front?under:crown+7,out-14,out+5,1.5f);b.box(-3,3,foot,front?under:crown+3,out-14,out+8,1);
         }
-        // The lock and its channel stay clear of rock.
-        if(abs(p.x)<70&&p.y>40)h=min(h,-588.f+14*n);
-        return h;
-    }
-    // The lock is hollow back to its rear wall. Where a column would stand in it, the
-    // bed of the channel runs on, and the rest of that column begins over the vault.
-    void basalt(){
-        const float vault=GATE.y+GATE_SPRING+31;
-        auto lock=[](P p){return abs(p.x)<GATE_HALF+5&&p.y>GATE.z+GATE_Z-88&&p.y<=40;};
-        columns(rock,330,330,3.7f,-1100,-950,[&](P p){return reef(lock(p)?P{p.x,40.1f}:p);},77);
-        columns(rock,330,330,3.7f,vault,vault,[&](P p){return lock(p)?reef(p):-1100.f;},77);
+        b.yaw(0);b.id=248;
+        for(float y:RINGS){b.prism(eight(c+15),y-9,y,1.6f);b.prism(eight(c+8),y-17,y-8,1.6f);}
+        b.id=70;b.prism(eight(c+22),foot,-1006,3);b.prism(eight(c+44),foot,-1026,3);
+        for(int side=0;side<8;side++){
+            b.yaw(side*PI/4);
+            for(size_t i=0;i+1<std::size(RINGS);i++)for(int s:{-1,1})for(int m=0;m<2;m++){
+                const float y=mix(RINGS[i],RINGS[i+1],.32f+.30f*m)-6;if(i==0&&m)continue;
+                b.mat=BRONZE;b.id=9;b.box(s*24.f-5.4f,s*24.f+5.4f,y-8.4f,y+8.4f,c-2,c+1.6f,.8f);b.mat=GLOW;b.id=9;b.box(s*24.f-3.6f,s*24.f+3.6f,y-6.6f,y+6.6f,c-1,c+2.2f,.3f);}
+        }
+        b.yaw(0);
     }
     // ---- Bell buoy -------------------------------------------------------
     static constexpr float BUOY=15.5f;            // world units per solver metre
@@ -1089,6 +1086,13 @@ struct World {
             b.mat=CONCRETE;turn(b,{{1.6f,0},{.9f,4},{.8f,24}},6,o);
             b.mat=PORTHOLE;b.id=0;b.ball(o+V{0,27,0},3.0f,8);
         }
+        // The Olympian, by its southern side: a wall of plates with ribs, two rows of lit portholes and a kerb.
+        {
+            using R=Rapture;const float w0=R::DECK_WEST,w1=R::DECK_EAST,z=R::DECK_SOUTH,low=-46;b.O={};b.yaw(0);
+            b.mat=CONCRETE;b.id=773;b.prism({{w0,z-60},{w0,z-18},{w0+18,z},{w1-18,z},{w1,z-18},{w1,z-60}},low,-7,1.5f);b.box(w0+14,w1-14,-10,-5,z-12,z+4,1);b.box(w0+10,w1-10,low,low+9,z-8,z+9,1.5f);
+            const int n=24;for(int i=0;i<=n;i++){const float x=mix(w0+26,w1-26,i/float(n));b.box(x-3.2f,x+3.2f,low,-6,z-6,z+7,1);}
+            b.mat=GLOW;for(int i=0;i<n;i++)for(int k=0;k<4;k++){const uint32_t r=hash32(uint32_t(i*7+k+40));if(rnd(r)<.22f)continue;const float x=mix(w0+26,w1-26,(i+.2f+.2f*k)/n);b.id=rnd(r+1)<.3f?9:15;b.box(x-1.9f,x+1.9f,-22+(k&1?0.f:-11.f),-17+(k&1?0.f:-11.f),z,z+1.2f,.4f);}
+        }
         // The floor of the crater, its rim, the cone and the crevice: see rapture.h.
         b.mat=SEABED;b.id=0;
         constexpr int NX=250,NZ=190;const float X0=-3000,X1=3300,Z0=-2900,Z1=1700;
@@ -1111,7 +1115,7 @@ struct World {
         #pragma omp parallel
         #pragma omp single
         if(part==COAST){
-            shaft();lantern();guardian();gate();basalt();bell();optic();bathysphere();cradle();
+            shaft();lantern();guardian();gate();casing();bell();optic();bathysphere();cradle();
             leaf(doorL,-1);leaf(doorR,1);
             Mesh* all[]={&tower,&rock,&lens,&pod,&line,&doorL,&doorR,&buoy,&tongue};
             for(Mesh* m:all){

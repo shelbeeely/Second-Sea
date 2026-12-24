@@ -68,12 +68,10 @@ struct Bottle {
     }
     const Outside& beyond;
     const float away,clear,veil;                                  // the room come up; the colour of the glass; how far its night hides the room
-    const Hoist rig;const Sign::Light word;const float fine;      // the sign over the water: how it hangs, its light, and how small it is seen
     const float thin;                                             // a pixel, on the glass
     Bottle(Plate& p):c(p.c),L(p.c.pull),t(L.still),late(t-RIDE),KT(L.KT),KC(L.KC),T(L.kept),C(L.town),GL(mix(1.f,1.5f,L.glass)),WA(mix(1.f,1.333f,L.water)),beyond(outside(p.cache)),
-        away(L.shown),clear(L.glass),veil(mix(1.f,.42f,away)),rig(late),
-        word(Hoist::night(c,V{.30f,.19f,-1},P{1.5f,3.9f}/L.KS-P{0,Hoist::lift(late)-Hoist::LOW*L.hung},Hoist::lift(late)-Hoist::LOW*L.hung)),
-        fine(max(0.f,log2f(3*(L.eye.z-L.sign.z)/(L.F*L.KS*p.s))-.35f)),thin((L.eye.z-Flask::DEEP)/(L.F*p.s)){
+        away(L.shown),clear(L.glass),veil(mix(1.f,.42f,away)),
+        thin((L.eye.z-Flask::DEEP)/(L.F*p.s)){
         const World& W=world();const float yaw=L.yaw;
         auto put=[&](const Mesh& m,V at={},float turn=0){const float s=sinf(yaw),k=cosf(yaw);coast.all.push_back(Instance::turned(m,{at.x*k+at.z*s,at.y,at.z*k-at.x*s},yaw+turn));};
         const V e=L.eye-T;
@@ -266,15 +264,6 @@ struct Bottle {
         }
         return behind*left+sum;
     }
-    // The sign, over the water close behind the front pane: the one that came out of the sea.
-    bool letters(V o,V d,float far,float& at,V& col,int depth)const{
-        if(abs(d.z)<1e-4f)return false;
-        V a=(o-L.sign)*(1/L.KS);const float low=Hoist::LOW*L.hung;a.y-=Hoist::rise(clamp(a.x-d.x*a.z/d.z,-600,600),late)-low;
-        float miss,near;const Sign& S=sign();const float s=S.trace(a,d,depth?32:56,miss,near);if(s<=0||s*L.KS>=far)return false;
-        const V p=a+d*s;const float height=Hoist::lift(late)-low;at=s*L.KS;sees=true;
-        col=S.surface(p,d,fine+(depth?1.f:0.f),Hoist::lit(word,c.power,p.x,late),true,[&](P q){return rig.film(q);},[&](V q){return expf(-max(0.f,q.y+height)/60)*.8f;});
-        return true;
-    }
     // The bottle keeps its own night: a dark that pales to the sea, and stars.
     V dusk(V p,V d)const{
         const float up=clamp(p.y/(14+UP));
@@ -297,9 +286,8 @@ struct Bottle {
         // the tower and its rock, in its own frame
         const V to=(o-T)/KT;Hit h;h.t=end/KT;const bool tower=coast.nearest(to,d,h);
         if(!wet){
-            V back;float at=end,s;
-            if(letters(o,d,tower?h.t*KT:end,s,back,depth))at=s;
-            else if(tower){Shader sh{coast,night,seed};back=sh.shade(to,d,h);const float pk=max({back.x,back.y,back.z});back*=min(1.f,14/(pk+1e-5f));at=h.t*KT;}
+            V back;float at=end;
+            if(tower){Shader sh{coast,night,seed};back=sh.shade(to,d,h);const float pk=max({back.x,back.y,back.z});back*=min(1.f,14/(pk+1e-5f));at=h.t*KT;}
             else if(sea<far){
                 const V p=o+d*sea;const float c=-dot(d,wave),f=fresnel(c,1,1.333f);V r=d-wave*(2*dot(d,wave)),in;
                 V up=depth<2?inside(p+V{0,.004f,0},r.y<.01f?norm(V{r.x,.01f,r.z}):r,false,seed+91,depth+2):V{.05f,.10f,.12f};

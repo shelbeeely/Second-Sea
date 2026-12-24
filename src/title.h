@@ -7,7 +7,7 @@ struct Hoist {
     static constexpr float K=.92f,EYE=46,FAR=1350,X=1246;           // pixels to a unit, lens above the water, distance, centre
     static constexpr float FROM=38.5f,FALL=420;                     // first seen, on the clock that leaves the ride out; gravity, as on the owner's page
     static constexpr float DEEP=-335;
-    static constexpr float LOW=22;                                  // how much nearer the water it hangs in the bottle
+    static constexpr float LOW=250;                                 // how far it goes back down when the lens draws off
     float t;
     // The haul, as speeds at given moments. It drags as the letters meet the
     // surface, surges when the water lets go, overshoots and takes its own weight.
@@ -66,7 +66,7 @@ void Plate::hoist(){
     if(c.shot!=6||c.late<Hoist::FROM)return;
     typedef Hoist G;
     // In the last shot it is where the one in the bottle is, over the same water.
-    const Pull& L=c.pull;const float hung=c.held?L.hung:0,off=L.eye.z-L.sign.z,low=G::LOW*hung;
+    const Pull& L=c.pull;const float hung=c.held?L.over:0,off=L.eye.z-L.sign.z,low=c.held?G::LOW*L.hung:0;if(c.held&&L.hung>=1)return;
     const float SK=c.held?L.F*L.KS/off:G::K,SX=c.held?L.centre.x+L.F*(L.sign.x-L.eye.x)/off:G::X;
     const float HY=c.held?mix(c.horizon,L.centre.y+L.F*L.eye.y/off-G::EYE*SK,hung):c.horizon;
     const Sign& S=sign();const G rig(c.late);const float t=c.late,level=HY+G::EYE*SK,k=SK*s;

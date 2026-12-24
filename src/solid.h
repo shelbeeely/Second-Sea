@@ -453,20 +453,20 @@ struct Shader {
                 if(own<70){const float torn=.45f+.75f*field.n(q.x*.09f-g.seconds*.12f,q.z*.09f+g.seconds*.05f)+.35f*field.n(q.x*.31f,q.z*.31f);
                     emit+=V{1,.20f,.028f}*(g.city*(7.5f*clamp(torn)*ss(12,3,own)+.60f*expf(-own/18)));base*=1-.5f*ss(30,8,own);}
             }
-            // The face of the mountain, in the bottle: lit from the city over its brink, by a little
-            // moonlight from above, and from below by what glows in the trenches.
+            // The bedrock where it meets the glass: flows of lava that cooled one over the other, each
+            // broken into columns, lit a little from the city above and from the crevice on the right.
             if(id==2){
-                // Columns, each cut off at its own heights, and in bundles that lean a little.
-                const float run=q.x+(q.x<0?1.f:-1.f)*min(0.f,q.z);        // round the corners the columns go on
-                const float lean=run/12.5f+1.6f*field.n(q.x*.012f,q.y*.004f)+.0035f*q.y,col=floorf(lean),in=fract(lean)-.5f,own_=rnd(hash32(uint32_t(int(col)+977)));
-                const V lie=n;const float cut=q.y/(95+130*own_)+own_*9,joint=ss(.035f,.008f,abs(fract(cut)-.5f)),face_=rnd(hash32(uint32_t(int(col)*131+int(floorf(cut+.5f)))+5));
-                n=norm(n+V{in*1.3f,.10f-.5f*joint,.25f*(face_-.5f)});base=V{.055f,.061f,.066f}*((.70f+.6f*face_)*(1-.75f*ss(.36f,.5f,abs(in)))*(1-.45f*joint)*(.22f+1.5f*sq(clamp(.25f+.75f*dot(lie,norm(V{.80f,.35f,.42f}))))))*(1+.5f*fbm3(q*.03f,4));
-                const float bed=(FLOOR-Kept::GROUND)/Kept::CITY,up=.5f+.5f*n.y,east=ss(620,1180,q.x),cleft=expf(-sq((q.x+655)/170));
-                emit+=base*(V{.55f,3.6f,2.4f}*(expf(q.y/190)*(.25f+1.1f*up))+V{.40f,.86f,1.02f}*(1.5f*sq(up)*expf(q.y/900)*(.6f+.8f*clamp(n.x)))
-                    +V{.12f,1.35f,3.1f}*((.50f+1.6f*east+1.3f*cleft)*expf(-(q.y-bed)/430)*(.30f+.9f*(1-up)+.5f*clamp(n.z))));
-                if(q.x<120&&q.x>-900){                                // the fire of the cone finds its way down some of the clefts
-                    const float w=field.n(q.y*.011f+7,q.x*.004f)*34+field.n(q.y*.05f,3)*7,u=(q.x+440+w)/118,own=abs(fract(u)-.5f)*118,k=floorf(u),reach=380*rnd(hash32(uint32_t(int(k)+31)))+60;
-                    emit+=V{1,.20f,.028f}*(2.6f*expf(-sq(own/2.6f))+.30f*expf(-own/13))*ss(-reach-120,-reach*.4f,q.y)*ss(3.4f,1.2f,abs(k))*(.6f+.5f*field.n(q.y*.04f-g.seconds*.3f,k*5));}
+                const float run=q.x+(q.x<Kept::MIDDLE.x?1.f:-1.f)*min(0.f,q.z-(Kept::MIDDLE.y+(Flask::DEEP-WALL)/Kept::CITY));          // round the corners it goes on
+                const float bend=26*field.n(run*.0031f,3)+9*field.n(run*.013f,8),deep=(q.y+bend)/74,layer=floorf(deep),up=fract(deep),old=rnd(hash32(uint32_t(int(layer)+500)));
+                const float lean=run/(17+15*old)+1.3f*field.n(run*.012f,q.y*.008f)+layer*3.7f,col=floorf(lean),in=fract(lean)-.5f,own_=rnd(hash32(uint32_t(int(col)*131+int(layer)*17+977)));
+                const float seam=ss(.10f,.02f,min(up,1-up)),crack=ss(.34f,.5f,abs(in))*ss(.95f,.55f,abs(up-.45f)*2);
+                n=norm(n+V{in*1.1f,.5f*(up-.5f)-.8f*seam,.3f*(own_-.5f)});
+                base=mix(V{.046f,.050f,.054f},V{.074f,.066f,.058f},old)*((.55f+.75f*own_)*(1-.72f*crack)*(1-.80f*seam)*(1+.55f*fbm3(q*.028f,4)));
+                const float split=Rapture::crevice({q.x,q.z}),lip=Rapture::ground({q.x,q.z});
+                emit+=base*(V{.30f,1.9f,1.35f}*(.75f*expf((q.y-lip)/95)+.16f)+V{.10f,1.1f,2.7f}*(1.7f*expf(-max(0.f,split-90)/170)));
+                // Fire in some of the seams, and in dykes that go up through them.
+                const float dyke=abs(fract(run/560+.33f+.05f*field.n(q.y*.012f,floorf(run/560)*5)+.012f*field.n(q.y*.06f,2))-.5f)*560,heat=ss(-.15f,.45f,field.n(run*.006f+3,layer*7))*ss(.74f,.86f,old);
+                emit+=V{1,.20f,.028f}*((2.2f*expf(-sq(dyke/3.2f))+.20f*expf(-dyke/20)+heat*(1.6f*expf(-sq(min(up,1-up)*74/3.f))+.16f*expf(-min(up,1-up)*74/12)))*(.55f+.55f*field.n(q.y*.04f-g.seconds*.3f,run*.03f))*ss(60,200,split));
             }
             // Lamplight along the avenue.
             emit+=V{.62f,.42f,.17f}*(g.city*.30f*expf(-sq((q.x-World::HEART.x)/46))*ss(-330,-130,q.z)*(1-steep)*(.55f+.45f*bell((fract((q.z-World::HEART.y-258)/58+.5f)-.5f)*4)));

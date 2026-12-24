@@ -37,7 +37,8 @@ struct Pull {
     P centre,lamp;                                  // the principal point; the lamp in the picture
     V eye,kept,town,street,sign;                    // lens, lamp and city in the bottle; the lens in the city's units; the water under the sign
     float glass,water,traced,shown;                 // what the walls bend so far; the real interior; the room
-    float hung;                                     // the sign hangs over the water as the bottle has it, and not as the open sea had it
+    float over;                                     // the lens over the sign goes over to where it is above the bottle
+    float hung;                                     // how far the sign has gone back down into the sea, from where it hung
     float clock;                                    // the time of the closing walls, for all that hangs on them
     // In the bottle everything but the lamp comes to a stop, just as the lens comes to rest.
     // `still` is the time in there. And while the lens rests, held close (1) and at the end (2),
@@ -69,7 +70,7 @@ struct Pull {
         lamp.y=centre.y+F*(eye.y-kept.y)/d;
         town=held({1.671f,mix(-2.528f,Kept::GROUND/Kept::SMALL,f),.2f});town.x-=HEART.x*KC;town.z-=HEART.y*KC;
         // It fits as it hangs, and only eases over from under the lamp.
-        sign=held({1.19f,0,SIGN});hung=ss(43.5f,44.7f,t);
+        sign=held({1.19f,0,SIGN});over=ss(43.5f,44.7f,t);hung=ss(44.3f,46.1f,late);
         street=(eye-town)/KC;
         glass=ss(43.55f,44.5f,t);water=ss(43.7f,45.9f,t);traced=ss(44.8f,45.7f,t);    // by then the tallest roof is under
         shown=ss(11,MID,ez);

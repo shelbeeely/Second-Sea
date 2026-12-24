@@ -21,6 +21,7 @@ struct Sights : Letters {
             b.mat=GAUGE;write(b,text[k],o+V{0,0,2.2f},22.f,1.9f,k,0,false,.21f);
             b.mat=IRON;b.id=0;
             for(float x:{-.8f,-.27f,.27f,.8f}){b.tube({o+V{x*w,h*.6f,-3},o+V{x*w*.7f,h*.6f,-120}},2.2f,2.2f,6);b.tube({o+V{x*w,-h*.6f,-3},o+V{x*w*.7f,h*.6f,-110}},1.5f,1.5f,6);}
+            b.tube({o+V{w*.56f,h*.6f,-120},{96,o.y+h*.6f,52}},2.6f,2.6f,6);b.tube({o+V{-w*.56f,h*.6f,-120},o+V{w*.56f,h*.6f,-120}},2.f,2.f,6);
             for(float x:{-.62f,0.f,.62f}){                       // hooded lamps on swan necks
                 b.mat=IRON;b.id=0;b.tube({o+V{x*w,h,-2},o+V{x*w,h+9,3},o+V{x*w,h+11,10},o+V{x*w,h+7,14}},1.1f,1.1f,6);
                 b.mat=GAUGE;b.id=4+k;b.ball(o+V{x*w,h+5,14.5f},2.5f,8);
@@ -46,8 +47,8 @@ struct Sights : Letters {
     }
     struct Perch {V at;float turn,size;};
     static const vector<Perch>& ledge(){
-        // Tops of the columns beside the line, about Dive::CRABS.
-        static const vector<Perch> p={{{-54,-655,166},.35f,1.05f},{{-117,-689,139},-.45f,1.15f},{{-93,-624,139},.25f,.95f},{{-38,-608,153},-.3f,.85f}};
+        // On the first two rings of the shaft, about Dive::CRABS.
+        static const vector<Perch> p={{{-42,-664,120},.35f,1.05f},{{-90,-664,81},-.45f,1.15f},{{-80,-612,90},.25f,.95f},{{-36,-612,120},-.3f,.85f}};
         return p;}
     // Lit up, they shift sideways, stop, and shift again.
     void perched(vector<Instance>& all,float t)const{

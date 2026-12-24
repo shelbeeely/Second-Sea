@@ -6,7 +6,7 @@
 struct Dive {
     static constexpr float LEAVE=40.4f;                     // the doors are open
     static inline bool lit=true;                            // tests/bottle.cpp puts the lamps out, to see what they add
-    static constexpr V CRABS={-80,-645,146};               // a ledge of the rock
+    static constexpr V CRABS={-62,-640,106};               // two rings of the shaft
     static constexpr V CITY={-578,1168,-900};               // what to add for the same place in the frame of the city, abyss.h
     static constexpr V STATUE={746,-816,600};                // the face of the great statue: {168,352,-300} in the city
     float glare=0;                                          // far off, a lamp spreads this much further than it is wide
