@@ -45,11 +45,9 @@ def render():
     if stereo.shape[1] != six.shape[1]:
         raise RuntimeError("Stereo and 5.1 score lengths differ")
 
-    # The headphone mix stays a true two-channel mix. Do not pre-binauralize it:
-    # Android and Spatial Audio must receive the separate AAC 5.1 track instead.
-    headphones = score.folded(six)
-    if np.max(np.abs(headphones - stereo)) > .025:
-        raise RuntimeError("The 5.1 fold-down no longer agrees with the stereo master")
+    # Keep the authored stereo mix for headphones. Do not pre-binauralize it:
+    # Android and Spatial Audio receive the separate AAC 5.1 track instead.
+    headphones = stereo
 
     # A phone speaker cannot reproduce the deepest octave. Keep a little of it,
     # replace some of its lost perceptual weight with quiet harmonics, and retain

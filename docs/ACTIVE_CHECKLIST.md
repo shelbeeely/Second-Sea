@@ -108,7 +108,22 @@ No typeface is on screen now: the title is the owner's logo, and the line under 
 - [ ] Owner approves the tower, the whale and the ending.
 - [ ] Complete a full-sequence human review; record findings in the Review Log.
 
-## 8. Trailer technical verification and delivery
+## 8. Pixel 10 cinematic delivery
+
+- [x] Add a native 2424 × 1080 renderer canvas that expands vertical field rather than stretching or cropping.
+- [x] Add Pixel-specific 24 fps and 60 fps delivery presets and distributed render parts.
+- [x] Add dedicated phone-speaker compensation and a separate headphone stereo track.
+- [x] Add HEVC Main 10 / HDR10 PQ encoding with BT.2020 signalling and mastering-display metadata.
+- [ ] Pass the complete GitHub Actions Pixel 24 fps render, encode and validation.
+- [ ] Pass the complete GitHub Actions Pixel 60 fps render, interpolation and validation.
+- [ ] Inspect actual encoded luminance, colour metadata, frame count, audio layout and synchronization.
+- [ ] Play both files on the physical Pixel 10 in VLC and verify HDR presentation.
+- [ ] Listen to the phone-speaker mix and the headphone mix on the Pixel 10.
+- [ ] Test the AAC 5.1 track with Pixel Buds Spatial Audio and head tracking.
+- [ ] Decide whether HDR10+ dynamic metadata is worth adding after HDR10 playback is confirmed.
+- [ ] Render and review the separate 120 fps water experiment.
+
+## 9. Trailer technical verification and delivery
 
 - [ ] Run the complete automated test suite on the cut with the storm: `TODO(measure)`, the run. The cut before passed in [run 51478010905](https://github.com/shelbeeely/Second-Sea/actions/runs/51478010905).
 - [ ] Generate a fresh proof package and inspect its images, audio and cue data.
@@ -121,7 +136,8 @@ No typeface is on screen now: the title is the owner's logo, and the line under 
 - [ ] Render the test clips, `tv-test` and `pixel-test`, and check every value in them ([presets](../README.md#versions-for-a-samsung-tv-and-a-pixel-10)).
 - [ ] Owner plays the TV clip on the Samsung with the soundbar: which tracks can be heard, at 24 and at 60 fps, and whether HDR10+ makes a difference.
 - [ ] Owner plays the Pixel clip in VLC: whether HDR stays HDR, the passage with and without speaker compensation, and the water at 120 fps.
-- [ ] Render `tv24`, `tv60`, `pixel24`, `pixel60` and `archive`, each only when the owner asks for it.
+- [ ] Render `tv24`, `tv60` and `archive`, each only when the owner asks for it.
+- [ ] Pixel `pixel24` and `pixel60` are implemented; run and device approval are tracked in section 8.
 - [ ] Download the archive master before GitHub deletes it after 30 days.
 - [x] Confirm 1920 × 816 delivery dimensions and stereo 48 kHz audio.
 - [ ] Verify frame hashes, audio/video synchronization, archive contents and checksums.

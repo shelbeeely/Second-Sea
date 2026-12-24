@@ -88,7 +88,7 @@ Then choose **5.1 Surround** in the player. Apps built on Android's own player t
 
 ### Versions for a Samsung TV and a Pixel 10
 
-> **Still being built** (24 December 2026): the presets of this section are not in the workflow yet. Three things that the papers describe are on their way as well: the lid that closes over her eye, rain and spray that catch the light, and sounds that move with the picture.
+> **Pixel 10 delivery implementation in progress:** native framing, dedicated phone mixes and the HDR10 encoder are integrated in source. The presets are not considered ready until a complete GitHub Actions render and stream validation pass. HDR10+ dynamic metadata and the 120 fps water experiment remain separate follow-up work.
 
 Two versions are made for the owner's own screens: a Samsung 55" Crystal UHD with an onn 20" soundbar on the optical cable, and a Pixel 10. Each has its own frame, its own [HDR grade for every scene](docs/VISUAL_BIBLE.md#scene-grades) and its own sound. [PRODUCTION.md](PRODUCTION.md#two-screens) says how they are made, and why some numbers are not the ones first asked for.
 
@@ -99,20 +99,20 @@ Two versions are made for the owner's own screens: a Samsung 55" Crystal UHD wit
 | Frame rate | 24 and 60, 180° shutter | 24 and 60, 180° shutter. The owner prefers 60 |
 | Video | HEVC Main 10, HDR10, CRF 14–16, peak 50 Mbps | HEVC Main 10, HDR10, CRF 14–16, peak 45 Mbps |
 | Colour | P3 within BT.2020, PQ, 300 nits | P3 within BT.2020, PQ, 2,000 nits |
-| Sound tracks | Soundbar in FLAC 24/48, the same in AAC, Stereo, 5.1 in Dolby Digital | Phone speakers in FLAC 24/48, Headphones in FLAC 24/48, 5.1 in AAC for Spatial Audio on Pixel Buds |
+| Sound tracks | Soundbar in FLAC 24/48, the same in AAC, Stereo, 5.1 in Dolby Digital | Compensated phone speakers in FLAC 24/48, headphones in FLAC 24/48, 5.1 AAC-LC 48 kHz for Android Spatial Audio |
 | File | `.mkv` | `.mp4` |
 
-They are started by hand and in no other way: **Run workflow**, then the preset. No push renders them.
+They are started by hand and in no other way: **Run workflow**, then `pixel24` or `pixel60`. No push renders them. The Pixel presets currently target static-metadata HDR10; they do not claim HDR10+ dynamic metadata. The Samsung presets, archive master and device test clips are not yet exposed by the workflow.
 
 | Preset | What it makes |
 |---|---|
 | `tv24` | The whole film for the TV at 24 fps |
 | `tv60` | The same at 60 fps. Everything else is as in `tv24` |
-| `pixel24` | The whole film for the Pixel 10 at 24 fps |
-| `pixel60` | The same at 60 fps, drawn at one and a half times the size of the screen and not at twice, so that it renders faster |
+| `pixel24` | Native 2424 × 1080 Pixel frame, supersampled from 4848 × 2160 at 24 fps; HEVC Main 10, HDR10/PQ, 2,000-nit mastering metadata |
+| `pixel60` | Native Pixel frame, supersampled from 3636 × 1620; motion-compensated 24-to-60 fps interpolation, HEVC Main 10 HDR10. This is interpolated output, not 60 independently rendered temporal samples |
 | `archive` | The archive master: 3840 × 1632, 24 fps, 12 bits, 4:4:4, PQ, highlights up to 4,000 nits, near lossless |
-| `tv-test` | A test clip of about 20 seconds: patches of brightness, a moment from every scene and every sound track. A second copy has HDR10+, and a short file of its own runs at 60 fps |
-| `pixel-test` | The same for the phone, also with a second copy in HDR10+, and about 4 seconds of water at 120 fps as an experiment |
+| `tv-test` | Not yet implemented; reserved for the Samsung HDR and soundbar playback checks |
+| `pixel-test` | Not yet implemented. Planned: brightness patches, all audio tracks, HDR playback check and a short 120 fps water experiment |
 
 Start with the test clip. It shows in 20 seconds whether a player keeps the HDR and plays every track. A TV or Pixel film is at most about 400 MB. The large presets are split into many small parts, which up to 20 machines work through. If a part fails, it can be repeated alone. How long each preset takes: `TODO(measure)`. The files expire after 30 days like all others, so download the archive master in time.
 
