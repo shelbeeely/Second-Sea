@@ -18,7 +18,7 @@ The order is on purpose. Smooth edges and motion help every later step and are n
 ## 1. Supersampled antialiasing
 
 - **Today:** traced buildings take 5 or 6 samples a pixel, the sea and the bottle 3, the title sign 2 to 4.
-- **In progress:** the Pixel 10 version is drawn at 4848 × 2160 and scaled down to 2424 × 1080, four drawn pixels for each one shown.
+- **In progress:** the Pixel 10 version is shown at 2424 × 1080. At 24 pictures a second it is drawn at 4848 × 2160, four drawn pixels for each one shown. At 60 it is drawn at 3636 × 1620, a little over two, to keep the render short.
 - **Later:** spend samples where they are needed. Edges, glitter on the water and thin neon get more, smooth water and sky fewer. The same for the TV, drawn larger than 4K.
 - **Done when:** masts, railings and neon stay calm while the camera moves, at the size each version is delivered in.
 
