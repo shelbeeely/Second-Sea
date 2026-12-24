@@ -102,7 +102,7 @@ No typeface is on screen now: the title is the owner's logo, and the line under 
 
 ## 8. Trailer technical verification and delivery
 
-- [x] Run the complete automated test suite on the current `main` ([run 51441498487](https://github.com/shelbeeely/Second-Sea/actions/runs/51441498487)).
+- [x] Run the complete automated test suite on the current `main` ([run 51478010905](https://github.com/shelbeeely/Second-Sea/actions/runs/51478010905)).
 - [ ] Generate a fresh proof package and inspect its images, audio and cue data.
 - [x] Confirm a movie of this cut decodes to exactly 1,512 frames at 24 fps ([Review Log](REVIEW_LOG.md)).
 - [x] Mix for 5.1 and build the files for a home cinema, tested.

@@ -7,7 +7,8 @@ The owner asked for both kinds of sound to be in the film, so that the person wa
 - Stereo comes first, because a player without a menu for sound, like most web browsers, plays the first track.
 - The names are written in the two places where players look for them, and the tracks are marked as alternatives to each other.
 - `all` makes eight files again: four sizes, each as an `.mp4` with these two tracks and as an `.mkv` with Dolby Digital 5.1, DTS 5.0 and stereo. They were rehearsed at small size with test pictures.
-- The render on GitHub: its result goes here.
+- Rendered in GitHub Actions in the `fast` size: [run 51478010905](https://github.com/shelbeeely/Second-Sea/actions/runs/51478010905) of `72bca93`, all tests passed. The film was downloaded and decoded from end to end: 1,512 frames, 63 seconds, both tracks named and whole. Stereo −16.0 LUFS, peak −1.6 dBFS; 5.1 −16.1 LUFS, peak −4.1 dBFS.
+- All 1,512 frames were drawn bit for bit as in the two runs before it ([51438680466](https://github.com/shelbeeely/Second-Sea/actions/runs/51438680466) and [51441498487](https://github.com/shelbeeely/Second-Sea/actions/runs/51441498487)). The H.264 encoder does not repeat itself so exactly: frames 41 to 359 came out slightly different each time, by 42 dB at the worst, which cannot be seen.
 - Not tried yet: the menu in players on real devices, and Spatial Audio on a phone.
 
 ## The whale stays under water, Hephaestus, surround sound — 23 December 2026
