@@ -17,7 +17,7 @@ static void frame(){
     auto draw=[](bool phone){
         Canvas::pixel=phone;Canvas a(480);
         a.box(0,a.upper,WIDTH,a.lower,[](V& p,float x,float y){p=V{x,y,x+y}*1e-3f;});
-        a.line({300,20},{900,790},9,{1,.5f,.2f});a.disc({1200,400},90,{0,1,1});a.poly({{1400,-60},{1800,300},{1500,900}},{1,0,1});a.glow({700,60},200,120,{2,1,1});
+        a.line({300,20},{900,790},9,{1,.5f,.2f});a.disc({1200,400},90,60,{0,1,1});a.poly({{1400,-60},{1800,300},{1500,900}},{1,0,1});a.glow({700,60},200,120,{2,1,1});
         return a;};
     const Canvas film=draw(false),phone=draw(true);Pyramid a,b;a.build(film.img,film.w,film.h,film.s,2);b.build(phone.img,phone.w,phone.h,phone.s,2,phone.upper);
     float most=0;auto off=[&](V p,V q){most=max({most,fabsf(p.x-q.x),fabsf(p.y-q.y),fabsf(p.z-q.z)});};

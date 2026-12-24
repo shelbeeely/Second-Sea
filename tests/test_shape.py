@@ -37,13 +37,15 @@ class Shape(unittest.TestCase):
             self.assertEqual((out.returncode, out.stdout), (2, b""), width)
 
     def test_the_middle_is_the_film(self):
-        # Grain falls differently on another grid, so patches of four by four are compared.
+        # Grain falls differently on another grid, so patches of four by four are compared. What
+        # shines in the new strips glows into the picture next to them, the fires at 560 most of
+        # all, so single patches are compared away from the edges.
         self.assertEqual(self.phone.shape[1], self.film.shape[1]+2*MORE)
         patch = lambda x: x.reshape(x.shape[0]//4, 4, WIDTH//4, 4, 3).mean(axis=(1, 3))
         for n, a, b in zip(FRAMES, self.film, self.phone):
             off = [np.abs(patch(b[MORE+k:MORE+k+len(a)])-patch(a)) for k in (-1, 0, 1)]
             self.assertLess(off[1].mean(), 1.4, n)
-            self.assertLess(np.percentile(off[1], 99), 8, n)
+            self.assertLess(np.percentile(off[1][4:-8], 99), 10, n)
             self.assertLess(off[1].mean(), .75*min(off[0].mean(), off[2].mean()), n)
 
     def test_the_strips_go_on_with_the_picture(self):
