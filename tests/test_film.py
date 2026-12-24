@@ -181,7 +181,7 @@ class Edit(unittest.TestCase):
 
     def test_renderer_options(self):
         # An option that is misspelt or has no value draws nothing.
-        for wrong in (("--shape", "square"), ("--rate", "25"), ("--grade", "cinema"), ("--shutter", "0"), ("--rate",)):
+        for wrong in (("--shape", "square"), ("--rate", "25"), ("--grade", "cinema"), ("--shutter", "0"), ("--rate", "24junk"), ("--shutter", "1x"), ("--rate",)):
             done = sp.run([str(film.RENDERER), str(film.CACHE), "160", *wrong, "0"], capture_output=True)
             self.assertEqual((done.returncode, done.stdout), (2, b""), wrong)
 
