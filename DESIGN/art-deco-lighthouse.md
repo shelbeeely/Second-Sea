@@ -7,7 +7,7 @@ This is a visual treatment of the existing 45-second film, not a new story or ed
 ## Invariants
 - Keep the lighthouse on its isolated rocky Atlantic island.
 - Keep all seven shots, their frame ranges, camera choreography and timing.
-- Keep the mother whale, calf, three-note call/answer, breach and original score.
+- Keep the mother whale, calf, three-note call/answer, breach and original score. *(Of these the breach and the lighthouse's part of the call are gone, at the owner's request of 23 and 24 December 2026. The lamp flashes three times without a sound, and only the whale sings the three notes.)*
 - Keep the deterministic, offline code-only asset pipeline. No generated image, video, audio, texture, mesh or font assets.
 - Keep the existing original-cut branch available.
 
@@ -21,6 +21,7 @@ The building is a monumental, stepped Art Deco navigational tower on a small, ro
 - Monumental original winged bronze guardian at the apex. Tall, upright wings frame a circular red emitter; the figure and emitter share one consistent silhouette between wide and close shots.
 - Keep the existing rotating Fresnel optics readable inside/around the emitter; do not replace the lens with a generic glowing orb.
 - Add mechanically plausible bronze framing, rivets, access rails and service details where shot scale supports them.
+- Bronze louvres under the crown, on all eight sides: the tower is also the air intake of the city, and three mains go down the rock from it (owner's description of 24 December 2026).
 - Weathering should be physically motivated: rain streaks under ledges, salt bloom, dark seams, oxidation in recesses and wet specular edges.
 
 ## Environment and grade
