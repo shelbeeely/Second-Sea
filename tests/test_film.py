@@ -191,13 +191,15 @@ class Edit(unittest.TestCase):
         # vertical field instead of cropping or stretching the existing image.
         width = 160
         height = round(width * 1080 / 2424)
-        raw = sp.check_output([str(film.RENDERER), str(film.CACHE), str(width),
-                               "--shape", "pixel", "60"], stderr=sp.DEVNULL)
-        self.assertEqual(len(raw), width * height * 3)
-        image = np.frombuffer(raw, np.uint8).reshape(height, width, 3)
-        self.assertGreater(image.std(), 5)
-        self.assertGreater(image[0].max(), 0)
-        self.assertGreater(image[-1].max(), 0)
+        for frame in (60, 1287):
+            raw = sp.check_output([str(film.RENDERER), str(film.CACHE), str(width),
+                                   "--shape", "pixel", str(frame)], stderr=sp.DEVNULL)
+            self.assertEqual(len(raw), width * height * 3)
+            image = np.frombuffer(raw, np.uint8).reshape(height, width, 3)
+            self.assertGreater(image.std(), 5)
+            if frame == 60:
+                self.assertGreater(image[0].max(), 0)
+                self.assertGreater(image[-1].max(), 0)
 
     def test_pixel_internal_widths_are_simd_aligned(self):
         for quality in ("pixel24", "pixel60"):
