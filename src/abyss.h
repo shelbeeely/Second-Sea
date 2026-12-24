@@ -217,7 +217,7 @@ void Plate::skyline(){
             float jx=fract(rnd(cell)+.7548777f*(k+1)),jy=fract(rnd(cell+7)+.5698403f*(k+1));
             V d=c.town.ray((i+jx)*px,(j+jy)*px);Hit hit;
             float clear;
-            if(!streets.nearest(c.town.eye,d,hit)){reach+=3600;veil+=murk.banks(c.town.eye,d,3600,clear);continue;}
+            if(!streets.nearest(c.town.eye,d,hit)){reach+=3600;veil+=murk.banks(c.town.eye,d,1e5f,clear);continue;}
             // The mountain is drawn after the city, as part of the coast. What stands well
             // south of it, Hephaestus most of all, is in front of it. She goes behind that
             // too, and behind every name in neon, so that they shine before her dark side.
