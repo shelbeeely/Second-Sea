@@ -382,9 +382,8 @@ struct Rorqual {
         float a=L*EYE;
         if(seen<=0||center.x<-6*a||center.x>WIDTH+6*a||center.y>HEIGHT+6*a||center.y<-6*a)return;
         float blink=ss(23.10f,23.28f,t)*ss(23.66f,23.38f,t);
-        const float last=c.lid();                    // and once for good: the lid comes all the way down
-        float open=(1-.97f*blink)*(1-last);
-        float wide=1+.10f*c.answer;
+        float open=1-.97f*blink;
+        float wide=1+.10f*c.answer+.75f*c.near;      // it opens as the lens goes in
         int i0=max(0,int((center.x-6*a)*S)-X0),i1=min(W,int((center.x+6*a)*S)-X0),j0=max(0,int((center.y-4*a)*S)-Y0),j1=min(H,int((center.y+4*a)*S)-Y0);
         for(int j=j0;j<j1;j++)for(int i=i0;i<i1;i++){
             float x=(i+.5f+X0)/S,y=(j+.5f+Y0)/S;
@@ -392,12 +391,10 @@ struct Rorqual {
             P v=eyeAt(x,y);
             // Lid opening: a rounded slot, drooping toward the outer corner.
             float px0=v.x*.80f,half=(.66f*powf(max(0.f,1-px0*px0),.60f)-.05f*px0)*open*wide;
-            float mid=.05f*sinf(v.x*1.2f)-.02f+.16f*blink+(.30f+.12f*max(0.f,1-px0*px0))*last;
+            float mid=.05f*sinf(v.x*1.2f)-.02f+.16f*blink;
             float over=(v.y-mid+half),below=(mid+half*.92f-v.y);
             float inside=min(over,below);
             col*=1-.55f*ss(.0f,.16f,-inside)*0-.50f*expf(-sq((inside+.01f)/.075f));
-            // Shut, it is a round lid over a ball, and a line that sags between the corners.
-            if(last>0)col*=(1+.75f*last*ss(1,.1f,len(P{v.x*.86f,v.y+.22f})))*(1-.70f*last*expf(-sq((v.y-mid)/.035f))*ss(1.20f,.95f,abs(v.x)));
             // Wet rim of the lid.
             col+=(V{.16f,.34f,.40f}+V{.40f,.20f,.07f}*c.answer)*((.22f+.40f*ss(-.3f,.6f,field.n(v.x*5.5f+2,c.t*.7f)))*expf(-sq((inside+.050f)/.020f))*ss(.55f,-.5f,v.y)*ss(1.3f,.8f,abs(v.x))*ss(.12f,.55f,open));
             if(inside>0&&abs(v.x)<1.25f){
@@ -457,6 +454,8 @@ struct Rorqual {
         }
     }
     void run(float scale=0){
+        // The closer the lens, the more exactly the eye has to be where it is wanted.
+        if(c.near>0)a.nose=a.nose+(c.iris-body(.231f,.158f).xy())*c.near;
         // Bounds from the spine and both sets of fins.
         P lo={1e6f,1e6f},hi={-1e6f,-1e6f};
         auto grow=[&](V q){lo={min(lo.x,q.x),min(lo.y,q.y)};hi={max(hi.x,q.x),max(hi.y,q.y)};};

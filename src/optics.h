@@ -17,8 +17,6 @@ void Plate::focus(P at,float sharp,float soft,float blur){
 // Pyramid glare is computed before the sensor curve. Each octave gets a
 // progressively broader point-spread function with less energy in its tail.
 void Plate::print(unsigned char* buf){
-    // An eye that has just opened is dazzled, and sees nothing sharp yet.
-    if(const float more=c.dazzle();more>1){for(V& p:img)p*=more;if(c.t<36.75f)focus({},-2,-1,16*ss(36.75f,36.1f,c.t));}
     // Bloom. Every level is handed up to the next through a tent, so no wide
     // level is stretched straight over the plate, and levels are matched to the
     // design grid, which keeps the glow the same size at any render width.
@@ -62,7 +60,7 @@ void Plate::print(unsigned char* buf){
         int id=j*w+i;
         V p=img[id]*(1.06f-.45f*dist);
         // At the very end the lantern is the last thing to go out.
-        const float left=(ember>0?max(fade,ember/(1+sq(((i+.5f)*px-c.lamp.x)/34)+sq(((j+.5f)*px-c.lamp.y)/26))):fade)*c.shutterAt((i+.5f)*px,(j+.5f)*px);
+        const float left=ember>0?max(fade,ember/(1+sq(((i+.5f)*px-c.lamp.x)/34)+sq(((j+.5f)*px-oy-c.lamp.y)/26))):fade;
         float y=luma(p);
         p=mix(p,white*y,.035f+.2f*ss(.65f,7,y));
         float grain=(rnd(id+c.frame*187163u)+rnd(id+747399u+c.frame*467117u)-1)*(.009f+.009f*ss(0,.28f,y));

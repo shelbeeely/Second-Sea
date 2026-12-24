@@ -1,5 +1,5 @@
 name: Render film
-run-name: The Second Sea · ${{ inputs.cut || 'current' }} · ${{ inputs.quality || (github.event_name == 'pull_request' && 'proofs' || 'fast') }}
+run-name: The Second Sea · ${{ inputs.cut || 'current' }} · ${{ inputs.quality || (github.event_name == 'pull_request' && 'proofs' || startsWith(github.event.head_commit.message, '[pixel24]') && 'pixel24' || startsWith(github.event.head_commit.message, '[pixel60]') && 'pixel60' || 'fast') }}
 on:
   push:
     branches: [main]
@@ -15,9 +15,9 @@ on:
         default: current
         required: true
       quality:
-        description: fast is 720p, master 1080p, uhd 4K, all is every size with surround sound
+        description: fast is 720p, master 1080p, uhd 4K; Pixel presets make native HDR phone editions
         type: choice
-        options: [fast, master, uhd, all, proofs]
+        options: [fast, master, uhd, all, pixel24, pixel60, proofs]
         default: fast
         required: true
 
@@ -31,7 +31,7 @@ concurrency:
 env:
   DEBIAN_FRONTEND: noninteractive
   CUT: ${{ inputs.cut || 'current' }}
-  QUALITY: ${{ inputs.quality || (github.event_name == 'pull_request' && 'proofs' || 'fast') }}
+  QUALITY: ${{ inputs.quality || (github.event_name == 'pull_request' && 'proofs' || startsWith(github.event.head_commit.message, '[pixel24]') && 'pixel24' || startsWith(github.event.head_commit.message, '[pixel60]') && 'pixel60' || 'fast') }}
   PYTHONUNBUFFERED: '1'
 
 # bake ─┬─ render × up to 18 parts, and the twelve stills ──┬─ package ── tidy
@@ -167,7 +167,7 @@ jobs:
       - name: Install FFmpeg
         run: |
           apt-get -o Acquire::Retries=3 update
-          apt-get -o Acquire::Retries=3 install -y --no-install-recommends ffmpeg libgomp1 make python3 python3-numpy
+          apt-get -o Acquire::Retries=3 install -y --no-install-recommends ffmpeg libgomp1 make python3 python3-numpy python3-scipy
       - uses: actions/download-artifact@v8
         with:
           name: work-film
@@ -193,10 +193,30 @@ jobs:
       # takes one file, so `all` has a step for each of its eight.
       - name: Save the film
         id: film
-        if: env.QUALITY != 'proofs' && env.QUALITY != 'all'
+        if: env.QUALITY != 'proofs' && env.QUALITY != 'all' && !startsWith(env.QUALITY, 'pixel')
         uses: actions/upload-artifact@v7
         with:
           path: build/delivery/The-Second-Sea.mp4
+          archive: false
+          overwrite: true
+          if-no-files-found: error
+          retention-days: 30
+      - name: Save Pixel 24 fps HDR
+        id: pixel24
+        if: env.QUALITY == 'pixel24'
+        uses: actions/upload-artifact@v7
+        with:
+          path: build/delivery/The-Second-Sea-Pixel-24.mp4
+          archive: false
+          overwrite: true
+          if-no-files-found: error
+          retention-days: 30
+      - name: Save Pixel 60 fps HDR
+        id: pixel60
+        if: env.QUALITY == 'pixel60'
+        uses: actions/upload-artifact@v7
+        with:
+          path: build/delivery/The-Second-Sea-Pixel-60.mp4
           archive: false
           overwrite: true
           if-no-files-found: error
@@ -287,7 +307,7 @@ jobs:
           retention-days: 30
       - name: Link to this render
         env:
-          ARTIFACT_URL: ${{ steps.film.outputs.artifact-url || steps.stills.outputs.artifact-url }}
+          ARTIFACT_URL: ${{ steps.film.outputs.artifact-url || steps.pixel24.outputs.artifact-url || steps.pixel60.outputs.artifact-url || steps.stills.outputs.artifact-url }}
         run: |
           if [ -n "$ARTIFACT_URL" ]; then echo "[Download it]($ARTIFACT_URL)"
           else echo "The files are under **Artifacts**, below."; fi >> "$GITHUB_STEP_SUMMARY"

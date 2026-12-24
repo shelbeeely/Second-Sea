@@ -22,12 +22,16 @@ constexpr int WIDTH=1920, HEIGHT=816, FPS=24;
 // the score, so a multiple of 1.5. Everything after it keeps its own clock.
 // DRAW is what the last move is drawn out by, at half its first pace.
 constexpr int RIDE=21, DRAW=6, COUNT=(51+RIDE+DRAW)*FPS;
-// The clock everything is timed by has two gaps in it. A scene once stood in each,
-// and the film steps over them: five whole bars both times, so the beat holds. `Cut`
-// and all that is built on it take frames of the clock; only what is asked for by the
-// user, and what is told to them, counts frames of the film.
-constexpr int GAPS[2]={360,684}, SKIPPED=180, FRAMES=COUNT-2*SKIPPED;
-constexpr int onClock(int frame){for(int gap:GAPS)if(frame>=gap)frame+=SKIPPED;return frame;}
+// The clock everything is timed by runs in the order the scenes were made in. The film takes
+// them in another: `EDIT` says from which frame of the clock each piece runs, and for how long.
+// All pieces are whole bars of the score. `Cut` and all that is built on it take frames of the
+// clock; only what is asked for by the user, and what is told to them, counts frames of the film.
+struct Piece {int from,count;};
+constexpr int WIDE=720;                         // the storm sea and the descent are one take, from here to the bottle
+constexpr Piece EDIT[]={{252,108},{540,144},{144,108},{WIDE,COUNT-WIDE}};     // whale, her eye, the lamp, and the rest
+constexpr int frames(){int n=0;for(const Piece& p:EDIT)n+=p.count;return n;}
+constexpr int FRAMES=frames();
+constexpr int onClock(int frame){for(const Piece& p:EDIT){if(frame<p.count)return p.from+frame;frame-=p.count;}return COUNT;}
 constexpr float sq(float x){return x*x;}
 inline float clamp(float x,float lo=0,float hi=1){return min(hi,max(lo,x));}
 inline float smooth(float x){x=clamp(x);return x*x*(3-2*x);}
@@ -190,22 +194,28 @@ inline const Noise field;
 
 struct Canvas {
     int w,h;
-    float s,px;
+    float s,px,oy=0;
     vector<V> img;
-    explicit Canvas(int width):w(width),h(width*HEIGHT/WIDTH),s(width/float(WIDTH)),px(1/s),img(w*h){}
+    explicit Canvas(int width,bool pixel=false):w(width),
+        h(int(roundf(width*(pixel?1080.f/2424.f:float(HEIGHT)/WIDTH)))),
+        s(width/float(WIDTH)),px(1/s),oy((h*px-HEIGHT)*.5f),img(size_t(w)*h){}
     V& pix(int x,int y){return img[y*w+x];}
     V sample(float x,float y)const{
-        x=clamp(x*s-.5f,0,w-1.01f); y=clamp(y*s-.5f,0,h-1.01f);
+        x=clamp(x*s-.5f,0,w-1.01f); y=clamp((y+oy)*s-.5f,0,h-1.01f);
         int i=int(x),j=int(y); float u=x-i,v=y-j;
         const V* a=&img[j*w+i];
         return mix(mix(a[0],a[1],u),mix(a[w],a[w+1],u),v);
     }
     template<class Func> void box(float x0,float y0,float x1,float y1,Func fn){
-        int a=max(0,int(x0*s)),b=min(w,int(x1*s+1)),c=max(0,int(y0*s)),d=min(h,int(y1*s+1));
-        for(int j=c;j<d;j++) for(int i=a;i<b;i++)fn(pix(i,j),(i+.5f)*px,(j+.5f)*px);
+        // Extend edge-touching scenery into the taller Pixel viewport. Objects
+        // beyond the old 816-unit frame are now visible instead of black bars.
+        if(y0==0)y0=-oy;
+        if(y1==HEIGHT)y1=HEIGHT+oy;
+        int a=max(0,int(x0*s)),b=min(w,int(x1*s+1)),c=max(0,int((y0+oy)*s)),d=min(h,int((y1+oy)*s+1));
+        for(int j=c;j<d;j++) for(int i=a;i<b;i++)fn(pix(i,j),(i+.5f)*px,(j+.5f)*px-oy);
     }
     void line(P a,P b,float stroke,V ink,float alpha=1,bool add=false,float taper=1){
-        a=a*s; b=b*s; P d=b-a; float inv=1/(dot(d,d)+1e-9f);
+        a=a*s; b=b*s; a.y+=oy*s; b.y+=oy*s; P d=b-a; float inv=1/(dot(d,d)+1e-9f);
         float r=stroke*s*.5f, x0=min(a.x,b.x),x1=max(a.x,b.x);
         int c=max(0,int(min(a.y,b.y)-r-1)),e=min(h,int(max(a.y,b.y)+r+2));
         for(int j=c;j<e;j++){
@@ -254,10 +264,10 @@ struct Canvas {
     void poly(const vector<P>& pts,V ink,float alpha=1){
         if(pts.size()<3)return;
         float top=h,bot=0;
-        for(P p:pts){top=min(top,p.y*s);bot=max(bot,p.y*s);}
+        for(P p:pts){top=min(top,(p.y+oy)*s);bot=max(bot,(p.y+oy)*s);}
         vector<float> xs;xs.reserve(16);
         for(int j=max(0,int(top)); j<min(h,int(bot+1));j++){
-            xs.clear();float y=(j+.5f)*px;P a=pts.back();
+            xs.clear();float y=(j+.5f)*px-oy;P a=pts.back();
             for(P b:pts){
                 if((a.y>y)!=(b.y>y))xs.push_back((a.x+(b.x-a.x)*(y-a.y)/(b.y-a.y))*s);
                 a=b;

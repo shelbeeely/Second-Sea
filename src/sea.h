@@ -12,7 +12,7 @@ void Plate::water(){
     V top=air.at(960,20,400)*.75f;
     haze=air.at(960,level-14,90);
     V moonDir;float moonlight=0;
-    if(c.radius>0){moonDir=cam.ray(c.moon.x,c.moon.y);moonlight=1-c.cover;}
+    if(c.radius>0){moonDir=cam.ray(c.moon.x,c.moon.y);moonlight=(1-c.cover)*(c.gale>0?1-c.cover:1);}      // not before the moon itself is out
     Rig mirror=rig;mirror.haze=haze;
     int j0=max(0,int(level*s)),j1=min(h,int(bottom*s)+1);
     const float facing=.22f+.78f*sq(clamp(cosf(c.turn)*.5f+.5f)),lit=.26f+.10f*rig.key.y+.35f*c.clear*moonlight;
@@ -107,7 +107,7 @@ void Plate::water(){
             float dx=mirrorRay.x,dz=mirrorRay.z,q=dx*dx+dz*dz+1e-6f;
             float f=-(p.x*dx+p.z*dz)/q;
             float miss=len(P{p.x+dx*f,p.z+dz*f});
-            if(f>0&&miss<150&&(c.shot!=0||f<9000)){
+            if(f>0&&miss<150&&(c.gale<=0||f<9000)){
                 V sum;float got=0;const int rays=c.shot==6?3:1;
                 for(int k=0;k<rays;k++){
                     uint32_t seed=hash32(i*83492791u^j*73856093u^uint32_t(c.frame)*19349663u)+k*977+pass*7001;
@@ -132,7 +132,7 @@ void Plate::water(){
             if(strike.y>0)body+=through(p,n,norm(ray),strike,V{.62f,.80f,1}*(2.6f*squall),side);
         }
         // Close under the lens one looks into it, and there is a city down there.
-        if(c.shot==6&&!c.held&&v>70)body+=V{.012f,.160f,.098f}*(c.city*ss(70,240,v)*(.45f+.55f*expf(-sq((x-1180)/760)))*(.75f+.7f*ss(-9,15,W.h)));
+        if(c.shot==6&&!c.held&&v>70)body+=V{.012f,.160f,.098f}*((1-c.gale)*c.city*ss(70,240,v)*(.45f+.55f*expf(-sq((x-1180)/760)))*(.75f+.7f*ss(-9,15,W.h)));
         V out=body*(1-fresnel)+sky*fresnel;
         // Analytic glitter for the lamp and the moon.
         auto glitter=[&](V to){
@@ -150,7 +150,7 @@ void Plate::water(){
         if(near){
         // Whitecaps on the steep, high faces and a lace of surf at the reef.
         float lace=swirl[0]+.55f*swirl[1];
-        const float gale=c.shot==6?0.f:1.f;
+        const float gale=c.gale;
         foam+=.85f*ss(8.2f-2.6f*gale,14.5f-3.6f*gale,W.h+3.2f*lace)*ss(.02f,.42f,lace);
         if(at.x*at.x+at.y*at.y<250*250){
             float reef=World::reef(at)-SEA,wash=reef+W.h*1.4f+15*field.f(at.x*1.6f,at.y*1.6f+c.t*14);
@@ -176,7 +176,7 @@ void Plate::water(){
         white2*=.70f+.38f*web+1.1f*(W.x*.5f+W.z*.35f);
         out=mix(out,V{max(0.f,white2.x),max(0.f,white2.y),max(0.f,white2.z)},cover*.90f*ss(9000,900,depth));
         }
-        float fog=1-expf(-depth/(c.shot==6?15000.f:8200.f));
+        float fog=1-expf(-depth/mix(15000.f,8200.f,c.gale));
         if(ebb>0)fog=max(fog,ebb*ss(edge+16,edge-3,y));
         return mix(out,far[i],fog);
     };

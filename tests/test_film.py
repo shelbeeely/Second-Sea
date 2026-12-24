@@ -187,6 +187,26 @@ class Edit(unittest.TestCase):
         for light, _, thunder in score.STRIKES:
             self.assertLess(score.film_time(light), score.film_time(thunder))
 
+    def test_pixel_shape_expands_the_vertical_field(self):
+        # The Pixel canvas is taller than the 1920:816 cinema frame; it adds
+        # vertical field instead of cropping or stretching the existing image.
+        width = 160
+        height = round(width * 1080 / 2424)
+        for frame in (60, 1287):
+            raw = sp.check_output([str(film.RENDERER), str(film.CACHE), str(width),
+                                   "--shape", "pixel", str(frame)], stderr=sp.DEVNULL)
+            self.assertEqual(len(raw), width * height * 3)
+            image = np.frombuffer(raw, np.uint8).reshape(height, width, 3)
+            self.assertGreater(image.std(), 5)
+            if frame == 60:
+                self.assertGreater(image[0].max(), 0)
+                self.assertGreater(image[-1].max(), 0)
+
+    def test_pixel_internal_widths_are_simd_aligned(self):
+        for quality in ("pixel24", "pixel60"):
+            self.assertEqual(deliver.PRESETS[quality][1] % 8, 0)
+        self.assertEqual(deliver.PRESETS["pixel60"][1], 3640)
+
     def test_renderer_options(self):
         # An option that is misspelt or has no value draws nothing.
         for wrong in (("--shape", "square"), ("--rate", "25"), ("--grade", "cinema"), ("--shutter", "0"), ("--rate", "24junk"), ("--shutter", "1x"), ("--rate",)):
@@ -224,7 +244,7 @@ class Edit(unittest.TestCase):
         cost = deliver.costs()
         self.assertEqual(len(cost), film.FRAMES)
         self.assertEqual(deliver.plan("proofs"), ["stills"])
-        for quality in ("fast", "master", "uhd", "all"):
+        for quality in ("fast", "master", "uhd", "all", "pixel24", "pixel60"):
             parts = deliver.plan(quality)
             self.assertEqual(parts[0], "stills")
             spans = [tuple(map(int, p.split("-"))) for p in parts[1:]]

@@ -15,16 +15,21 @@
 
 // One function per shot layer, in depth order. Nothing is cached between
 // frames, so any frame can be rendered alone.
-void Plate::draw(unsigned char* buf){
+void Plate::draw(){
     switch(c.shot){
-    case 0:birds();scene();shaft(true);glare();rain();break;
     case 1:sky();lighthouse();glare();rain();break;
     case 2:abyss();whale(c.whales[0]);snow(900,1);break;
-    case 4:abyss();whale(c.whales[0]);focus({835+70*c.u,470-26*c.u},300,1150,11);snow(700,1);break;
+    case 4:abyss();whale(c.whales[0]);focus(c.iris,300,1150,11*(1-c.near));snow(700,1-c.near);becomes();break;
     case 6:split();break;
     case 7:bottle();break;
     }
-    print(buf);
+}
+// She sings, and it is the lamp that answers: iris and lamp have the same middle and the same
+// size, and one goes over into the other as light does, before any bloom.
+void Plate::becomes(){
+    const int left=Cut::marks[5]-c.frame;const float k=ss(OVER+1,0,left);if(left>OVER)return;
+    Plate lamp(Cut::marks[1]-left,w,cache,false,oy!=0,1);lamp.draw();
+    for(size_t i=0;i<img.size();i++)img[i]=mix(img[i],lamp.img[i],k);
 }
 int main(int argc,char** argv){
 #ifdef __AVX2__
@@ -53,18 +58,17 @@ int main(int argc,char** argv){
         fprintf(stderr,"Usage: renderer CACHE WIDTH [--shape pixel] [--rate 24|60|120] [--shutter N] [--grade tv|pixel|archive] [--light FILE] FRAME [FRAME ...]\n");
         return 2;
     }
-    if(ask.pixel){fprintf(stderr,"--shape is not built yet\n");return 2;}
     if(ask.rate!=FPS){fprintf(stderr,"--rate is not built yet\n");return 2;}
     if(ask.shutter>1){fprintf(stderr,"--shutter is not built yet\n");return 2;}
     if(!ask.grade.empty()||!ask.light.empty()){fprintf(stderr,"--grade is not built yet\n");return 2;}
-    int w=atoi(argv[2]),h=w*HEIGHT/WIDTH,frames=int(wanted.size());
-    if(w<160||w>7680||w%80)return 2;
+    int w=atoi(argv[2]),h=ask.pixel?int(roundf(w*1080.f/2424.f)):w*HEIGHT/WIDTH,frames=int(wanted.size());
+    if(w<160||w>7680||w%8)return 2;
     // Build what the shots need before the workers start, on every core.
     vector<int> order(frames);bool coast=false,city=false,title=false,last=false;
     for(int i=0;i<frames;i++){
         const int f=atoi(wanted[i].c_str());
         if(f<0||f>=FRAMES)return 2;
-        Cut c(order[i]=onClock(f));coast|=c.size>0||c.shot==7;city|=c.shot==6||(c.shot==7&&c.pull.traced<1);last|=c.shot==7;title|=c.shot==7||(c.shot==6&&c.late>=Hoist::FROM);
+        Cut c(order[i]=onClock(f));coast|=c.size>0||c.shot==7||(c.shot==4&&Cut::marks[5]-c.frame<=Plate::OVER);city|=c.shot==6||(c.shot==7&&c.pull.traced<1);last|=c.shot==7;title|=c.shot==7||(c.shot==6&&c.late>=Hoist::FROM);
     }
     if(coast)world();
     if(city)town();
@@ -82,7 +86,7 @@ int main(int argc,char** argv){
     #pragma omp parallel for num_threads(jobs) schedule(dynamic,1) ordered
     for(int i=0;i<frames;i++){
         vector<unsigned char> buf(size_t(w)*h*3);
-        if(!failed){Plate plate(order[i],w,argv[1]);plate.draw(buf.data());}
+        if(!failed){Plate plate(order[i],w,argv[1],false,ask.pixel);plate.draw();plate.print(buf.data());}
         #pragma omp ordered
         {
             if(!failed&&fwrite(buf.data(),1,buf.size(),stdout)!=buf.size())failed=true;

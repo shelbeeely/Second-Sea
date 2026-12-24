@@ -90,9 +90,9 @@ struct View {
     P project(V p)const{V q=local(p-eye);q.z=max(q.z,1.f);return{center.x+F*q.x/q.z,center.y-F*q.y/q.z};}
 };
 struct Cut {
-    // The two without a name stand for the gaps the film steps over: see core.h.
-    static constexpr int marks[]={0,144,252,GAPS[0],GAPS[0]+SKIPPED,GAPS[1],GAPS[1]+SKIPPED,1044+RIDE*FPS,COUNT};
-    static constexpr const char* names[]={"Open water","The call","Undertow","","Iris","","The second sea","The bottle"};
+    // Those without a name stand for stretches of the clock that are not in the film: see core.h.
+    static constexpr int marks[]={0,144,252,360,540,684,WIDE,1044+RIDE*FPS,COUNT};
+    static constexpr const char* names[]={"","The call","Undertow","","Iris","","The second sea","The bottle"};
     int frame,shot;
     bool held=false;                                // the farewell still running, for the inside of the glass
     float t,u,local,late,close;                     // `late` leaves the ride out: the clock of the sign. `close` is that of the last seconds
@@ -110,39 +110,40 @@ struct Cut {
     float arch[5]={.8f,.8f,.8f,.8f,1};                // the words on the four arches of the entrance; its lamps and its chamber
     View town;
     vector<Whale> whales;
+    static constexpr float LAMP=36*12.2f;            // the lamp's glass as it is first seen, in pixels from its middle
     float note(float onset,float sustain=.35f)const{
         return ss(onset-.09f,onset+.025f,t)*ss(onset+sustain+.25f,onset+sustain-.11f,t);
     }
+    float near=0;                                   // how far the lens has gone into her eye
+    P iris;                                         // its middle
+    float gale=0;                                   // how much of the storm is left over the wide sea
     bool under()const{return shot==2||shot==4;}
     // The optic turns one panel per beat. A panel is square-on to the lens at
     // every note of the call, so the flash is the mechanism, not an overlay.
     float spin()const{return yaw+(t-6.75f)/.75f*PI/3;}
-    Cut(int f,bool sea=false):frame(f),shot(0),t(f/float(FPS)),late(f/float(FPS)-RIDE),close(late-DRAW),pull(f/float(FPS)){
+    Cut(int f,bool sea=false,int as=-1):frame(f),shot(0),t(f/float(FPS)),late(f/float(FPS)-RIDE),close(late-DRAW),pull(f/float(FPS)){
         while(shot<7&&f>=marks[shot+1])shot++;
         if(sea&&shot==7){held=true;shot=6;}
-        local=t-marks[shot]/float(FPS);
+        if(as>=0)shot=as;                           // the lamp is there before its scene begins: her eye turns into it
+        local=shot==6?t-36:t-marks[shot]/float(FPS);
         u=(f-marks[shot])/float(marks[shot+1]-marks[shot]);
         flash=note(6.75f)+note(7.5f)+note(9,.73f)+note(37.5f)+note(38.25f)+note(39.75f,.7f)+note(46.5f+RIDE+DRAW)+note(47.25f+RIDE+DRAW)+note(48.75f+RIDE+DRAW,.7f);
         // Her answer swells into each note and out of it. An iris is not a shutter.
         auto swell=[&](float onset,float sustain){return ss(onset-.30f,onset+.02f,t)*ss(onset+sustain+.45f,onset+sustain-.11f,t);};
         answer=min(1.f,swell(24,.40f)+swell(24.75f,.5f)+swell(26.25f,1.05f));
         clear=ss(10,36,t);rain=1-.98f*ss(14,35,t);
+        if(shot==6){gale=ss(37,32.2f,t);clear=1-gale;rain=.02f+.98f*sq(gale);}      // it moves off while the lens drifts
         turn=1.85f*cosf(t*.88f-.2f);
         beam=-.030f+.026f*cosf(t*.54f);
         power=.36f+flash*2.2f+.1f*cosf(1.9f*t);
         berth=mix(1.f,.2f,ss(41.8f,45.5f,t));
         float p=t*1.08f;
         switch(shot){
-        case 0:
-            horizon=508-6*u;skyX=52*u;skyY=10*u;
-            size=.90f+.085f*u;lamp={1395-168*u,246-14*u};lens=1650;yaw=-.44f+.05f*u;
-            turn=-1.36f+2.72f*u;power=.8f+.22f*cosf(5*u);
-            break;
         case 1:{
             // Pull straight back off the optic until the guardian who carries
             // it is revealed, seen from the height of her girdle.
             float k=smooth(clamp((u-.06f)/.90f));
-            size=36.f*powf(5.55f/36.f,k);
+            size=LAMP/12.2f*powf(5.55f/(LAMP/12.2f),k);
             lamp={960-20*k,mix(418.f,266.f,k)};lens=2300;yaw=-.36f+.13f*k;
             horizon=lamp.y+mix(7.f,58.f,k)*size;
             skyX=120*u;skyY=-235;power=.42f+flash*1.75f;
@@ -157,7 +158,13 @@ struct Cut {
         case 4:{
             // Framed on the eye itself, with a slow push in.
             float L=7600.f+4600*smooth(u),tilt=-.10f+.09f*u;
-            P eye={835+70*u,470-26*u-10*sinf(u*PI)};
+            iris={835+70*u,470-26*u-10*sinf(u*PI)};
+            // The last note stays alight in it, and the lens goes in until the iris is as large as the
+            // lamp of the next scene and stands where that does.
+            answer=max(answer,ss(25.95f,26.27f,t));near=ss(25.9f,28.05f,t);
+            L*=powf(LAMP/(.70f*.0088f*12200),near);
+            {const float a=L*.0088f;const P gaze={(.17f+.055f*cosf(.81f*t)+.05f*answer)*a,(.02f+.030f*sinf(t*.9f))*a};iris=mix(iris,P{960,418}-gaze,near);}
+            const P eye=iris;
             whales.push_back({eye-rot(P{-.2312f,.0318f},tilt)*L,L,tilt,p,.45f+answer*.8f});
             city=ss(.12f,1,u);power=.5f+flash;
             glow=mix(.85f,1.f,city);                        // on from there over the cut, until the city itself takes over
@@ -197,6 +204,17 @@ struct Cut {
             whales.push_back({{752+66*on+1.1f*max(0.f,on)*on+4.6f*sq(max(0.f,on-6.4f))+4*sinf(p*2.7f),449+34*down+6*sinf(on*.5f)},268-10*down,.12f-.06f*ss(5,10.5f,on)+.02f*sinf(.8f*on),p*2.7f+.9f,.9f,
                 .10f+.10f*sinf(on*.45f),.42f-.26f*down,.16f-.14f*down,0,.07f,-1010,ss(62.8f,65.6f,t)});
             if(held)recede();
+            // Before that it was a storm. The lens stands higher and closer to the tower, with the open sea on
+            // its left, and drifts over to where it will go down. The storm goes off while it does.
+            if(t<37){
+                const float a=ss(36.9f,31.2f,t),v=t-30;
+                horizon=mix(horizon,508-v,a);line=mix(line,1500.f,a);
+                size*=powf((.90f+.014f*v)/.665f,a);lens=mix(lens,1650.f,a);
+                lamp=mix(lamp,P{1395-28*v,246-2.4f*v},a);
+                skyX=mix(skyX,8.7f*v,a);skyY=mix(skyY,1.7f*v,a);
+                turn=mix(turn,-1.36f+.45f*v,a);power=mix(power,.8f+.22f*cosf(.83f*v),a);
+                cover=max(cover,ss(36.6f,33.4f,t));
+            }
             break;}
         case 7:{
             lens=pull.F;lamp=pull.lamp;city=1;gate=1;cover=1;
@@ -231,22 +249,6 @@ struct Cut {
     }
     float height()const{return 368-(horizon-lamp.y)/size;}
     float base()const{return lamp.y+368*size;}
-    float fade()const{return ss(0,1.35f,t)*ss(50.95f,50.10f,close);}
-    // From her eye to the sea. She shuts it, and the light goes down with the lid, first at
-    // the edges of the frame and last on the eye itself. What opens on the other side of the cut
-    // is a gaze: two lids out of focus, close to the lens, that part at the horizon.
-    float lid()const{return shot==4?ss(27.75f,28.25f,t):0;}
-    float shutterAt(float x,float y)const{
-        if(shot==4){
-            const float far=min(1.f,len(P{(x-835-70*u)/1100,(y-470+26*u)/560}));
-            return 1-.90f*ss(27.90f-.14f*far,28.40f-.10f*far,t)-.075f*ss(28.30f,28.5f,t);
-        }
-        if(shot!=6||t>37)return 1;
-        // The lids still overlap when the picture changes, and part last in the corners. The upper one has the longer way.
-        const float k=(t-36)/.92f,side=sq((x-960)/960),soft=60+170*ss(0,.7f,k),go=k*(.42f+.58f*k),wide=1-.24f*side;
-        const float over=soft*(.58f*ss(.42f,0,k)+.95f*side*ss(.85f,0,k));
-        return ss(-soft,soft,y-horizon+1330*go*go*wide-over)*ss(-soft,soft,horizon+640*go*wide-over-y);
-    }
-    // An eye that comes out of the dark is dazzled at first.
-    float dazzle()const{return shot==6?1+1.6f*ss(37.1f,36.2f,t):1;}
+    // It begins under water, out of the dark.
+    float fade()const{return (shot==2?ss(10.5f,11.85f,t):1)*ss(50.95f,50.10f,close);}
 };

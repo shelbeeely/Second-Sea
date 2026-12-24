@@ -1,0 +1,142 @@
+"""Encode and validate the native Pixel 10 HDR10 MP4 deliverable.
+
+The renderer supplies the native 2424x1080 composition. FFmpeg converts its
+Rec.709 SDR reference into a 10-bit PQ HDR10 signal, then HEVC encodes it.
+HDR10 is static-metadata HDR; this module deliberately does not invent HDR10+
+dynamic metadata.
+"""
+import json
+from pathlib import Path
+import subprocess
+
+import film
+
+DISCLAIMER = film.DISCLAIMER
+CREDIT = film.CREDIT
+WIDTH, HEIGHT = 2424, 1080
+DURATION = film.FRAMES / film.FPS
+MASTER_DISPLAY = (
+    "G(13250,34500)B(7500,3000)R(34000,16000)"
+    "WP(15635,16450)L(20000000,1)"
+)
+
+
+def run(*args):
+    subprocess.run([str(x) for x in args], check=True)
+
+
+def encode(source, output, speakers, headphones, surround, rate=24):
+    if rate not in (24, 60):
+        raise ValueError("Pixel delivery supports 24 or 60 fps")
+    if rate == 60:
+        motion = "minterpolate=fps=60:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1,"
+    else:
+        motion = ""
+    # The renderer's SDR output is Rec.709. Decode its transfer to linear light,
+    # map 100-nit reference white to the 2,000-nit Pixel mastering target, convert
+    # primaries to BT.2020, and encode the PQ transfer. No SDR pixels are merely
+    # relabelled as HDR.
+    video_filter = (
+        motion
+        + "zscale=transferin=bt709:primariesin=bt709:matrixin=bt709:rangein=tv,"
+        + "format=gbrpf32le,"
+        + "zscale=transfer=linear:npl=100,"
+        + "geq=r='clip(r(X,Y)*20,0,20)':g='clip(g(X,Y)*20,0,20)':b='clip(b(X,Y)*20,0,20)',"
+        + "zscale=primaries=2020:transfer=smpte2084:matrix=2020_ncl:range=limited:npl=2000,"
+        + "format=yuv420p10le"
+    )
+    x265 = (
+        "hdr-opt=1:repeat-headers=1:colorprim=9:transfer=16:colormatrix=9:"
+        f"master-display={MASTER_DISPLAY}"
+    )
+    comment = f"{DISCLAIMER} Not for sale or monetization. {CREDIT}"
+    run(
+        "ffmpeg", "-nostdin", "-v", "error", "-xerror", "-y",
+        "-i", source, "-i", speakers, "-i", headphones, "-i", surround,
+        "-filter:v", video_filter,
+        "-map", "0:v:0", "-map", "1:a:0", "-map", "2:a:0", "-map", "3:a:0",
+        "-c:v", "libx265", "-preset", "medium", "-crf", "15",
+        "-maxrate", "45M", "-bufsize", "90M", "-pix_fmt", "yuv420p10le",
+        "-x265-params", x265, "-tag:v", "hvc1",
+        "-color_primaries", "bt2020", "-color_trc", "smpte2084",
+        "-colorspace", "bt2020nc", "-color_range", "tv",
+        "-r:v", str(rate), "-fps_mode:v", "cfr",
+        "-c:a:0", "flac", "-sample_fmt:a:0", "s32",
+        "-bits_per_raw_sample:a:0", "24",
+        "-c:a:1", "flac", "-sample_fmt:a:1", "s32",
+        "-bits_per_raw_sample:a:1", "24",
+        "-c:a:2", "aac", "-profile:a:2", "aac_low", "-b:a:2", "512k",
+        "-ar:a:2", "48000",
+        "-metadata:s:a:0", "title=Phone speakers (compensated)",
+        "-metadata:s:a:1", "title=Headphones (stereo)",
+        "-metadata:s:a:2", "title=5.1 Surround (Spatial Audio)",
+        "-metadata:s:a:0", "language=eng",
+        "-metadata:s:a:1", "language=eng",
+        "-metadata:s:a:2", "language=eng",
+        "-disposition:a:0", "default",
+        "-disposition:a:1", "0",
+        "-disposition:a:2", "0",
+        "-metadata", "title=The Second Sea — Pixel 10 HDR",
+        "-metadata", f"comment={comment}",
+        "-movflags", "+faststart", "-shortest", output,
+    )
+
+
+def probe(path):
+    raw = subprocess.check_output([
+        "ffprobe", "-v", "error", "-count_frames", "-show_streams",
+        "-show_format", "-of", "json", path
+    ], text=True)
+    return json.loads(raw)
+
+
+def validate(path, rate=24):
+    # Decode every stream, not merely the first/default audio track.
+    run("ffmpeg", "-nostdin", "-v", "error", "-xerror", "-i", path,
+        "-map", "0:v:0", "-map", "0:a", "-f", "null", "-")
+    info = probe(path)
+    video = next(s for s in info["streams"] if s["codec_type"] == "video")
+    audio = [s for s in info["streams"] if s["codec_type"] == "audio"]
+    expected_frames = film.FRAMES * rate // film.FPS
+    actual = (
+        int(video["width"]), int(video["height"]), video["avg_frame_rate"],
+        int(video.get("nb_read_frames", video.get("nb_frames", 0))),
+        video["codec_name"], video["profile"], video["pix_fmt"],
+        video.get("color_transfer"), video.get("color_primaries"), video.get("color_space"),
+    )
+    expected = (
+        WIDTH, HEIGHT, f"{rate}/1", expected_frames, "hevc", "Main 10",
+        "yuv420p10le", "smpte2084", "bt2020", "bt2020nc",
+    )
+    if actual != expected:
+        raise RuntimeError(f"Unexpected Pixel video streams: {actual}")
+    if len(audio) != 3:
+        raise RuntimeError(f"Expected three Pixel audio tracks, found {len(audio)}")
+    audio_shape = [(s["codec_name"], int(s["channels"]), int(s["sample_rate"])) for s in audio]
+    if audio_shape != [("flac", 2, 48000), ("flac", 2, 48000), ("aac", 6, 48000)]:
+        raise RuntimeError(f"Unexpected Pixel audio tracks: {audio_shape}")
+    titles = [s.get("tags", {}).get("title") for s in audio]
+    if titles != ["Phone speakers (compensated)", "Headphones (stereo)", "5.1 Surround (Spatial Audio)"]:
+        raise RuntimeError(f"Unexpected Pixel audio track names: {titles}")
+    if any(int(s.get("bits_per_raw_sample", 0)) != 24 for s in audio[:2]):
+        raise RuntimeError("The phone and headphone FLAC tracks must be 24-bit")
+    if audio[2].get("profile") != "LC" or audio[2].get("channel_layout") not in ("5.1", "5.1(side)"):
+        raise RuntimeError("The surround track must be AAC-LC in a 5.1 layout")
+    if [s.get("disposition", {}).get("default", 0) for s in audio] != [1, 0, 0]:
+        raise RuntimeError("Phone speakers must be the default audio track")
+    if any(abs(float(s["duration"]) - DURATION) > .03 for s in [video, *audio]):
+        raise RuntimeError("Pixel picture and audio do not share the 63-second duration")
+    side = video.get("side_data_list", [])
+    mastering = next((s for s in side if "Mastering display metadata" in s.get("side_data_type", "")), None)
+    if mastering is None:
+        raise RuntimeError("The HEVC stream is missing HDR10 mastering-display metadata")
+    if abs(float(mastering.get("max_luminance", 0)) - 2000) > 1:
+        raise RuntimeError(f"Unexpected HDR10 mastering peak: {mastering.get('max_luminance')}")
+    fmt = info["format"].get("tags", {})
+    if DISCLAIMER not in fmt.get("comment", "") or CREDIT not in fmt.get("comment", ""):
+        raise RuntimeError("The fan-work disclaimer or statue credit is missing")
+    return {
+        "width": WIDTH, "height": HEIGHT, "fps": rate, "frames": expected_frames,
+        "video": "HEVC Main 10 / HDR10 PQ", "audio": audio_shape,
+        "mastering_peak_nits": 2000, "duration_seconds": DURATION,
+    }

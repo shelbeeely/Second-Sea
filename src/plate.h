@@ -179,10 +179,10 @@ struct Plate : Canvas {
     V dark=rgb(0x06111d),haze;
     float squall;                 // how much light the storm throws on everything just now
     Pyramid arc,halo;             // the channel of the strike that burns now, alone, and its glow in the cloud
-    Plate(int f,int width,const std::string& dir,bool sea=false):Canvas(width),c(f,sea),cache(dir),dive(c.t){
+    Plate(int f,int width,const std::string& dir,bool sea=false,bool pixel=false,int as=-1):Canvas(width,pixel),c(f,sea,as),cache(dir),dive(c.t){
         char buf[64];
         if(!c.under()&&c.shot!=7){
-            snprintf(buf,sizeof buf,"/rain%03d.bin",(f-Cut::marks[c.shot]+13*c.shot)%288);
+            snprintf(buf,sizeof buf,"/rain%03d.bin",(f-(c.shot==6?864:Cut::marks[c.shot])+13*c.shot+288)%288);
             drops=readData<Drop>(cache+buf);
         }
         if(c.shot!=1&&c.shot!=4&&c.shot!=7){
@@ -197,6 +197,7 @@ struct Plate : Canvas {
     }
     template<class Keep> void trace(const Scene& scene,const View& view,const Rig& g,float x0,float y0,float x1,float y1,int spp,Keep keep);
     void stage();
+    bool moored()const{return c.shot==6&&c.t<36;}      // the buoy: the lens has left it behind by then
     void bottle();
     void scene();                  // sky, sea and tower
     void split();                  // the second sea: air above the line, city below it
@@ -223,5 +224,7 @@ struct Plate : Canvas {
     void hoist();                  // the sign, and the water coming off it
     void focus(P at,float sharp,float soft,float blur);
     void print(unsigned char* buf);
-    void draw(unsigned char* buf);
+    void draw();
+    static constexpr int OVER=18;  // frames in which her eye becomes the lamp
+    void becomes();
 };

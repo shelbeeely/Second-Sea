@@ -17,11 +17,11 @@ void Plate::stage(){
         if(s.sinking(c.t))set.all.push_back(s.sink(c.t));
         if(Sights::reaching(c.t)){Sights::arm(limb,dive,c.t);put(limb);}
     }
-    if(c.shot==0){
+    if(moored()){
         // The solver's anchor rides the same swell. Position is fixed at sea.
         auto motion=readData<float>(cache+"/buoy.bin",144*4);
-        const float* q=motion.data()+c.frame*4;
-        V at=V{-360,SEA,905};
+        const float* q=motion.data()+std::clamp(c.frame-WIDE,0,143)*4;
+        V at=World::MOORED;
         float swell=ocean.height({at.x,at.z},14);
         at=at+V{q[0]*World::BUOY,swell-3.2f,0};
         put(w.buoy,at,.5f,-q[2]);
@@ -32,17 +32,17 @@ void Plate::stage(){
     // the tower's own frame.
     auto aim=[&](V d){d=norm(d);return cam.right*d.x+V{0,d.y,0}+cam.fwd*d.z;};
     if(c.shot==6){
-        rig.dir=aim({.66f,.42f,.10f});rig.key=V{.40f,.55f,.66f}*(1.15f+2.6f*squall);
-        rig.zenith={.018f,.040f,.066f};rig.skyline={.080f,.150f,.190f};rig.ground={.010f,.026f,.036f};rig.thin=1.f/11000;
+        // The grey light of the storm comes from the left, that of the moon from the right.
+        const float g=c.gale;
+        rig.dir=aim(mix(V{.66f,.42f,.10f},V{-.74f,.46f,-.12f},g));rig.key=mix(V{.40f,.55f,.66f}*(1.15f+2.6f*squall),V{.42f,.58f,.66f}*(.80f+2.2f*squall),g);
+        rig.zenith=mix(V{.018f,.040f,.066f},V{.040f,.072f,.094f},g);rig.skyline=mix(V{.080f,.150f,.190f},V{.120f,.180f,.205f},g);
+        rig.ground=mix(V{.010f,.026f,.036f},V{.014f,.030f,.038f},g);rig.thin=1/mix(11000.f,7600.f,g);
     }else if(c.shot==1){
         // For a moment the strike is the key light: behind her on the left, behind her on
         // the right, then on her left wing. It changes places only while none burns.
         const V from=norm(V{-.70f,.50f,-.50f}),bolt=norm(c.t<7.3f?V{-.90f,.30f,.30f}:c.t<8.5f?V{.92f,.30f,.25f}:V{-.68f,.48f,-.55f});
         rig.dir=aim(mix(from,bolt,squall/(squall+.12f)));rig.key=V{.40f,.55f,.63f}*1.75f+V{.62f,.80f,1}*(6.5f*squall);
         rig.zenith=V{.045f,.078f,.098f}*(1+3*squall);rig.skyline=V{.120f,.185f,.215f}*(1+3*squall);rig.ground={.012f,.022f,.028f};rig.thin=1.f/26000;
-    }else{
-        rig.dir=aim({-.74f,.46f,-.12f});rig.key=V{.42f,.58f,.66f}*(.80f+2.2f*squall);
-        rig.zenith={.040f,.072f,.094f};rig.skyline={.120f,.180f,.205f};rig.ground={.014f,.030f,.038f};rig.thin=1.f/7600;
     }
 }
 
@@ -80,8 +80,8 @@ void Plate::lighthouse(){
     // Clip against the swell at the point of contact, not a flat line.
     auto dry=[&](V p,float,float y){return p.y>SEA+ocean.height({p.x,p.z},4)-1&&(c.shot!=6||y<c.line+40);};
     trace(set,cam,rig,c.lamp.x-190*k,c.lamp.y-160*k,c.lamp.x+190*k,min(c.lamp.y+415*k,float(HEIGHT)),7,dry);
-    if(c.shot==0){
-        P o=cam.project({-360,SEA,905});
+    if(moored()){
+        P o=cam.project(World::MOORED);
         trace(set,cam,rig,o.x-90,o.y-130,o.x+90,o.y+40,7,dry);
     }
 }

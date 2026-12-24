@@ -28,7 +28,12 @@ import inspect_film
 import review
 
 PRESETS = {"proofs": (1280, 1280), "fast": (1280, 1280),
-           "master": (1920, 2560), "uhd": (3840, 3840), "all": (3840, 3840)}
+           "master": (1920, 2560), "uhd": (3840, 3840), "all": (3840, 3840),
+           "pixel24": (2424, 4848), "pixel60": (2424, 3640)}
+
+
+def dimensions(width, pixel_shape=False):
+    return (width, round(width*1080/2424)) if pixel_shape else (width, width*816//1920)
 SIZES = {3840: "4K", 2560: "1440p", 1920: "1080p", 1280: "720p"}        # the films of `all`
 SAMPLES = tuple(n for n in (41, 148, 183, 219, 314, 415, 730, 924, 1030, 1174, 1340, 1478) if n < film.FRAMES)
 BASS = 1.58
@@ -75,18 +80,20 @@ def revision():
     return found.stdout.strip() if found.returncode == 0 else None
 
 
-def stills(folder, width, internal):
+def stills(folder, width, internal, pixel_shape=False):
     """Sample frames, each from its own process, so none can lean on its neighbours."""
     folder.mkdir(parents=True, exist_ok=True)
     with ThreadPoolExecutor(max_workers=min(film.JOBS, len(SAMPLES))) as pool:
-        list(pool.map(lambda i: film.render(i, i+1, width, internal, folder/f"{i:04d}.png", still=True),
+        list(pool.map(lambda i: film.render(i, i+1, width, internal, folder/f"{i:04d}.png",
+                                             still=True, pixel=pixel_shape),
                       SAMPLES))
 
 
 def part(quality, name):
     width, internal = PRESETS[quality]
+    pixel_shape = quality.startswith("pixel")
     if name == "stills":
-        stills(PARTS/"proofs", width, internal)
+        stills(PARTS/"proofs", width, internal, pixel_shape)
         return
     first, end = map(int, name.split("-"))
     if not 0 <= first < end <= film.FRAMES:
@@ -96,10 +103,12 @@ def part(quality, name):
     # The delivery-size pictures exactly, with the checksums film.py takes of them.
     # Encoding the film here would leave a keyframe and a dip in quality at every
     # join. Ut Video is lossless and quick to read back, which the encoder needs.
-    render = [film.RENDERER, film.CACHE, internal, *range(first, end)]
+    internal_height = dimensions(internal, pixel_shape)[1]
+    output_height = dimensions(width, pixel_shape)[1]
+    render = [film.RENDERER, film.CACHE, internal] + (["--shape", "pixel"] if pixel_shape else []) + list(range(first, end))
     encode = ["ffmpeg", "-nostdin", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24",
-              "-s", f"{internal}x{internal*816//1920}", "-framerate", film.FPS, "-i", "pipe:0",
-              "-filter_complex", f"[0:v]scale={width}:{width*816//1920}:flags=lanczos+accurate_rnd,"
+              "-s", f"{internal}x{internal_height}", "-framerate", film.FPS, "-i", "pipe:0",
+              "-filter_complex", f"[0:v]scale={width}:{output_height}:flags=lanczos+accurate_rnd,"
               "format=rgb24,split=2[scene][checks]",
               "-map", "[scene]", "-c:v", "utvideo", "-pix_fmt", "gbrp", out,
               "-map", "[checks]", "-c:v", "rawvideo", "-f", "framehash", "-hash", "sha256",
@@ -113,7 +122,7 @@ def part(quality, name):
         raise RuntimeError(f"Renderer exited with {renderer.returncode}")
 
 
-def join(movies):
+def join(movies, pixel_shape=False):
     """Encode the finished parts in one pass, exactly as one machine would.
 
     `movies` has the width of each. The parts are as wide as the widest, and their
@@ -136,7 +145,7 @@ def join(movies):
     renderer, film.RENDERER = film.RENDERER, reel
     try:
         for width, movie in movies.items():
-            film.render(0, film.FRAMES, width, max(movies), movie)
+            film.render(0, film.FRAMES, width, max(movies), movie, pixel=pixel_shape)
     finally:
         film.RENDERER = renderer
     if list(film.frame_hashes(movies[max(movies)].with_suffix(".frames")).values()) != hashes:
@@ -279,14 +288,14 @@ def validate_theatre(movie):
     return report
 
 
-def validate(movie, width):
+def validate(movie, width, pixel_shape=False):
     """Decode every frame and check that neither muxed stream ended early."""
     film.run("ffmpeg", "-v", "error", "-xerror", "-nostdin", "-i", movie,
              "-map", "0:v:0", "-map", "0:a:0", "-f", "null", "-")
     info = json.loads(subprocess.check_output(
         ["ffprobe", "-v", "error", "-show_streams", "-of", "json", movie]))
     video, audio = info["streams"][:2]
-    expected = (width, width*816//1920, "24/1", film.FRAMES, "h264", "yuv420p", "aac", 48000, 2)
+    expected = (width, dimensions(width, pixel_shape)[1], "24/1", film.FRAMES, "h264", "yuv420p", "aac", 48000, 2)
     actual = (video["width"], video["height"], video["avg_frame_rate"], int(video["nb_frames"]),
               video["codec_name"], video["pix_fmt"], audio["codec_name"], int(audio["sample_rate"]),
               audio["channels"])
@@ -306,7 +315,75 @@ def validate(movie, width):
     return hashes
 
 
+def assemble_pixel(folder, quality, joined=False):
+    """Render the Pixel frame, make its listening mixes, then encode and verify HDR10."""
+    # Keep these optional dependencies out of the distributed frame-render workers.
+    import phone
+    import pixel
+
+    width, internal = PRESETS[quality]
+    rate = 24 if quality == "pixel24" else 60
+    source = folder/"Pixel-10-reference.mp4"
+    movie = folder/f"The-Second-Sea-Pixel-{rate}.mp4"
+    if joined:
+        machines = join({width: source}, pixel_shape=True)
+    else:
+        film.render(0, film.FRAMES, width, internal, source, pixel=True)
+        machines = 1
+
+    frames = validate(source, width, pixel_shape=True)
+    review.sheet(source, folder/"Contact-Sheet.png")
+    phone.render()
+    pixel.encode(source, movie, film.BUILD/"phone-speakers.wav",
+                 film.BUILD/"headphones.wav", film.BUILD/"surround.wav", rate)
+    report = pixel.validate(movie, rate)
+    shutil.copyfile(source.with_suffix(".frames"), movie.with_suffix(".frames"))
+    source.unlink()
+    manifest = movie.with_suffix(".frames")
+
+    proofs = folder/"proofs"
+    if joined:
+        shutil.copytree(PARTS/"proofs", proofs)
+    else:
+        stills(proofs, width, internal, pixel_shape=True)
+    for index in SAMPLES:
+        rgb = subprocess.check_output(["ffmpeg", "-v", "error", "-i", proofs/f"{index:04d}.png",
+                                       "-pix_fmt", "rgb24", "-f", "rawvideo", "-"])
+        if frames is not None and hashlib.sha256(rgb).hexdigest() != frames[index]:
+            raise RuntimeError(f"Independent Pixel PNG {index} differs from its reference frame")
+
+    inspect_film.build(manifest)
+    for name in ("score.json", "score.wav", "surround.wav",
+                 "phone-speakers.wav", "headphones.wav"):
+        if (film.BUILD/name).exists():
+            shutil.copyfile(film.BUILD/name, folder/name)
+    shutil.copyfile("DISCLAIMER.md", folder/"DISCLAIMER.md")
+    (folder/"Pixel-Validation.json").write_text(json.dumps(report, indent=2)+"\n")
+    baked = json.loads(PLAN.read_text()) if joined else {"revision": revision(), "blender": blender()}
+    metadata = {"revision": baked["revision"], "workflow_revision": os.getenv("GITHUB_SHA"),
+                "preset": quality, "width": width, "height": dimensions(width, True)[1],
+                "internal_width": internal, "fps": rate, "source_fps": film.FPS,
+                "frames_verified": len(frames), "parts": machines,
+                "films": [movie.name], "hdr": "HDR10 PQ / BT.2020 / HEVC Main 10",
+                "mastering_peak_nits": 2000, "blender": baked["blender"],
+                "ffmpeg": subprocess.check_output(["ffmpeg", "-version"], text=True).splitlines()[0]}
+    (folder/"Render.json").write_text(json.dumps(metadata, indent=2)+"\n")
+    lines = [f"{checksum(p)}  {p.relative_to(folder)}\n"
+             for p in sorted(folder.rglob("*")) if p.is_file()]
+    (folder/"SHA256SUMS").write_text("".join(lines))
+    if os.getenv("GITHUB_STEP_SUMMARY"):
+        with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as out:
+            print(f"## The Second Sea · Pixel 10 · {rate} fps\n\n"
+                  f"{width} × {dimensions(width, True)[1]} · HDR10 PQ · HEVC Main 10\n\n"
+                  f"Verified {report['frames']:,} frames, three audio tracks and 63 seconds.\n",
+                  file=out)
+            print(f"- {movie.name} · {movie.stat().st_size/1e6:.0f} MB · SHA-256 "
+                  f"`{checksum(movie)}`", file=out)
+
+
 def assemble(folder, quality, joined=False):
+    if quality.startswith("pixel"):
+        return assemble_pixel(folder, quality, joined)
     width, internal = PRESETS[quality]
     frames = None
     manifest = None

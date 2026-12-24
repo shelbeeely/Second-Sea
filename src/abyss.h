@@ -171,7 +171,7 @@ struct Murk {
 };
 
 void Plate::skyline(){
-    if(c.shot<6)return;
+    if(c.shot<6||c.line>HEIGHT+90)return;
     const World& built=town();
     Scene streets;
     streets.all.push_back(Instance::turned(built.city));
@@ -237,7 +237,7 @@ void Plate::skyline(){
 // Marine snow with depth: near flakes are large, soft and quick.
 void Plate::snow(int count,float light){
     RNG r{9031u+97u*c.shot};
-    float drift=c.shot==4?120*c.u:60*c.u;
+    float drift=c.shot==4?120*c.u:c.shot==6?60*(c.t-36)/28.5f:60*c.u;
     for(int i=0;i<count;i++){
         float z=r(.35f,3.2f),x=r(-200,2200),y=r(-100,980),a=r(),b=r();
         float near=1/z;

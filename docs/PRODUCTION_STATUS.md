@@ -13,8 +13,9 @@
 | Score and sound | PASS — duration, loudness, peak, cue times, in stereo and in 5.1 | OPEN — rewritten on 2026-12-23 at the owner's request, and mixed for 5.1. On 2026-12-24 the lighthouse's sounds made way for thunder. No listening is recorded |
 | Glow of the city on the whale, her eyelid, the storm with its bolts, light in rain and spray, haze in the city | `TODO(measure)` — result of the tests and of the search for jumps in all 1,512 frames | OPEN — asked for by the owner on 2026-12-24 |
 | HDR grade of every scene, for the TV and for the Pixel 10 | `TODO(measure)` — every target within 15% ([table](VISUAL_BIBLE.md#scene-grades)) | OPEN |
-| Versions for a Samsung TV and a Pixel 10, at 24 and 60 fps, and the archive master | `TODO(measure)` — the test clips and every value read back from them. The full versions are rendered only on request ([presets](../README.md#versions-for-a-samsung-tv-and-a-pixel-10)) | OPEN — not yet tried on either device |
-| Mixes for the soundbar and for the phone's speakers | `TODO(measure)` — loudness, peak and fold-down of both | OPEN — not yet heard on either device |
+| Pixel 10 cinematic versions | Implementation present: native 2424 × 1080 framing, 24/60 presets, HEVC Main 10 HDR10/PQ and three audio tracks. Full Actions renders and encoded-stream validation pending | OPEN — not yet tried on the physical Pixel 10 |
+| Samsung TV versions and archive master | `TODO(measure)` — presets and validation are not yet implemented in the workflow | OPEN — not yet tried on the TV |
+| Mixes for the soundbar and for the phone's speakers | Pixel phone-speaker compensation and headphone mix implemented; soundbar mix still pending | OPEN — neither mix has been heard on the physical device |
 | Stereo and 5.1 in one file, for the viewer to choose, and for Spatial Audio on Pixel phones | PASS — stereo is on at first, 5.1 is AAC in the layout every phone decodes, both have names, tested | OPEN — not yet tried on a phone, with Pixel Buds 2a, Pro or Pro 2 |
 | Surround files | PASS — Dolby Digital 5.1 and DTS 5.0, decoded and held against the source. The free DTS encoder spoils the subwoofer channel, so its sound is in front there | OPEN — not yet heard on a real system |
 | Picture, all six shots | PASS — staging, exposure, determinism | OPEN |

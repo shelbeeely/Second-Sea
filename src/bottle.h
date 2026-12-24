@@ -44,6 +44,7 @@ void Plate::split(){
     shoal({1500-60*(c.t-52),c.line+330},74,90,81,V{.03f,.20f,.13f},-1);
     hoist();
     snow(800,.75f);meniscus();
+    if(!c.held&&c.t<37)rain();
 }
 struct Bottle {
     // `t` is the time in there, which comes to a stop: only the lamp goes on. Every ray that finds
@@ -518,7 +519,7 @@ struct Bottle {
 void Plate::bottle(){
     // The sea runs on until the real one, in the glass, has taken its place.
     Pyramid sea;Bottle B(*this);
-    if(c.pull.traced<1){Plate last(c.frame,w,cache,true);last.split();sea.build(last.img,w,h,s,2);B.live=&sea;}
+    if(c.pull.traced<1){Plate last(c.frame,w,cache,true,oy!=0);last.split();sea.build(last.img,w,h,s,2);B.live=&sea;}
     const View v=c.view();const float real=c.pull.traced;
     auto trace=[&](int i,int j){
         V sum;float lo=1e9f,hi=0;int n=0;const uint32_t id=hash32(i+j*w);

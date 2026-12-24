@@ -841,6 +841,7 @@ struct World {
     // UVs are in world units along a wall so the shader can lay out storeys.
     struct Block {P at;float half,height;uint32_t id;int kind;};
     enum {PIPES,BALEEN,DOME,DECO,SITE};            // a site is kept free for something of its own: rapture.h, landmarks.h
+    static constexpr V MOORED={-1012,SEA,746};     // the buoy, on the left of the storm
     static constexpr P HEART=Rapture::at(Rapture::ARCADIA);        // the glass bell, in plan
     static constexpr V COLOSSUS={168,0,-300},COLOSSUS_LAMP={168,86,-222};   // the statue, and the light at its feet; see sights.h
     static constexpr float PLINTH=106;
