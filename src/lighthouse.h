@@ -1,5 +1,5 @@
 #pragma once
-#include "plate.h"
+#include "bolt.h"
 // Set dressing and light rigs for the traced world, one per shot.
 void Plate::stage(){
     rig.seconds=c.t;rig.lamp=c.power;rig.gate=c.gate;rig.berth=c.berth;rig.city=c.city;
@@ -32,11 +32,14 @@ void Plate::stage(){
     // the tower's own frame.
     auto aim=[&](V d){d=norm(d);return cam.right*d.x+V{0,d.y,0}+cam.fwd*d.z;};
     if(c.shot==6){
-        rig.dir=aim({.66f,.42f,.10f});rig.key=V{.40f,.55f,.66f}*1.15f;
+        rig.dir=aim({.66f,.42f,.10f});rig.key=V{.40f,.55f,.66f}*(1.15f+2.6f*squall);
         rig.zenith={.018f,.040f,.066f};rig.skyline={.080f,.150f,.190f};rig.ground={.010f,.026f,.036f};rig.thin=1.f/11000;
     }else if(c.shot==1){
-        rig.dir=aim({-.70f,.50f,-.50f});rig.key=V{.40f,.55f,.63f}*(1.75f+2.6f*squall);
-        rig.zenith={.045f,.078f,.098f};rig.skyline={.120f,.185f,.215f};rig.ground={.012f,.022f,.028f};rig.thin=1.f/26000;
+        // For a moment the strike is the key light. The second stands off to the right and
+        // behind her, and the third comes down on her left wing.
+        const V from=norm(V{-.70f,.50f,-.50f}),bolt=norm(c.t<7?V{-.90f,.30f,.30f}:c.t<8.5f?V{.92f,.30f,.25f}:V{-.68f,.48f,-.55f});
+        rig.dir=aim(mix(from,bolt,squall/(squall+.12f)));rig.key=V{.40f,.55f,.63f}*1.75f+V{.62f,.80f,1}*(6.5f*squall);
+        rig.zenith=V{.045f,.078f,.098f}*(1+3*squall);rig.skyline=V{.120f,.185f,.215f}*(1+3*squall);rig.ground={.012f,.022f,.028f};rig.thin=1.f/26000;
     }else{
         rig.dir=aim({-.74f,.46f,-.12f});rig.key=V{.42f,.58f,.66f}*(.80f+2.2f*squall);
         rig.zenith={.040f,.072f,.094f};rig.skyline={.120f,.180f,.205f};rig.ground={.014f,.030f,.038f};rig.thin=1.f/7600;
@@ -71,6 +74,7 @@ void Plate::lighthouse(){
     rig.haze=haze;
     if(c.shot==1){
         trace(set,cam,rig,0,0,WIDTH,HEIGHT,6,[](V,float,float){return true;});
+        hits();
         return;
     }
     // Clip against the swell at the point of contact, not a flat line.
