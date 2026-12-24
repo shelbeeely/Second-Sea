@@ -1,0 +1,27 @@
+#pragma once
+#include "core.h"
+// What the renderer is asked for beyond a width and frames. Without any of it the
+// pictures are the film's own: 1920 x 816 units, 24 a second, eight bits.
+struct Options {
+    bool pixel=false;              // --shape pixel: the phone's taller frame
+    int rate=FPS;                  // --rate 24, 60 or 120: frames are then counted at this rate
+    int shutter=1;                 // --shutter N: moments averaged over a 180 degree shutter
+    std::string grade;             // --grade tv, pixel or archive: 16-bit PQ instead of eight bits
+    std::string light;             // --light FILE: one line of brightness figures for each frame
+    // Takes the options out of `args` and leaves the frames. False if one is not understood.
+    bool take(vector<std::string>& args){
+        vector<std::string> rest;
+        for(size_t i=0;i<args.size();i++){
+            if(args[i].compare(0,2,"--")){rest.push_back(args[i]);continue;}
+            if(i+1>=args.size())return false;
+            const std::string key=args[i],value=args[++i];
+            if(key=="--shape"){if(value!="pixel")return false;pixel=true;}
+            else if(key=="--rate"){rate=atoi(value.c_str());if(rate!=24&&rate!=60&&rate!=120)return false;}
+            else if(key=="--shutter"){shutter=atoi(value.c_str());if(shutter<1||shutter>64)return false;}
+            else if(key=="--grade"){if(value!="tv"&&value!="pixel"&&value!="archive")return false;grade=value;}
+            else if(key=="--light")light=value;
+            else return false;
+        }
+        args=rest;return true;
+    }
+};

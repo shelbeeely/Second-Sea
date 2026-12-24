@@ -2,6 +2,7 @@
 import json
 import os
 from pathlib import Path
+import re
 import subprocess as sp
 import tempfile
 import unittest
@@ -170,6 +171,19 @@ class Edit(unittest.TestCase):
         self.assertGreater(wave_, alone+6)
         self.assertGreater(alone, back+2)
         self.assertGreater(back, -30)
+
+    def test_one_storm(self):
+        # The picture and the sound keep the same list of strikes, and light comes first.
+        seen = re.findall(r"\{([\d.]+)f?,([\d.]+)f?\}", Path("src/storm.h").read_text().split("STORM[]=")[1])
+        self.assertEqual([(float(a), float(b)) for a, b in seen], [strike[:2] for strike in score.STRIKES])
+        for light, _, thunder in score.STRIKES:
+            self.assertLess(score.film_time(light), score.film_time(thunder))
+
+    def test_renderer_options(self):
+        # An option that is misspelt or has no value draws nothing.
+        for wrong in (("--shape", "square"), ("--rate", "25"), ("--grade", "cinema"), ("--shutter", "0"), ("--rate",)):
+            done = sp.run([str(film.RENDERER), str(film.CACHE), "160", *wrong, "0"], capture_output=True)
+            self.assertEqual((done.returncode, done.stdout), (2, b""), wrong)
 
     def test_music_box_meets_picture(self):
         for cue, midi in score.KEPT:

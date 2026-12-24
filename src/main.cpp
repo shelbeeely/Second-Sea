@@ -7,6 +7,8 @@
 #include "title.h"
 #include "bottle.h"
 #include "optics.h"
+#include "options.h"
+#include "storm.h"
 #include <omp.h>
 #include <unistd.h>
 #include <chrono>
@@ -46,13 +48,21 @@ int main(int argc,char** argv){
         }
         return 0;
     }
-    if(argc<4){fprintf(stderr,"Usage: renderer CACHE WIDTH FRAME [FRAME ...]\n");return 2;}
-    int w=atoi(argv[2]),h=w*HEIGHT/WIDTH,frames=argc-3;
+    vector<std::string> wanted(argv+min(argc,3),argv+argc);Options ask;
+    if(!ask.take(wanted)||wanted.empty()){
+        fprintf(stderr,"Usage: renderer CACHE WIDTH [--shape pixel] [--rate 24|60|120] [--shutter N] [--grade tv|pixel|archive] [--light FILE] FRAME [FRAME ...]\n");
+        return 2;
+    }
+    if(ask.pixel){fprintf(stderr,"--shape is not built yet\n");return 2;}
+    if(ask.rate!=FPS){fprintf(stderr,"--rate is not built yet\n");return 2;}
+    if(ask.shutter>1){fprintf(stderr,"--shutter is not built yet\n");return 2;}
+    if(!ask.grade.empty()||!ask.light.empty()){fprintf(stderr,"--grade is not built yet\n");return 2;}
+    int w=atoi(argv[2]),h=w*HEIGHT/WIDTH,frames=int(wanted.size());
     if(w<160||w>7680||w%80)return 2;
     // Build what the shots need before the workers start, on every core.
     vector<int> order(frames);bool coast=false,city=false,title=false,last=false;
     for(int i=0;i<frames;i++){
-        const int f=atoi(argv[i+3]);
+        const int f=atoi(wanted[i].c_str());
         if(f<0||f>=FRAMES)return 2;
         Cut c(order[i]=onClock(f));coast|=c.size>0||c.shot==7;city|=c.shot==6||(c.shot==7&&c.pull.traced<1);last|=c.shot==7;title|=c.shot==7||(c.shot==6&&c.late>=Hoist::FROM);
     }
