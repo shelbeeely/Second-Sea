@@ -33,13 +33,12 @@ SEATS = ("L", "R", "C", "LFE", "Ls", "Rs")
 # comes from the centre speaker. Whatever is not named here is in front: (.08, .35).
 # Folded down to two, every sound is exactly where the stereo mix has it.
 ROOM = {
-    "Thunder": (.75, .2), "Signal echo": (1., 0), "Shutter relay": (.35, .5), "Optic drive": (.45, .4),
-    "Buoy bell": (.15, .3), "Bubbles": (.6, .1), "Mother": (.7, .2), "Mother sings the signal": (.45, .5), "Calf": (.7, .1),
+    "Thunder": (.75, .2), "Buoy bell": (.15, .3), "Bubbles": (.6, .1), "Mother": (.7, .2), "Mother sings the signal": (.45, .5), "Calf": (.7, .1),
     "Heartbeat": (.35, .6), "Swell": (.55, .2), "Strings awake": (.7, .1), "Arm on the window": (.5, .2), "Crabs": (.2, .3),
     "City lights": (.55, .1), "The wave": (.6, .1), "Water off the sign": (.4, .3), "Sign dripping": (.35, .2), "Glass closing": (.3, .2),
-    "The glass closes": (.5, .2), "Signal": (.05, .7), "Solo cello": (.05, .6), "Solo viola": (.05, .6), "Violin alone": (.05, .7),
+    "The glass closes": (.5, .2), "Solo cello": (.05, .6), "Solo viola": (.05, .6), "Violin alone": (.05, .7),
     "Bathysphere pressure motor": (.1, .6), "Depth plate": (0, .6), "Depth plate bell": (0, .6), "Neon": (0, .4), "Arches": (.1, .6),
-    "Title bell": (.15, .5), "Music box": (0, .8), "Mother outside": (0, .5),
+    "Title bell": (.15, .5), "Mother outside": (0, .5),
 }
 # What shakes the floor as well, and how hard. A receiver plays the subwoofer 10 dB louder.
 FLOOR = {"Thunder": .4, "Heartbeat": .35, "Downbeat": .4, "Mother": .25, "Mother sings the signal": .15, "Station": .3,
@@ -47,25 +46,29 @@ FLOOR = {"Thunder": .4, "Heartbeat": .35, "Downbeat": .4, "Mother": .25, "Mother
 BEAT = .75                       # 80 bpm; one beat is eighteen frames
 LOUDNESS = -16.0                 # integrated target, LUFS
 
-# The signal is A-D-E: a fourth, then a step. The light asks, the whale sings
-# it back an octave lower, and the light says it once more as she leaves.
+# The signal is A-D-E: a fourth, then a step. The lamp only flashes it, without a
+# sound, before her and after her. The whale is the one who sings it.
 CALL = [(6.75, 69), (7.5, 74), (9, 76)]
 REPLY = [(24, 57), (24.75, 62), (26.25, 64)]
 RETURN = [(37.5, 69), (38.25, 74), (39.75, 76)]
-# Once more at the very end, as small as a music box: the lamp in the bottle.
+# Once more at the very end, as silent: the lamp in the bottle.
 KEPT = [(46.5 + END, 69), (47.25 + END, 74), (48.75 + END, 76)]
 # The storm, in seconds of the clock: when a strike is seen, how bright, and when it is
 # heard. `STORM` in src/storm.h has the same strikes. The nearest is the fourth.
 STRIKES = [(3.65, .62, 4.62), (6.75, .45, 7.35), (7.5, .70, 7.80), (9, 1.15, 9.04), (37.5, .30, 38.40),
-           (38.25, .22, 39.35), (39.75, .14, 41.15), (57, .10, 57.70), (75.75, .35, 75.95)]
+           (38.25, .22, 39.35), (39.75, .14, 41.15), (57, .10, 57.70)]
+# How all but the first of them sound: far and dull behind the lamp, nearer, overhead. Then the storm
+# moves off, and one last roll comes through the water ahead of the great wave. (km, seconds, level, side)
+ROLLS = [(2.4, 3.2, .034, 0), (.9, 3.0, .048, .15), (.05, 5.4, .082, 0),
+         (2.2, 3.2, .036, -.1), (2.8, 3.6, .031, .1), (3.6, 4.6, .027, .25), (3.2, 1.7, .045, 0)]
 
 # Start, bass, voicing, level. D minor with the third withheld until the
 # eye opens, and withheld again in the last chord. It never turns major.
 CHORDS = [
     (0, 38, (45, 52, 57), .30),                  # D open fifth, added ninth
     (3, 34, (41, 50, 57), .34),                  # B flat major seventh
-    (6, 38, (45, 50, 52, 57), .40),              # D suspended: all three signal notes fit
-    (9, 36, (43, 50, 52, 59), .46),              # C, reaching up to the E
+    (6, 38, (45, 50, 52, 57), .54),              # D suspended, and with the storm it carries the lamp alone
+    (9, 36, (43, 50, 52, 59), .54),              # C, reaching up to the E
     (10.5, 34, (41, 50, 57, 64), .44),           # below: B flat, raised fourth
     (12, 33, (40, 50, 55, 60), .46),
     (13.5, 31, (43, 50, 58, 65), .60),
@@ -73,9 +76,9 @@ CHORDS = [
     (24.75, 31, (43, 50, 58), .32),
     (26.25, 36, (43, 52, 55, 62), .42),
     (27.75, 33, (45, 52, 55, 62), .44),          # and it leans on the cut: A, then D
-    (36, 38, (45, 53, 57, 64), .42),             # surface: she is gone, and only the light is left
-    (38.25, 34, (41, 50, 57, 62), .44),
-    (39.75, 31, (43, 50, 58, 65), .46),
+    (36, 38, (45, 53, 57, 64), .54),             # surface: she is gone, and only the light is left
+    (38.25, 34, (41, 50, 57, 62), .54),
+    (39.75, 31, (43, 50, 58, 65), .52),
     (41.25, 38, (45, 50, 53), .15),              # off down the line. The bass goes down with it, half
     (43.5, 37, (45, 52, 55), .15),               # a step to a bar, and there is next to nothing above it
     (45.75, 36, (45, 50, 53), .16),
@@ -93,9 +96,9 @@ CHORDS = [
     (43.5 + RIDE, 31, (50, 58, 65), .20),               # drawing back: only a thread of it
     (46.5 + RIDE, 28, (50, 58, 64), .16),               # and the bass sinks from under it once more
     (49.5 + RIDE, 33, (50, 57, 64), .24),
-    (45 + END, 34, (41, 50, 57, 65), .40),              # B flat, C, D: the whole bottle, and the room
-    (46.5 + END, 36, (43, 52, 55, 64), .50),
-    (48 + END, 38, (45, 52, 57, 64), .62),              # and there it stands, neither glad nor sorry
+    (45 + END, 34, (41, 50, 57, 65), .30),              # B flat, C, D: the whole bottle, and the room
+    (46.5 + END, 36, (43, 52, 55, 64), .27),
+    (48 + END, 38, (45, 52, 57, 64), .25),              # and there it stands, neither glad nor sorry, and nearly still
 ]
 # Solo line, mostly in the cello register. (start, length, pitch, level)
 MELODY = [
@@ -103,7 +106,7 @@ MELODY = [
     (11.25, 1.4, 60, .34), (12.75, 1.4, 62, .38), (14.25, .8, 65, .46),
     (51, 1.4, 61, .40),
     (40.5 + RIDE, 1.4, 65, .44), (42 + RIDE, 1.45, 65, .50),
-    (45 + END, 1.5, 65, .30), (46.5 + END, 1.5, 67, .36), (48 + END, 2.2, 64, .40),
+    (45 + END, 1.5, 65, .24), (46.5 + END, 1.5, 67, .22), (48 + END, 2.2, 64, .20),
 ]
 # Nothing here has a tune to dance to. Low strings count the time, two strokes to
 # a beat and never a different length: as she swims up, where they break off at the cut to her eye, and all the way down
@@ -124,10 +127,10 @@ ALONE = [
 # It is there before anything else is.
 FIRST = [(1.1, 1.7, 81, .34), (2.8, .7, 82, .40), (3.5, 2.2, 81, .32)]
 # And again when the lens draws back: one thin note with nothing under it, that
-# sinks to the light's own first one. Then the music box has it.
+# sinks to the first one of the signal.
 LAST = [(64.9, 2.6, 88, .34), (67.5, 1.5, 87, .30), (69, 2.6, 86, .32), (71.6, .4, 82, .24), (72, 1.4, 81, .30)]
 # What it turns into: the violins alone at first, slow and very high by the end.
-# It climbs through the light's own three notes. (start, length, pitch, level)
+# It climbs through the three notes of the signal. (start, length, pitch, level)
 SOAR = [
     (52.5, .75, 69, .52), (53.25, .75, 74, .60), (54, .75, 76, .66), (54.75, .375, 74, .60), (55.125, .375, 77, .68),
     (55.5, 1.5, 81, .80), (57, .75, 79, .76), (57.75, .75, 76, .72), (58.5, .75, 77, .84), (59.25, .75, 84, 1.0),
@@ -162,8 +165,8 @@ CROSSES = dict(pan=[(48.7, -.92), (49, -.90), (50, -.63), (51, -.35), (52, -.08)
                hid=[(50, 0), (50.45, 1), (51.2, 1), (51.6, 0), (62.5, 0), (65.5, .6)])
 # The calf is behind the rock as well, when it is first heard, and it follows her out.
 # Nothing follows them after that: there are none in the bottle.
-FOLLOWS = dict(pan=[(51.3, -.49), (53.8, -.31), (57.8, -.03), (60.8, .22), (63.8, .47), (65.5, .60)],
-               far=[(51.3, 29), (56.8, 28), (63, 30), (65.5, 34.5)], hid=[(53.8, .3), (55.5, 0), (63.8, 0), (65.5, .4)])
+FOLLOWS = dict(pan=[(51.3, -.49), (53.8, -.31), (57.8, -.03), (60.8, .22), (62.8, .39), (63.8, .51), (65.5, .72)],
+               far=[(51.3, 29), (56.8, 28), (63, 30), (65.5, 34.5)], hid=[(53.8, .3), (55.5, 0), (62.8, 0), (65.6, .5)])
 # The bathysphere is heard close by when it leaves, for the doors have just opened. It is carried
 # off, comes nearer once more at the statue, and goes in through the arches, until the ring of the station is round it.
 SINKS = dict(pan=[(40.4, -.37), (43, -.37), (45, -.42), (47, -.49), (48.25, -.57), (49.5, -.44), (51, -.23), (52.7, -.01), (54.5, -.11), (59.2, -.12), (61, -.075)],
@@ -265,6 +268,42 @@ def loudness(x):
     return -.691 + 10 * np.log10(power.mean())
 
 
+def thunder(storm, at, length, far):
+    """What the left and the right hear of one bolt. It is a crooked line, kilometres long, and all of it cracks
+    at once. The near pieces come first and sharp, the rest as a roll: a stretch that lies across the way to the
+    ear arrives all together, as a clap, one that leads away is drawn out. `far` is where it begins, in km."""
+    lead, force = storm.uniform(-.35, 1, round(7 * length)), storm.uniform(.2, 1, round(7 * length))
+    lead[:4], force[:4] = (.14, .05, .20, .30), (.7, 1, .9, .8)   # its foot stands upright: this is the crack, and it tears
+    lead = np.repeat(lead, 130)
+    force = np.repeat(force, 130) * storm.normal(size=len(lead))
+    away = np.cumsum(lead)
+    away = (away - away.min()) * .8 * length / np.ptp(away)       # seconds after the nearest piece
+    size = np.exp(.4 * storm.normal(size=len(away)))              # no two pieces are equally strong
+    t = clock(length)
+    both = []
+    for side in (-1, 1):
+        late = np.abs(away + .005 * storm.normal(size=len(away)) + .004 * side * lead)
+        path = far + .34 * late
+        sound = np.zeros(len(t))
+        for part in np.array_split(np.argsort(path * size), 9):
+            # Air takes the edge off, and draws each crack out: a long way off only the deep part is left.
+            way = (path * size)[part].mean()
+            hits = np.bincount((late[part] * SR).astype(int), force[part] / (path[part] + .08), len(t))[:len(t)]
+            crack = np.linspace(1, -1, round(SR * (.0014 + .0042 * min(way, 1.8) ** .7)))
+            sound += low(fftconvolve(hits, crack)[:len(t)], np.clip(700 / way ** 1.3, 180, 9000))
+        # The bolt flickers on the same path, and the sea and the tower throw it back, each time darker.
+        once = sound.copy()
+        for wait, share, dark in ((.07, .9, 420), (.21 + .05 * side, .4, 1200)):
+            k = round(SR * wait)
+            sound[k:] += share * low(once, dark)[:-k]
+        sound += low(sound, 90) * 2 / (1 + 2 * far)               # close by, the ground takes the blow as well
+        sound *= smooth(t / (.002 + .08 * far)) * smooth((length - t) / (.5 * length))
+        # Water lets nothing but the deepest of it through.
+        wet = curve(UNDER, at + t)
+        both.append(sound * (1 - wet) + .6 * low(sound, 260) * wet)
+    return 4 * np.tanh(np.array(both) / np.std(both) / 4)
+
+
 def around(six):
     """The speakers of the 5.1 mix as `loudness` is to count them."""
     return six[[0, 1, 2, 4, 5]] * np.sqrt([1, 1, 1, 1.41, 1.41])[:, None]
@@ -340,6 +379,10 @@ def render(cache, output, keep=()):
         y = band(dice.normal(size=n), lo, hi)
         return y / max(1.e-9, y.std())
 
+    def skip(length):
+        """Something that sounded here is gone. Its draws are taken all the same, so every later cue keeps its own."""
+        rng.normal(size=round(SR * length))
+
     def drift(n, rate, depth, dice=rng):
         """Slow random wander, for players who are never quite in tune."""
         points = max(3, int(n / SR * rate) + 2)
@@ -361,13 +404,13 @@ def render(cache, output, keep=()):
             spread = np.clip(pan + (i / (players - 1) - .5) * .7, -.95, .95)
             place(name, at, (tone + rosin) * env, level / players ** .5, spread, .50, key, sea, near)
 
-    def horn(name, at, length, key, level, pan=0, room=.7, sea=0, soft=False, tail=.9, tongue=.075):
+    def horn(name, at, length, key, level, pan=0, room=.7, sea=0, tail=.9):
         """Brass speaks darkly, opens as it swells, and closes again."""
         t = clock(length + tail)
         f = hz(key)
-        swell = smooth(t / (.16 if soft else tongue)) * smooth((length + tail - t) / (tail * 1.055))
+        swell = smooth(t / .16) * smooth((length + tail - t) / (tail * 1.055))
         swell *= .82 + .18 * np.exp(-t * 3)
-        open_ = np.clip(swell, 0, 1) ** 1.6 * (.55 if soft else 1)
+        open_ = np.clip(swell, 0, 1) ** 1.6 * .55
         scoop = 1 - .022 * np.exp(-t * 26)
         for side in (-1, 1):
             vib = 1 + .0026 * np.sin(TAU * 4.6 * t + side) * smooth((t - .35) / .5) + side * .0014
@@ -463,7 +506,7 @@ def render(cache, output, keep=()):
         sea = .55 * below
         lead = .10 if amp > .8 else .30
         strings("Low strings", at - lead, length, bass, .060 * amp, 0, .30 if amp > .8 else .7, 1.4, .8, 4, sea)
-        if amp > .55:
+        if amp > .55 or k + 1 == len(CHORDS):          # the last one has its basses however soft it is
             strings("Double basses", at - lead, length, bass - 12, .046 * amp, 0, .4, 1.4, 1.2, 3, sea)
         for j, key in enumerate(voicing):
             strings("High strings", at - lead + .035 * j, length, key, .032 * amp,
@@ -507,20 +550,9 @@ def render(cache, output, keep=()):
     for side in (-1, 1):
         place("The wave", 56.3, (noise(len(t), 60, 420) * .8 + noise(len(t), 420, 2600) * .42 + noise(len(t), 2600, 7000) * .22 * wash) * wash, .050, side * .8, .35, None, .5, .5)
     for key, level in ((29, .50), (41, .42), (53, .26)):
-        horn("Low brass", 57.0, 2.9, key, level, .10, .7, .5, True, 1.6)
+        horn("Low brass", 57.0, 2.9, key, level, .10, .7, .5, 1.6)
     thump("The wave", 58.5, 52, 29, .22, 4, 1.1, 0, .4)
-    # Under the names the horns remember the light.
-    for at, key in ((57, 57), (57.75, 62), (59.25, 64)):
-        horn("Signal", at, .66 if key < 64 else 1.6, key, .30, .15, .8, .6, True)
-    # The signal. Two horns on the light; one, far off and dark, under the whale.
-    for at, key in CALL + RETURN:
-        last = key == 76
-        horn("Signal", at, 1.15 if last else .52, key, .92 if at < 10 else .72, .12, .95, .25)
-        horn("Signal overtone", at, 1.0 if last else .45, key + 12, .16, .30, .9, .5, True)
-        # It comes back off the weather.
-        horn("Signal echo", at + .56, .8 if last else .35, key, .15, -.62, 1., .3, True)
-    for at, key in REPLY:
-        horn("Signal", at, 1.35 if key == 64 else .55, key, .34, -.1, .6, 1., True)
+    skip(76.3)                                         # the horns that called with the lamp, and under the whale
     glow = np.array([62, 64, 69, 74, 76, 78, 81, 86, 88])
     for i in range(30):
         glass(55.4 + 3.4 * rng.random(), int(rng.choice(glow[[0, 1, 2, 3, 4, 6, 7, 8]])), .006 * (.4 + rng.random()), rng.uniform(-.9, .9))
@@ -529,9 +561,6 @@ def render(cache, output, keep=()):
     kept = np.random.default_rng(4350)                 # its own draws, like the sign's
     for i in range(12):                                # the walls catch the light as they come in
         glass(GLASS + .1 + 3.6 * kept.random(), int(kept.choice(glow[[2, 3, 4, 6, 7, 8]])) + 12, .0042 * (.4 + kept.random()), kept.uniform(-.8, .8), "Glass closing", .5)
-    for at, key in KEPT:
-        glass(at, key + 12, .036 if key < 76 else .040, -.22, "Music box", .25)
-        glass(at + .006, key + 24, .011, -.12, "Music box", .25)
 
     # ---- Voices -----------------------------------------------------------
     whale("Mother", 11.0, [(0, 62), (.9, 118), (2.0, 146), (2.8, 139), (3.9, 74)], .088, throat=210, **RISES)
@@ -615,32 +644,21 @@ def render(cache, output, keep=()):
             place("Bubbles", start + length * rng.random(), pop, level * rng.random() ** 1.5, rng.uniform(-.8, .8), .1, None, .5)
 
     # ---- Cues against picture ----------------------------------------------
-    def thunder(at, length, level, crack):
-        t = clock(length)
-        roll = low(rng.normal(size=len(t)), 95) * 9 + low(rng.normal(size=len(t)), 260) * 1.6
-        shape = smooth(t / .05) * (np.exp(-t * 1.0) + .55 * np.exp(-sq(t - length * .32) * 3) + .3 * np.exp(-sq(t - length * .6) * 4))
-        place("Thunder", at, roll * shape, level, -.25, .55)
-        if crack:
-            place("Thunder", at, noise(len(t), 500, 5200) * np.exp(-t * 9) * smooth(t / .002), level * crack, -.3, .5)
-
     def sq(x):
         return x * x
 
-    thunder(4.62, 4.6, .050, .10)                     # strike seen at 3.65 s
-    thunder(10.12, 4.2, .085, .75)                    # strike on the guardian, 9.98 s
-
-    # Clockwork that turns the optic: six panels, so a detent on every beat.
-    for i in range(6):
-        at = 6 + BEAT * i
-        t = clock(.30)
-        tick = noise(len(t), 900, 4200) * np.exp(-85 * t) + .8 * np.sin(TAU * 1180 * t) * np.exp(-48 * t) + .8 * np.sin(TAU * 208 * t) * np.exp(-26 * t)
-        place("Optic detent", at, tick * smooth(t / .001), .030, .18, .22)
-    t = clock(4.5)
-    gears = (.6 * np.sin(TAU * 98 * t) + .3 * np.sin(TAU * 196.5 * t) + .16 * noise(len(t), 300, 900)) * (.8 + .2 * np.sin(TAU * t * 8 / BEAT))
-    place("Optic drive", 6, gears * smooth(t / .02) * smooth((4.5 - t) / .02), .011, .1, .15)
-    for at, _ in CALL:
-        t = clock(.18)
-        place("Shutter relay", at - .023, noise(len(t), 520, 3060) * np.exp(-49 * t) * smooth(t / .001), .040, .21, .18)
+    # The first strike is far out over the sea, and was always there.
+    at = STRIKES[0][2]
+    t = clock(4.6)
+    roll = low(rng.normal(size=len(t)), 95) * 9 + low(rng.normal(size=len(t)), 260) * 1.6
+    shape = smooth(t / .05) * (np.exp(-t * 1.0) + .55 * np.exp(-sq(t - 4.6 * .32) * 3) + .3 * np.exp(-sq(t - 4.6 * .6) * 4))
+    place("Thunder", at, roll * shape, .050, -.25, .55)
+    place("Thunder", at, noise(len(t), 500, 5200) * np.exp(-t * 9) * smooth(t / .002), .050 * .10, -.3, .5)
+    skip(19.44)                                        # a second one, and the clockwork that turned the lamp
+    storm = np.random.default_rng(1752)
+    for (_, _, at), (far, length, level, side) in zip(STRIKES[1:], ROLLS):
+        for pan, sound in zip((side - .6, side + .6), thunder(storm, at, length, far)):
+            place("Thunder", at, sound, level, pan, .35 + .1 * far, None, .1 * far)
 
     thump("Downbeat", 58.5, 56, 36, .13, 3, 1.4)
     thump("Downbeat", 42 + RIDE, 58, 36.7, .20, 3, 1.5)
@@ -750,7 +768,7 @@ def render(cache, output, keep=()):
     screw = (.6 * np.sin(TAU * 58 * t) + .35 * np.sin(TAU * 117 * t) + .5 * rush(length, 150, 700)) * (.6 + .4 * np.sin(TAU * 5.4 * t))
     env = smooth(t / 3) * smooth((length - t) / 3.5)
     place("Second bathysphere", 55.6, screw * env, .012, [(55.6, -.09), (64.6, .50)], .2, None, .6)
-    # The four arches light as it goes in under them, a beat apart: the light's own
+    # The four arches light as it goes in under them, a beat apart: the signal's
     # three notes, high up, and the first of them again an octave over it.
     for at, key in ((55.5, 81), (56.25, 86), (57, 88), (57.75, 93)):
         t = clock(.16)

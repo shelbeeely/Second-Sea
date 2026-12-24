@@ -1,6 +1,6 @@
 # Where Things Are
 
-The city of the film follows the owner's map of Rapture and the notes that came with it (REF-14 in the [asset register](ASSET_REGISTER.md)). A second map, of seven districts, came later (REF-20). The six the film had already stand on it in the same order, and the seventh, Point Prometheus, was added. This page says what stands where, and why. The same table is in [src/rapture.h](../src/rapture.h), which places the houses.
+The city of the film follows the owner's map of Rapture and the notes that came with it (REF-14 in the [asset register](ASSET_REGISTER.md)). A second map, of seven districts, came later (REF-20). The six the film had already stand on it in the same order, and the seventh, Point Prometheus, was added. On 2026-12-24 the owner described the city as a whole: its rock, its fire, its size and how close to the surface it comes. It was rebuilt to that. This page says what stands where, and why. The same table is in [src/rapture.h](../src/rapture.h), which places the houses.
 
 ## The rock
 
@@ -11,11 +11,30 @@ What the real place offers for it:
 - It is, in the words of [a study of 2017](https://nora.nerc.ac.uk/id/eprint/519299/), "an abnormally shallow ridge with thick crust", with "only one high-temperature vent known over 900 km axial length". So there is hot water, and a city that lives off the heat of the rock can stand on a shelf, and need not lie on the floor of the deep sea.
 - Search results also said that the island of Eldey and three skerries near it are the dry tips of a volcano that is otherwise under water, and that the known vents, Steinahóll, lie 150 to 350 m down. The pages behind that refuse automated reading, so neither has been checked at the source.
 
-In the film the mountain widens downwards into a shelf of the same black rock, and the city is anchored on that. South and east the shelf breaks off in columns of basalt, down to trenches that glow. The full height of it is seen only in the bottle ([src/seamount.h](../src/seamount.h)).
+## The city as a whole
+
+What the owner's description says, and where it is in the film:
+
+| The description | In the film |
+|---|---|
+| Solid rock, in and round the remains of an ancient volcanic cone | A broken ring of crags. The lighthouse stands on the highest of them, and the old flank falls away to the west of it, scored by gullies. The houses stand inside the ring, on it and beyond it |
+| Next to a deep abyss | South and east the shelf breaks off in columns of basalt, down to trenches that glow |
+| On channels of volcanic heat and lava, which drive the turbines | Fire in the cracks under the lighthouse, and channels of lava from the old crater to Hephaestus, over both brinks and to the north. The table `CHANNEL` in `src/rapture.h` says where they run, and nobody builds on them |
+| A lone lighthouse, which is also the city's air intake | Bronze louvres under the crown, on all eight sides. Three air mains go down the rock beside the entrance shaft, to a valve house at the foot of the mountain |
+| It holds the entrance shaft and the bathyspheres | The lock and the dock under the tower, as before |
+| The highest houses, the "air scrapers", end a few yards under the surface | Nine of them (`SCRAPER`), in steps, with fins and a lit crown, just under the water line as the lens sees it. In the bottle they grow with the depth of the water |
+| Three miles to a side, nine square miles | The plan is a square of three by three miles, 2,690 of its own units. What stands on it is drawn larger than life, or no house could be made out |
+| Built densely, on many levels | Some 360 houses, close together: Art Deco towers with setbacks, ranks of pipes, ribbed halls and glass domes, on the ground and up the flank |
+| Large glass domes | Arcadia, four great ones behind it, and many small ones |
+| Complexes under the ground | Nine halls cut into the cliff, one below the other, with their windows in the face of the rock. They are seen in the bottle |
+| Transit tubes and bathysphere shafts | About a hundred glass tubes from house to house, a shaft of glass beside each air scraper, and four more down the cliff |
+| More than 18,000 people | Nobody is seen but the diver. The lit windows stand for them |
+
+A test, `build/descent named`, sees to it that no house stands in front of a name. The full height of the cliff is seen only in the bottle ([src/seamount.h](../src/seamount.h)).
 
 ## The places
 
-The lens looks north, so west is on the left and what is south is near. Every place is read off the map by two rules, one for west to east and one for north to south. Both only ever rise, so whatever is further west or further north on the map is so in the picture. North to south is pressed together, or half the city would lie under the frame. `build/descent mapped` checks this.
+The lens looks north, so west is on the left and what is south is near. Every place is read off the map by two rules, one for west to east and one for north to south. Both only ever rise, so whatever is further west or further north on the map is so in the picture. The districts lie close together from north to south, or half of them would lie under the frame. Behind them the houses go on to Point Prometheus at the northern end. `build/descent mapped` checks this.
 
 | Place | Where, and what shows it |
 |---|---|
@@ -35,15 +54,15 @@ The lens looks north, so west is on the left and what is south is near. Every pl
 | Olympus Heights, Adonis | In the north. The notes put Adonis near both Olympus Heights and the Welcome Center |
 | Flight DF-0301 | Its tail lies between Adonis and the Welcome Center |
 
-Three things depart from the maps. Fontaine's **Department Store** stands on the southern brink as well, a little west of Hephaestus, though the vents reach further south. The **lighthouse** stands north of the city, because the picture needs it behind the roofs. The **four names** in neon stand where they can be read: FINLEY in the west, BELLA MIA'S, SIR PRIZE and FLEET HALL in the east. No source was found for the districts of all four.
+Three things depart from the maps. Fontaine's **Department Store** stands on the southern brink as well, a little west of Hephaestus, though the vents reach further south. The **lighthouse** stands in the north-west, on the rim of the old crater, because the picture needs it behind the roofs. The **four names** in neon stand where they can be read: FINLEY in the west, BELLA MIA'S, SIR PRIZE and FLEET HALL in the east. No source was found for the districts of all four.
 
 ## How people get about
 
-**By bathysphere.** The Rapture Metro begins at the dock inside the lighthouse. Its bathyspheres swim free: the owner's reference video shows no track, and there is none in the film. There are no bridges either.
+**By bathysphere.** The Rapture Metro begins at the dock inside the lighthouse. Its bathyspheres swim free: the owner's reference video shows no track, and there is none in the film. There are no bridges either. Straight up and down they go in shafts of glass, ringed with lamps.
 
 Every stop is dressed like the district it serves: riveted iron and furnace light at Hephaestus, bronze stems and leaves at Arcadia, a striped awning at the market, old timber and a net at the wharf, gilt steps and a sunburst at Olympus Heights, pale tile and a green cross at the Medical Pavilion, and swept fins at Fontaine Futuristics. The common bathysphere is round, with three decorative fish mouths over its door.
 
-**On foot,** only from one house to the next, inside a gallery of glass. There are four of these, and none joins two districts.
+**On foot,** through glass: four galleries near the front, and the transit tubes that join tall neighbours all over the city. None of them crosses the avenue to Arcadia or a lane of the bathyspheres.
 
 ## Where the way down ends
 
