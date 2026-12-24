@@ -26,8 +26,6 @@ import tempfile
 import film
 import inspect_film
 import review
-import phone
-import pixel
 
 PRESETS = {"proofs": (1280, 1280), "fast": (1280, 1280),
            "master": (1920, 2560), "uhd": (3840, 3840), "all": (3840, 3840),
@@ -319,6 +317,10 @@ def validate(movie, width, pixel_shape=False):
 
 def assemble_pixel(folder, quality, joined=False):
     """Render the Pixel frame, make its listening mixes, then encode and verify HDR10."""
+    # Keep these optional dependencies out of the distributed frame-render workers.
+    import phone
+    import pixel
+
     width, internal = PRESETS[quality]
     rate = 24 if quality == "pixel24" else 60
     source = folder/"Pixel-10-reference.mp4"
