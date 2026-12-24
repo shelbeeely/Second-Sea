@@ -1,0 +1,137 @@
+"""The films for one screen each, from the plan to the checked file, with small stand-ins for the renderer and the mixes."""
+import contextlib
+import io
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest import mock
+import wave
+
+import numpy as np
+
+import deliver
+import film
+
+# What is agreed about the renderer: 16-bit PQ to stdout, and one line of figures a frame, in the order it was asked for.
+RENDERER = '''#!{python}
+import argparse, json, sys
+import numpy as np
+a = argparse.ArgumentParser()
+a.add_argument("cache"); a.add_argument("width", type=int); a.add_argument("frames", type=int, nargs="+")
+a.add_argument("--shape", choices=["pixel"]); a.add_argument("--rate", type=int, required=True)
+a.add_argument("--shutter", type=int, required=True); a.add_argument("--grade", required=True); a.add_argument("--light", required=True)
+a = a.parse_args()
+w, h = a.width, a.width*1080//2424 if a.shape else a.width*816//1920
+peak = dict(tv=300, pixel=2000, archive=4000)[a.grade]
+y, x = np.mgrid[:h, :w]/w
+with open(a.light, "w") as light:
+    for n in a.frames:
+        t = n/a.rate
+        lit = np.stack([.05+.4*y+.1*x, .05+.5*y, .1+.6*y], -1)*(1+.3*np.sin(9*x+t))[..., None]
+        lit[np.hypot(x-.2-.02*t, y-.2) < .05] = peak*.98
+        lit *= np.random.default_rng(n).uniform(.98, 1.02, (h, w, 1))
+        p = (lit/10000)**.1593017578125
+        np.minimum(((.8359375+18.8515625*p)/(1+18.6875*p))**78.84375*65535+.5, 65535).astype("<u2").tofile(sys.stdout.buffer)
+        top = lit.max(-1)
+        print(json.dumps(dict(frame=n, max=float(top.max()), mean=float(top.mean()), scene="lake" if t < 1 else "city", average=float(top.mean()),
+                              maxscl=[float(v) for v in lit.max((0, 1))],
+                              percentiles={{str(q): float(np.percentile(top, q)) for q in (1, 5, 10, 25, 50, 75, 90, 95, 99, 99.98)}})), file=light)
+'''
+TV = deliver.TV._replace(frame=(480, 272), film=(480, 200))
+PIXEL = deliver.PIXEL._replace(frame=(404, 180), film=(404, 180))
+ARCHIVE = deliver.ARCHIVE._replace(frame=(480, 204), film=(480, 204))
+
+
+def small(reel, cut):
+    """The same reel for a screen the size of a stamp."""
+    screen = {deliver.TV: TV, deliver.PIXEL: PIXEL, deliver.ARCHIVE: ARCHIVE}[reel.screen]
+    return reel._replace(screen=screen, width=reel.width*screen.frame[0]//reel.screen.frame[0], cut=cut(reel))
+
+
+def mixes(folder, frames):
+    t = np.arange(frames*2000)/48000
+    for i, (name, count) in enumerate((("score", 2), ("surround", 6), ("soundbar", 2), ("phone", 2), ("phone-flat", 2))):
+        tones = np.stack([.2*np.sin(2*np.pi*(110*(i+c+1)*t+30*t*t/t[-1]))*(.6+.4*np.sin(t+c)) for c in range(count)], -1)
+        with wave.open(str(folder/f"{name}.wav"), "wb") as out:
+            out.setparams((count, 3, 48000, 0, "NONE", None))
+            raw = (tones*2**23).astype("<i4")
+            out.writeframes(raw.view("u1").reshape(-1, 4)[:, :3].tobytes())
+
+
+class Packing(unittest.TestCase):
+    def setUp(self):
+        self.folder = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        renderer = self.folder/"renderer"
+        renderer.write_text(RENDERER.format(python=sys.executable))
+        renderer.chmod(0o755)
+        for where, name, value in ((film, "BUILD", self.folder), (film, "RENDERER", renderer), (deliver, "PARTS", self.folder/"parts"),
+                                   (deliver, "PLAN", self.folder/"plan.json"), (deliver, "blender", lambda: "none")):
+            self.enterContext(mock.patch.object(where, name, value))
+
+    def step(self, *arguments):
+        """One call of deliver.py, as the workflow makes it."""
+        out = io.StringIO()
+        with mock.patch.object(sys, "argv", ["deliver.py", *arguments]), contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+            deliver.main()
+        return out.getvalue()
+
+    def make(self, quality, frames, cut, share=1e9):
+        """Plan, every part, join. Returns what Render.json says of each film."""
+        mixes(self.folder, frames)
+        reels = {quality: tuple(small(reel, cut) for reel in deliver.REELS[quality])}
+        with mock.patch.multiple(deliver, REELS=reels, SHARE=share), mock.patch.object(film, "FRAMES", frames), \
+                mock.patch.object(deliver, "costs", lambda: [1.]*frames):
+            parts = json.loads(self.step(quality, "--plan"))
+            for name in parts:
+                self.step(quality, "--part", name)
+            self.step(quality, "--join")
+        self.parts = parts
+        return json.loads((self.folder/"delivery/Render.json").read_text())["films"]
+
+    def whole(self, quality, frames=60, share=1e9):
+        # A cut at film frame 24, which is a whole picture at 60 a second too.
+        with mock.patch.object(deliver, "CUTS", (0, 24)):
+            films = self.make(quality, frames, lambda reel: (deliver.Take(0, frames),), share)
+        (name, about), = films.items()
+        reel, = deliver.REELS[quality]
+        self.assertEqual(name, reel.name+reel.screen.suffix)
+        self.assertEqual(about["pictures"], frames*reel.rate//24)
+        self.assertGreater(about["parts"], 1)
+        self.assertLess(about["dips_at_joins"][0], 1.5)
+        return about
+
+    def test_television(self):
+        real, spoilt = deliver.validate_screen, []
+
+        def check(reel, movie, light, decoded, starts, temp, plus=False):
+            """The finished file is right. Every way of spoiling it has to be noticed."""
+            about = real(reel, movie, light, decoded, starts, temp, plus)
+            copy = ("-map", "0", "-c", "copy")
+            for name, options in (("missing", ("-map", "-0:a:2")), ("order", ("-map", "-0:a", "-map", "0:a:1", "-map", "0:a:0", "-map", "0:a:2", "-map", "0:a:3")),
+                                  ("default", ("-disposition:a:0", "0", "-disposition:a:1", "default")), ("title", ("-metadata:s:a:0", "title=Sound")),
+                                  ("curve", ("-bsf:v", "hevc_metadata=transfer_characteristics=18", "-color_trc", "arib-std-b67")),
+                                  ("dynamic", ("-bsf:v", "filter_units=remove_types=39")), ("late", ("-bsf:v", "setts=pts=PTS+40*gt(N\\,30)")),
+                                  ("short", ("-frames:v", "40")), ("other", ("-map", "-0:a:3", "-map", "0:a:3", "-c:a:3", "ac3", "-b:a:3", "640k", "-af:a:3", "volume=.5"))):
+                wrong = temp/f"{name}.mkv"
+                film.run("ffmpeg", "-nostdin", "-v", "error", "-y", "-i", movie, *copy, *options, wrong)
+                with self.assertRaises((RuntimeError, KeyError), msg=name) as caught:
+                    real(reel, wrong, light, decoded, starts, temp)
+                spoilt.append((name, str(caught.exception)))
+            with self.assertRaisesRegex(RuntimeError, "light"):
+                real(reel, movie, (light[0], light[1]+1), decoded, starts, temp)
+            return about
+        with mock.patch.object(deliver, "validate_screen", check):
+            about = self.whole("tv24")
+        self.assertEqual(len(spoilt), 9)
+        if os.getenv("SHOW"):
+            print(about, *spoilt, sep="\n", file=sys.stderr)
+
+
+if __name__ == "__main__":
+    unittest.main()

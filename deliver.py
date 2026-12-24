@@ -404,7 +404,7 @@ class Screen(NamedTuple):
     film: tuple                 # and of the film in it; the rest is black
     nits: int                   # the brightest of the grade: mastering display and MaxCLL
     black: float                # the darkest of that display
-    average: int                # MaxFALL, until `join_screen` knows the film's own
+    average: int                # MaxFALL, until `join_reel` knows the film's own
     crf: float
     peak: int                   # Mbit in any one second, or 0 for as many as it takes
     pixels: str
@@ -472,6 +472,8 @@ SHUTTER = ((0, 5.8), (144, 10.5), (166, 13.5), (225, 9), (243, 2.5), (252, 13), 
            (510, 9.7), (573, 5), (588, 1), (783, 2.3), (1029, 1), (1077, 7.4), (1119, 10), (1137, 3.5), (1143, 1.3),
            (1152, .8), (1191, 2.8), (1203, 6), (1215, 9), (1227, 15), (1251, 10), (1263, 7), (1275, 4.6), (1290, 3),
            (1302, 1.9), (1320, 1.3), (1353, 1), (1377, 3), (1383, 8), (1392, 13), (1434, 8), (1443, 4), (1449, 1.6), (1455, .3))
+RESTS = (1320, 1374), (1457, 1512)       # here the lens is still, and one flat picture serves a whole run of the renderer...
+FLAT = 10                       # ...so its first frame costs this much more than film.COST says, which has the price of the others
 CUTS = (0, 144, 252, 360, 504, 1188)    # film frames at which a new shot begins: parts never reach across one
 GITHUB = 1.15                   # core-seconds there for one of film.COST; between .8 and 1.5, by the machine
 ENCODE = .75                    # core-seconds to encode and to check a million pixels
@@ -510,55 +512,59 @@ def moments(reel, frame):
 
 
 def work(reel):
-    """Core-seconds on GitHub for every picture: they grow with its size, the rate and the moments."""
+    """Core-seconds on GitHub for every picture, which grow with its size and the moments. And what a part costs on top that begins with it."""
     cost, (w, h), (across, down) = costs(), drawn(reel), reel.screen.frame
-    out = []
+    load, extra = [], []
     for at, end, take in takes(reel):
+        resting = None
         for n in range(end-at):
             frame = take.first+n*film.FPS//reel.rate
-            out.append(ENCODE*across*down/1e6
-                       + (0 if take.card else GITHUB*cost[frame]*w*h/(960*408)*moments(reel, frame)))
-    return out
+            scale = GITHUB*w*h/(960*408)*(not take.card)
+            rest = next((r for r in RESTS if r[0] <= frame < r[1]), None)
+            flat = FLAT*scale if rest else 0
+            load.append(ENCODE*across*down/1e6+scale*cost[frame]*moments(reel, frame)+flat*(rest != resting))
+            extra.append(flat*(rest == resting))
+            resting = rest
+    return load, extra
 
 
 def split(reel):
-    """Many small parts, with an edge at every cut, as (first, end, seconds on one machine)."""
-    load, parts = work(reel), []
+    """Many small parts, with an edge at every cut, as (first, end, core-seconds)."""
+    (load, extra), parts = work(reel), []
     for at, until, take in takes(reel):
         edges = [at+(c-take.first)*reel.rate//film.FPS for c in CUTS if take.first < c < take.end and not take.card]
-        for a, b in zip([at, *edges], [*edges, until]):
-            first = a
-            while first < b:
-                rest = sum(load[first:b])
-                goal, end = rest/max(1, round(rest/SHARE)), first
-                while end < b and (sum(load[first:end+1]) <= goal*1.001 or end-first < LEAST):
+        for first, stop in zip([at, *edges], [*edges, until]):
+            while first < stop:
+                rest = extra[first]+sum(load[first:stop])
+                goal, end, spent = rest/max(1, round(rest/SHARE)), first, extra[first]
+                while end < stop and (spent+load[end] <= goal*1.001 or end-first < LEAST):
+                    spent += load[end]
                     end += 1
-                if b-end < LEAST:
-                    end = b
-                parts.append((first, end, sum(load[first:end])/4))
+                if stop-end < LEAST:
+                    spent, end = rest, stop
+                parts.append((first, end, spent))
                 first = end
     return parts
 
 
 def share(quality):
-    """The names of all parts, the dearest first, with the seconds each should take.
+    """The names of all parts with their core-seconds, the dearest first: the queue for up to twenty machines.
 
-    The queue for up to twenty machines. Where fewer than LEAST pictures are already more
-    than a share, several machines draw them, and the packing step encodes them as one.
+    Where fewer than LEAST pictures are already more than a share, several machines draw
+    them, and the packing step encodes them as one.
     """
     names = []
     for reel in REELS[quality]:
-        load = work(reel)
-        for first, end, seconds in split(reel):
-            whole, count = f"{reel.rate}fps {first}-{end}", min(end-first, round(seconds*4/SHARE))
-            if count < 2:
-                names.append((seconds, whole))
-                continue
-            edges, goal = [first], sum(load[first:end])/count
+        load, extra = work(reel)
+        for first, end, spent in split(reel):
+            whole, count = f"{reel.rate}fps {first}-{end}", max(1, min(end-first, round(spent/SHARE)))
+            edges, done = [first], 0
             for n in range(first, end):
-                if sum(load[first:n+1]) > goal*(len(edges)+.5/len(edges)) and len(edges) < count:
+                if done+load[n]/2 > spent*len(edges)/count and len(edges) < count:
                     edges.append(n)
-            names += [(sum(load[a:b])/4, f"{reel.rate}fps {a}-{b} of {first}-{end}") for a, b in zip(edges, [*edges[1:], end])]
+                done += load[n]
+            names += [(extra[a]+sum(load[a:b]), whole if b-a == end-first else f"{reel.rate}fps {a}-{b} of {first}-{end}")
+                      for a, b in zip(edges, [*edges[1:], end])]
     if len(names) > 256:
         raise RuntimeError(f"{len(names)} parts are more than GitHub takes at once. Raise SHARE")
     return sorted(names, reverse=True)
@@ -760,18 +766,18 @@ def carrier(raw, order, reel, light, path):
     count, tick = len(pictures), 1000
     sizes = [sum(4+len(nal) for nal in picture) for picture in pictures]
     keys = [i+1 for i, picture in enumerate(pictures) if any(16 <= nal[0] >> 1 & 63 < 24 for nal in picture)]
-    full = lambda name, *parts, version=0: box(name, struct.pack(">I", version << 24), *parts)
+    full = lambda name, *parts, flags=0: box(name, struct.pack(">I", flags), *parts)
     start = box(b"ftyp", b"isom", bytes(4), b"isomhvc1")
     table = box(b"stbl", full(b"stsd", struct.pack(">I", 1), entry), full(b"stts", struct.pack(">3I", 1, count, tick)),
-                full(b"ctts", struct.pack(">I", count), *(struct.pack(">Ii", 1, (n-i)*tick) for i, n in enumerate(order)), version=1),
+                full(b"ctts", struct.pack(">I", count), *(struct.pack(">Ii", 1, (n-i)*tick) for i, n in enumerate(order)), flags=1 << 24),
                 full(b"stss", struct.pack(f">{len(keys)+1}I", len(keys), *keys)), full(b"stsc", struct.pack(">4I", 1, 1, count, 1)),
                 full(b"stsz", struct.pack(f">{count+2}I", 0, count, *sizes)), full(b"co64", struct.pack(">IQ", 1, len(start)+16)))
     whole = struct.pack(">I", 0x10000)+bytes(12)+struct.pack(">I", 0x10000)+bytes(12)+struct.pack(">I", 0x40000000)
     moov = box(b"moov", full(b"mvhd", bytes(8), struct.pack(">3I", reel.rate*tick, count*tick, 0x10000), struct.pack(">H", 256), bytes(10), whole, bytes(24), struct.pack(">I", 2)),
-               box(b"trak", full(b"tkhd", bytes(8), struct.pack(">3I", 1, 0, count*tick), bytes(16), whole, struct.pack(">2I", *(v << 16 for v in reel.screen.frame))),
+               box(b"trak", full(b"tkhd", bytes(8), struct.pack(">3I", 1, 0, count*tick), bytes(16), whole, struct.pack(">2I", *(v << 16 for v in reel.screen.frame)), flags=3),
                    box(b"mdia", full(b"mdhd", bytes(8), struct.pack(">2IHH", reel.rate*tick, count*tick, 0x55C4, 0)),
-                       full(b"hdlr", bytes(4), b"vide", bytes(13)), box(b"minf", full(b"vmhd", bytes(8)),
-                           box(b"dinf", full(b"dref", struct.pack(">I", 1), full(b"url ", version=0))), table))))
+                       full(b"hdlr", bytes(4), b"vide", bytes(13)), box(b"minf", full(b"vmhd", bytes(8), flags=1),
+                           box(b"dinf", full(b"dref", struct.pack(">I", 1), full(b"url ", flags=1))), table))))
     with path.open("wb") as out:
         out.write(start+struct.pack(">I4sQ", 1, b"mdat", 16+sum(sizes)))
         for picture in pictures:
@@ -782,24 +788,22 @@ def carrier(raw, order, reel, light, path):
 def heard(reel, source, path):
     """What is heard through a reel, from one of the mixes. Pieces cut out of the film are faded for 5 ms, or they would click."""
     import numpy as np
-    pieces = []
+    mixes, pieces, edge = {}, [], np.arange(240)[:, None]/240
     for take in reel.cut:
-        mix = film.BUILD/f"{source}{'-flat' if take.flat and source == 'phone' else ''}.wav"
-        with wave.open(str(mix), "rb") as about:
-            form = about.getnchannels(), about.getframerate(), about.getnframes()
-        if form[1:] != (48000, film.FRAMES*2000):
-            raise RuntimeError(f"{mix} is not the sound of the whole film at 48 kHz")
-        raw = subprocess.check_output(["ffmpeg", "-v", "error", "-i", mix, "-f", "s32le", "-c:a", "pcm_s32le", "-"])
-        piece = np.frombuffer(raw, "<i4").reshape(-1, form[0])[take.first*2000:take.end*2000].copy()
-        if take.card == PATCHES:
-            piece[:] = 0
+        name = f"{source}-flat" if take.flat and source == "phone" else source
+        if name not in mixes:
+            mixes[name] = sound(film.BUILD/f"{name}.wav")
+            if len(mixes[name]) != film.FRAMES*2000:
+                raise RuntimeError(f"{name}.wav is not the sound of the whole film at 48 kHz")
+        piece = mixes[name][take.first*2000:take.end*2000]*(take.card != PATCHES)
         if len(reel.cut) > 1:
-            edge = np.arange(240)[:, None]/240
             piece[:240], piece[-240:] = piece[:240]*edge, piece[-240:]*edge[::-1]
         pieces.append(piece)
+    # 24 bits, which is what FLAC keeps, in the upper part of 32.
+    whole = np.clip(np.rint(np.concatenate(pieces).astype(float)*2**23), -2**23, 2**23-1).astype("<i4") << 8
     with wave.open(str(path), "wb") as out:
-        out.setparams((form[0], 4, 48000, 0, "NONE", None))
-        out.writeframes(np.concatenate(pieces).astype("<i4").tobytes())
+        out.setparams((whole.shape[1], 4, 48000, 0, "NONE", None))
+        out.writeframes(whole.tobytes())
 
 
 def finish(reel, pictures, movie, temp):
@@ -817,7 +821,7 @@ def finish(reel, pictures, movie, temp):
         codecs += [f"-c:a:{i}", codec]+([f"-b:a:{i}", f"{rate}k"] if rate else [f"-sample_fmt:a:{i}", "s32", f"-bits_per_raw_sample:a:{i}", 24])
         names += [f"-metadata:s:a:{i}", f"title={title}", f"-metadata:s:a:{i}", f"handler_name={title}", f"-metadata:s:a:{i}", "language=eng",
                   f"-disposition:a:{i}", "0" if i else "default"]
-    film.run(*command, *(["-filter_complex", ";".join(graph)] if graph else []), "-map", "0:v:0", *maps, "-c:v", "copy", *codecs, *names,
+    film.run(*command, *(["-filter_complex", ";".join(graph)] if graph else []), "-map", "0:v:0", *maps, "-c:v", "copy", "-disposition:v:0", "default", *codecs, *names,
              *(("-tag:v", "hvc1", "-movflags", "+faststart", "-strict", "-2") if s.suffix == ".mp4" else ()),
              "-metadata", "title=The Second Sea", "-metadata", f"comment={film.DISCLAIMER} Not for sale or monetization. {film.CREDIT}", movie)
 
@@ -923,7 +927,7 @@ def validate_screen(reel, movie, light, decoded, starts, temp, plus=False):
             raise RuntimeError(f"{title} ends early or late")
         if codec == "flac":
             expect(f"bits of {title}", track["bits_per_raw_sample"], "24")
-            if a.shape != b.shape or np.abs(a-b).max() > 2**-23:
+            if not np.array_equal(a, b):
                 raise RuntimeError(f"{title} lost something")
             clear[title] = "lossless"
         else:
@@ -942,10 +946,10 @@ def dips(quality, edges):
     return round(max(found), 2), round(sum(found)/max(1, len(found)-1), 2)
 
 
-def join_reel(quality, reel, folder, temp):
+def join_reel(reel, folder, temp):
     """One film from its parts, which stay as they were encoded."""
     records = [(json.loads(p.read_text()), p) for p in sorted(PARTS.glob(f"{reel.rate}fps_*.json"))]
-    ready = [(r, p) for r, p in records if r["whole"][0] < 0]
+    done = [(r, p) for r, p in records if r["whole"][0] < 0]
     # What several machines have drawn is encoded here, in one go.
     for whole in {tuple(r["whole"]) for r, _ in records if r["whole"][0] >= 0}:
         pieces = sorted(((r, p) for r, p in records if tuple(r["whole"]) == whole), key=lambda v: v[0]["first"])
@@ -954,27 +958,27 @@ def join_reel(quality, reel, folder, temp):
         stem = temp/f"{whole[0]}"
         made = {"first": whole[0], "end": whole[1], "light": [row for r, _ in pieces for row in r["light"]]}
         made |= encode(reel, [p.with_suffix(".mkv") for _, p in pieces], stem.with_suffix(".mp4"), whole[1]-whole[0])
-        ready.append((made, stem.with_suffix(".json")))
-    ready.sort(key=lambda v: v[0]["first"])
-    if [0, *(r["end"] for r, _ in ready)] != [*(r["first"] for r, _ in ready), length(reel)]:
-        raise RuntimeError(f"The parts of {reel.name} do not follow one another: {[(r['first'], r['end']) for r, _ in ready]}")
-    gather = lambda key: [v for r, _ in ready for v in r[key]]
-    order = [r["first"]+n for r, _ in ready for n in r["order"]]
-    raw = b"".join(subprocess.check_output(["ffmpeg", "-v", "error", "-i", p.with_suffix(".mp4"), "-c:v", "copy", "-f", "hevc", "-"]) for _, p in ready)
+        done.append((made, stem.with_suffix(".json")))
+    done.sort(key=lambda v: v[0]["first"])
+    if [0, *(r["end"] for r, _ in done)] != [*(r["first"] for r, _ in done), length(reel)]:
+        raise RuntimeError(f"The parts of {reel.name} do not follow one another: {[(r['first'], r['end']) for r, _ in done]}")
+    gather = lambda key: [v for r, _ in done for v in r[key]]
+    order = [r["first"]+n for r, _ in done for n in r["order"]]
+    raw = b"".join(subprocess.check_output(["ffmpeg", "-v", "error", "-i", p.with_suffix(".mp4"), "-c:v", "copy", "-f", "hevc", "-"]) for _, p in done)
     # No part could know the film's own average, so each has the same guess. The true one goes in here.
     light = gather("light")
     message = lambda average: b"\0\0\1\x4e\1\x90\4"+struct.pack(">2H", reel.screen.nits, average)
     true = reel.screen.nits, max(1, math.ceil(max(row["mean"] for row in light)))
-    if raw.count(message(reel.screen.average)) < len(ready):
+    if raw.count(message(reel.screen.average)) < len(done):
         raise RuntimeError("A part does not say how bright it is")
     raw = raw.replace(message(reel.screen.average), message(true[1]))
     psnr, movie = gather("psnr"), folder/(reel.name+reel.screen.suffix)
     carrier(raw, order, reel, true, temp/"pictures.mp4")
     finish(reel, temp/"pictures.mp4", movie, temp)
-    starts = [r["first"] for r, _ in ready]
+    starts = [r["first"] for r, _ in done]
     about = validate_screen(reel, movie, true, gather("decoded"), starts, temp)
     cuts = {at for at, _, _ in takes(reel)} | {at+(c-t.first)*reel.rate//film.FPS for at, _, t in takes(reel) for c in CUTS if not t.card}
-    about |= {"pictures": len(order), "fps": reel.rate, "drawn": drawn(reel), "size": reel.screen.frame, "parts": len(ready), "MaxCLL": true[0],
+    about |= {"pictures": len(order), "fps": reel.rate, "drawn": drawn(reel), "size": reel.screen.frame, "parts": len(done), "MaxCLL": true[0],
               "MaxFALL": true[1], "brightest": round(max(row["max"] for row in light), 1), "psnr": round(sum(psnr)/len(psnr), 1),
               "worst_psnr": round(min(psnr), 1), "dips_at_joins": dips(psnr, [n for n in starts if n not in cuts])}
     # One line a picture, as it was before encoding: in the order of the film, whoever drew it.
@@ -994,7 +998,7 @@ def join_reel(quality, reel, folder, temp):
     return films
 
 
-def ready(quality):
+def prepare(quality):
     """Everything a machine needs that only this one can make: the mixes for one screen's speakers. And a word from the renderer."""
     reel = REELS[quality][0]
     done = subprocess.run([str(v) for v in (film.RENDERER, film.CACHE, 160, *(("--shape", reel.screen.shape) if reel.screen.shape else ()), "--rate", reel.rate,
@@ -1013,12 +1017,25 @@ def ready(quality):
             (film.BUILD/f"{source}.wav").rename(made)
 
 
-def clock(seconds, machines=MACHINES_AT_ONCE):
-    """Seconds until the last of the parts is done, when every free machine takes the next."""
+def clock(queue, machines=MACHINES_AT_ONCE):
+    """Seconds until the last part is done, when every free machine of four cores takes the next."""
     free = [0]*machines
-    for part_ in seconds:
-        heapq.heappush(free, heapq.heappop(free)+part_+SETUP)
+    for spent, _ in queue:
+        heapq.heapreplace(free, free[0]+spent/4+SETUP)
     return max(free)
+
+
+def plan_screen(quality):
+    """The parts in the order of the queue, and a word on how long they will take."""
+    prepare(quality)
+    queue = share(quality)
+    about = (f"{quality}: {len(queue)} parts, about {sum(spent for spent, _ in queue)/3600:.0f} core-hours. "
+             f"The longest takes some {queue[0][0]/240:.0f} minutes, all of them {clock(queue)/3600:.1f} hours on {MACHINES_AT_ONCE} machines.")
+    print(about, file=sys.stderr)
+    if os.getenv("GITHUB_STEP_SUMMARY"):
+        with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as out:
+            print(about, file=out)
+    return [name for _, name in queue]
 
 
 def assemble_screens(folder, quality):
@@ -1026,7 +1043,7 @@ def assemble_screens(folder, quality):
     films = {}
     for reel in REELS[quality]:
         with tempfile.TemporaryDirectory(dir=film.BUILD) as temp:
-            films |= join_reel(quality, reel, folder, Path(temp))
+            films |= join_reel(reel, folder, Path(temp))
     shutil.copyfile("DISCLAIMER.md", folder/"DISCLAIMER.md")
     baked = json.loads(PLAN.read_text())
     metadata = {"revision": baked["revision"], "workflow_revision": os.getenv("GITHUB_SHA"), "preset": quality, "films": films,
@@ -1044,28 +1061,40 @@ def assemble_screens(folder, quality):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("quality", choices=PRESETS, nargs="?", default="fast")
+    parser.add_argument("quality", choices=[*PRESETS, *REELS], nargs="?", default="fast")
     step = parser.add_mutually_exclusive_group()
     step.add_argument("--plan", action="store_true", help="Print the parts to share out, as JSON")
-    step.add_argument("--part", metavar="FIRST-END", help="Render one part, or `stills`")
+    step.add_argument("--part", metavar="FIRST-END", help="Render one part that --plan printed")
     step.add_argument("--join", action="store_true", help="Package the parts in build/parts")
     args = parser.parse_args()
-    if args.plan:
-        parts = plan(args.quality)
+    screen = args.quality in REELS
+
+    def planned():
+        parts = (plan_screen if screen else plan)(args.quality)
         PLAN.write_text(json.dumps({"revision": revision(), "blender": blender(), "parts": parts})+"\n")
+        return parts
+    if args.plan:
+        parts = planned()
         print(json.dumps(parts))
         return
     if args.part:
-        part(args.quality, args.part)
+        (screen_part if screen else part)(args.quality, args.part)
         return
     if not args.join:
         film.bake()
+        if screen:
+            shutil.rmtree(PARTS, ignore_errors=True)
+            for name in planned():
+                screen_part(args.quality, name)
     output = film.BUILD/"delivery"
     # A failed run never mixes new files into a successful earlier package.
     with tempfile.TemporaryDirectory(dir=film.BUILD) as temp:
         folder = Path(temp)/"delivery"
         folder.mkdir()
-        assemble(folder, args.quality, args.join)
+        if screen:
+            assemble_screens(folder, args.quality)
+        else:
+            assemble(folder, args.quality, args.join)
         if output.exists():
             output.rename(Path(temp)/"prior")
         folder.rename(output)
