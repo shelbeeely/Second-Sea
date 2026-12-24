@@ -34,7 +34,7 @@ env:
   QUALITY: ${{ inputs.quality || (github.event_name == 'pull_request' && 'proofs' || startsWith(github.event.head_commit.message, '[pixel24]') && 'pixel24' || startsWith(github.event.head_commit.message, '[pixel60]') && 'pixel60' || 'fast') }}
   PYTHONUNBUFFERED: '1'
 
-# bake ─┬─ render × up to 18 parts, and the twelve stills ──┬─ package ── tidy
+# bake ─┬─ render × up to 30 parts, and the twelve stills ──┬─ package ── tidy
 #       └─ test ────────────────────────────────────────────┘
 # One bake feeds every machine. Blender's ocean differs in the last bit from run
 # to run, so parts baked separately would not match where they meet. The solved
