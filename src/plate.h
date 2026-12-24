@@ -3,6 +3,7 @@
 #include "volume.h"
 #include "solid.h"
 #include "sights.h"
+#include "storm.h"
 
 // The Blender ocean tile, prefiltered. Each level keeps mean slope, height and
 // the slope variance that was averaged away, so distant water turns into
@@ -176,7 +177,8 @@ struct Plate : Canvas {
     float day=1;                  // light under the farewell: next to none until the city shows
     vector<float> fore,hid;       // what stands nearer than a whale swims, for passing behind
     V dark=rgb(0x06111d),haze;
-    float squall;
+    float squall;                 // how much light the storm throws on everything just now
+    Pyramid arc,halo;             // the channel of the strike that burns now, alone, and its glow in the cloud
     Plate(int f,int width,const std::string& dir,bool sea=false):Canvas(width),c(f,sea),cache(dir),dive(c.t){
         char buf[64];
         if(!c.under()&&c.shot!=7){
@@ -187,8 +189,7 @@ struct Plate : Canvas {
             snprintf(buf,sizeof buf,"/sea%04d.bin",f);
             ocean.load(readData<V>(cache+buf,65536),c.t);
         }
-        squall=(.33f*bell((c.t-3.39f)*20)+.62f*bell((c.t-3.65f)*12)+.31f*bell((c.t-3.81f)*8)
-            +1.15f*bell((c.t-9.98f)*26)+.75f*bell((c.t-10.17f)*13));
+        squall=stormlight(c.t);
         if(c.shot>1)net.build(c.t*.9f);
         if(c.size>0)cam=c.view();
         if(c.shot==6)day=mix(1.f,.26f,ss(36.6f,39,c.t)*ss(56.5f,52,c.t));
@@ -200,6 +201,9 @@ struct Plate : Canvas {
     void scene();                  // sky, sea and tower
     void split();                  // the second sea: air above the line, city below it
     void sky();
+    void span(int k,P& top,P& foot)const;
+    void channel(int k);          // see bolt.h
+    void hits();
     void mirror();
     void lighthouse();
     void drowned();

@@ -220,7 +220,7 @@ struct Track {
 };
 inline const Track& track(){static const Track t;return t;}
 struct World {
-    Mesh tower,rock,lens,pod,line,doorL,doorR,buoy,tongue,city,spire;
+    Mesh tower,rock,lens,pod,line,doorL,doorR,buoy,tongue,city,spire,heights;
     static constexpr float GATE_Z=132,GATE_HALF=33,GATE_SPRING=-318;
     static constexpr float GLOBE=12.2f,LENS_BALL=11.2f,FEET=-98;   // the lamp glass, the lens inside it, the guardian's plinth
     static constexpr V GATE={0,-186,-24};       // offset of the submerged lock
@@ -316,6 +316,11 @@ struct World {
                 b.box(min(s*(slot+1.4f),s*(slot+2.7f)),max(s*(slot+1.4f),s*(slot+2.7f)),y0-3,y1+3,-3,.55f,.25f);
             }
             b.box(-slot-2.7f,slot+2.7f,y0-3,y0-.2f,-3,1.6f,.3f);b.box(-slot-2.7f,slot+2.7f,y1+.2f,y1+3,-3,1.2f,.3f);
+            // The tower breathes for the city below: under the crown every face has a grille of bronze louvres.
+            {const float a=y1+5.2f,c=len-3.2f,w=12.2f;b.mat=BRONZE;b.id=170+side;b.box(-w,w,a,c,-3,.25f,.1f);
+                for(int s:{-1,1})b.box(min(s*w,s*(w+1.5f)),max(s*w,s*(w+1.5f)),a-1,c+1,-3,1.8f,.3f);
+                b.box(-w-1.5f,w+1.5f,a-1.5f,a,-3,1.8f,.3f);b.box(-w-1.5f,w+1.5f,c,c+1.5f,-3,1.8f,.3f);b.box(-.6f,.6f,a,c,-3,1.7f,.2f);
+                const int n=6;for(int k=0;k<n;k++){const float y=mix(a,c,(k+.5f)/n),t=(c-a)/n*.36f;b.quad({-w,y-t,1.9f},{w,y-t,1.9f},{w,y+t,.3f},{-w,y+t,.3f});b.quad({-w,y-t-.35f,.2f},{w,y-t-.35f,.2f},{w,y-t,1.9f},{-w,y-t,1.9f});}}
             
             // Glazing at the back of the slot, behind a bronze ladder.
             const int rows=12;
@@ -835,7 +840,7 @@ struct World {
     // around one great glass bell. Ground at y = 0, camera looking down -Z.
     // UVs are in world units along a wall so the shader can lay out storeys.
     struct Block {P at;float half,height;uint32_t id;int kind;};
-    enum {PIPES,BALEEN,DOME,SITE};                 // a site is kept free for something of its own: rapture.h, landmarks.h
+    enum {PIPES,BALEEN,DOME,DECO,SITE};            // a site is kept free for something of its own: rapture.h, landmarks.h
     static constexpr P HEART=Rapture::at(Rapture::ARCADIA);        // the glass bell, in plan
     static constexpr V COLOSSUS={168,0,-300},COLOSSUS_LAMP={168,86,-222};   // the statue, and the light at its feet; see sights.h
     static constexpr float PLINTH=106;
@@ -849,7 +854,8 @@ struct World {
             v.push_back({HEART,BELL+26,330,0,DOME});
             for(const Rapture::Site& q:Rapture::sites())v.push_back({q.at,q.half,0,0,SITE});
             auto add=[&](P at,float half,float height,int kind){
-                for(auto& b:v)if(max(abs(b.at.x-at.x),abs(b.at.y-at.y))<b.half+half+15)return false;
+                for(auto& b:v)if(max(abs(b.at.x-at.x),abs(b.at.y-at.y))<b.half+half+12)return false;
+                if(Rapture::lava(at)<half+16||Rapture::lane(at,half,height+Rapture::ground(at)))return false;
                 // One avenue stays open, straight up to the bell.
                 if(at.y>HEART.y&&abs(at.x-HEART.x)<half+52)return false;
                 // Nobody builds over the edge, or on the steep of the mountain.
@@ -857,20 +863,26 @@ struct World {
                 if(low<-60||high-low>150)return false;
                 v.push_back({at,half,height,hash32(v.size()*977+13),kind});return true;
             };
-            // Hand-placed ranks: high on either side, low before the bell.
-            add({-1330,-640},70,600,PIPES);add({-250,-650},74,610,PIPES);add({-1090,-800},84,660,PIPES);
-            add({1290,-900},80,560,PIPES);add({-150,-190},50,250,BALEEN);add({-1230,-420},74,480,PIPES);
-            add({200,-150},44,120,DOME);add({900,-580},58,330,PIPES);
-            add({150,-900},70,300,BALEEN);add({790,-1010},76,330,PIPES);add({-1330,-240},60,330,PIPES);
-            for(int i=0;i<1500;i++){
-                P at={r(-2300,2700),r(-2300,120)};
-                float half=r(24,60),q=r();
+            // Hand-placed: high on either side, low before the bell, and a few great glass domes.
+            add({-1330,-640},70,520,DECO);add({-250,-650},74,520,PIPES);add({-1090,-800},84,540,DECO);
+            add({-150,-190},50,250,BALEEN);add({-1230,-420},74,470,PIPES);
+            add({200,-150},44,120,DOME);add({900,-580},58,330,DECO);
+            add({150,-900},70,300,BALEEN);add({790,-1010},76,330,DECO);add({-1330,-240},60,330,PIPES);
+            add({276,-1372},112,330,DOME);add({-930,-1360},108,240,DOME);add({-330,-1330},104,236,DOME);add({1080,-1450},112,250,DOME);
+            // Then house by house, close together, over all of the three miles.
+            for(int i=0;i<6500;i++){
+                P at={r(Rapture::WEST,Rapture::EAST),r(Rapture::NORTH,20)};
+                float half=r(24,58),q=r();
                 // The skyline is a valley: heights rise with distance from the bell.
-                float away=ss(420,1500,abs(at.x-HEART.x+120));
-                float height=r(70,150)+q*(60+390*away)*(.35f+.65f*q);
-                int kind=r()<.56f?PIPES:r()<.62f?BALEEN:DOME;
-                if(kind==DOME)height=min(height,half*2.3f);
-                add(at,half,height,kind);
+                const float away=ss(420,1300,abs(at.x-HEART.x+120)),back=ss(-700,-1500,at.y),d=1750-at.y;
+                float height=r(70,150)+q*(60+330*max(away,.55f*back))*(.35f+.65f*q);
+                const float kind=r(),most=r();
+                const int is=kind<.40f?DECO:kind<.68f?PIPES:kind<.84f?BALEEN:DOME;
+                if(is==DOME)height=min(height,half*2.3f);
+                // Nothing here is as tall as the scrapers, and nothing stands before a name.
+                height=min(height,(.62f+.16f*most)*(735-.030f*d));
+                height=min(height,Rapture::cap(at,half)-Rapture::ground(at));if(height<44)continue;
+                add(at,half,height,is);
             }
             return v;
         }();
@@ -924,6 +936,73 @@ struct World {
         b.mat=CONCRETE;b.id=id;
         turn(b,{{half*1.42f,0},{half*1.42f,9},{half*1.34f,13},{half*1.30f,13},{0,14}},24,at);
     }
+    // A skyscraper of the thirties: a broad foot, setbacks, piers that run up past them, and a
+    // crown of fins with light between them. `fine` is how much of it can be seen from here.
+    static void deco(Builder& b,P at,float w,float h,uint32_t id,int fine){
+        const float step[][2]={{1,.40f},{.80f,.63f},{.62f,.82f},{.44f,.94f}};float y=0;
+        auto walls=[&](float x,float z,float y0,float y1){
+            b.mat=CITY;const P c[]={{-x,z},{x,z},{x,-z},{-x,-z}};float u=0;
+            for(int i=0;i<4;i++){const P p=c[i]+at,q=c[(i+1)%4]+at;const float l=len(q-p);if(i==2&&!fine){u+=l;continue;}
+                b.tri({p.x,y0,p.y},{q.x,y0,q.y},{q.x,y1,q.y},{u,y0},{u+l,y0},{u+l,y1});b.tri({p.x,y0,p.y},{q.x,y1,q.y},{p.x,y1,p.y},{u,y0},{u+l,y1},{u,y1});u+=l;}
+            b.mat=CONCRETE;b.box(at.x-x,at.x+x,y1-1,y1+3,at.y-z,at.y+z,.8f);};
+        b.id=id;b.mat=CONCRETE;b.box(at.x-w*1.16f,at.x+w*1.16f,0,h*.035f+5,at.y-w*1.16f,at.y+w*1.16f,1.2f);
+        const float deep=.80f+.20f*rnd(id+3);
+        for(int i=0;i<4;i++){
+            const float x=w*step[i][0],z=x*deep,top=h*step[i][1];b.id=hash32(id+i);walls(x,z,y,top);b.mat=CONCRETE;b.id=id;
+            const int n=fine?3-i/2:1;for(int k=0;k<=n;k++){const float c=(2.f*k/n-1)*x*.86f,up=top+h*(.030f-.012f*abs(2.f*k/n-1));b.box(at.x+c-w*.045f,at.x+c+w*.045f,y,up,at.y+z-1,at.y+z+w*.06f,.4f);
+                if(fine)for(int e:{-1,1})b.box(at.x+(e>0?x-1:-x-w*.06f),at.x+(e>0?x+w*.06f:1-x),y,up,at.y+c*deep-w*.045f,at.y+c*deep+w*.045f,.4f);}
+            y=top;}
+        const float x=w*.26f;b.box(at.x-x,at.x+x,y,h,at.y-x*deep,at.y+x*deep,.8f);
+        for(int k=-1;k<=1;k++)b.box(at.x+k*x*.8f-w*.035f,at.x+k*x*.8f+w*.035f,y,h*(1.02f-.02f*abs(k)),at.y+x*deep-1,at.y+x*deep+w*.10f,.4f);
+        b.mat=BEACON;for(int e:{-1,1})b.box(at.x+e*x*.4f-w*.05f,at.x+e*x*.4f+w*.05f,y+h*.006f,h*.985f,at.y+x*deep,at.y+x*deep+w*.03f,.2f);
+        b.mat=IRON;b.id=0;b.tube({{at.x,h,at.y},{at.x,h+w*.55f,at.y}},w*.03f,w*.01f,5);
+    }
+    // The air scrapers are houses like that, only as tall as the sea allows. Beside each, a shaft
+    // of glass and rings of lamps, in which bathyspheres go straight up from the street.
+    static void scrapers(Builder& b,bool corked){
+        for(size_t i=0;i<std::size(Rapture::SCRAPER);i++){
+            const Rapture::Scraper& s=Rapture::SCRAPER[i];if(corked&&!Kept::holds(s.at,s.half*1.7f))continue;
+            const float top=Rapture::over(s),crown=top-s.half*.62f;deco(b,s.at,s.half,crown,hash32(uint32_t(i)*61+5),2);
+            // Wings at its feet, and a lantern in the crown.
+            for(int e:{-1,1})deco(b,s.at+P{e*s.half*1.18f,s.half*.18f},s.half*.36f,crown*(.46f+.05f*float(i%3)),hash32(uint32_t(i)*61+9+e),1);
+            b.mat=GLOW;b.id=i%2?12:9;for(float y:{.945f,.965f,.985f})b.tube({{s.at.x-s.half*.30f,crown*y,s.at.y+s.half*.36f},{s.at.x+s.half*.30f,crown*y,s.at.y+s.half*.36f}},1.5f,1.5f,6);
+            b.id=13;b.ball({s.at.x,top-3,s.at.y},3,8);
+            hoist(b,{s.at.x+(i%2?1:-1)*s.half*.98f,0,s.at.y+s.half*1.32f},crown*.60f,uint32_t(i));
+        }
+    }
+    static void hoist(Builder& b,V o,float high,uint32_t seed,float r=13,bool deep=false){
+        b.mat=TUBE;b.id=deep?804:803;b.tube({o,o+V{0,high,0}},r,r,12);
+        b.mat=IRON;b.id=0;for(int k=0;k<4;k++){const float a=TAU*(k+.5f)/4;const V e={r*1.05f*sinf(a),0,r*1.05f*cosf(a)};b.tube({o+e,o+e+V{0,high,0}},1.1f,1.1f,4);}
+        const int n=max(3,int(high/34));
+        for(int i=0;i<=n;i++){const float y=high*i/n;vector<V> ring;for(int k=0;k<=12;k++)ring.push_back(o+V{r*1.12f*sinf(TAU*k/12),y,r*1.12f*cosf(TAU*k/12)});b.mat=IRON;b.id=0;b.tube(ring,1.7f,1.7f,5);
+            if(!deep){b.mat=GLOW;b.id=9;for(int e:{-1,1})b.ball(o+V{e*r*.8f,y+4,r*.95f},1.7f,6);}}
+        b.mat=CONCRETE;b.id=773;b.box(o.x-r*1.5f,o.x+r*1.5f,high,high+7,o.z-r*1.5f,o.z+r*1.5f,1);
+        b.mat=GLOW;b.id=14;b.ball(o+V{0,high*(.2f+.6f*rnd(seed*7+3)),0},5,10);          // someone is on the way
+    }
+    // A transit tube: round, of glass, from one house to the next, with rings to hold it and lamps along it.
+    static void transit(Builder& b,V a,V c,uint32_t id){
+        const V go=c-a;const float l=sqrtf(dot(go,go)),r=6.5f;const int n=max(3,int(l/20));vector<V> p;for(int i=0;i<=n;i++){const float u=float(i)/n;p.push_back(a+go*u-V{0,l*.035f*4*u*(1-u),0});}
+        b.mat=TUBE;b.id=id;b.tube(p,r,r,10);b.mat=IRON;b.id=0;const V x=go/l,z=norm(cross(x,V{0,1,0})),y=cross(z,x);
+        for(int i=0;i<=n;i++){vector<V> ring;for(int k=0;k<=10;k++)ring.push_back(p[i]+(z*cosf(TAU*k/10)+y*sinf(TAU*k/10))*(r*1.10f));b.tube(ring,1.1f,1.1f,4);}
+        if(id==804)return;
+        b.mat=GLOW;b.id=14;for(int i=0;i<n;i++)b.ball((p[i]+p[i+1])*.5f+(z.z>0?z:z*-1)*(r*.9f)+V{0,1,0},1.3f,6);
+    }
+    // Which houses the tubes join: tall neighbours, two to a house at most.
+    static vector<std::array<V,2>> tubes(){
+        const auto& v=plan();vector<int> used(v.size());vector<std::array<V,2>> out;
+        for(size_t i=0;i<v.size();i++)for(size_t k=i+1;k<v.size();k++){
+            const Block &a=v[i],&c=v[k];if(!a.id||!c.id||a.kind==DOME||c.kind==DOME||min(a.height,c.height)<170||used[i]>1||used[k]>1)continue;
+            const P go=c.at-a.at;const float l=len(go),gap=l-a.half-c.half;if(gap<34||gap>150||a.at.y>-430||c.at.y>-430)continue;
+            const P d=go/l,from=a.at+d*(a.half*.45f),to=c.at-d*(c.half*.45f);const float low=max(Rapture::ground(a.at),Rapture::ground(c.at)),y=low+min(a.height,c.height)*(.34f+.26f*rnd(a.id^c.id));
+            // Not across the avenue, and not where the bathyspheres go about.
+            if((from.x-HEART.x)*(to.x-HEART.x)<0&&max(from.y,to.y)>HEART.y)continue;
+            if(y>290&&y<450&&max(from.y,to.y)>-790&&min(from.y,to.y)<-540)continue;
+            if(y+9>min(Rapture::cap(from,14),min(Rapture::cap(to,14),Rapture::cap((from+to)*.5f,40))))continue;
+            bool clear=true;for(size_t m=0;m<v.size()&&clear;m++)if(m!=i&&m!=k){const P w=v[m].at-from,u=to-from;const float q=clamp((u.x*w.x+u.y*w.y)/(u.x*u.x+u.y*u.y));clear=len(w-u*q)>v[m].half+9;}
+            if(!clear)continue;
+            used[i]++;used[k]++;out.push_back({V{from.x,y,from.y},V{to.x,y+(rnd(a.id+c.id)-.5f)*26,to.y}});
+        }
+        return out;}
     // For the bottle, only what stands clear of its walls, and whole.
     void metropolis(bool corked){
         auto fits=[&](P at,float half){return !corked||Kept::holds(at,half);};
@@ -935,7 +1014,8 @@ struct World {
             // It stands on the ground there, on a footing that goes down to rock.
             const float stand=land(k.at);b.O={0,max(0.f,stand-4),0};
             if(b.O.y>2){b.mat=CONCRETE;b.id=k.id;turn(b,{{w*1.12f,-min(b.O.y+6,90.f)},{w*1.12f,1}},20,at);}
-            if(k.kind==PIPES)rank(b,at,w*.78f,k.height,k.id,k.at.y>-900?18:12);
+            if(k.kind==PIPES)rank(b,at,w*.78f,k.height,k.id,k.at.y>-900?18:k.at.y>-1500?12:8);
+            else if(k.kind==DECO)deco(b,k.at,w*.92f,k.height,k.id,k.at.y>-1000?2:k.at.y>-1600?1:0);
             else if(k.kind==BALEEN){
                 // Parallel plates on an arc, with lit rooms in the slots between.
                 int n=9+2*int(r()*3);float gap=2*w/n;
@@ -952,13 +1032,15 @@ struct World {
                 float drum=max(10.f,k.height-w);
                 b.id=k.id;b.mat=CITY;turn(b,{{w,0},{w,drum}},28,at);
                 b.mat=CONCRETE;turn(b,{{w*1.06f,drum-3},{w*1.06f,drum+2},{w*.98f,drum+3}},28,at);
-                b.mat=GLASSHOUSE;vector<P> d;
+                b.mat=GLASSHOUSE;if(w>90)b.id=3;vector<P> d;
                 for(int i=0;i<=8;i++){float a=PI*.5f*i/8;d.push_back({w*.97f*cosf(a),drum+2+w*.86f*sinf(a)});}
                 turn(b,d,32,at);
-                b.mat=CONCRETE;turn(b,{{w*.16f,k.height-w*.16f},{w*.16f,k.height},{.4f,k.height+w*.40f}},10,at);
+                if(w>90){b.mat=IRON;for(int j=0;j<16;j++){const float f=TAU*j/16;vector<V> rib;for(const P& q:d)rib.push_back(at+V{sinf(f)*q.x*1.01f,q.y+1,cosf(f)*q.x*1.01f});b.tube(rib,2.2f,1.4f,5);}}
+                b.mat=CONCRETE;b.id=k.id;turn(b,{{w*.16f,k.height-w*.16f},{w*.16f,k.height},{.4f,k.height+w*.40f}},10,at);
             }
         }
         b.O={};
+        for(const auto& t:tubes())if(!corked||(Kept::holds({t[0].x,t[0].z},9)&&Kept::holds({t[1].x,t[1].z},9)))transit(b,t[0],t[1],803);
         // The heart: Arcadia. A round hall with tall lit windows between its piers, and on it
         // a shallow dome of clear glass, held by a few heavy ribs that meet in a hub. One
         // sees into the gardens under it, and out through the far side.
@@ -1020,6 +1102,7 @@ struct World {
         }
         // One rank stands by itself: see SPIRE. The bottle has more of them along its back wall.
         Builder n(spire);rank(n,{},58,690,40961,40);
+        Builder a(heights);scrapers(a,corked);
     }
     // Only the shots that show the city pay for its million triangles.
     enum Part {COAST,TOWN,KEPT};
@@ -1038,6 +1121,8 @@ struct World {
             metropolis(part==KEPT);
             #pragma omp task
             spire.build();
+            #pragma omp task
+            heights.build();
             city.build();
         }
     }
