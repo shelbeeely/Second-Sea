@@ -463,7 +463,8 @@ struct Shader {
             // moonlight from above, and from below by what glows in the trenches.
             if(id==2){
                 // Columns, each cut off at its own heights, and in bundles that lean a little.
-                const float lean=q.x/12.5f+1.6f*field.n(q.x*.012f,q.y*.004f)+.0035f*q.y,col=floorf(lean),in=fract(lean)-.5f,own_=rnd(hash32(uint32_t(int(col)+977)));
+                const float run=q.x+(q.x<0?1.f:-1.f)*min(0.f,q.z);        // round the corners the columns go on
+                const float lean=run/12.5f+1.6f*field.n(q.x*.012f,q.y*.004f)+.0035f*q.y,col=floorf(lean),in=fract(lean)-.5f,own_=rnd(hash32(uint32_t(int(col)+977)));
                 const V lie=n;const float cut=q.y/(95+130*own_)+own_*9,joint=ss(.035f,.008f,abs(fract(cut)-.5f)),face_=rnd(hash32(uint32_t(int(col)*131+int(floorf(cut+.5f)))+5));
                 n=norm(n+V{in*1.3f,.10f-.5f*joint,.25f*(face_-.5f)});base=V{.055f,.061f,.066f}*((.70f+.6f*face_)*(1-.75f*ss(.36f,.5f,abs(in)))*(1-.45f*joint)*(.22f+1.5f*sq(clamp(.25f+.75f*dot(lie,norm(V{.80f,.35f,.42f}))))))*(1+.5f*fbm3(q*.03f,4));
                 const float bed=(FLOOR-Kept::GROUND)/Kept::CITY,up=.5f+.5f*n.y,east=ss(620,1180,q.x),cleft=expf(-sq((q.x+655)/170));

@@ -183,7 +183,10 @@ void Plate::skyline(){
     if(c.shot==6){const Dive d(c.t);g.spot=d.glow()*3.4f;g.beam=d.beam;g.at=d.head+Dive::CITY;}
     const float lift=1.45f;                // the wide needs more light to read
     g.city*=lift;
-    Murk murk{1.f/1250,c.city*lift*1.30f,c.t,1080.f,c.flash};
+    // While the walls come in, the lens draws back much further than one could see in this water.
+    // It stays as clear between them as it was, or the city would go out before the glass is there.
+    const float drawn=c.held?min(1.f,2175/(c.pull.street.z+Pull::HEART.y*-1)):1.f;
+    Murk murk{drawn/1250,c.city*lift*1.30f,c.t,1080.f,c.flash};
     murk.day=day;murk.lights();
     fore.assign(img.size(),0);hid.assign(img.size(),0);
     const float among=c.whales.size()>1?c.whales[1].among:0;

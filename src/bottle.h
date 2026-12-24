@@ -53,8 +53,6 @@ struct Bottle {
     static inline thread_local bool sees=false;
     static inline bool flat=true;                          // the checks draw a frame both ways
     Scene coast,streets;Rig night,deep,city;Murk murk;
-    // The tower and the city stand at two scales, as they do in the film. Both
-    // settle in the first two seconds, while the lens is still close.
     const float KT,KC;const V T,C;                         // the lamp, and the middle of the city
     // What the walls bend. They come into the picture as clear as air.
     const float GL,WA;
@@ -86,13 +84,13 @@ struct Bottle {
         // Whole buildings only, and the tall ranks of the skyline along the back wall
         // and the sides. Their feet go down into the silt, so they stop short of the surface.
         streets.all.push_back(Instance::turned(kept().city));streets.all.push_back(Instance::turned(seamount().mesh));streets.all.push_back(Instance::turned(seamount().halls));
-        auto rank=[&](float x,float z,float drop,float turn){streets.all.push_back(Instance::turned(kept().spire,V{x/Kept::CITY+Kept::MIDDLE.x,-drop,z/Kept::CITY+Kept::MIDDLE.y},turn));};
+        auto rank=[&](float x,float z,float drop,float turn){streets.all.push_back(Instance::turned(kept().spire,V{x/Kept::PLAN+Kept::MIDDLE.x,-drop,z/Kept::PLAN+Kept::MIDDLE.y},turn));};
         rank(3.9f,-2.75f,150,0);rank(.75f,-3.45f,90,1.9f);rank(2.6f,-3.4f,230,3.6f);rank(-.55f,-3.5f,190,.8f);rank(4.45f,-1.5f,330,2.6f);
-        const float grow=mix(1.f,Sights::GROWN,L.grown);sights().far(streets.all,kept(),true,grow);sights().put(streets.all,t,grow);
+        sights().far(streets.all,kept(),true);sights().put(streets.all,t);
         Rig& g=night;g.seconds=t;g.lamp=c.power;g.gate=1;g.berth=c.berth;std::copy(c.arch,c.arch+5,g.arch);g.city=1;g.dry=true;g.dir=norm(V{.62f,.60f,.35f});g.key=V{.40f,.55f,.66f}*1.8f;g.zenith={.030f,.055f,.075f};g.skyline={.085f,.140f,.165f};g.ground={.010f,.050f,.045f};
         Rig& u=deep;u=g;u.under=true;u.lamp=0;u.dir=norm(V{.25f,.95f,.30f});u.key=V{.16f,.62f,.72f}*1.5f;u.zenith=V{.030f,.150f,.180f};u.ground=V{.016f,.420f,.230f};
         Rig& k=city;k.under=true;k.dir={0,1,0};k.key={};k.zenith=V{.006f,.030f,.040f};k.ground=V{.006f,.120f,.055f};k.city=1.9f;k.seconds=t;
-        murk=Murk{1.f/1500,1.45f,t,680.f,0};murk.lights();
+        murk=Murk{Kept::SMALL/1500,1.45f,t,680.f,0};murk.lights();
         // The lamps end at the brink of the shelf. Below it only the trenches glow.
         murk.brink=30;murk.deep[0]={{1130,-1080,120},300,2.1f,{.04f,.42f,1.15f}};murk.deep[1]={{-655,-1120,170},190,2.4f,{.03f,.36f,.92f}};
     }
@@ -174,8 +172,8 @@ struct Bottle {
     // The room is ashore: a plain window with its curtains drawn back, and the night over the sea.
     V window(V o,V d,float soft)const{
         const float z=-62;if(d.z>=-1e-4f)return room(d);const float s=(z-o.z)/d.z;const V p=o+d*s;
-        const float X=p.x-26,Y=p.y,HALF=32,LOW=-10,TOP=26.5f,edge=.12f+soft*.07f;
-        V wall=V{.0085f,.0080f,.0085f}*(.7f+.5f*ss(-40,40,p.y))+V{.046f,.026f,.011f}*expf(-(sq(p.x+62)+sq(p.y-6))/sq(46));
+        const float X=p.x-26,Y=p.y-UP,HALF=32,LOW=-10,TOP=26.5f,edge=.12f+soft*.07f;
+        V wall=V{.0085f,.0080f,.0085f}*(.7f+.5f*ss(-40,40,Y))+V{.046f,.026f,.011f}*expf(-(sq(p.x+62)+sq(Y-6))/sq(46));
         wall*=.88f+.12f*ss(.10f,.42f,abs(fract(p.x/7.4f)-.5f));                       // striped paper
         // Heavy curtains, drawn back.
         const float in=abs(X)-HALF-.5f;if(in>-.5f&&in<19){
@@ -218,12 +216,12 @@ struct Bottle {
         }
         V c=window(o,d,soft);return d.z<0?c:room(d);
     }
-    V lampAt=V{-60,30,40};
+    V lampAt=V{-60,UP+30,40};
     float shadowed(V p,V to)const{                        // soft shadow of the bottle and its plinth from the lamp
         const V d=norm(to-p);const float A=d.x*d.x+d.z*d.z,near=-(p.x*d.x+p.z*d.z)/A;
         if(near<-12||sq(p.x+d.x*near)+sq(p.z+d.z*near)>sq(11))return 1;
         float solid=1,glass=1;
-        for(float s=.3f;s<56&&p.y+d.y*s<21.5f;){
+        for(float s=.3f;s<56&&p.y+d.y*s<UP+21.5f;){
             const V q=p+d*s;const float a=min(plinth(q),cap(q)),b=Flask::outer(q),soft=.25f+.085f*s;
             solid=min(solid,ss(-1,1,a/soft));glass=min(glass,mix(.42f,1.f,ss(-1.4f,1,b/soft)));s+=max(.45f,.7f*min(abs(a),abs(b)));
         }
@@ -258,7 +256,7 @@ struct Bottle {
         const V beam=norm(V{sinf(c.turn),-.02f,cosf(c.turn)});
         for(int i=0;i<N;i++){
             const V p=o+d*((i+rnd(seed+i))*step);
-            const float deck=ss(5.2f,8.8f,p.y)*ss(14.4f,11.6f,p.y);
+            const float deck=ss(5.2f,8.8f,p.y-UP)*ss(14.4f,11.6f,p.y-UP);
             const float n=deck>0?fbm3(V{p.x*.75f+3,p.y*1.2f-1,p.z*.75f},4)+.42f*fbm3(p*2.4f+V{4,0,7},3):0;
             const float rho=deck*ss(.02f,.55f,n+.16f)*1.05f+.012f+.040f*expf(-max(0.f,p.y)/.45f);
             const V toLamp=lamp-p;const float l2=dot(toLamp,toLamp);
@@ -279,7 +277,7 @@ struct Bottle {
     }
     // The bottle keeps its own night: a dark that pales to the sea, and stars.
     V dusk(V p,V d)const{
-        const float up=clamp(p.y/14);
+        const float up=clamp(p.y/(14+UP));
         V sky=mix(V{.075f,.150f,.185f},V{.006f,.018f,.036f},powf(up,.62f));
         // Weather far off, banked behind the tower.
         const float a=atan2f(p.x,-p.z),bank=fbm3(V{a*2.6f,p.y*.62f+3,.7f},5)+.35f*fbm3(V{a*7,p.y*1.9f,4},4);
@@ -330,7 +328,9 @@ struct Bottle {
         const V glow=murk.along(co,d,at/KC,through,rnd(seed+3));
         // light combed down through the ripples
         const V mid=o+d*(at*.5f);const float comb=ss(-.1f,.9f,field.f(mid.x*120+mid.y*28,mid.z*92+t*9))*ss(-3.2f,-.2f,mid.y);
-        return back*through+glow+V{.020f,.085f,.095f}*(comb*.8f*(1-expf(-at*.34f)));
+        // The open water round the mountain is blue with what comes down from above, and darker with depth.
+        const V open=V{.012f,.085f,.135f}*((1-expf(-.26f*max(0.f,at-2.2f)))*(.30f+.95f*ss(FLOOR,-.1f,mid.y))*(.85f+.35f*field.n(mid.x*.55f+3,mid.y*.8f+mid.z*.3f)));
+        return back*through+glow+open+V{.020f,.085f,.095f}*(comb*.8f*(1-expf(-at*.34f)));
     }
     // From the inner wall out into the room, through the thickness of the glass.
     V out(V p,V d,V n,float from,uint32_t seed,int depth)const{
@@ -353,7 +353,7 @@ struct Bottle {
     float stroke(float d,float half)const{return clamp((half-abs(d))/(1.4f*thin)+.5f)*min(1.f,2*half/thin);}
     // A double line round the front pane, its corners taken back in steps.
     float frame(V p)const{
-        const float X=Flask::BODY.side(p.y)-Flask::BODY.cut-.17f,x=abs(p.x),y=abs(p.y-.45f);float d=1e9f;
+        const float X=Flask::BODY.side(p.y)-Flask::BODY.cut-.17f,x=abs(p.x),y=abs(p.y-UP-.45f);float d=1e9f;
         for(int i=0;i<3;i++)d=min(d,max(x-X+.36f*i,y-9.25f+.36f*(2-i)));
         return max(stroke(d,.034f),stroke(d+.14f,.015f));
     }
@@ -449,11 +449,11 @@ struct Bottle {
         return V{.012f,.150f,.088f}*(.55f+.5f*field.n(p.x*1.7f,p.z*1.7f))+V{.62f,.50f,.24f}*expf(-dot(q,q)/6);}
     V bottle(V p,V d,V n,uint32_t seed,P off,int depth)const{              // p on the outer wall, looking in
         float leaf=0;
-        if(p.y>14.6f&&label({atan2f(p.x,p.z)*Flask::NECK,p.y-Flask::BAND},leaf)){
+        if(p.y>UP+14.6f&&label({atan2f(p.x,p.z)*Flask::NECK,p.y-Flask::BAND},leaf)){
             const V r=d-n*(2*dot(d,n));const float l2=dot(lampAt-p,lampAt-p);
             return mix(V{.0045f,.0065f,.0095f}*(.6f+2900.f/l2*max(0.f,dot(n,norm(lampAt-p))))+room(r)*.035f,gilt(p,d,n),leaf);
         }
-        if(p.z>Flask::DEEP-1&&n.z>.9f&&p.y<10.3f)leaf=frame(p);
+        if(p.z>Flask::DEEP-1&&n.z>.9f&&p.y<UP+10.3f)leaf=frame(p);
         const V gold=leaf>0?gilt(p,d,n)*leaf:V{};if(leaf>.97f)return gold;
         const float c=-dot(d,n),f=fresnel(c,1,GL);
         const V r=d-n*(2*dot(d,n));V col=around(p,r,6)*f+room(r)*(f*.6f*mix(.25f,1.f,away));
@@ -491,7 +491,7 @@ struct Bottle {
     V turned(V p,V d,V n,V base,float gloss,float power)const{             // plinth, cork and cap: plain lit solids
         const V l=lampAt-p;const float l2=dot(l,l);const V u=l/sqrtf(l2);
         V c=base*(V{1,.60f,.29f}*(2900.f/l2*max(0.f,dot(n,u)))+V{.30f,.52f,.60f}*(.10f*max(0.f,dot(n,norm(V{.8f,.5f,.3f}))))+V{.016f,.022f,.026f});
-        if(p.y<-9)c+=V{.004f,.030f,.017f}*(ss(FOOT-2,FOOT,p.y)*max(0.f,.25f+n.y));
+        if(p.y<UP-9)c+=V{.004f,.030f,.017f}*(ss(FOOT-2,FOOT,p.y)*max(0.f,.25f+n.y));
         c*=.35f+.65f*ss(DESK-.2f,DESK+1.6f,p.y);
         const V r=d-n*(2*dot(d,n));const float f=.04f+.9f*powf(1-max(0.f,-dot(d,n)),5);
         return c+(room(r)+V{1,.62f,.3f}*(.8f*powf(max(0.f,dot(r,u)),power)))*(f*gloss);

@@ -227,22 +227,17 @@ struct Sights : Letters {
         }
     }
     // The air scrapers, their crowns just under the surface, and the northern end of the city.
-    // In the bottle (`corked`) the first grow with the depth of the water, up to HIGHER, and the
-    // second stands nearer.
-    static constexpr float HIGHER=1.30f;
-    void far(vector<Instance>& all,const World& built,bool corked=false,float grow=1)const{
-        Instance a=Instance::turned(built.heights);a.y=a.y*(1/mix(1.f,HIGHER,clamp((grow-1)/(GROWN-1))));all.push_back(a);
+    // In the bottle (`corked`) the second stands nearer.
+    void far(vector<Instance>& all,const World& built,bool corked=false)const{
+        all.push_back(Instance::turned(built.heights));
         const float near=corked?Rapture::NEARER:1.f,k=Rapture::LARGE*near;
         Instance n=Instance::turned(north,Rapture::LENS+(Rapture::NORTHERN-Rapture::LENS)*near);for(V* v:{&n.x,&n.y,&n.z})*v=*v*(1/k);all.push_back(n);
     }
-    // The quarter, its names and the other bathysphere. In the bottle the names grow on
-    // the roofs as the lens draws off, or nobody could read them at the end.
-    void put(vector<Instance>& all,float t,float grow=1)const{
+    // The quarter, its names and the other bathysphere.
+    void put(vector<Instance>& all,float t)const{
         all.push_back(Instance::turned(quarter));all.push_back(Instance::turned(route));
         for(int k=0;k<4;k++){
-            const Sign& s=SIGNS[k];const float f=(grow-1)/(GROWN-1);Instance i=Instance::turned(word[k],s.at+V{s.aside*ss(0,.35f,f),.13f*s.at.y*f,0});
-            for(V* v:{&i.x,&i.y,&i.z})*v=*v*(1/grow);
-            all.push_back(i);
+            all.push_back(Instance::turned(word[k],SIGNS[k].at));
         }
         if(t>50)all.push_back(round(t));
         for(int k=0;k<2;k++)all.push_back(afar(k,t));

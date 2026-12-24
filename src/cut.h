@@ -25,12 +25,15 @@ constexpr float SEA=-368;            // mean sea level in the lighthouse's own f
 struct Pull {
     static constexpr float FROM=43.5f;              // the first frame, on the clock that leaves the ride out
     static constexpr float PACE=.5f;                // how fast the walls come in; the sea and the whales keep their own time
-    static constexpr float NEAR=8.5f,MID=21,FAR=97; // from the lens to the middle of the bottle: at first, held close, and at the end
+    static constexpr float NEAR=8.5f,MID=16.5f,FAR=97; // from the lens to the middle of the bottle: at first, held close, and at the end
     static constexpr float CLOSE=49,LEAVE=51.2f,WHOLE=54.7f;                       // held close from and to; all of the bottle from then on
-    static constexpr float KT0=.565f*(NEAR+1)/1500,KT1=Kept::TOWER,KC0=(NEAR-.2f)/2170,KC1=Kept::CITY;
-    static constexpr float KS0=.92f*(NEAR-3)/1500,KS1=.0046f;                      // a unit of the sign, which hangs close behind the front pane
+    // One scale for the lighthouse, the sign and the city, in every frame.
+    // Each stands as far behind the glass as makes it the size that it had on the open sea, and
+    // from then on nothing moves against the rest. While the walls come in, all of it together goes
+    // down to the size that it has in the bottle, about a point on the water in the middle.
+    static constexpr float TOWER=NEAR-Kept::PLAN*1500/.565f,SIGN=NEAR-Kept::PLAN*1500/.92f;
     static constexpr P HEART={477,-420};            // the great bell, in the city's own plan
-    float F,KT,KC,KS,yaw;                           // lens; the three scales; the tower's turn
+    float F,KT,KC,KS,yaw;                     // lens; the scale; the tower's turn
     P centre,lamp;                                  // the principal point; the lamp in the picture
     V eye,kept,town,street,sign;                    // lens, lamp and city in the bottle; the lens in the city's units; the water under the sign
     float glass,water,traced,shown;                 // what the walls bend so far; the real interior; the room
@@ -40,7 +43,7 @@ struct Pull {
     // `still` is the time in there. And while the lens rests, held close (1) and at the end (2),
     // it rests entirely: Plate::bottle draws nothing twice that has not changed.
     static constexpr float CALM=47.2f;
-    float still,grown;int rest;                     // `grown`: how far the names have grown on the roofs
+    float still;int rest;
     static float ratio(float a,float b,float f){return a*powf(b/a,f);}
     // How far the lens has drifted since the farewell began, a little at a time.
     static float drift(float seconds){return (seconds-36)/(9+1.2f*RIDE);}
@@ -52,25 +55,24 @@ struct Pull {
         // and city fill the glass, and rests there to be read. The second lets go of all
         // that, and there is a bottle on a table by a window.
         const float s=clamp((late-FROM)/(CLOSE-FROM)),a=mix(smooth(s),1-powf(1-s,1.8f),ss(0,.9f,s)),q=clamp((late-LEAVE)/(WHOLE-LEAVE)),b=q*q*q*(q*(q*6-15)+10);
-        const float f=ss(FROM,47.6f,late);                                         // the scales settle before the lens does
+        const float f=ss(FROM,47.6f,late);                                         // what little still has to settle does so before the lens
         const float ez=NEAR*powf(MID/NEAR,a)*powf(FAR/MID,b);
-        F=mix(mix(1500.f,1750.f,a),2040.f,b);KT=ratio(KT0,KT1,f);KC=ratio(KC0,KC1,f);KS=ratio(KS0,KS1,f);
+        F=mix(mix(1500.f,1750.f,a),2040.f,b);const float less=ratio(1,Kept::SMALL,f);KT=KC=KS=Kept::PLAN*less;
+        auto held=[&](V p){const float mid=.187f/(1-Kept::SMALL);return V{mid+(p.x-mid)*less,p.y*less,p.z*less};};
         yaw=mix(.20f-.03f*u,.14f,ss(.1f,.95f,a));
         centre={mix(mix(960.f,930.f,ss(.3f,1,a)),900.f,b),mix(mix(286.f,240.f,a),300.f,b)};
-        const float above=mix(6.76f+84*powf(a,.75f),186.f,b);                      // the lens over the water, in pixels at the tower
-        kept={mix(-2.257f,-2.60f,f),-SEA*KT-.02f*f,mix(-1.f,-1.55f,f)};
+        const float above=mix(6.76f+84*powf(a,.75f),186.f+UP*2040/FAR,b);                      // the lens over the water, in pixels at the tower
+        kept=held({-2.404f,0,TOWER});kept.y=-SEA*KT-.02f*f;
         const float d=ez-kept.z;
         lamp.x=mix(mix(610-8*u,688.f,ss(.2f,1,a)),700.f,b);
         eye={kept.x+(centre.x-lamp.x)*d/F,above*d/F,ez};
         lamp.y=centre.y+F*(eye.y-kept.y)/d;
-        const V end=Kept::place(HEART);
-        town={mix(1.671f,end.x,ss(FROM,46.4f,late))-HEART.x*KC,mix(-2.528f,end.y,f),mix(.2f,end.z,f)-HEART.y*KC};
+        town=held({1.671f,mix(-2.528f,Kept::GROUND/Kept::SMALL,f),.2f});town.x-=HEART.x*KC;town.z-=HEART.y*KC;
         // It fits as it hangs, and only eases over from under the lamp.
-        sign={mix(1.05f,1.25f,f),0,3};hung=ss(43.5f,44.7f,t);
-        grown=.35f*ss(.80f,1,s)+.65f*ss(0,.8f,q);
+        sign=held({1.19f,0,SIGN});hung=ss(43.5f,44.7f,t);
         street=(eye-town)/KC;
         glass=ss(43.55f,44.5f,t);water=ss(43.7f,45.9f,t);traced=ss(44.8f,45.7f,t);    // by then the tallest roof is under
-        shown=ss(11,21,ez);
+        shown=ss(11,MID,ez);
     }
     // The row where the water in the glass ends, against its far wall.
     float brink()const{return centre.y+F*eye.y/(eye.z+Flask::BODY.front(0)-WALL);}

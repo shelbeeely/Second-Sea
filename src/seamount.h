@@ -7,7 +7,7 @@
 // The city goes on inside the rock: halls with their windows in the face of it, one below the
 // other, shafts for the bathyspheres between them, and tubes along the cliff.
 struct Seamount {
-    static constexpr float BED=(FLOOR-Kept::GROUND)/Kept::CITY,WEST=-1340,EAST=1300;       // the floor of the glass; past both walls
+    static constexpr float BED=(FLOOR-Kept::GROUND)/Kept::CITY,WEST=Kept::WEST,EAST=Kept::EAST;       // the floor of the glass
     // How far south the face stands, at a height given by its share of the way down.
     static float face(float x,float v){
         const float broad=field.n(x*.0042f+3,v*1.1f),rib=fbm3(V{x*.013f,v*1.3f,2},4),fine=field.n(x*.05f,v*9);
@@ -46,8 +46,18 @@ struct Seamount {
     }
     Seamount(){
         dig();
-        constexpr int NX=440,NY=150;vector<V> at((NX+1)*(NY+1)),lie(at.size());auto of=[](int i,int j){return size_t(j)*(NX+1)+i;};
-        for(int j=0;j<=NY;j++)for(int i=0;i<=NX;i++){const float v=float(j)/NY,x=mix(WEST,EAST,float(i)/NX);at[of(i,j)]={x,-13+BED*1.01f*powf(v,1.15f),j?face(x,v):8.f};}
+        // Its face goes round three sides: up the west, along the front and back up the east.
+        // `along` is measured along the front, and goes on past both ends of it.
+        constexpr int NX=760,NY=150;constexpr float ROUND=190,BACK=1500,SIDE=ROUND*PI/2+BACK;
+        struct Edge {P at,out;};
+        auto edge=[&](float along)->Edge{
+            const float lo=WEST+ROUND,hi=EAST-ROUND,past=along<lo?lo-along:max(0.f,along-hi),s=along<lo?-1.f:1.f,a=min(past/ROUND,PI/2),on=max(0.f,past-ROUND*PI/2);
+            return{{(along<lo?lo:min(along,hi))+s*ROUND*sinf(a),8-ROUND+ROUND*cosf(a)-on},{s*sinf(a),cosf(a)}};};
+        vector<V> at((NX+1)*(NY+1)),lie(at.size());auto of=[](int i,int j){return size_t(j)*(NX+1)+i;};
+        for(int j=0;j<=NY;j++)for(int i=0;i<=NX;i++){
+            const float v=float(j)/NY,x=mix(WEST+ROUND-SIDE,EAST-ROUND+SIDE,float(i)/NX);const Edge e=edge(x);
+            const float away=j?(face(x,v)-8)*mix(1.f,.62f,abs(e.out.x)):0,top=mix(-13.f,min(-13.f,Rapture::ground(e.at-e.out*40)-6),abs(e.out.x));
+            const P p=e.at+e.out*away;at[of(i,j)]={p.x,mix(top,-13+BED*1.01f,powf(v,1.15f)),p.y};}
         for(int j=0;j<=NY;j++)for(int i=0;i<=NX;i++)lie[of(i,j)]=norm(cross(at[of(i,min(j+1,NY))]-at[of(i,max(j-1,0))],at[of(min(i+1,NX),j)]-at[of(max(i-1,0),j)]));
         auto tri=[&](size_t a,size_t b,size_t c){mesh.tri(at[a],at[b],at[c],lie[a],lie[b],lie[c],SEABED,2);};
         for(int j=0;j<NY;j++)for(int i=0;i<NX;i++){const size_t p=of(i,j+1),q=of(i+1,j+1),u=of(i+1,j),v=of(i,j);tri(p,q,u);tri(p,u,v);}
