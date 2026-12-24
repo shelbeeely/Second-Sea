@@ -2,7 +2,7 @@
 
 **Status:** active development brief; supersedes conflicting creative restrictions in revision-1 documents.  
 **Branch:** `creative-direction-v2`  
-**Target cut:** 63 s / 1,512 frames / 24 fps. The first three beats keep the timing of the 45-second cut. The whale's leap after them is gone: on 2026-12-23 the owner asked for her never to come out of the water. The fifth beat lasts as long as the bathysphere's way down needs. The sixth, the bottle, was asked for on 2026-12-22 and slowed down on 2026-12-23, when the owner also asked for the whale scene over the city to be merged with the descent.
+**Target cut:** 63 s / 1,512 frames / 24 fps. The first three beats keep the timing of the 45-second cut. The whale's leap after them is gone: on 2026-12-23 the owner asked for her never to come out of the water. The fifth beat lasts as long as the bathysphere's way down needs. The sixth, the bottle, was asked for on 2026-12-22 and slowed down on 2026-12-23, when the owner also asked for the whale scene over the city to be merged with the descent. On 2026-12-24 the owner asked for the glow of the city on the whale, a softer way from her eye to the next scene, lightning and thunder in place of the lighthouse's sounds, and versions in HDR for a Samsung TV and a Pixel 10. The length and the cuts stay.
 
 ## 1. Creative mandate
 
@@ -37,19 +37,20 @@ The current master is a technical baseline, not an approved creative final. The 
 
 ## 4. Soundtrack — new composition, not another mix
 
-**Implemented, not yet approved by ear.** `score.py` is now a new composition, described in the [score map](SCORE_MAP_V2.md). On 2026-12-23 its cheerful passage for the way down was replaced at the owner's request. The note below refers to the score it replaced.
+**Implemented, not yet approved by ear.** `score.py` is now a new composition, described in the [score map](SCORE_MAP_V2.md). On 2026-12-23 its cheerful passage for the way down was replaced at the owner's request, and on 2026-12-24 the sounds of the lighthouse. The note below refers to the score it replaced.
 
 The earlier `score.py` was a procedural sketch. Its bowed-harmonic chord bed, felt-key/piano synthesis, melody and current chord progression are not protected creative decisions. They must not simply be normalized, re-EQ'd, or given more Foley and called a new score.
 
 ### Musical identity
 Create a new, original score with a clear dramatic arc and a distinct Rapture-era palette:
-- **Surface world:** sparse, intimate, fragile. Wind, low ocean pressure and a distant maritime signal leave real negative space.
+- **Surface world:** sparse, intimate, fragile. Wind, low ocean pressure and a distant maritime signal leave real negative space. (Since 2026-12-24 there is no maritime signal to hear. Thunder has its place.)
 - **The call:** the lighthouse's three-note identity is clear, deliberate and acoustically distant. Preserve its recognizable contour (A4–D5–E5) unless a later motif study documents a better reason to change it.
+  - **Owner's decision, 2026-12-24:** the lighthouse has no sound any more. The owner asked: "can we change the lighthouse sounds? It's not feeling right anymore, swap it out for Lightning and thunder?" The horns with their echo, the clockwork and motor of the optic and the music box are gone, and thunder follows real bolts. The lamp still flashes three times, silently. The contour itself is kept: now only the whale sings it, an octave lower (next point).
 - **The answer:** the whale answers the same contour in a lower register (A3–D4–E4), but with a breath-like, vocal and non-mechanical timbre.
 - **Recognition** (there was a breach here; see the target cut above): the score grows through orchestration and harmony, not simply increased volume. The whale should remain emotionally legible; avoid horror stingers.
 - **Mother and calf:** reduce density and allow the two voices to have distinct registers and phrases. The calf is not a duplicate of the mother.
 - **Rapture reveal:** introduce a new harmonic world and unmistakable musical transformation. Use original synthesized/algorithmic timbres suggesting bowed metal, muted brass, low strings, mechanical resonance, distant phonograph coloration and submerged room acoustics. The reveal must feel awe-filled, mournful and slightly uncanny—not a generic bass drop or action hit.
-- **Farewell:** bring back the lighthouse/whale motif with changed harmony and orchestration so the ending resolves emotionally while leaving the hidden city mysterious.
+- **Farewell:** bring back the lighthouse/whale motif with changed harmony and orchestration so the ending resolves emotionally while leaving the hidden city mysterious. (Since 2026-12-24 it comes back as light only: three silent flashes at the farewell and three in the bottle, with a far bolt and its thunder.)
 
 ### Composition requirements
 - Write a new section map, harmonic plan, motif variations, instrumentation plan and cue sheet before implementing the new renderer.
@@ -77,6 +78,8 @@ Retain the story and shot grammar while raising the authored quality:
 - Whale anatomy and motion must prioritize silhouette, mass, momentum and believable mother/calf relationship. Avoid visible mesh seams, intersections and robotic synchrony.
 - Rapture entrance needs physically readable door thickness, the round volume of the bathysphere, porthole and lamps. It swims free, without a track, at the owner's request of 2026-12-23. It should be discovered through lighting and movement, not merely exposed as a flat graphic.
 - Use restrained cinematic contrast, controlled warm/cool separation, consistent grain and highlight roll-off. No overdone bloom or teal/orange cliché.
+- Lightning is drawn as real bolts, at the owner's request of 2026-12-24 ("I definitely want lighting bolts"). They light everything around them, and no more than three flashes may fall in any one second.
+- The versions in HDR are graded scene by scene, for each screen on its own, at the same request. The [Visual Bible](VISUAL_BIBLE.md#scene-grades) has the targets. Peak brightness is kept for bolts and small highlights.
 - Camera movement should feel intentional and continuous; no camera movement exists only to show off procedural detail.
 
 ## 6. Story and runtime
@@ -86,7 +89,7 @@ The first three beats start where they always did. Two of them were restaged and
 2. The call (144–251)
 3. Undertow (252–359)
 4. Iris (360–503)
-5. The second sea (504–1187), with the bathysphere's whole way from the dock in the lighthouse to the arches of the station, and the whales on it
+5. The second sea (504–1187), which opens as her eye closes (since 2026-12-24), with the bathysphere's whole way from the dock in the lighthouse to the arches of the station, and the whales on it
 6. The bottle (1188–1511), added at the owner's request
 
 Do not change timings just to fit the old score. If the new composition needs a different phrase length, propose a timing adjustment with an animatic and update every frame-based cue, physics bake range, storyboard and test together.

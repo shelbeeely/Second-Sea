@@ -7,7 +7,7 @@ This is a visual treatment of the existing 45-second film, not a new story or ed
 ## Invariants
 - Keep the lighthouse on its isolated rocky Atlantic island.
 - Keep all seven shots, their frame ranges, camera choreography and timing.
-- Keep the mother whale, calf, three-note call/answer, breach and original score.
+- Keep the mother whale, calf, three-note call/answer, breach and original score. *(Of these the breach and the lighthouse's part of the call are gone, at the owner's request of 23 and 24 December 2026. The lamp flashes three times without a sound, and only the whale sings the three notes.)*
 - Keep the deterministic, offline code-only asset pipeline. No generated image, video, audio, texture, mesh or font assets.
 - Keep the existing original-cut branch available.
 

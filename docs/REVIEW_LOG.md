@@ -1,5 +1,47 @@
 # Render Review Log and Acceptance Gates
 
+## The glow of the city, her eyelid, a storm, and versions for two screens — 24 December 2026
+
+The owner asked for three changes to the film: "Can we add the glow of the city to the whale in the first scene? Also the transition going from the eye to the next scene is kinda abrupt how can we transition that better? Also can we change the lighthouse sounds? It's not feeling right anymore, swap it out for Lightning and thunder?" Then: "I definitely want lighting bolts. Scene-specific HDR grading". And versions for their own screens: a Samsung 55" Crystal UHD with an onn 20" soundbar, and "My Pixel 10 deserves its own mastering profile as well". They approved a plan for this. After that they asked: "Can we also have a 60fps version for the Samsung?" So there is one.
+
+**The plan is approved. No picture and no sound is.** The film is still 63 seconds, 1,512 frames, in the same six shots.
+
+| Point | Before | Now | Decided by |
+|---|---|---|---|
+| Whale's first scene, 0:10.5–0:15 | Lit from above only | The city's glow reaches her: green with a little amber on her belly, growing as she rises. No buildings yet, and no drop at the cut 359/360 | The owner |
+| From her eye to the sea, 0:21 | A hard cut from her eye to the surface | She closes her eye. The lid comes down at 486–498, it is almost dark until 505, and the sea opens from the horizon outwards by 526. Heartbeat, near silence, then surf | The owner chose the eyelid |
+| Sounds of the lighthouse | Horns with an echo, the clockwork and motor of the optic, a music box in the bottle | Gone. The lamp flashes three times as before, silently. The horn under the whale's song is gone too, and so is the one in the music at 42 s: only she sings the three notes | The owner: thunder everywhere |
+| Lightning | The sky lit up twice, at 3.65 and 9.98 s | Nine strikes, most of them drawn as real bolts ([table](../PRODUCTION.md#the-storm)). The one at 9.00 s hits the winged statue. The old one at 9.98 s is gone | The owner: real bolts |
+| Thunder | Twice | After each strike, later and duller the further off it is. In the bottle one tiny roll, and otherwise almost silence | The owner |
+| Light in the air | Rain took on colour only close to the lamp | They shine where the beam or a bolt meets them. The city's silhouettes step back in layers of haze | The plan |
+| Sound that moves | Most sounds stood still | Sounds move with the picture, with a slight Doppler shift on the whales. Water and glass muffle more with distance. The bathysphere and the lock ring like metal | The plan |
+| HDR | None | A grade for each scene and each screen ([table](VISUAL_BIBLE.md#scene-grades)). The 720p film keeps its look | The owner |
+| Screens | One film in several sizes | Versions for the TV and for the Pixel 10, each at 24 and 60 fps, with their own frame and sound, an archive master, and two test clips | The owner |
+
+The brief had asked to keep the lighthouse's three-note call. The owner's decision is noted there beside the old line ([Creative Direction](CREATIVE_DIRECTION_V2.md)).
+
+To be filled in when the branches are together:
+
+- Tests: `TODO(measure)`, the run and its commit.
+- The film in the `fast` size: `TODO(measure)`, frames and length after decoding, loudness and peak in stereo and in 5.1.
+- Search for sudden jumps in all 1,512 frames: `TODO(measure)`, the places that stood out and why.
+- Fully black frames between 486 and 526: `TODO(measure)`. At most two are allowed.
+- Most flashes in any one second, with the lamp and the second flicker of each bolt counted: `TODO(measure)`. At most three are allowed. The closest places are 6.75–7.75 s and 22.50–23.50 s.
+- Grade, Samsung: `TODO(measure)`, nits at 88, 180, 216, 330, 380, 610, 680, 1060 and 1340.
+- Grade, Pixel: `TODO(measure)`, nits at the same frames.
+- Steps left in a dark gradient after encoding, for each screen: `TODO(measure)`.
+- Soundbar mix: `TODO(measure)`, loudness and peak.
+- Phone mix: `TODO(measure)`, loudness, peak and what is lost in mono.
+- Test clips: `TODO(measure)`, the runs, sizes, lengths and values read back, with and without HDR10+, and the clip at 60 fps.
+- Time and size of the full versions: `TODO(measure)`, once they have been asked for.
+
+Still open:
+
+- **The owner's verdict on all of it, in motion and with sound.**
+- Nobody here can see the TV or the phone, or hear their speakers. The test clips are for that. How to play them is in the [README](../README.md#versions-for-a-samsung-tv-and-a-pixel-10).
+- Whether the TV plays FLAC from a file, and whether VLC on the phone keeps HDR. The clips show both.
+- The full versions wait until the owner asks for them.
+
 ## One film, two sound tracks — 24 December 2026
 
 The owner asked for both kinds of sound to be in the film, so that the person watching can decide. The separate file for Spatial Audio, one day old, is gone. Every `.mp4` has **Stereo**, which is on at first, and **5.1 Surround** beside it. The pictures and both mixes are the same as before.
