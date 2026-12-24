@@ -1,7 +1,7 @@
 """Original score and Foley. No sampler, synthesizer plug-ins or sound files.
 
 All times are seconds except the MIDI pitches, on the clock the picture is timed
-by. That clock has two gaps in it, which the film steps over: `film_time` closes them,
+by. The film takes pieces of that clock in an order of its own: `film_time` puts them there,
 and does so in one place only, where a sound is laid into the mix. The picture cuts between two
 worlds, so the sound does too: every ambience bed is authored twice, above and
 below the waterline, and one curve decides which side of it the lens is on, or
@@ -23,8 +23,10 @@ SR = 48000
 RIDE = 21                        # seconds of the bathysphere's way down, as in src/core.h
 DRAW = 6                         # and by how many the last move is drawn out
 END = RIDE + DRAW                # what the last notes are late by
-GAPS, SKIPPED = (15, 28.5), 7.5  # the clock's gaps and how long each is, as in src/core.h: five bars
-DURATION = 51 + END - 2 * SKIPPED
+# From which second of the clock each piece of the film runs, and for how long, as in src/core.h:
+# the whale, her eye, the lamp, and from the storm on all the rest.
+EDIT = [(10.5, 4.5), (22.5, 6), (6, 4.5), (30, 21 + END)]
+DURATION = sum(length for _, length in EDIT)
 N = round(SR * DURATION)
 TAU = 2 * np.pi
 # The 5.1 mix: left, right, centre, subwoofer, left and right behind.
@@ -54,8 +56,9 @@ RETURN = [(37.5, 69), (38.25, 74), (39.75, 76)]
 # Once more at the very end, as silent: the lamp in the bottle.
 KEPT = [(46.5 + END, 69), (47.25 + END, 74), (48.75 + END, 76)]
 # The storm, in seconds of the clock: when a strike is seen, how bright, and when it is
-# heard. `STORM` in src/storm.h has the same strikes. The nearest is the fourth.
-STRIKES = [(3.65, .62, 4.62), (6.75, .45, 7.35), (7.5, .70, 7.80), (9, 1.15, 9.04), (37.5, .30, 38.40),
+# heard. `STORM` in src/storm.h has the same strikes. The nearest is the fourth. The first
+# is seen after it, far out, as the storm moves off.
+STRIKES = [(33.65, .62, 34.62), (6.75, .45, 7.35), (7.5, .70, 7.80), (9, 1.15, 9.04), (37.5, .30, 38.40),
            (38.25, .22, 39.35), (39.75, .14, 41.15), (57, .10, 57.70)]
 # How all but the first of them sound: far and dull behind the lamp, nearer, overhead. Then the storm
 # moves off, and one last roll comes through the water ahead of the great wave. (km, seconds, level, side)
@@ -65,18 +68,18 @@ ROLLS = [(2.4, 3.2, .034, 0), (.9, 3.0, .048, .15), (.05, 5.4, .082, 0),
 # Start, bass, voicing, level. D minor with the third withheld until the
 # eye opens, and withheld again in the last chord. It never turns major.
 CHORDS = [
-    (0, 38, (45, 52, 57), .30),                  # D open fifth, added ninth
-    (3, 34, (41, 50, 57), .34),                  # B flat major seventh
-    (6, 38, (45, 50, 52, 57), .54),              # D suspended, and with the storm it carries the lamp alone
-    (9, 36, (43, 50, 52, 59), .54),              # C, reaching up to the E
-    (10.5, 34, (41, 50, 57, 64), .44),           # below: B flat, raised fourth
-    (12, 33, (40, 50, 55, 60), .46),
-    (13.5, 31, (43, 50, 58, 65), .60),
+    (10.5, 38, (45, 52, 57), .30),               # under water: D open fifth, added ninth
+    (12, 34, (41, 50, 57, 64), .38),             # B flat, raised fourth
+    (13.5, 31, (43, 50, 58, 65), .54),
     (22.5, 38, (45, 52, 53), .26),               # the eye: the minor third at last, and nearly nothing
     (24.75, 31, (43, 50, 58), .32),
     (26.25, 36, (43, 52, 55, 62), .42),
-    (27.75, 33, (45, 52, 55, 62), .44),          # and it leans on the cut: A, then D
-    (36, 38, (45, 53, 57, 64), .54),             # surface: she is gone, and only the light is left
+    (27.75, 33, (45, 52, 55, 62), .50),          # and it leans on the lamp: A, then D
+    (6, 38, (45, 50, 52, 57), .56),              # D suspended, and with the storm it carries the lamp alone
+    (9, 36, (43, 50, 52, 59), .56),              # C, reaching up to the E
+    (30, 38, (45, 52, 57), .36),                 # the wide sea: the fifth of the beginning
+    (33, 34, (41, 50, 57), .36),                 # B flat major seventh
+    (36, 38, (45, 53, 57, 64), .54),             # the moon is out, and only the light is left
     (38.25, 34, (41, 50, 57, 62), .54),
     (39.75, 31, (43, 50, 58, 65), .52),
     (41.25, 38, (45, 50, 53), .15),              # off down the line. The bass goes down with it, half
@@ -102,8 +105,8 @@ CHORDS = [
 ]
 # Solo line, mostly in the cello register. (start, length, pitch, level)
 MELODY = [
-    (1.5, 2.6, 57, .30), (4.5, 1.6, 53, .24),
-    (11.25, 1.4, 60, .34), (12.75, 1.4, 62, .38), (14.25, .8, 65, .46),
+    (11.25, 1.4, 60, .30), (12.75, 1.4, 62, .36), (14.25, .8, 65, .46),
+    (31.5, 2.6, 57, .30), (34.5, 1.6, 53, .24),
     (51, 1.4, 61, .40),
     (40.5 + RIDE, 1.4, 65, .44), (42 + RIDE, 1.45, 65, .50),
     (45 + END, 1.5, 65, .24), (46.5 + END, 1.5, 67, .22), (48 + END, 2.2, 64, .20),
@@ -112,7 +115,7 @@ MELODY = [
 # a beat and never a different length: as she swims up, where they break off at the cut to her eye, and all the way down
 # the line, where the bass sinks under them by half steps as the bathysphere does. (start, key), and how hard they play.
 COUNT = [
-    ([(10.5, 34), (12, 33), (13.5, 31), (15, 38)], [(10.5, .25), (13.5, .60), (15, 1.10)]),
+    ([(10.5, 38), (12, 34), (13.5, 31), (15, 38)], [(10.5, .10), (13.5, .52), (15, 1.05)]),
     ([(40.5, 38), (43.5, 37), (45.75, 36), (48, 35), (50.25, 34), (52.5, 38), (54, 34), (55.5, 31), (57, 33), (58.5, 29), (60, 31), (61.5, 34), (63, 38)],
      [(40.5, .42), (43, .62), (51, .74), (52.5, .60), (58.5, 1.15), (60, .80), (63, .10)]),
 ]
@@ -124,8 +127,8 @@ ALONE = [
     (45.75, 1.5, 77, .52), (47.25, .75, 76, .42), (48, .75, 77, .50), (48.75, .75, 80, .62), (49.5, .75, 81, .66),
     (50.25, .75, 86, .84), (51, 1.45, 85, .74),
 ]
-# It is there before anything else is.
-FIRST = [(1.1, 1.7, 81, .34), (2.8, .7, 82, .40), (3.5, 2.2, 81, .32)]
+# It is there as soon as the storm lets go.
+FIRST = [(31.1, 1.7, 81, .34), (32.8, .7, 82, .40), (33.5, 2.2, 81, .32)]
 # And again when the lens draws back: one thin note with nothing under it, that
 # sinks to the first one of the signal.
 LAST = [(64.9, 2.6, 88, .34), (67.5, 1.5, 87, .30), (69, 2.6, 86, .32), (71.6, .4, 82, .24), (72, 1.4, 81, .30)]
@@ -139,12 +142,8 @@ SOAR = [
 ]
 # Which side of the surface the lens is on: 0 in air, 1 under water. While the
 # line divides the frame it rests at .72, more below than above, and it
-# comes back to air as the glass closes. She shuts her eye under water, and what
-# opens is in the air: it changes in the dark, and slowly.
-UNDER = [(0, 0), (10.48, 0), (10.52, 1),
-         (28.25, 1), (28.5, .85), (36, .85), (36.75, 0), (36.9, 0), (39.4, .72), (43.5 + RIDE, .72), (47.7 + RIDE, 0), (DURATION, 0)]
-# With her eye shut there is next to nothing to hear: down with the lid, and up again with the picture.
-HUSH = [(27.95, 1), (28.3, .16), (28.5, .10), (36, .10), (36.12, .12), (37, 1)]
+# comes back to air as the glass closes. While her eye becomes the lamp, water becomes air.
+UNDER = [(0, 0), (10.49, 0), (10.5, 1), (27.6, 1), (28.5, 0), (36.9, 0), (39.4, .72), (43.5 + RIDE, .72), (47.7 + RIDE, 0), (DURATION + 15, 0)]
 # Then the lens draws back and the sea turns out to be in a bottle. There is no
 # cut: the walls come into the frame at 66.3 s and have closed by 70, when the
 # lens comes to rest, and the surf goes small behind them as a quiet room opens. The room is ashore, and
@@ -162,11 +161,19 @@ def clock(length):
 
 
 def film_time(at):
-    """From the clock everything is timed by to seconds of the film. What leads
-    into the first beat after the gap starts before it, so it moves along."""
-    if any(gap < at < gap + SKIPPED - 1 for gap in GAPS):
-        raise ValueError(f"{at} s is in a gap, and nothing of it is in the film")
-    return at - SKIPPED * sum(at > gap for gap in GAPS)
+    """From the clock everything is timed by to seconds of the film. What leads into the
+    first beat of a piece starts up to a second before it, and moves along with it."""
+    begin = 0
+    for start, length in EDIT:
+        if start <= at < start + length:
+            return begin + at - start
+        begin += length
+    begin = 0
+    for start, length in EDIT:
+        if start - 1 < at < start or at == start + length:
+            return begin + at - start
+        begin += length
+    raise ValueError(f"{at} s of the clock is not in the film")
 
 
 def smooth(t):
@@ -267,9 +274,12 @@ def render(cache, output):
     mix, over = np.zeros((2, N)), np.zeros((2, N))
     hall, deep = np.zeros((2, N)), np.zeros((2, N))
     five, beside, sub = np.zeros((5, N)), np.zeros((5, N)), np.zeros(N)       # L R C Ls Rs, in the water and at the ear
-    T = clock(DURATION)
-    for gap in GAPS:
-        T[T >= gap] += SKIPPED
+    film = clock(DURATION)
+    T, begin = film.copy(), 0
+    for start, length in EDIT:                         # the clock at every moment of the film
+        T[film >= begin] = film[film >= begin] - begin + start
+        begin += length
+    run = film + 15                                    # what has to swing on without a step: the clock of the last piece
     wet = curve(UNDER, T)
     events = []
 
@@ -425,8 +435,7 @@ def render(cache, output):
     # ---- Music ------------------------------------------------------------
     for k, (at, bass, voicing, amp) in enumerate(CHORDS):
         length = film_time(CHORDS[k + 1][0] if k + 1 < len(CHORDS) else 50.3 + END) - film_time(at)
-        # The first one over the sea starts while her eye is still opening, but it belongs to the air.
-        below = 0. if at == GAPS[1] + SKIPPED else float(curve(UNDER, at + .1))
+        below = float(curve(UNDER, at + .1))
         sea = .55 * below
         lead = .10 if amp > .8 else .30
         strings("Low strings", at - lead, length, bass, .060 * amp, 0, .30 if amp > .8 else .7, 1.4, .8, 4, sea)
@@ -499,17 +508,17 @@ def render(cache, output):
     whale("Mother outside", 48.3 + END, [(0, 98), (.55, 146), (1.1, 147), (1.35, 164), (1.9, 165), (2.5, 112)], .034, .30, 190, .02, .95)
 
     # ---- The sea, from both sides ----------------------------------------
-    calm = 1 - .80 * smooth((T - 22) / 14)
+    calm = 1 - .80 * smooth((T - 31.5) / 5.5)                         # the storm goes off as the lens drifts
     closing = smooth((T - GLASS + .25) / (CLOSED - GLASS + .25))     # one long ease, as the picture has
     calm *= 1 - .9 * closing
-    rain = (1 - .97 * smooth((T - 14) / 21)) * (1 - wet) * (1 - closing)
-    glassy = smooth((T - 5.96) / .04) * smooth((10.52 - T) / .04)       # inside the lantern
+    rain = (1 - .97 * smooth((T - 32.2) / 4.8)) ** 2 * (1 - wet) * (1 - closing)
+    glassy = smooth((T - 6) / .3) * smooth((10.5 - T) / .04)       # inside the lantern
     # The same surf again, and then behind glass.
     size = 1 - .96 * closing
     room = smooth((T - GLASS) / (CLOSED - GLASS + .5))
     def water(out, ch, dice):
         """Both sides of the sea, and the city's own voice, into one speaker."""
-        swell = .62 + .26 * np.sin(1.11 * T + ch * .7) + .16 * np.sin(.59 * T + ch)
+        swell = .62 + .26 * np.sin(1.11 * run + ch * .7) + .16 * np.sin(.59 * run + ch)
         out += noise(N, 1500, 7600, dice) * rain * .0135
         out += noise(N, 260, 1700, dice) * rain * (.012 - .007 * glassy)
         out += noise(N, 70, 520, dice) * swell * (1 - wet) * calm * (.034 - .020 * glassy)
@@ -517,9 +526,9 @@ def render(cache, output):
         gust = np.clip(.5 + drift(N, .7, .34, dice), 0, 1.4)
         out += noise(N, 340, 880, dice) * gust * (1 - wet) * calm * .012       # wind
         # The farewell is calm but wide awake: surf at the tower, air over it.
-        last = smooth((T - 35.98) / .05) * (1 - wet) ** 1.4 * size
-        out += noise(N, 900, 9500, dice) * last * (.0068 + .0042 * np.sin(.92 * T + 1.1 * ch))
-        out += noise(N, 240, 1300, dice) * last * (.55 + .45 * np.sin(.92 * T - .5 + ch)) * .0085
+        last = smooth((T - 31.5) / 5.5) * (1 - wet) ** 1.4 * size
+        out += noise(N, 900, 9500, dice) * last * (.0068 + .0042 * np.sin(.92 * run + 1.1 * ch))
+        out += noise(N, 240, 1300, dice) * last * (.55 + .45 * np.sin(.92 * run - .5 + ch)) * .0085
         # Drops: on water, and close and bright on the panes.
         for gate, count, f0, sweep, decay, gain in ((rain * (1 - glassy), 6800, 2630, 89000, 255, .060),
                                                     (rain * glassy, 9200, 4100, -52000, 420, .085)):
@@ -529,9 +538,9 @@ def render(cache, output):
             drop = (np.sin(TAU * (f0 * t + sweep * t * t)) + .71 * noise(len(t), 1000, 5430, dice)) * np.exp(-decay * t)
             out += fftconvolve(hits, drop)[:N] * gate * gain
         # Below: pressure, a filtered memory of the surface, and slow creaks.
-        near = 1 - .5 * smooth((T - 22.5) / 1) * smooth((37.5 - T) / 1.5)
+        near = 1 - .5 * smooth((T - 22.5) / 1) * smooth((29 - T) / 1.5)
         out += noise(N, 30, 105, dice) * wet * .030
-        out += noise(N, 110, 420, dice) * wet * near * (.75 + .25 * np.sin(.83 * T + ch)) * .013
+        out += noise(N, 110, 420, dice) * wet * near * (.75 + .25 * np.sin(.83 * run + ch)) * .013
         out += noise(N, 700, 1500, dice) * wet * near * .0016
         # The city has a voice: transformers, pumps, ventilation.
         power = .8 * smooth((T - 52.4) / 5.6) * (1 - .62 * closing)
@@ -585,14 +594,11 @@ def render(cache, output):
 
     thump("Downbeat", 58.5, 56, 36, .13, 3, 1.4)
     thump("Downbeat", 42 + RIDE, 58, 36.7, .20, 3, 1.5)
-    # The close-up has a pulse, and it slows. The last one falls as the lid is down: alone in
-    # the dark, close to the ear. Its draws are its own.
-    for beat in range(7):
-        loud, near, dice = (1.8, 1., np.random.default_rng(2825)) if beat == 6 else (1, 0., rng)
+    for beat in range(6):                              # the close-up has a pulse, and it slows
         for off, level in ((0, .085), (.24, .052)):
-            thump("Heartbeat", 22.72 + beat * (.85 + .0106 * beat) + off, 58, 41, level * loud, .7, 8, .05, .1, near, dice)
+            thump("Heartbeat", 22.72 + beat * (.85 + .0106 * beat) + off, 58, 41, level, .7, 8, .05, .1)
     # Reverse swells pull across the cuts out of air and into it.
-    for at, length, level, lo, hi in ((13.4, 1.6, .055, 90, 900), (26.95, 1.3, .028, 90, 600), (50.9, 1.6, .040, 90, 900),
+    for at, length, level, lo, hi in ((13.4, 1.6, .055, 90, 900), (26.9, 1.6, .036, 90, 1400), (50.9, 1.6, .040, 90, 900),
                                        (57.2, 1.3, .026, 200, 2400), (40.6 + RIDE, 1.4, .034, 120, 1500), (42.35 + RIDE, 1.2, .030, 700, 7000)):
         t = clock(length)
         place("Swell", at, noise(len(t), lo, hi) * (t / length) ** 2.6 * smooth((length - t) / .03), level, 0, .35)
@@ -741,7 +747,7 @@ def render(cache, output):
             t = clock(2.6)
             s = sum(np.sin(TAU * f * t) * np.exp(-t * d) * a for f, d, a in
                     [(428, 2.1, .77), (703, 2.2, .59), (1070, 3.8, .28), (1872, 5.7, .16)])
-            place("Buoy bell", idx / 24, s * smooth(t / .001), .034, .62, .55)
+            place("Buoy bell", 30 + idx / 24, s * smooth(t / .001), .034, -.62, .55)
             last = idx
 
     # ---- Space ----------------------------------------------------------------
@@ -761,13 +767,11 @@ def render(cache, output):
             else:
                 five[k + 1] += tail_ * back
     # Under water nothing sharp survives. Music keeps a little of its air.
-    fade = smooth(T / .5) * smooth((50.96 + END - T) / 1.5)
-
-    hush = uniform_filter1d(curve(HUSH, T), int(.08 * SR))
+    fade = smooth(film / .5) * smooth((50.96 + END - T) / 1.5)
 
     def under(bus):
         for k, x in enumerate(bus):
-            x = (x * (1 - .78 * wet) + low(x, 1900, 2) * (.78 * wet)) * hush
+            x = x * (1 - .78 * wet) + low(x, 1900, 2) * (.78 * wet)
             bus[k] = sosfilt(butter(2, 27, btype="highpass", fs=SR, output="sos"), x)
         return bus
 

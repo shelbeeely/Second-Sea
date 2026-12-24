@@ -16,8 +16,9 @@ CACHE = BUILD / "cache"
 RENDERER = BUILD / "renderer"
 RIDE = 21                        # seconds the bathysphere is given on its way down, as in src/core.h
 DRAW = 6                         # and seconds the last move is drawn out by
-GAPS, SKIPPED = (360, 684), 180   # the frames of the clock where it has gaps, and how many the film steps over at each
-FPS, FRAMES = 24, (51+RIDE+DRAW)*24-2*SKIPPED
+# From which frame of the clock each piece of the film runs, and for how long, as in src/core.h.
+EDIT = ((252, 108), (540, 144), (144, 108), (720, (21+RIDE+DRAW)*24))
+FPS, FRAMES = 24, sum(count for _, count in EDIT)
 # The film does not say this on screen, so every copy carries it. The same words
 # open DISCLAIMER.md and the README.
 DISCLAIMER = ("The Second Sea is an unofficial, non-profit fan work. It is not affiliated with "
@@ -56,7 +57,7 @@ def bake():
     scripts = ["physics.py", "buoy.py"]
     fingerprint = hashlib.sha256(version.encode()+b"".join(Path(p).read_bytes() for p in scripts)).hexdigest()
     stamp = CACHE / "solver.id"
-    expected = ([f"sea{i:04d}.bin" for i in range(SWELL) if not 144 <= i < 252 and not 360 <= i < 864]
+    expected = ([f"sea{i:04d}.bin" for i in range(SWELL) if 252 <= i < 360 or i >= 720]
                 + [f"rain{i:03d}.bin" for i in range(288)]
                 + ["buoy.bin"])
     stale = not stamp.exists() or stamp.read_text().split("\n")[0] != fingerprint or not all(
@@ -102,8 +103,8 @@ def bake():
 # Measured seconds a frame at 960 pixels on one core. deliver.py uses it to share
 # the film out evenly between machines. It changes how long a render takes, never
 # what it draws.
-COST = ((0, .5), (143, .5), (144, 2.6), (163, 2.5), (202, .85), (251, .45), (252, .7), (359, .7),
-        (360, .9), (503, .9), (504, 1.5),
+COST = ((0, .7), (107, .7), (108, .9), (233, .9), (234, 3.4), (251, 3.4), (252, 2.6), (271, 2.5), (310, .85), (359, .45),
+        (360, 1.1), (504, 1.5),
         (562, 2.4), (586, 2.8), (670, 2.4), (810, 3.1), (930, 3.2), (970, 2.6), (1020, 2.5), (1090, 2.7),
         (1187, 3.3), (1188, 10), (1204, 10), (1240, 15.5), (1256, 20), (1288, 19), (1324, 14), (1390, 13.5),
         (1430, 6), (1511, 6))
