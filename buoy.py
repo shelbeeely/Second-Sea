@@ -58,10 +58,12 @@ world = sc.rigidbody_world
 world.substeps_per_frame = 10
 world.solver_iterations = 24
 world.point_cache.frame_end = 240
-# Pre-roll the solver against the time-reversed lead-in, then the shot.
+# Pre-roll the solver against the time-reversed lead-in, then the shot: the first six
+# seconds of the storm sea, which the lens sees from this frame of the clock on.
+WIDE = 720
 travel = []
 for i in range(1, 217):
-    n = abs(i - 73)
+    n = WIDE + abs(i - 73)
     wave = np.fromfile(root / f"sea{n:04d}.bin", "<f4").reshape(256, 256, 3)
     dx, dy, h = wave[131:137, 44:50].mean((0, 1))
     travel.append((-.98*dx + .32*dy, 0, .8*h))
