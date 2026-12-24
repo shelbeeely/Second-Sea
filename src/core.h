@@ -190,22 +190,24 @@ inline const Noise field;
 
 struct Canvas {
     int w,h;
-    float s,px;
+    float s,px,oy=0;
     vector<V> img;
-    explicit Canvas(int width):w(width),h(width*HEIGHT/WIDTH),s(width/float(WIDTH)),px(1/s),img(w*h){}
+    explicit Canvas(int width,bool pixel=false):w(width),
+        h(int(roundf(width*(pixel?1080.f/2424.f:float(HEIGHT)/WIDTH))),
+        s(width/float(WIDTH)),px(1/s),oy((h*px-HEIGHT)*.5f),img(size_t(w)*h){}
     V& pix(int x,int y){return img[y*w+x];}
     V sample(float x,float y)const{
-        x=clamp(x*s-.5f,0,w-1.01f); y=clamp(y*s-.5f,0,h-1.01f);
+        x=clamp(x*s-.5f,0,w-1.01f); y=clamp((y+oy)*s-.5f,0,h-1.01f);
         int i=int(x),j=int(y); float u=x-i,v=y-j;
         const V* a=&img[j*w+i];
         return mix(mix(a[0],a[1],u),mix(a[w],a[w+1],u),v);
     }
     template<class Func> void box(float x0,float y0,float x1,float y1,Func fn){
-        int a=max(0,int(x0*s)),b=min(w,int(x1*s+1)),c=max(0,int(y0*s)),d=min(h,int(y1*s+1));
-        for(int j=c;j<d;j++) for(int i=a;i<b;i++)fn(pix(i,j),(i+.5f)*px,(j+.5f)*px);
+        int a=max(0,int(x0*s)),b=min(w,int(x1*s+1)),c=max(0,int((y0+oy)*s)),d=min(h,int((y1+oy)*s+1));
+        for(int j=c;j<d;j++) for(int i=a;i<b;i++)fn(pix(i,j),(i+.5f)*px,(j+.5f)*px-oy);
     }
     void line(P a,P b,float stroke,V ink,float alpha=1,bool add=false,float taper=1){
-        a=a*s; b=b*s; P d=b-a; float inv=1/(dot(d,d)+1e-9f);
+        a=a*s; b=b*s; a.y+=oy*s; b.y+=oy*s; P d=b-a; float inv=1/(dot(d,d)+1e-9f);
         float r=stroke*s*.5f, x0=min(a.x,b.x),x1=max(a.x,b.x);
         int c=max(0,int(min(a.y,b.y)-r-1)),e=min(h,int(max(a.y,b.y)+r+2));
         for(int j=c;j<e;j++){
@@ -254,10 +256,10 @@ struct Canvas {
     void poly(const vector<P>& pts,V ink,float alpha=1){
         if(pts.size()<3)return;
         float top=h,bot=0;
-        for(P p:pts){top=min(top,p.y*s);bot=max(bot,p.y*s);}
+        for(P p:pts){top=min(top,(p.y+oy)*s);bot=max(bot,(p.y+oy)*s);}
         vector<float> xs;xs.reserve(16);
         for(int j=max(0,int(top)); j<min(h,int(bot+1));j++){
-            xs.clear();float y=(j+.5f)*px;P a=pts.back();
+            xs.clear();float y=(j+.5f)*px-oy;P a=pts.back();
             for(P b:pts){
                 if((a.y>y)!=(b.y>y))xs.push_back((a.x+(b.x-a.x)*(y-a.y)/(b.y-a.y))*s);
                 a=b;

@@ -179,7 +179,7 @@ struct Plate : Canvas {
     V dark=rgb(0x06111d),haze;
     float squall;                 // how much light the storm throws on everything just now
     Pyramid arc,halo;             // the channel of the strike that burns now, alone, and its glow in the cloud
-    Plate(int f,int width,const std::string& dir,bool sea=false):Canvas(width),c(f,sea),cache(dir),dive(c.t){
+    Plate(int f,int width,const std::string& dir,bool sea=false,bool pixel=false):Canvas(width,pixel),c(f,sea),cache(dir),dive(c.t){
         char buf[64];
         if(!c.under()&&c.shot!=7){
             snprintf(buf,sizeof buf,"/rain%03d.bin",(f-Cut::marks[c.shot]+13*c.shot)%288);

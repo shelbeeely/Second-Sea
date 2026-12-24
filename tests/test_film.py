@@ -186,6 +186,16 @@ class Edit(unittest.TestCase):
         for light, _, thunder in score.STRIKES:
             self.assertLess(score.film_time(light), score.film_time(thunder))
 
+    def test_pixel_shape_expands_the_vertical_field(self):
+        # The Pixel canvas is taller than the 1920:816 cinema frame; it adds
+        # vertical field instead of cropping or stretching the existing image.
+        width = 160
+        height = round(width * 1080 / 2424)
+        raw = sp.check_output([str(film.RENDERER), str(film.CACHE), str(width),
+                               "--shape", "pixel", "0"], stderr=sp.DEVNULL)
+        self.assertEqual(len(raw), width * height * 3)
+        self.assertGreater(np.frombuffer(raw, np.uint8).std(), 5)
+
     def test_renderer_options(self):
         # An option that is misspelt or has no value draws nothing.
         for wrong in (("--shape", "square"), ("--rate", "25"), ("--grade", "cinema"), ("--shutter", "0"), ("--rate", "24junk"), ("--shutter", "1x"), ("--rate",)):

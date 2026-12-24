@@ -60,7 +60,7 @@ void Plate::print(unsigned char* buf){
         int id=j*w+i;
         V p=img[id]*(1.06f-.45f*dist);
         // At the very end the lantern is the last thing to go out.
-        const float left=ember>0?max(fade,ember/(1+sq(((i+.5f)*px-c.lamp.x)/34)+sq(((j+.5f)*px-c.lamp.y)/26))):fade;
+        const float left=ember>0?max(fade,ember/(1+sq(((i+.5f)*px-c.lamp.x)/34)+sq(((j+.5f)*px-oy-c.lamp.y)/26))):fade;
         float y=luma(p);
         p=mix(p,white*y,.035f+.2f*ss(.65f,7,y));
         float grain=(rnd(id+c.frame*187163u)+rnd(id+747399u+c.frame*467117u)-1)*(.009f+.009f*ss(0,.28f,y));
