@@ -142,12 +142,12 @@ static void rounds(){
     for(int k=0;k<N;k++){
         const float t=55+k*.6f;const Instance i=sights().round(t);
         // The tower close to the lens is built about its own foot and stands at SPIRE.
-        for(const Mesh* m:{&town().city,&town().spire,&sights().quarter}){
+        for(const Mesh* m:{&town().city,&town().spire,&town().heights,&sights().quarter}){
             const V at=m==&town().spire?i.at-World::SPIRE:i.at;
             for(const Mesh::Face& q:m->face){if(fabsf(q.a.x-at.x)>160||fabsf(q.a.z-at.z)>160)continue;roof=min(roof,apart(at,q));}}
         // Between the stops nothing carries it: there is only water under it and round it.
         if(fabsf(i.at.x-(Sights::FIRST+Sights::LAST)/2)<420)for(const Mesh::Face& q:sights().route.face)free=min(free,apart(i.at,q));
-        for(int j=0;j<2;j++){const Instance a=Sights::afar(j,40+k);for(const Mesh* m:{&town().city,&sights().quarter})for(const Mesh::Face& q:m->face)if(fabsf(q.a.x-a.at.x)<90&&fabsf(q.a.z-a.at.z)<90)roof=min(roof,apart(a.at,q));}
+        for(int j=0;j<2;j++){const Instance a=Sights::afar(j,40+k);for(const Mesh* m:{&town().city,&town().heights,&sights().quarter})for(const Mesh::Face& q:m->face)if(fabsf(q.a.x-a.at.x)<90&&fabsf(q.a.z-a.at.z)<90)roof=min(roof,apart(a.at,q));}
         const Cut c(min(COUNT-1,int(t*FPS)));if(c.shot==6)ball=min(ball,len(c.town.project(i.at)-c.view().project(Dive(c.t).at)));
     }
     // In the bottle the rock and the wall are close to the city.
@@ -194,17 +194,24 @@ static void mapped(){
 // goes through them is the sign coming up, and she passes behind: see `skyline`.
 static void named(){
     typedef Rapture R;
-    struct Word {const char* text;const Mesh* mesh;vector<V> at;float from,least=1,when=0;};vector<Word> word;
+    struct Word {const char* text;const Mesh* mesh;vector<V> at;float from,least=1,when=0;bool place=false;};vector<Word> word;
     auto letters=[](const Mesh& m,V o,auto pick){vector<V> at;for(size_t n=0;n<m.face.size();n++)if(m.skin[n].n[0].z>.8f&&pick(m.skin[n],m.face[n].a))at.push_back(m.face[n].a+(m.face[n].e+m.face[n].f)*(1/3.f)+o+V{0,0,.6f});return at;};
     for(int k=0;k<4;k++)word.push_back({Sights::SIGNS[k].text,&sights().word[k],letters(sights().word[k],Sights::SIGNS[k].at,[](const Mesh::Skin& s,V){return s.mat==NEON&&(s.id/64==0||s.id/64==Sights::IVORY);}),k?55.f:50.f});
     const P n=R::at(R::NEPTUNES_BOUNTY)+P{78,0};const float up=R::ground(n);
     word.push_back({"NEPTUNE'S BOUNTY",nullptr,letters(sights().quarter,{},[&](const Mesh::Skin& s,V a){return s.mat==GLOW&&fabsf(a.x-n.x)<90&&fabsf(a.z-n.y-34)<4&&a.y>up+165&&a.y<up+215;}),39.5f});
+    // The names of the places on the map, each looked up where its house stands.
+    struct Name {const char* text;R::Name at;float x,half,y0,y1,z;};
+    for(const Name& q:{Name{"ATLANTIC EXPRESS",R::ATLANTIC_EXPRESS,-6,70,138,184,62},Name{"MINERVA'S DEN",R::MINERVAS_DEN,0,60,219,257,31},Name{"FONTAINE'S",R::DEPARTMENT_STORE,-10,84,262,290,39},
+        Name{"HEPHAESTUS",R::HEPHAESTUS,0,100,122,150,53},Name{"FARMERS MARKET",R::FARMERS_MARKET,0,80,168,218,36},Name{"FUTURISTICS",R::FONTAINE_FUTURISTICS,0,90,240,292,52},Name{"ARCADIA",R::ARCADIA,0,150,162,184,0}}){
+        const P at=R::at(q.at);const float floor=R::ground(at);
+        word.push_back({q.text,nullptr,letters(sights().quarter,{},[&](const Mesh::Skin& s,V a){return s.mat==GLOW&&fabsf(a.x-at.x-q.x)<q.half&&(q.z?fabsf(a.z-at.y-q.z)<8:a.z>at.y+150)&&a.y>floor+q.y0-26&&a.y<floor+q.y1+26;}),39.5f});word.back().place=true;}
     for(Word& w:word){
         assert(w.at.size()>40);
         #pragma omp parallel for schedule(dynamic,1)
         for(int f=int(w.from*FPS);f<=int((RIDE+DRAW+45.6f)*FPS);f+=6){
             const Cut c(f,true);if(c.pull.traced>=1)continue;
-            Scene s;s.all.push_back(Instance::turned(town().city));s.all.push_back(Instance::turned(town().spire,World::SPIRE));sights().put(s.all,c.t);
+            Scene s;s.all.push_back(Instance::turned(town().city));s.all.push_back(Instance::turned(town().spire,World::SPIRE));sights().far(s.all,town());sights().put(s.all,c.t);
+            if(w.place)s.all.erase(std::remove_if(s.all.begin(),s.all.end(),[](const Instance& i){return i.mesh==&W.pod;}),s.all.end());     // the second bathysphere may pass in front of a house
             int seen=0,all=0;for(size_t i=0;i<w.at.size();i+=1+w.at.size()/400){Hit h;h.t=.999f;all++;seen+=!s.nearest(c.town.eye,w.at[i]-c.town.eye,h);}
             #pragma omp critical
             if(float(seen)/all<w.least){w.least=float(seen)/all;w.when=c.t;}

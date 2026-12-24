@@ -79,10 +79,10 @@ struct Bottle {
         put(W.line);put(sights().gauge);put(sights().mouth);
         // Whole buildings only, and the tall ranks of the skyline along the back wall
         // and the sides. Their feet go down into the silt, so they stop short of the surface.
-        streets.all.push_back(Instance::turned(kept().city));streets.all.push_back(Instance::turned(seamount()));
+        streets.all.push_back(Instance::turned(kept().city));streets.all.push_back(Instance::turned(seamount().mesh));streets.all.push_back(Instance::turned(seamount().halls));
         auto rank=[&](float x,float z,float drop,float turn){streets.all.push_back(Instance::turned(kept().spire,V{x/Kept::CITY+Kept::MIDDLE.x,-drop,z/Kept::CITY+Kept::MIDDLE.y},turn));};
         rank(3.9f,-2.75f,150,0);rank(.75f,-3.45f,90,1.9f);rank(2.6f,-3.4f,230,3.6f);rank(-.55f,-3.5f,190,.8f);rank(4.45f,-1.5f,330,2.6f);
-        sights().put(streets.all,c.t,mix(1.f,Sights::GROWN,ss(45.7f,48.6f,L.clock)));
+        const float grow=mix(1.f,Sights::GROWN,ss(45.7f,48.6f,L.clock));sights().far(streets.all,kept(),true,grow);sights().put(streets.all,c.t,grow);
         Rig& g=night;g.seconds=t;g.lamp=c.power;g.gate=1;g.berth=c.berth;std::copy(c.arch,c.arch+5,g.arch);g.city=1;g.dry=true;g.dir=norm(V{.62f,.60f,.35f});g.key=V{.40f,.55f,.66f}*1.8f;g.zenith={.030f,.055f,.075f};g.skyline={.085f,.140f,.165f};g.ground={.010f,.050f,.045f};
         Rig& u=deep;u=g;u.under=true;u.lamp=0;u.dir=norm(V{.25f,.95f,.30f});u.key=V{.16f,.62f,.72f}*1.5f;u.zenith=V{.030f,.150f,.180f};u.ground=V{.016f,.420f,.230f};
         Rig& k=city;k.under=true;k.dir={0,1,0};k.key={};k.zenith=V{.006f,.030f,.040f};k.ground=V{.006f,.120f,.055f};k.city=1.9f;k.seconds=t;

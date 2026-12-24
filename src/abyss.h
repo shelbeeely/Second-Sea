@@ -114,10 +114,14 @@ struct Murk {
     }
     // The vent: a hot foot, the plume over it, and the amber water round about. They are too narrow for the steps
     // of `along`, so the light along the ray is summed up exactly.
+    // So are the fires that are left in the old crater and where its channels come to the abyss.
+    struct Fire {V at;float wide,tall;V ink;};
+    static constexpr Fire FIRE[]={{VENT,165,1.5f,{1.15f,.52f,.045f}},{VENT,78,3.4f,{4.2f,1.20f,.16f}},{VENT,44,1.7f,{10.5f,3.9f,.70f}},
+        {{-60,40,-1130},210,1.5f,{2.4f,.74f,.075f}},{{-60,90,-1130},80,3.2f,{4.6f,1.35f,.15f}},{{800,20,-1090},150,1.7f,{2.6f,.80f,.085f}},{{1300,-60,-740},120,1.6f,{3.2f,.95f,.10f}},{{-90,20,-1640},170,1.5f,{3.0f,.92f,.10f}},{{-540,20,-430},90,1.4f,{1.9f,.60f,.065f}},{{-800,250,-700},85,2.3f,{3.4f,.95f,.095f}}};
     V ember(V o,V d,float far)const{
         V sum;if(glow<=.01f)return sum;
-        for(auto [wide,tall,ink]:{std::tuple{165.f,1.5f,V{1.15f,.52f,.045f}},std::tuple{78.f,3.4f,V{4.2f,1.20f,.16f}},std::tuple{44.f,1.7f,V{10.5f,3.9f,.70f}}}){
-            const V a={(o.x-VENT.x)/wide,(o.y-VENT.y)/(wide*tall),(o.z-VENT.z)/wide},b={d.x/wide,d.y/(wide*tall),d.z/wide};
+        for(const auto& [at,wide,tall,ink]:FIRE){
+            const V a={(o.x-at.x)/wide,(o.y-at.y)/(wide*tall),(o.z-at.z)/wide},b={d.x/wide,d.y/(wide*tall),d.z/wide};
             const float k=dot(b,b),s=-dot(a,b)/k,off=dot(a,a)-k*s*s;if(off>7||s<=0)continue;
             const float root=sqrtf(k),part=.5f*(erff((far-s)*root)+erff(s*root));
             sum+=ink*(.42f*glow*sigma*expf(-off-s*sigma*.8f)*part*1.7725f/root*(1+.16f*sinf(seconds*1.9f+wide)+.09f*sinf(seconds*4.7f)));
@@ -165,7 +169,7 @@ void Plate::skyline(){
     Scene streets;
     streets.all.push_back(Instance::turned(built.city));
     streets.all.push_back(Instance::turned(built.spire,World::SPIRE));
-    sights().put(streets.all,c.t);
+    sights().far(streets.all,built);sights().put(streets.all,c.t);
     Rig g=rig;g.under=true;g.lamp=0;g.gate=0;g.dir={0,1,0};g.key={};
     g.zenith=V{.004f,.020f,.030f};g.ground=V{.006f,.120f,.055f}*c.city;g.city=c.city;g.song=c.flash;g.neon=c.neon;
     // The bathysphere is drawn with the lighthouse, but its light falls on the city too.

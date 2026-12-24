@@ -8,7 +8,7 @@
 // four names in neon and a second bathysphere on its rounds. Drawn only in the
 // farewell and in the bottle, so the city she passes earlier is left alone.
 struct Sights : Letters {
-    Mesh gauge,mouth,quarter,route,word[4],weed,diver,crab[2];
+    Mesh gauge,mouth,quarter,north,route,word[4],weed,diver,crab[2];
     // ---- On the rock ------------------------------------------------------
     // The lamps over each plate come on as the bathysphere comes down to it.
     static constexpr V PLATE[2]={{140,-585,202},{140,-662,210}};
@@ -226,6 +226,15 @@ struct Sights : Letters {
                 if(i+1<legs){const float z=mix(-wide*.94f,wide*.94f,float(i+1)/(legs-1));for(float y=low+6;y>-s.at.y+40;y-=58){b.tube({o+V{x,y,0},o+V{z,y-58,0}},.8f,.8f,5);b.tube({o+V{z,y,0},o+V{x,y-58,0}},.8f,.8f,5);}}}
         }
     }
+    // The air scrapers, their crowns just under the surface, and the northern end of the city.
+    // In the bottle (`corked`) the first grow with the depth of the water, up to HIGHER, and the
+    // second stands nearer.
+    static constexpr float HIGHER=1.30f;
+    void far(vector<Instance>& all,const World& built,bool corked=false,float grow=1)const{
+        Instance a=Instance::turned(built.heights);a.y=a.y*(1/mix(1.f,HIGHER,clamp((grow-1)/(GROWN-1))));all.push_back(a);
+        const float near=corked?Rapture::NEARER:1.f,k=Rapture::LARGE*near;
+        Instance n=Instance::turned(north,Rapture::LENS+(Rapture::NORTHERN-Rapture::LENS)*near);for(V* v:{&n.x,&n.y,&n.z})*v=*v*(1/k);all.push_back(n);
+    }
     // The quarter, its names and the other bathysphere. In the bottle the names grow on
     // the roofs as the lens draws off, or nobody could read them at the end.
     void put(vector<Instance>& all,float t,float grow=1)const{
@@ -302,9 +311,10 @@ struct Sights : Letters {
     Sights(){
         plates();crabs();suit();statue();stops();kelp();neon();
         {Builder b(quarter);Landmarks::all(b);}
+        {Builder b(north);Landmarks::prometheus(b);}
         {Builder b(mouth);Entrance::build(b);}
         {Builder b(gauge);Entrance::dock(b);}
-        for(Mesh* m:{&gauge,&mouth,&quarter,&route,&word[0],&word[1],&word[2],&word[3],&weed,&diver,&crab[0],&crab[1]})m->build();
+        for(Mesh* m:{&gauge,&mouth,&quarter,&north,&route,&word[0],&word[1],&word[2],&word[3],&weed,&diver,&crab[0],&crab[1]})m->build();
     }
 };
 inline const Sights& sights(){static const Sights s;return s;}
