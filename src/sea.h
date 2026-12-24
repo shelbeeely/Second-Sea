@@ -6,14 +6,14 @@
 void Plate::water(){
     if(!ocean.ready()||c.size<=0)return;
     const float level=c.horizon,F=cam.F,H=c.height();
-    const float bottom=c.shot==6?min(float(HEIGHT),c.line+44):HEIGHT;
+    const float bottom=c.shot==6?min(lower,c.line+44):lower;
     if(level>=bottom)return;
     V top=air.at(960,20,400)*.75f;
     haze=air.at(960,level-14,90);
     V moonDir;float moonlight=0;
     if(c.radius>0){moonDir=cam.ray(c.moon.x,c.moon.y);moonlight=1;}
     Rig mirror=rig;mirror.haze=haze;
-    int j0=max(0,int(level*s)),j1=min(h,int(bottom*s)+1);
+    int j0=max(0,int(row(level))),j1=min(h,int(row(bottom))+1);
     const float facing=.22f+.78f*sq(clamp(cosf(c.turn)*.5f+.5f)),lit=.26f+.10f*rig.key.y+.35f*c.clear*moonlight;
     const V froth=(air.at(960,level*.6f,500)*1.15f+rig.key*.30f)*(.8f+.4f*lit);
     // Three samples a pixel: crests are grazing-angle edges and shimmer at one.
@@ -24,7 +24,7 @@ void Plate::water(){
     vector<V> far(w);
     for(int i=0;i<w;i++)far[i]=mix(air.at((i+.5f)*px,level-9,46),haze,.25f);
     auto sample=[&](int i,int j,int pass)->V{
-        float x=(i+fract(.7548777f*(pass+.5f)))*px,y=(j+(pass+.5f)/spp)*px,v=max(.30f,y-level);
+        float x=(i+fract(.7548777f*(pass+.5f)))*px,y=(j+(pass+.5f)/spp)*px+upper,v=max(.30f,y-level);
         V ray=cam.right*((x-960)/F)+V{0,-v/F,0}+cam.fwd;
         float depth=H*F/v;
         if(depth>26000)depth=26000;
@@ -114,8 +114,8 @@ void Plate::water(){
         const F8 speck=Noise::n8(F8{at.x*.33f,at.x*.9f+c.t*3.1f,at.x*.21f+c.t*.4f,at.x*.55f,at.x*1.3f},F8{at.y*.33f+c.t*2.7f,at.y*.9f,at.y*.21f,at.y*.55f-c.t*.5f,at.y*1.3f});
         float grain=ss(.35f,1.6f,1.f+speck[0]+.7f*speck[1]);
         V lamp=p*-1;float d2=dot(lamp,lamp);
-        out+=V{1,.54f,.19f}*(min(9.f,glitter(lamp/sqrtf(d2)))*c.power*facing*(.25f+1.5f*grain)*230000/(d2+130000));
-        if(moonlight>0)out+=V{.80f,.92f,1}*(min(12.f,glitter(moonDir))*.15f*(1-.62f*ss(39.3f,41.2f,c.late))*(.2f+1.6f*grain));
+        out+=V{1,.54f,.19f}*(min(9.f,glitter(lamp/sqrtf(d2)))*c.power*facing*(.25f+1.5f*grain)*230000/(d2+130000)*gain.spark);
+        if(moonlight>0)out+=V{.80f,.92f,1}*(min(12.f,glitter(moonDir))*.15f*gain.spark*(1-.62f*ss(39.3f,41.2f,c.late))*(.2f+1.6f*grain));
         if(near){
         // Whitecaps on the steep, high faces and a lace of surf at the reef.
         float lace=swirl[0]+.55f*swirl[1];

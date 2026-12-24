@@ -19,7 +19,7 @@ void Plate::rain(){
             float shift=d.pos.x-d.vel.x*age;
             P center={960+mag*shift,horizon+mag*camera};
             float radius=mag*(.011f+.89f*age);
-            if(center.x<-radius||center.x>WIDTH+radius||center.y>HEIGHT+radius)continue;
+            if(center.x<-radius||center.x>WIDTH+radius||center.y>lower+radius)continue;
             if(abs(center.x-c.lamp.x)<360*c.size&&center.y<c.base()+12)continue;
             float f=c.rain*ss(.21f,.018f,age)*clamp(r*1.93f);
             for(int i=0;i<2;i++){
@@ -30,7 +30,7 @@ void Plate::rain(){
                 bez(a,a+P{.15f*R,-v.y},b-v,b,.9f,dark,.22f*f,false,1,8);
             }
         }else{
-            if(x< -72||x>WIDTH+120||y< -5||y>HEIGHT+106)continue;
+            if(x< -72||x>WIDTH+120||y<upper-5||y>lower+106)continue;
             P movement={d.vel.x*mag-(x-960)*d.vel.y/z,-d.vel.z*mag-(y-horizon)*d.vel.y/z};
             P a={x,y},b=a-movement*.0191f;
             line(a,b,.34f+r*.62f+near*.85f,tint,alpha*(1-.62f*near),true,.55f);

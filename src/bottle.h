@@ -34,7 +34,7 @@ void Plate::scene(){sky();mirror();shaft(false);water();lighthouse();}
 // long as it is what the glass has round it.
 void Plate::split(){
     scene();birds();shaft(true);glare();
-    skyline();behind.build(img,w,h,s,8);
+    skyline();behind.build(img,w,h,s,8,upper);
     for(int k=int(c.whales.size())-1;k>=0;k--)whale(c.whales[k]);   // behind the rock and the bathysphere, and the near one before the far one
     drowned();
     shoal({1500-60*(c.t-52),c.line+330},74,90,81,V{.03f,.20f,.13f},-1);
@@ -56,7 +56,7 @@ struct Bottle {
     static const Outside& outside(const std::string& cache){
         static const Outside view=[&]{
             Plate p(866,960,cache);const float moon=p.c.radius;p.rig.lamp=0;p.c.city=0;p.c.radius=0;p.sky();p.mirror();p.c.radius=moon;p.water();
-            Outside o;o.level=p.c.horizon;o.far.build(p.img,p.w,p.h,p.s,8);return o;}();
+            Outside o;o.level=p.c.horizon;o.far.build(p.img,p.w,p.h,p.s,8,p.upper);return o;}();
         return view;
     }
     const Outside& beyond;
@@ -266,7 +266,7 @@ struct Bottle {
         const V h=norm(norm(L.moon-p)-d);const P plan=norm(V{L.moon.x-L.eye.x,L.moon.z-L.eye.z,0}).xy();
         const P s={-h.x/h.y-wave.x/wave.y,-h.z/h.y-wave.z/wave.y};const float along=s.x*plan.x+s.y*plan.y,over=s.x*plan.y-s.y*plan.x;
         const float grain=ss(-.5f,.9f,field.n(p.x*19+t*1.3f,p.z*10)+.6f*field.n(p.x*43,p.z*23-t*2.1f));
-        return V{.80f,.92f,1}*(.55f*expf(-sq(along/.75f)-sq(over/.16f))*(.25f+1.3f*grain));
+        return V{.80f,.92f,1}*(.55f*gain.spark*expf(-sq(along/.75f)-sq(over/.16f))*(.25f+1.3f*grain));
     }
     V fogged(V o,V d,float far,V behind,uint32_t seed,float thin)const{   // cloud, moonlight and the beam in the air under the cork
         const int N=14;const float step=far/N;V sum;float left=1;const V lamp=T;
@@ -381,7 +381,7 @@ struct Bottle {
     // Leaf on the glass: what the lamp and the dark room leave on it.
     V gilt(V p,V d,V n)const{
         const V l=lampAt-p;const float l2=dot(l,l);const V u=l/sqrtf(l2),r=d-n*(2*dot(d,n));
-        return V{1,.68f,.29f}*(V{1,.66f,.36f}*(2900.f/l2*(.30f*max(0.f,dot(n,u))+1.2f*powf(max(0.f,dot(r,u)),7)))+room(r)*.7f+V{.034f,.038f,.038f});}
+        return V{1,.68f,.29f}*(V{1,.66f,.36f}*(2900.f/l2*(.30f*max(0.f,dot(n,u))+1.2f*gain.metal*powf(max(0.f,dot(r,u)),7)))+room(r)*(.7f*gain.metal)+V{.034f,.038f,.038f});}
     float stroke(float d,float half)const{return clamp((half-abs(d))/(1.4f*thin)+.5f)*min(1.f,2*half/thin);}
     // A double line round the front pane, its corners taken back in steps.
     float frame(V p)const{
@@ -488,7 +488,7 @@ struct Bottle {
         if(p.z>Flask::DEEP-1&&n.z>.9f&&p.y<10.3f)leaf=frame(p);
         const V gold=leaf>0?gilt(p,d,n)*leaf:V{};if(leaf>.97f)return gold;
         const float c=-dot(d,n),f=fresnel(c,1,GL);
-        const V r=d-n*(2*dot(d,n));V col=around(p,r,6)*f+room(r)*(f*.6f*mix(.25f,1.f,away));
+        const V r=d-n*(2*dot(d,n));V col=around(p,r,6)*f+room(r)*(f*.6f*gain.spark*mix(.25f,1.f,away));
         V g;refract(d,n,1/GL,g);
         V m,z;const float s=GLASS.hit(p,g,true,1,1e-3f,m),s2=GLASS.hit(p,g,false,-1,1e-3f,z,s>0?s:1e9f);
         if(s<0||s2>0||(m.y<-.8f&&p.y<0))return (col+thick(p,g,seed,depth)*(1-f))*(1-leaf)+gold;
@@ -551,14 +551,14 @@ struct Bottle {
 void Plate::bottle(){
     // The sea runs on until the real one, in the glass, has taken its place.
     Pyramid sea;Bottle B(*this);
-    if(c.pull.traced<1){Plate last(c.frame,w,cache,true);last.split();sea.build(last.img,w,h,s,2);B.live=&sea;}
+    if(c.pull.traced<1){Plate last(c.frame,w,cache,true);last.split();sea.build(last.img,w,h,s,2,upper);B.live=&sea;}
     const View v=c.view();const float real=c.pull.traced;
     for(int j=0;j<h;j++)for(int i=0;i<w;i++){
         V sum;float lo=1e9f,hi=0;int n=0;const uint32_t id=hash32(i+j*w);
         for(int q=0;q<9;q++){
             if(q==3&&(hi-lo)<.05f*(hi+.02f))break;
             const float jx=fract(rnd(id)+.7548777f*(q+1)),jy=fract(rnd(id+7)+.5698403f*(q+1));
-            V col=B.look(v.eye,v.ray((i+jx)*px,(j+jy)*px),0,0,{(.5f-jx)*px,(.5f-jy)*px});
+            V col=B.look(v.eye,v.ray((i+jx)*px,(j+jy)*px+upper),0,0,{(.5f-jx)*px,(.5f-jy)*px});
             const float pk=max({col.x,col.y,col.z});
             if(!(pk<1e6f))continue;
             col*=min(1.f,mix(40.f,9.f,real)/(pk+1e-5f));sum+=col;n++;const float y=sqrtf(luma(col));lo=min(lo,y);hi=max(hi,y);

@@ -121,7 +121,7 @@ struct Shader {
                 if(pass==0){
                     glare+=V{1,.115f,.028f}*(g.lamp*(.09f+.22f*powf(c1,2.2f))+.012f);
                     const V m=d-n*(2*dot(d,n));const float hot=clamp(dot(m,norm(g.dir+V{0,.35f,0}-d*.55f)));
-                    glare+=(g.key+V{.10f,.12f,.13f})*(1.6f*powf(hot,260)+.07f*powf(hot,22));
+                    glare+=(g.key+V{.10f,.12f,.13f})*(1.6f*gain.spark*powf(hot,260)+.07f*powf(hot,22));
                 }
                 o=p+d*.02f;h=Hit{};
                 if(!scene.nearest(o,d,h))return glare+tint*env(d);
@@ -462,6 +462,7 @@ struct Shader {
             break;}
         case PANE:base=V{.02f,.03f,.03f};gloss=.5f;power=90;break;
         }
+        if(g.under)emit*=gain.glow;                            // what shines by itself, and not what it shines on
         if(dot(n,d)>0)n=norm(n-d*(1.02f*dot(n,d)));
         V eye=d*-1,from=p+flat*.03f,mirror=d-n*(2*dot(n,d));
         float facing=clamp(dot(n,eye));
@@ -535,9 +536,9 @@ struct Shader {
         if(metal>0||gloss>.3f){
             V e=env(mirror);
             if(depth==0&&metal>.5f){Hit h;h.t=60;if(scene.blocked(from,mirror,46))e=e*.25f+color*base*.5f;}
-            V f0=mix(V{.04f,.04f,.04f},base,metal);
-            result+=(f0+(white-f0)*(fres*.7f))*(e*mix(.35f,1.f,open));
-            result+=spec*mix(V{.05f,.05f,.05f},base,metal)*1.6f;
+            V f0=mix(V{.04f,.04f,.04f},base,metal);const float shine=mix(1.f,gain.metal,metal);
+            result+=(f0+(white-f0)*(fres*.7f))*(e*mix(.35f,1.f,open)*shine);
+            result+=spec*mix(V{.05f,.05f,.05f},base,metal)*(1.6f*shine);
         }else{
             result+=env(mirror)*(fres*gloss*2.0f*mix(.3f,1.f,open));
             result+=spec*gloss*.5f;

@@ -9,9 +9,9 @@ void Plate::sky(){
     V zenith=mix(rgb(0x0e263b),rgb(0x061225),dusk);
     V mist=mix(rgb(0x78a0b2),rgb(0x4f8da8),dusk);
     // The sea covers everything under the horizon, so stop just below it.
-    const float floor=ocean.ready()&&c.size>0?min(float(HEIGHT),c.horizon+4*px+4):HEIGHT;
+    const float floor=ocean.ready()&&c.size>0?min(lower,c.horizon+4*px+4):lower;
     P soft[14];for(int k=1;k<14;k++){float r=125*sqrtf(k/13.f),q=k*2.39996f;soft[k]={r*cosf(q),r*sinf(q)*.8f};}
-    box(0,0,WIDTH,floor,[&](V& out,float x,float y){
+    box(0,upper,WIDTH,floor,[&](V& out,float x,float y){
         float v=x+sx,a=y-sy;
         float f=field.f(v*.89f+c.t*3,a*1.14f),g=field.f(v*.25f,a*.48f+.8f*c.t);
         V vol=cloud.at(v+f*6,a+g*14+f*3);
@@ -63,7 +63,7 @@ void Plate::sky(){
             float x=r(-50,2200)-c.skyX*.37f,y=r(-95,655)+sy*.38f;
             float z=r(),br=r(.12f,1.f);
             float strength=ss(.38f,1,weather)*ss(band-90,band-510,y)*ss(2,4,len(P{x,y}-c.moon)/max(1.f,c.radius));
-            if(x<0||x>=WIDTH||y<0||y>HEIGHT||strength<.001f)continue;
+            if(x<0||x>=WIDTH||y<upper||y>lower||strength<.001f)continue;
             strength*=sq(ss(.35f,.95f,cloud.at(x+sx,y-sy).x));if(strength<.004f)continue;
             V col=mix(rgb(0x87ceff),rgb(0xffe4af),r())*(br*strength*(.7f+.3f*sinf(c.t*2+i)));
             disc({x,y},.3f+.85f*sq(z*z),.31f+.83f*sq(z*z),col,.9f,true);

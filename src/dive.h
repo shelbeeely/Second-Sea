@@ -58,7 +58,7 @@ struct Dive {
     V glow()const{return V{.62f,.88f,1.14f}*(lit?ss(40.0f,41,seconds):0);}
     // What its lamps and its wake add along a ray, up to where the ray ends.
     V light(V o,V d,float far)const{
-        V sum;const float on=lit?ss(40.0f,41,seconds):0;if(on<=0)return sum;
+        V sum;const float on=lit?ss(40.0f,41,seconds)*gain.glow:0;if(on<=0)return sum;
         const V w=o-head;const float dw=dot(d,w),near=dot(w,w)-dw*dw;
         if(near>sq(420.f))return sum;
         auto spot=[&](V p,V ink,float core,float wide,float halo){

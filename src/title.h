@@ -87,10 +87,10 @@ void Plate::hoist(){
         for(int i=x0;i<x1;i++){
             const float x=(i+.5f)*px,X=(x-SX)/SK;
             const float up=heap*ss(640,470,abs(X))*(8.5f+3.5f*field.f(x*.8f+t*14,31)+2.f*field.f(x*2.7f-t*25,7));
-            for(int j=max(0,int((level-20)*s));j<min(h,int((level+12)*s));j++){
-                const float y=(j+.5f)*px,top=level-up;if(y<top-1||y>level+12)continue;
+            for(int j=max(0,int(row(level-20)));j<min(h,int(row(level+12)));j++){
+                const float y=(j+.5f)*px+upper,top=level-up;if(y<top-1||y>level+12)continue;
                 // The heap is the water in front of it, tipped toward the lens and darker.
-                const float a=clamp((y-top)/(up+12));const int from=min(h-1,int((level+1+11*a)*s));
+                const float a=clamp((y-top)/(up+12));const int from=min(h-1,int(row(level+1+11*a)));
                 const float crest=expf(-sq((y-top-1)/1.3f)),lean=ss(-1,1.5f,y-top)*ss(1,.55f,a);
                 V q=was[size_t(from)*w+i]*(.58f+.42f*a)+V{.10f,.15f,.17f}*(crest*heap*(.35f+.9f*ss(-.2f,.6f,field.f(x*4.1f+t*30,y*9))));
                 pix(i,j)=mix(pix(i,j),q,lean*ss(0,4,up));
@@ -109,8 +109,8 @@ void Plate::hoist(){
     // ---- the sign itself, above the water and below it, into its own plate
     vector<V> ink(img.size());vector<float> mask(img.size());
     const int spp=s>1.4f?2:s>.7f?3:4;const float SWELL=1.10f;       // water magnifies what is in it
-    box(SX-600*SK*SWELL,0,SX+600*SK*SWELL,HEIGHT,[&](V& back,float cx,float cy){
-        const int i=std::clamp(int(cx*s),0,w-1),j=std::clamp(int(cy*s),0,h-1);
+    box(SX-600*SK*SWELL,upper,SX+600*SK*SWELL,lower,[&](V& back,float cx,float cy){
+        const int i=std::clamp(int(cx*s),0,w-1),j=std::clamp(int(row(cy)),0,h-1);
         const bool wet=cy>edge[i];
         if(!wet&&cy>level+8)return;
         const Sign::Light A=lit((cx-SX)/SK);
@@ -150,11 +150,11 @@ void Plate::hoist(){
     // slivers by the same chop that breaks the moon's path
     {
         vector<V> up(img.size()),on(img.size());
-        for(size_t i=0;i<up.size();i++)if(int(i/w)<level*s){up[i]=ink[i];on[i]={mask[i],0,0};}
-        Pyramid tint,held;tint.build(up,w,h,s,6);held.build(on,w,h,s,6);
+        for(size_t i=0;i<up.size();i++)if(int(i/w)<row(level)){up[i]=ink[i];on[i]={mask[i],0,0};}
+        Pyramid tint,held;tint.build(up,w,h,s,6,upper);held.build(on,w,h,s,6,upper);
         const float rest=clamp((height-69)*SK*.8f,0,40);
-        for(int i=x0;i<x1;i++)for(int j=max(0,int((level-2)*s));j<min(h,int(edge[i]*s)+1);j++){
-            const float x=(i+.5f)*px,y=(j+.5f)*px,down=y-level-chop[i]*.5f;if(down<0)continue;
+        for(int i=x0;i<x1;i++)for(int j=max(0,int(row(level-2)));j<min(h,int(row(edge[i]))+1);j++){
+            const float x=(i+.5f)*px,y=(j+.5f)*px+upper,down=y-level-chop[i]*.5f;if(down<0)continue;
             const float wave=field.f(x*.55f+t*17,y*13+t*6),fine=field.f(x*1.5f-t*29,y*37-t*11);
             V sum;float a=0;
             for(int q=0;q<3;q++){
@@ -170,15 +170,15 @@ void Plate::hoist(){
     // ---- set it in the picture, with a little of the night between it and the lens
     const V dusk=air.at(960,c.horizon-30,120);
     for(size_t i=0;i<img.size();i++)if(mask[i]>0){
-        const bool sky=int(i/w)<=int(edge[i%w]*s);img[i]=img[i]*(1-mask[i])+(sky?mix(ink[i],dusk*mask[i],.06f):ink[i]);
+        const bool sky=int(i/w)<=int(row(edge[i%w]));img[i]=img[i]*(1-mask[i])+(sky?mix(ink[i],dusk*mask[i],.06f):ink[i]);
     }
     // ---- silt from the sea floor streams off it on the way up
     const float silt=ss(38.7f,39.3f,t)*ss(41.0f,40.2f,t);
     if(silt>0)for(int i=x0;i<x1;i++){
         const float x=(i+.5f)*px,X=(x-SX)/SK/1.03f,foot=edge[i]+(74-G::rise(X,t))*SK*SWELL;
         float body=0;for(int q=-3;q<=3;q++)body+=ss(12,-4,min(metal(X+q*9,-66),metal(X+q*9,40)))*(4-abs(q))/16;
-        for(int j=max(0,int(max(edge[i]+4,foot-150)*s));j<min(h,int((foot+190)*s));j++){
-            const float y=(j+.5f)*px,trail=y-foot+90,n=field.f(x*.9f+9*field.f(y*.4f,t*3),y*.42f-height*.16f)+.55f*field.f(x*2.6f,y*1.1f-height*.42f+50);
+        for(int j=max(0,int(row(max(edge[i]+4,foot-150))));j<min(h,int(row(foot+190)));j++){
+            const float y=(j+.5f)*px+upper,trail=y-foot+90,n=field.f(x*.9f+9*field.f(y*.4f,t*3),y*.42f-height*.16f)+.55f*field.f(x*2.6f,y*1.1f-height*.42f+50);
             const float a=silt*body*ss(-60,40,trail)*expf(-max(0.f,trail-40)/85)*ss(-.25f,.85f,n);
             V& p=pix(i,j);p=mix(p,V{.020f,.075f,.052f}*(.5f+.8f*c.city)+p*.35f,a*.62f);
         }
@@ -186,7 +186,7 @@ void Plate::hoist(){
     // Lens stars where polished brass faces the lamp, as on the original.
     static constexpr float star[][4]={{-512,-5.5f,1.3f,1},{14,15.2f,1.7f,1},{96,-11.2f,2.1f,.8f},{451,14,1.1f,1},{499,4.6f,2.4f,.6f}};
     for(auto& g:star){
-        const float Y=g[1]+G::rise(g[0],t)-low,x=SX+g[0]*SK,y=HY+(G::EYE-Y)*SK,a=(.18f+.10f*sinf(t*g[2]*2+g[0])+1.1f*G::sweep(g[0],t))*g[3]*ss(8,34,Y);
+        const float Y=g[1]+G::rise(g[0],t)-low,x=SX+g[0]*SK,y=HY+(G::EYE-Y)*SK,a=(.18f+.10f*sinf(t*g[2]*2+g[0])+1.1f*G::sweep(g[0],t))*g[3]*ss(8,34,Y)*gain.spark;
         if(a>0)box(x-26,y-26,x+26,y+26,[&](V& p,float u,float v){
             const float dx=(u-x)/SK,dy=(v-y)/SK;
             p+=V{1,.84f,.54f}*(a*(1.3f*expf(-(dx*dx+dy*dy)*.55f)+.34f*expf(-abs(dy)*2.6f-abs(dx)*.24f)+.24f*expf(-abs(dx)*2.6f-abs(dy)*.34f)));
@@ -207,7 +207,7 @@ void Plate::hoist(){
             const float m=clamp(in*s+.5f)*min(1.f,2.2f*wide*s)*alpha*cover;if(m<=0)return;
             const float e=clamp(abs(b)/(wide+1e-4f)),side=.5f-.5f*b/(wide+1e-4f);
             V col=mix(p*.50f,sky*1.55f+V{.012f,.018f,.020f},.25f+.60f*a)*(1-.42f*e*e);
-            col+=glint*(expf(-sq((side-.36f)/.17f))*(.25f+.75f*a));
+            col+=glint*(gain.spark*expf(-sq((side-.36f)/.17f))*(.25f+.75f*a));
             p=mix(p,col,m);
         });
     };
@@ -278,8 +278,8 @@ void Plate::hoist(){
         for(int i=x0;i<x1;i++){
             const float a=wake[i]*churn;if(a<.01f)continue;
             const float x=(i+.5f)*px;
-            for(int j=max(0,int((level-18)*s));j<min(h,int(min(level+26,edge[i]+1)*s));j++){
-                const float y=(j+.5f)*px,d=y-(level-chop[i]*SK);
+            for(int j=max(0,int(row(level-18)));j<min(h,int(row(min(level+26,edge[i]+1))));j++){
+                const float y=(j+.5f)*px+upper,d=y-(level-chop[i]*SK);
                 const float curl=field.f(x*2.3f+t*19,y*9-t*15)+.8f*field.f(x*6.7f-t*27,y*25+t*9);
                 const float tear=field.f(x*.75f+t*10+60*field.f(y*.5f,3),y*19+t*2)+.7f*field.f(x*2.9f-t*6,y*41)+.45f*field.f(x*8.1f+t*4,y*67);
                 const float close=d<0?expf(d/(1.4f+4.5f*max(0.f,.5f+curl)*a)):expf(-d/3.4f),far=d<0?0:expf(-d/(5+15*spread));

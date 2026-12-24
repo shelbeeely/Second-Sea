@@ -53,12 +53,12 @@ int main(int argc,char** argv){
         fprintf(stderr,"Usage: renderer CACHE WIDTH [--shape pixel] [--rate 24|60|120] [--shutter N] [--grade tv|pixel|archive] [--light FILE] FRAME [FRAME ...]\n");
         return 2;
     }
-    if(ask.pixel){fprintf(stderr,"--shape is not built yet\n");return 2;}
+    Canvas::pixel=ask.pixel;if(ask.grade=="pixel")gain=PHONE;
     if(ask.rate!=FPS){fprintf(stderr,"--rate is not built yet\n");return 2;}
     if(ask.shutter>1){fprintf(stderr,"--shutter is not built yet\n");return 2;}
     if(!ask.grade.empty()||!ask.light.empty()){fprintf(stderr,"--grade is not built yet\n");return 2;}
-    int w=atoi(argv[2]),h=w*HEIGHT/WIDTH,frames=int(wanted.size());
-    if(w<160||w>7680||w%80)return 2;
+    int w=atoi(argv[2]),h=Canvas::rows(w),frames=int(wanted.size());
+    if(w<160||w>7680||w%(ask.pixel?4:80))return 2;
     // Build what the shots need before the workers start, on every core.
     vector<int> order(frames);bool coast=false,city=false,title=false,last=false;
     for(int i=0;i<frames;i++){

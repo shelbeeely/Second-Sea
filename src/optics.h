@@ -2,11 +2,11 @@
 #include "plate.h"
 // Shallow depth of field: everything away from the subject falls off softly.
 void Plate::focus(P at,float sharp,float soft,float blur){
-    Pyramid lens;lens.build(img,w,h,s,6);
+    Pyramid lens;lens.build(img,w,h,s,6,upper);
     // A sunflower of taps. Only its radius changes from pixel to pixel.
     const int n=14;P arm[n];float out[n];
     for(int k=0;k<n;k++){float a=k*2.39996f;arm[k]={cosf(a),sinf(a)};out[k]=sqrtf((k+.5f)/n);}
-    box(0,0,WIDTH,HEIGHT,[&](V& p,float x,float y){
+    box(0,upper,WIDTH,lower,[&](V& p,float x,float y){
         float r=blur*ss(sharp,soft,len(P{x-at.x,(y-at.y)*1.25f}));
         if(r<.4f)return;
         V q;const float l=lens.depth(r*.42f);
@@ -55,12 +55,12 @@ void Plate::print(unsigned char* buf){
     const float fade=c.fade();
     const float ember=c.shot==7?ss(50.94f,50.62f,c.close)*ss(50.12f,50.3f,c.close):0;
     for(int j=0;j<h;j++)for(int i=0;i<w;i++){
-        float u=(i+.5f)/w-.5f,v=(j+.5f)/h-.5f;
+        float u=(i+.5f)/w-.5f,v=((j+.5f)/h-.5f)*((lower-upper)/HEIGHT);     // the same shade at the same place in either frame
         float dist=2.6f*u*u+1.54f*v*v;
         int id=j*w+i;
         V p=img[id]*(1.06f-.45f*dist);
         // At the very end the lantern is the last thing to go out.
-        const float left=ember>0?max(fade,ember/(1+sq(((i+.5f)*px-c.lamp.x)/34)+sq(((j+.5f)*px-c.lamp.y)/26))):fade;
+        const float left=ember>0?max(fade,ember/(1+sq(((i+.5f)*px-c.lamp.x)/34)+sq(((j+.5f)*px+upper-c.lamp.y)/26))):fade;
         float y=luma(p);
         p=mix(p,white*y,.035f+.2f*ss(.65f,7,y));
         float grain=(rnd(id+c.frame*187163u)+rnd(id+747399u+c.frame*467117u)-1)*(.009f+.009f*ss(0,.28f,y));

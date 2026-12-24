@@ -44,14 +44,14 @@ void Plate::stage(){
 }
 
 template<class Keep> void Plate::trace(const Scene& scene,const View& view,const Rig& g,float x0,float y0,float x1,float y1,int spp,Keep keep){
-    int a=max(0,int(x0*s)),b=min(w,int(x1*s)+1),top=max(0,int(y0*s)),bot=min(h,int(y1*s)+1);
+    int a=max(0,int(x0*s)),b=min(w,int(x1*s)+1),top=max(0,int(row(y0))),bot=min(h,int(row(y1))+1);
     for(int j=top;j<bot;j++)for(int i=a;i<b;i++){
         V sum;float cover=0;
         for(int k=0;k<spp;k++){
             // R2 sequence, rotated per pixel. No two workers share a stream.
             uint32_t seed=hash32(i*73856093u^j*19349663u^uint32_t(c.frame)*83492791u)+k*4099u;
             float jx=fract(rnd(hash32(i+j*w))+.7548777f*(k+1)),jy=fract(rnd(hash32(i+j*w)+7)+.5698403f*(k+1));
-            float x=(i+jx)*px,y=(j+jy)*px;
+            float x=(i+jx)*px,y=(j+jy)*px+upper;
             V d=view.ray(x,y);Hit hit;
             if(!scene.nearest(view.eye,d,hit)){if(k==2&&cover==0)break;continue;}
             V p=view.eye+d*hit.t;
@@ -70,12 +70,12 @@ void Plate::lighthouse(){
     const float k=c.size;
     rig.haze=haze;
     if(c.shot==1){
-        trace(set,cam,rig,0,0,WIDTH,HEIGHT,6,[](V,float,float){return true;});
+        trace(set,cam,rig,0,upper,WIDTH,lower,6,[](V,float,float){return true;});
         return;
     }
     // Clip against the swell at the point of contact, not a flat line.
     auto dry=[&](V p,float,float y){return p.y>SEA+ocean.height({p.x,p.z},4)-1&&(c.shot!=6||y<c.line+40);};
-    trace(set,cam,rig,c.lamp.x-190*k,c.lamp.y-160*k,c.lamp.x+190*k,min(c.lamp.y+415*k,float(HEIGHT)),7,dry);
+    trace(set,cam,rig,c.lamp.x-190*k,c.lamp.y-160*k,c.lamp.x+190*k,min(c.lamp.y+415*k,lower),7,dry);
     if(c.shot==0){
         P o=cam.project({-360,SEA,905});
         trace(set,cam,rig,o.x-90,o.y-130,o.x+90,o.y+40,7,dry);
@@ -92,14 +92,14 @@ void Plate::drowned(){
     vector<float> stop(img.size(),1e6f);                         // where the water ends, for the beam
     const float k=c.size;const int spp=6;
     // The rock dissolves into the water itself, never into the streets behind.
-    int a=max(0,int((c.lamp.x-640*k)*s)),b=min(w,int((c.lamp.x+760*k)*s)+1),top=max(0,int((c.line-(c.held?90:30))*s));
+    int a=max(0,int((c.lamp.x-640*k)*s)),b=min(w,int((c.lamp.x+760*k)*s)+1),top=max(0,int(row(c.line-(c.held?90:30))));
     for(int j=top;j<h;j++)for(int i=a;i<b;i++){
-        if((j+.5f)*px<lap((i+.5f)*px))continue;
-        V sum,mist=behind.tap(6,(i+.5f)*px,(j+.5f)*px);float cover=0;
+        if((j+.5f)*px+upper<lap((i+.5f)*px))continue;
+        V sum,mist=behind.tap(6,(i+.5f)*px,(j+.5f)*px+upper);float cover=0;
         for(int q=0;q<spp;q++){
             uint32_t seed=hash32(i*73856093u^j*19349663u^uint32_t(c.frame)*83492791u)+q*4099u;
             float jx=fract(rnd(hash32(i+j*w))+.7548777f*(q+1)),jy=fract(rnd(hash32(i+j*w)+7)+.5698403f*(q+1));
-            V d=cam.ray((i+jx)*px,(j+jy)*px);Hit hit;
+            V d=cam.ray((i+jx)*px,(j+jy)*px+upper);Hit hit;
             if(!set.nearest(cam.eye,d,hit)){if(q==2&&cover==0)break;continue;}
             V p=cam.eye+d*hit.t;
             if(p.y>SEA)continue;
@@ -136,9 +136,9 @@ void Plate::drowned(){
 // mirror image, so wide blurs near the horizon do not pull in black.
 void Plate::mirror(){
     vector<V> copy=img;
-    int level=std::clamp(int(c.horizon*s),1,h);
+    int level=std::clamp(int(row(c.horizon)),1,h);
     for(int j=level;j<h;j++)for(int i=0;i<w;i++)copy[j*w+i]=img[max(0,2*level-1-j)*w+i];
-    air.build(copy,w,h,s,9);
+    air.build(copy,w,h,s,9,upper);
 }
 
 // Rotating beam. Integrate the medium around the optical axis in three
@@ -149,7 +149,7 @@ void Plate::shaft(bool front){
     float side=dir>0?1:-1;
     if(front!=(facing>0))return;
     float limit=c.shot==6?min(c.horizon+4,c.line):c.horizon+4;
-    box(0,0,WIDTH,limit,[&](V& out,float x,float y){
+    box(0,upper,WIDTH,limit,[&](V& out,float x,float y){
         float across=(x-c.lamp.x)*side;
         if(across<0)return;
         float dist=across/(.15f+abs(dir));

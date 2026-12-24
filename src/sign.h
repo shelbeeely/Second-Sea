@@ -454,7 +454,7 @@ struct Sign {
         }
         const V amb=mix(L.under,L.fill,n.y*.5f+.5f)+V{.06f,.05f,.036f}*max(n.z,0.f);
         const float lit=max(facing,0.f)*sh;
-        V c=alb*(1-met)*(L.key*lit+amb*(ao*2.2f))+alb*L.key*(met*.13f*lit)+env*Fr*so;
+        V c=alb*(1-met)*(L.key*lit+amb*(ao*2.2f))+alb*L.key*(met*.13f*lit)+env*Fr*(so*mix(1.f,gain.metal,met));
         {                                                           // the moon catches the edges turned toward it
             const P to=L.moonAt-p.xy();const float far=len(to),face=max(0.f,(n.x*to.x+n.y*to.y)/(far+1));
             c+=(alb*.75f+V{.035f,.042f,.046f})*L.edge*(face*sqrtf(face)*(.35f+.65f*bell(far/380))*ao);

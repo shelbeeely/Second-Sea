@@ -27,7 +27,7 @@ void Plate::abyss(){
         };
         float k0;V aim=bend(norm(V{(lampAt.x-up.x)/F,1,(lampAt.y-up.y)/F}),{0,1,0},k0);
         const int sub=3;
-        box(0,0,WIDTH,HEIGHT,[&](V& out,float x0,float y0){
+        box(0,upper,WIDTH,lower,[&](V& out,float x0,float y0){
             V sum;
             for(int q=0;q<sub;q++){
                 float x=x0+(fract(.7548777f*(q+.5f))-.5f)*px,y=y0+(fract(.5698403f*(q+.5f))-.5f)*px;
@@ -70,9 +70,9 @@ void Plate::abyss(){
         return;
     }
     if(c.shot==4){
-        box(0,0,WIDTH,HEIGHT,[&](V& out,float x,float y){
+        box(0,upper,WIDTH,lower,[&](V& out,float x,float y){
             float v=y/HEIGHT,f=field.f(x*.35f+c.t*3,y*.45f),g=field.f(x*1.1f-c.t*5,y*.9f);
-            V col=mix(V{.0060f,.0420f,.0640f},V{.0014f,.0088f,.0160f},powf(v,.65f));
+            V col=mix(V{.0060f,.0420f,.0640f},V{.0014f,.0088f,.0160f},powf(max(0.f,v),.65f));
             col+=V{.0040f,.0620f,.0400f}*(c.city*ss(.35f,1.25f,v)*(1+.8f*f+.3f*g));
             col+=V{.020f,.075f,.092f}*(shafts(x,y,{1180,-640},c.t,1.1f)*ss(1.05f,.05f,v));
             col+=V{.13f,.070f,.022f}*(c.flash*.35f*shafts(x,y,{1500,-520},c.t+3,1.1f)*ss(.95f,.05f,v));
@@ -146,7 +146,7 @@ struct Murk {
             F8 g=.570f*lamps+.125f*wash+.112f*rise+.60f*bell+.0175f*blue;
             F8 b=.250f*lamps+.066f*wash+.064f*rise+.24f*bell+.0275f*blue;
             for(int w=0;w<int(std::size(WELL))+(brink<1e5f?2:0);w++){const Well& q=w<int(std::size(WELL))?WELL[w]:deep[w-int(std::size(WELL))];
-                const F8 wx=x-q.at.x,wy=(y-q.at.y)*(1/q.tall),wz=z-q.at.z,on=(.95f*glow)*exp8.of<M>(-(wx*wx+wy*wy+wz*wz)*(1/sq(q.wide)));
+                const F8 wx=x-q.at.x,wy=(y-q.at.y)*(1/q.tall),wz=z-q.at.z,on=(.95f*glow*gain.glow)*exp8.of<M>(-(wx*wx+wy*wy+wz*wz)*(1/sq(q.wide)));
                 r+=q.ink.x*on;g+=q.ink.y*on;b+=q.ink.z*on;
             }
             memcpy(R+o,&r,32);memcpy(G+o,&g,32);memcpy(B+o,&b,32);memcpy(T+o,&fade,32);memcpy(S+o,&thick,32);
@@ -177,9 +177,9 @@ void Plate::skyline(){
     fore.assign(img.size(),0);hid.assign(img.size(),0);
     const float among=c.whales.size()>1?c.whales[1].among:0;
     const int spp=5;
-    int first=max(0,int((c.line-(c.held?90:24))*s));
+    int first=max(0,int(row(c.line-(c.held?90:24))));
     vector<int> surface(w,0);
-    for(int i=0;i<w;i++)surface[i]=max(0,int(lap((i+.5f)*px)*s)-1);
+    for(int i=0;i<w;i++)surface[i]=max(0,int(row(lap((i+.5f)*px)))-1);
     vector<V> lamps(img.size());
     for(int j=first;j<h;j++)for(int i=0;i<w;i++){
         if(j<surface[i])continue;
@@ -188,7 +188,7 @@ void Plate::skyline(){
         float jitter=rnd(cell+c.frame*7717u),reach=0,through;
         for(int k=0;k<spp;k++){
             float jx=fract(rnd(cell)+.7548777f*(k+1)),jy=fract(rnd(cell+7)+.5698403f*(k+1));
-            V d=c.town.ray((i+jx)*px,(j+jy)*px);Hit hit;
+            V d=c.town.ray((i+jx)*px,(j+jy)*px+upper);Hit hit;
             if(!streets.nearest(c.town.eye,d,hit)){reach+=3600;continue;}
             // The mountain is drawn after the city, as part of the coast. What stands well
             // south of it, Hephaestus most of all, is in front of it. She goes behind that
@@ -201,21 +201,21 @@ void Plate::skyline(){
             float peak=max({col.x,col.y,col.z});col*=min(1.f,5/(peak+1e-5f));
             light+=col;reach+=hit.t;
         }
-        const V d=c.town.ray((i+.5f)*px,(j+.5f)*px);
+        const V d=c.town.ray((i+.5f)*px,(j+.5f)*px+upper);
         lamps[size_t(j)*w+i]=light/spp;pix(i,j)=light/spp+murk.along(c.town.eye,d,reach/spp,through,jitter);
     }
     // Forward scattering: each lamp blooms into the water around it.
-    Pyramid soft;soft.build(lamps,w,h,s,8);
+    Pyramid soft;soft.build(lamps,w,h,s,8,upper);
     for(int j=first;j<h;j++)for(int i=0;i<w;i++){
         if(j<surface[i])continue;
-        float x=(i+.5f)*px,y=(j+.5f)*px;
+        float x=(i+.5f)*px,y=(j+.5f)*px+upper;
         V halo=soft.tap(3,x,y)*.26f+soft.tap(4,x,y)*.28f+soft.tap(5,x,y)*.30f+soft.tap(6,x,y)*.34f+soft.tap(7,x,y)*.28f;
         pix(i,j)+=halo;
     }
     // Last light from the surface.
     const P source={c.lamp.x+140,c.line-760};const float y0=c.line;
-    box(0,y0-20,WIDTH,HEIGHT,[&](V& p,float x,float y){
-        if(y*s<surface[std::clamp(int(x*s),0,w-1)])return;
+    box(0,y0-20,WIDTH,lower,[&](V& p,float x,float y){
+        if(row(y)<surface[std::clamp(int(x*s),0,w-1)])return;
         float fall=ss(330,10,y-y0);
         float r=shafts(x,y,source,c.t,1.5f);
         p+=V{.010f,.058f,.072f}*(r*fall*.95f*day);
@@ -274,7 +274,7 @@ float Plate::lap(float x)const{
 
 // The split: air above, water below, and a bright lip of water on the port.
 void Plate::meniscus(){
-    if(c.shot!=6||c.line>HEIGHT+60)return;
+    if(c.shot!=6||c.line>lower+60)return;
     vector<float> edge(w);
     for(int i=0;i<w;i++)edge[i]=lap((i+.5f)*px);
     box(0,c.line-60,WIDTH,c.line+150,[&](V& p,float x,float y){

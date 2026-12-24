@@ -1,5 +1,6 @@
 #pragma once
-// Coordinates in the plate are measured in 1920 x 816 design units.
+// Coordinates in the plate are measured in 1920 x 816 design units. The phone's frame is
+// taller: it sees some 20 units more above 0 and below 816, and all else stays where it is.
 // All buffers carry linear RGB. Nothing clamps highlights before the print pass.
 #include <algorithm>
 #include <array>
@@ -188,24 +189,34 @@ struct Noise {
 };
 inline const Noise field;
 
+// How much more one screen is given of some lights than the film has: the city and the lamps
+// in the water, what metal mirrors, and glints on glass and water. Set once, like the frame.
+struct Gain {float glow=1,metal=1,spark=1;};
+inline Gain gain;
+constexpr Gain PHONE={1.30f,1.35f,1.40f};
+
 struct Canvas {
+    static inline bool pixel=false;                 // the phone's frame, 2424 x 1080. Set once, before anything is drawn
+    static int rows(int width){return pixel?(width*1080+1212)/2424:width*HEIGHT/WIDTH;}
     int w,h;
     float s,px;
+    float upper,lower;                              // where the frame begins and ends: 0 and HEIGHT in the film
     vector<V> img;
-    explicit Canvas(int width):w(width),h(width*HEIGHT/WIDTH),s(width/float(WIDTH)),px(1/s),img(w*h){}
+    explicit Canvas(int width):w(width),h(rows(width)),s(width/float(WIDTH)),px(1/s),upper(pixel?.5f*(HEIGHT-h*px):0),lower(HEIGHT-upper),img(w*h){}
+    float row(float y)const{return (y-upper)*s;}    // from design units to rows of the picture
     V& pix(int x,int y){return img[y*w+x];}
     V sample(float x,float y)const{
-        x=clamp(x*s-.5f,0,w-1.01f); y=clamp(y*s-.5f,0,h-1.01f);
+        x=clamp(x*s-.5f,0,w-1.01f); y=clamp(row(y)-.5f,0,h-1.01f);
         int i=int(x),j=int(y); float u=x-i,v=y-j;
         const V* a=&img[j*w+i];
         return mix(mix(a[0],a[1],u),mix(a[w],a[w+1],u),v);
     }
     template<class Func> void box(float x0,float y0,float x1,float y1,Func fn){
-        int a=max(0,int(x0*s)),b=min(w,int(x1*s+1)),c=max(0,int(y0*s)),d=min(h,int(y1*s+1));
-        for(int j=c;j<d;j++) for(int i=a;i<b;i++)fn(pix(i,j),(i+.5f)*px,(j+.5f)*px);
+        int a=max(0,int(x0*s)),b=min(w,int(x1*s+1)),c=max(0,int(row(y0))),d=min(h,int(row(y1)+1));
+        for(int j=c;j<d;j++) for(int i=a;i<b;i++)fn(pix(i,j),(i+.5f)*px,(j+.5f)*px+upper);
     }
     void line(P a,P b,float stroke,V ink,float alpha=1,bool add=false,float taper=1){
-        a=a*s; b=b*s; P d=b-a; float inv=1/(dot(d,d)+1e-9f);
+        a={a.x*s,row(a.y)}; b={b.x*s,row(b.y)}; P d=b-a; float inv=1/(dot(d,d)+1e-9f);
         float r=stroke*s*.5f, x0=min(a.x,b.x),x1=max(a.x,b.x);
         int c=max(0,int(min(a.y,b.y)-r-1)),e=min(h,int(max(a.y,b.y)+r+2));
         for(int j=c;j<e;j++){
@@ -254,10 +265,10 @@ struct Canvas {
     void poly(const vector<P>& pts,V ink,float alpha=1){
         if(pts.size()<3)return;
         float top=h,bot=0;
-        for(P p:pts){top=min(top,p.y*s);bot=max(bot,p.y*s);}
+        for(P p:pts){top=min(top,row(p.y));bot=max(bot,row(p.y));}
         vector<float> xs;xs.reserve(16);
         for(int j=max(0,int(top)); j<min(h,int(bot+1));j++){
-            xs.clear();float y=(j+.5f)*px;P a=pts.back();
+            xs.clear();float y=(j+.5f)*px+upper;P a=pts.back();
             for(P b:pts){
                 if((a.y>y)!=(b.y>y))xs.push_back((a.x+(b.x-a.x)*(y-a.y)/(b.y-a.y))*s);
                 a=b;

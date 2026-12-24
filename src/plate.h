@@ -94,9 +94,9 @@ struct Ocean {
 // Box-filtered copies of an image, for glossy reflection and water blur.
 struct Pyramid {
     struct Level {int w,h;vector<V> p;};
-    vector<Level> level;float s=1;
-    void build(const vector<V>& img,int w,int h,float scale,int count=8){
-        s=scale;level.assign(1,{w,h,{}});
+    vector<Level> level;float s=1,upper=0;          // `upper` is where its first row lies
+    void build(const vector<V>& img,int w,int h,float scale,int count=8,float from=0){
+        s=scale;upper=from;level.assign(1,{w,h,{}});
         level[0].p.reserve(img.size()+1);level[0].p=img;level[0].p.push_back({});   // room for a four-lane read
         while(int(level.size())<count&&level.back().w>4&&level.back().h>4){
             const Level& a=level.back();Level b{(a.w+1)/2,(a.h+1)/2,{}};b.p.resize(b.w*b.h+1);
@@ -111,7 +111,7 @@ struct Pyramid {
         // Small previews have fewer levels than a master, so stop at the last.
         l=min(l,int(level.size())-1);
         const Level& a=level[l];float k=s/(1<<l);
-        x=clamp(x*k-.5f,0,a.w-1.01f);y=clamp(y*k-.5f,0,a.h-1.01f);
+        x=clamp(x*k-.5f,0,a.w-1.01f);y=clamp((y-upper)*k-.5f,0,a.h-1.01f);
         int i=int(x),j=int(y);float u=x-i,v=y-j;const V* p=&a.p[j*a.w+i];
         F4 q,r,t,o;memcpy(&q,p,16);memcpy(&r,p+1,16);memcpy(&t,p+a.w,16);memcpy(&o,p+a.w+1,16);
         const F4 m=q+(r-q)*u,n=t+(o-t)*u,c=m+(n-m)*v;

@@ -291,7 +291,7 @@ struct Rorqual {
         float net=p.net(P{x+.30f*y+c.t*L*.020f,y*1.25f-.2f*x}*(1/(L*.046f)));
         float key=(.42f+2.1f*net*ss(.22f,.80f,up))*up;
         color=pigment*(V{.34f,.92f,1.18f}*(1.55f*depthLight*key)+V{.05f,.12f,.16f}*(.75f+.4f*n.z));
-        float city=c.city*(c.shot==4?1.05f:c.shot==6?.52f:.95f);
+        float city=c.city*(c.shot==4?1.05f:c.shot==6?.52f:.95f)*gain.glow;
         color+=pigment*V{.16f,1.05f,.62f}*(2.1f*city*down);
         float s=powf(clamp(dot(n,norm(V{.10f,-.80f,.60f}))),20);
         color+=V{.16f,.46f,.56f}*(s*(.10f+.65f*net)*depthLight*hide);
@@ -366,7 +366,7 @@ struct Rorqual {
     void eye(){
         P center=orbit;
         float a=L*EYE;
-        if(seen<=0||center.x<-6*a||center.x>WIDTH+6*a||center.y>HEIGHT+6*a||center.y<-6*a)return;
+        if(seen<=0||center.x<-6*a||center.x>WIDTH+6*a||center.y>p.lower+6*a||center.y<p.upper-6*a)return;
         float blink=ss(23.10f,23.28f,t)*ss(23.66f,23.38f,t);
         float open=1-.97f*blink;
         float wide=1+.10f*c.answer;
@@ -410,7 +410,7 @@ struct Rorqual {
                 // A warm square of light: the optic, seen as she sees it.
                 P b={(v.x-gaze.x+.40f)/.092f,(v.y+.22f)/.125f};
                 float panel=expf(-powf(b.x*b.x+b.y*b.y,1.6f));
-                ball+=V{1,.60f,.24f}*(panel*(.28f+4.2f*c.answer));
+                ball+=V{1,.60f,.24f}*(panel*(.28f+4.2f*c.answer)*gain.spark);
                 ball+=V{1,.62f,.28f}*(c.answer*.30f*expf(-sq((v.y+.22f)/.05f)-sq((v.x-gaze.x+.40f)/.62f)));
                 // The drowned city, wrapped round the lower half of the cornea:
                 // ranks of pipes on either side of one warm bell.
@@ -431,7 +431,7 @@ struct Rorqual {
                     float ribs=.70f+.30f*ss(.10f,.32f,abs(fract(asinf(clamp(o.x/max(.05f,sqrtf(max(0.f,1-o.y*o.y))),-1,1))*2.55f)-.5f));
                     if(o.y>-.7f)town=mix(town,V{1,.60f,.24f}*((.42f+.50f*ss(1,0,o.y))*ribs),ss(1.06f,.94f,l));
                     town+=V{.42f,.24f,.09f}*(.30f*expf(-l*l*.42f));
-                    ball=ball*(1-.55f*c.city*ss(-.10f,.30f,v.y))+town*(c.city*.86f*ss(-.16f,.10f,.42f-yy)*ss(1.2f,.7f,abs(v.x)));
+                    ball=ball*(1-.55f*c.city*ss(-.10f,.30f,v.y))+town*(c.city*.86f*gain.glow*ss(-.16f,.10f,.42f-yy)*ss(1.2f,.7f,abs(v.x)));
                 }
                 if(c.shot!=4)ball*=c.shot==2?.42f:.60f;
                 col=mix(col,ball,ss(0,.045f,inside));
@@ -450,8 +450,8 @@ struct Rorqual {
         orbit=body(.231f,.158f).xy();
         seen=ss(.10f,.45f,turned({0,-.12f,.99f}).z);squash=max(.35f,turned({1,0,0}).x);
         float q=c.shot==4?1.35f:2;S=scale>0?scale:p.s*q;fp=1/(L*S);bands();
-        X0=max(0,int((lo.x-6)*S));Y0=max(0,int((lo.y-6)*S));
-        W=min(int(WIDTH*S),int((hi.x+6)*S))-X0;H=min(int(HEIGHT*S),int((hi.y+6)*S))-Y0;
+        X0=max(0,int((lo.x-6)*S));Y0=max(int(floorf(p.upper*S)),int((lo.y-6)*S));
+        W=min(int(WIDTH*S),int((hi.x+6)*S))-X0;H=min(int(p.lower*S)+(p.upper<0),int((hi.y+6)*S))-Y0;      // the phone's last row ends between two of these
         if(W<=0||H<=0)return;
         depth.assign(size_t(W)*H,-1e6f);ink.assign(size_t(W)*H,V{});
         for(int face:{-1,1})mesh(FLIPPER,96,20,0,1,-1,1,[&](float u,float v){return fin(u,v,-1,face);});
@@ -464,12 +464,12 @@ struct Rorqual {
     // Area-average the layer onto the plate. `keep` can clip at a waterline.
     template<class K> void lay(K keep){
         if(W<=0||H<=0)return;
-        float k=S/p.s;
-        int x0=max(0,int(X0/k)),x1=min(p.w,int((X0+W)/k)+1),y0=max(0,int(Y0/k)),y1=min(p.h,int((Y0+H)/k)+1);
+        const float k=S/p.s,off=p.upper*S;                 // `off` is where the frame begins in the layer's own rows
+        int x0=max(0,int(X0/k)),x1=min(p.w,int((X0+W)/k)+1),y0=max(0,int((Y0-off)/k)),y1=min(p.h,int((Y0+H-off)/k)+1);
         for(int j=y0;j<y1;j++)for(int i=x0;i<x1;i++){
-            float m=keep((i+.5f)*p.px,(j+.5f)*p.px);if(m<=0)continue;
+            float m=keep((i+.5f)*p.px,(j+.5f)*p.px+p.upper);if(m<=0)continue;
             V sum;float cover=0,total=0;
-            float ax=i*k-X0,bx=ax+k,ay=j*k-Y0,by=ay+k;
+            float ax=i*k-X0,bx=ax+k,ay=j*k+off-Y0,by=ay+k;
             for(int y=int(floorf(ay));y<by;y++)for(int x=int(floorf(ax));x<bx;x++){
                 float area=(min(bx,x+1.f)-max(ax,float(x)))*(min(by,y+1.f)-max(ay,float(y)));
                 if(area<=0)continue;
@@ -486,6 +486,6 @@ void Plate::whale(Whale a){
     Rorqual animal(*this,a);animal.run();
     // In the city she goes between the houses: what stands nearer than she swims hides her.
     if(c.shot==6){const vector<float>& off=a.among<-900?hid:fore;
-        animal.lay([&](float x,float y){const int i=int(x*s),j=int(y*s);return ss(-2,10,y-lap(x))*(off.empty()||i<0||j<0||i>=w||j>=h?1.f:1-off[size_t(j)*w+i]);});}
+        animal.lay([&](float x,float y){const int i=int(x*s),j=int(row(y));return ss(-2,10,y-lap(x))*(off.empty()||i<0||j<0||i>=w||j>=h?1.f:1-off[size_t(j)*w+i]);});}
     else animal.lay([](float,float){return 1.f;});
 }
