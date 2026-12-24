@@ -12,7 +12,7 @@ def green(frame, y0, y1, x0, x1):
 
 class Glow(unittest.TestCase):
     def test_her_belly_and_the_low_water_turn_green(self):
-        first, late = render_raw([258, 330], 2)
+        first, late = render_raw([34, 78], 2)
         # Under her chin as she comes in, and low on her belly when she has turned up.
         self.assertGreater(green(late, 180, 200, 250, 320), green(first, 172, 198, 80, 145)+4)
         self.assertGreater(green(late, 180, 200, 250, 320), 3)
@@ -22,7 +22,7 @@ class Glow(unittest.TestCase):
 
     def test_the_light_holds_over_the_cut_to_her_eye(self):
         # Low on her belly in both: no greener light may be lost, and none may flash up.
-        under, eye, later = render_raw([359, 360, 400], 3)
+        under, eye, later = render_raw([107, 108, 148], 3)
         a, b, c = green(under, 150, 198, 340, 400), green(eye, 130, 175, 330, 460), green(later, 130, 175, 330, 460)
         self.assertGreater(b, a)
         self.assertLess(b, a+6)

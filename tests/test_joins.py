@@ -1,0 +1,63 @@
+"""Where one scene goes over into the next: her eye becomes the lamp, and the storm sea
+goes down to the city in one take. See `EDIT` in src/core.h."""
+import unittest
+
+import numpy as np
+from scipy.io import wavfile
+from scipy.signal import butter, sosfilt
+
+import film
+import score
+from tests.test_film import render_raw
+
+TURN, CUT = range(196, 262), 252
+
+
+class Picture(unittest.TestCase):
+    def test_her_eye_becomes_the_lamp(self):
+        frames = render_raw(TURN, 4, 320).astype(float)
+        step = np.abs(np.diff(frames, axis=0)).mean(axis=(1, 2, 3))
+        # No cut to be seen: where one scene ends the picture changes no more than while the lens goes in.
+        self.assertLess(step[CUT-1-TURN[0]], step.max())
+        self.assertLess(step.max(), 14)
+        # The middle is lit all the way over, and it is amber: more red than blue in every frame.
+        middle = frames[:, 45:95, 135:185]
+        self.assertGreater((middle[..., 0]-middle[..., 2]).mean(axis=(1, 2)).min(), 8)
+        self.assertGreater(frames.mean(axis=(1, 2, 3)).min(), 12)
+
+    def test_one_take_from_the_storm_to_the_city(self):
+        ids = [n for n in range(362, 540) if not 440 <= n <= 462]
+        frames = render_raw(ids, 4, 160).astype(float)
+        step = [np.abs(b-a).mean() for n, a, b in zip(ids, frames, frames[1:]) if n != 439]
+        self.assertLess(max(step), 8)
+
+    def test_the_moon_comes_out(self):
+        wide, last = film.describe(400), film.describe(500)
+        self.assertGreater(wide["rain"], .3)
+        self.assertLess(last["rain"], .05)
+        x, y = (round(v/4) for v in last["moon_xy"])
+        before, after = render_raw([400, 500], 2)[:, y-6:y+6, x-6:x+6].astype(float).mean(axis=(1, 2, 3))
+        self.assertGreater(after, 2*before)
+
+
+class Sound(unittest.TestCase):
+    def test_water_becomes_air(self):
+        for name in ("score.wav", "surround.wav"):
+            rate, x = wavfile.read(film.BUILD/name)
+            x = x.T/float(np.iinfo(x.dtype).max+1)
+            x = x if len(x) == 2 else x[[0, 1, 2, 4, 5]]
+
+            def level(low, first, last, step=.1):
+                y = sosfilt(butter(4, low, btype="highpass", fs=rate, output="sos"), x)
+                n = round((last-first)/step)
+                return np.array([10*np.log10(np.mean(y[:, int((first+k*step)*rate):int((first+(k+1)*step)*rate)]**2)+1e-12) for k in range(n)])
+            # It begins quietly. Under water there are no high notes; at the lamp the rain is there.
+            self.assertLess(level(20, 0, .2).max(), level(20, 13.5, 14).max()-15, name)
+            self.assertLess(level(3000, 6, 9).mean(), level(3000, 11, 13).mean()-10, name)
+            # And it comes up while the pictures change, in no step that would be heard as a switch.
+            self.assertLess(np.diff(level(3000, 9.4, 10.9)).max(), 12, name)
+            self.assertLess(np.abs(np.diff(level(200, 14.7, 15.4))).max(), 6, name)
+
+
+if __name__ == "__main__":
+    unittest.main()

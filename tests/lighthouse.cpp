@@ -55,7 +55,7 @@ static void round(){
     }
 }
 int main(){
-    for(int frame:{41,240,985,1489})repeatable(frame);
+    for(int frame:{761,240,985,1489})repeatable(frame);
     panels();round();
     puts("Lighthouse and optic timing hold.");
     return 0;

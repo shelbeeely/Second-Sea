@@ -11,10 +11,15 @@ void continuous(const Cut& a,const Cut& b){
     if(a.shot!=b.shot)return;
     for(size_t i=0;i<a.whales.size();i++){
         P step=b.whales[i].nose-a.whales[i].nose;
-        assert(len(step)<46);
+        // While the lens goes into her eye she grows round it, and it is the eye that has to be steady.
+        if(b.near>0)assert(len(b.iris-a.iris)<12&&b.whales[i].length/a.whales[i].length<1.09f);
+        else assert(len(step)<46);
         assert(fabsf(b.whales[i].pitch-a.whales[i].pitch)<.08f);
     }
     if(a.shot==6)assert(fabsf(b.line-a.line)<14&&fabsf(b.horizon-a.horizon)<10);
+    // The storm sea and the descent are one take: neither the tower nor the light on it may jump.
+    if(a.shot==6&&b.t<39)assert(len(b.lamp-a.lamp)<12&&fabsf(b.size/a.size-1)<.006f&&fabsf(b.lens-a.lens)<4&&
+        fabsf(b.rain-a.rain)<.02f&&fabsf(b.gale-a.gale)<.02f&&fabsf(b.skyX-a.skyX)<2&&fabsf(b.cover-a.cover)<.03f);
 }
 // Never a flat cut-out sliding across the frame: she turns as she goes by.
 void attitude(){
@@ -46,19 +51,33 @@ void tableau(){
         assert(a.nose.x>was.whales[1].nose.x+1.5f&&a.nose.y-.13f*a.length>c.line&&a.nose.y<c.town.project(Sights::SIGNS[1].at).y);
         assert(a.among<c.whales[0].among);
     }
-    assert(Cut(COUNT-1).fade()==0&&Cut(0).fade()==0);
+    assert(Cut(COUNT-1).fade()==0&&Cut(onClock(0)).fade()==0&&Cut(onClock(33)).fade()==1);
+}
+// The film is made of whole pieces of the clock, and no picture of it comes twice.
+void edit(){
+    vector<int> seen(COUNT);
+    for(int i=0;i<FRAMES;i++)assert(++seen[onClock(i)]==1);
+    assert(FRAMES==1512&&onClock(504)==864&&onClock(FRAMES-1)==COUNT-1);
+}
+// At the end of her scene the iris stands where the lamp's glass begins the next, as large as that.
+void answer(){
+    const Cut eye(EDIT[1].from+EDIT[1].count-1),lamp(Cut::marks[1]);
+    const float iris=.70f*.0088f*eye.whales[0].length,glass=lamp.size*World::GLOBE;
+    printf("Iris of %.1f and glass of %.1f design pixels.\n",iris,glass);
+    assert(eye.near==1&&eye.answer>.99f&&fabsf(iris/glass-1)<.01f&&len(lamp.lamp-P{960,418})<2);
 }
 int main(){
+    edit();answer();
     float nearest=std::numeric_limits<float>::infinity();
     int closest=-1;float clear=1e9f;
     attitude();tableau();
     for(int i=0;i<FRAMES;i++){
         const int f=onClock(i);Cut cut(f);
         if(f)continuous(Cut(f-1),cut);
-        assert(*Cut::names[cut.shot]&&(f<GAPS[0]||f>=GAPS[0]+SKIPPED)&&(f<GAPS[1]||f>=GAPS[1]+SKIPPED));     // nothing in the film comes from a gap
+        assert(*Cut::names[cut.shot]&&cut.shot!=0);     // nothing in the film comes from a stretch without a name
         assert(cut.u>=0 && cut.u<1 && cut.power>=0);
-        assert(cut.whales.size()==size_t(f<252||cut.shot==7?0:f<GAPS[1]?1:2));
-        if(f<GAPS[1]||f>=1044+RIDE*FPS)continue;
+        assert(cut.whales.size()==size_t(f<252||cut.shot==7?0:f<WIDE?1:2));
+        if(f<864||f>=1044+RIDE*FPS)continue;
         Plate plate(f,320,"build/cache");
         Rorqual adult(plate,cut.whales[0]),calf(plate,cut.whales[1]);
         vector<P> edges;

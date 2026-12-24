@@ -43,7 +43,7 @@ class Thunder(unittest.TestCase):
         self.assertGreater(sharp[0], 30*sharp[1])
         self.assertGreater(sharp[1], 10*max(sharp[2:]))
         # In the film as well: the strike on the statue tears through the rain, the far one before it does not.
-        before, dull, torn = (band(self.cut(a, a+.35), 1000, 20000) for a in (6.95, 7.37, 9.04))
+        before, dull, torn = (band(self.cut(a, a+.35), 1000, 20000) for a in (11.45, 11.87, 13.54))
         self.assertLess(dull, 1.6*before)
         self.assertGreater(torn, 5*before)
 
@@ -53,15 +53,16 @@ class Thunder(unittest.TestCase):
             self.assertGreater(band(x, 80, 300), .35*band(x, 0, 24000), far)
             self.assertGreater(band(x, 80, 300), band(x, 0, 60), far)
 
-    def test_the_dive_swallows_the_roll(self):
+    def test_the_roll_carries_the_cut(self):
+        # From the lamp to the open sea, 15 s into the film: it goes on in the same air.
         _, x = self.rolls[2]
-        dive = round((10.5-score.STRIKES[3][2])*score.SR)
-        above, below = x[:, dive-14400:dive-480], x[:, dive+1440:dive+15360]
-        self.assertLess(band(below, 1000, 20000), .01*band(above, 1000, 20000))
-        self.assertGreater(np.std(x[:, dive+score.SR:dive+2*score.SR]), .002)          # and it still goes on under there
+        cut = round((10.5-score.STRIKES[3][2])*score.SR)
+        before, after = x[:, cut-14400:cut-480], x[:, cut+480:cut+14400]
+        self.assertGreater(band(after, 300, 20000), .1*band(before, 300, 20000))
+        self.assertGreater(np.std(x[:, cut+score.SR:cut+2*score.SR]), .002)
 
     def test_no_hole_where_the_horns_were(self):
-        for a, b, least in ((6.5, 7.35, -25), (7.35, 10.5, -17), (22.5, 23.4, -27), (23.4, 26.5, -22)):
+        for a, b, least in ((11, 11.85, -25), (11.85, 15, -17), (22.5, 23.4, -27), (23.4, 26.5, -22)):
             self.assertGreater(score.loudness(self.cut(a, b)), least, a)
 
     def test_the_bottle_ends_almost_silent(self):
@@ -72,7 +73,7 @@ class Thunder(unittest.TestCase):
 
     def test_peaks_are_safe(self):
         for mix in (self.two, self.six):
-            strike = mix[:, 9*score.SR:10*score.SR]
+            strike = mix[:, int(13.5*score.SR):int(14.5*score.SR)]
             self.assertLess(np.abs(mix).max(), .96)
             self.assertGreater(np.abs(strike).max(), .4)
             # The limiter has hardly anything to hold back: no flat tops.

@@ -9,7 +9,7 @@ static void pulses(){
     for(int k=0;k<STRIKES;k++){
         const float at=STORM[k].at;
         assert(flare(k,at)>.99f&&flare(k,at)<1.01f&&flare(k,at-FALL)<1e-6f&&flare(k,at+OUT)<1e-6f);
-        assert(k+1==STRIKES||STORM[k+1].at-FALL>at+OUT);
+        for(int j=0;j<k;j++)assert(fabsf(STORM[j].at-at)>FALL+OUT);
         // Any moment may be asked for, so it has to run on smoothly between the frames.
         int peaks=0;float was=0,low=0;bool up=true;
         for(int i=0;i<=1200;i++){
@@ -22,7 +22,7 @@ static void pulses(){
         assert(striking(at)==k&&striking(at+OUT+.001f)==-1);
     }
     assert(plain==2);
-    for(float t:{8.5f,20.f,37.2f,40.5f,60.f,75.75f})assert(stormlight(t)==0);
+    for(float t:{8.5f,25.f,31.f,37.2f,40.5f,60.f,75.75f})assert(stormlight(t)==0);
 }
 // Each path runs from its cloud to its foot in one piece, with forks that are thinner and
 // dimmer than what they leave, and most of them lead down.

@@ -38,9 +38,9 @@ class Notice(unittest.TestCase):
 
 
 class Edit(unittest.TestCase):
-    def test_six_shots(self):
-        for n, name in zip((0, 144, 252, 360, 504, 1188),
-                           ("Open water", "The call", "Undertow", "Iris", "The second sea", "The bottle")):
+    def test_five_shots(self):
+        for n, name in zip((0, 108, 252, 360, 1188),
+                           ("Undertow", "Iris", "The call", "The second sea", "The bottle")):
             state = film.describe(n)
             self.assertEqual(state["shot"], name)
             self.assertEqual(state["local"], 0)
@@ -71,7 +71,7 @@ class Edit(unittest.TestCase):
             self.assertNotEqual(bad.returncode, 0)
 
     def test_out_of_order_and_thread_count(self):
-        ids = [41, 183, 317, 415, 740, 850, 924, 1030, 1232, 1360]
+        ids = [62, 163, 243, 291, 401, 740, 850, 924, 1030, 1232, 1360]
         chronological = render_raw(ids, 1)
         np.testing.assert_array_equal(chronological, render_raw(ids[::-1], 3)[::-1])
         for frame in chronological:
@@ -81,7 +81,7 @@ class Edit(unittest.TestCase):
 
     def test_every_shot_at_any_size(self):
         # A small proof has to be the same picture as a large one, glow included.
-        ids = [60, 200, 330, 460, 770, 924, 1040, 1174, 1232, 1478]
+        ids = [60, 170, 250, 330, 460, 770, 924, 1040, 1174, 1232, 1478]
         self.assertGreater(render_raw(ids, 4, 160).std(), 9)
         small, large = render_raw(ids, 4, 320).astype(float), render_raw(ids, 4, 960).astype(float)
         large = large.reshape(len(ids), 136, 3, 320, 3, 3).mean(axis=(2, 4))
@@ -89,10 +89,10 @@ class Edit(unittest.TestCase):
             self.assertLess(np.abs(a.mean(axis=(0, 1))-b.mean(axis=(0, 1))).max(), 5, n)
 
     def test_exposure_is_continuous(self):
-        # Away from cuts, notes and lightning, no shot may flicker. She shuts her eye from
-        # 486 and the sea is clear by 531: see test_eyelid. The last
+        # Away from cuts, notes and lightning, no shot may flicker. The turn from
+        # her eye to the lamp has a test of its own: see test_joins. The last
         # shot begins at 1188, and nothing may show there: no cut, no flash.
-        for first in (100, 300, 482, 532, 618, 700, 840, 912, 930, 970, 1020, 1122, 1154, 1184, 1186, 1224, 1272, 1468):
+        for first in (60, 160, 302, 380, 420, 480, 502, 532, 618, 700, 840, 912, 930, 970, 1020, 1122, 1154, 1184, 1186, 1224, 1272, 1468):
             frames = render_raw(range(first, first+4), 4).astype(float)
             self.assertLess(abs(np.diff(frames.mean(axis=(1,2,3)))).max(), 1.5, first)
 
@@ -137,9 +137,9 @@ class Edit(unittest.TestCase):
         self.assertLess(brass(desk), .03)
 
     def test_the_way_down(self):
-        # The city that shines in her eye until she shuts it is there when the next picture has
-        # opened too: green light in the water under the lens, then the lamps themselves, all the way down.
-        ids = [485, 522, 595, 680, 840, 1060]
+        # The city that shines in her eye is there when the lens sinks
+        # to the water: green light in the water under the lens, then the lamps themselves, all the way down.
+        ids = [190, 522, 595, 680, 840, 1060]
         eye, first, town_, lock, whale, all_ = render_raw(ids, 4).astype(float)
         green = lambda f, box: f[box][..., 1].mean()-f[box][..., 2].mean()
         under, near = (slice(150, 200), slice(20, 460)), (slice(196, 204), slice(200, 340))
@@ -225,19 +225,21 @@ class Edit(unittest.TestCase):
         states = [json.loads(row) for row in sp.check_output(
             [film.RENDERER, "--timeline"], text=True).splitlines()]
         self.assertEqual([s["frame"] for s in states], list(range(film.FRAMES)))
-        self.assertEqual(sum(s["local"] == 0 for s in states), 6)
-        # The film steps over the gaps in the clock, in picture and in sound: 63 seconds.
-        self.assertEqual((film.FRAMES, score.DURATION, len({s["shot"] for s in states})), (1512, 63, 6))
-        self.assertEqual((tuple(g*film.FPS for g in score.GAPS), score.SKIPPED*film.FPS), (film.GAPS, film.SKIPPED))
-        for k, (gap, shot) in enumerate(zip(score.GAPS, ("Iris", "The second sea"))):
-            at = gap-k*score.SKIPPED
-            self.assertEqual((score.film_time(gap), score.film_time(gap+score.SKIPPED)), (at, at))
-            self.assertEqual((states[int(at*film.FPS)]["shot"], states[int(at*film.FPS)]["local"]), (shot, 0))
-            with self.assertRaises(ValueError):
-                score.film_time(gap+2)
+        self.assertEqual(sum(s["local"] == 0 for s in states), 5)
+        # The film takes the same pieces of the clock in picture and in sound: 63 seconds.
+        self.assertEqual((film.FRAMES, score.DURATION, len({s["shot"] for s in states})), (1512, 63, 5))
+        self.assertEqual([tuple(x*film.FPS for x in piece) for piece in score.EDIT], list(film.EDIT))
+        begin = 0
+        for (start, length), shot in zip(score.EDIT, ("Undertow", "Iris", "The call", "The second sea")):
+            self.assertEqual((score.film_time(start), float(score.on_clock(begin+1))), (begin, start+1))
+            state = states[int(begin*film.FPS)]
+            self.assertEqual((state["shot"], state["local"]), (shot, 0))
+            begin += length
+        with self.assertRaises(ValueError):
+            score.film_time(18)
 
     def test_plate_moves(self):
-        first, second = render_raw([60, 68], 2).astype(float)
+        first, second = render_raw([420, 428], 2).astype(float)
         self.assertGreater(np.abs(first-second).mean(), 2)
 
     def test_parts_cover_the_film_evenly(self):

@@ -66,13 +66,12 @@ static void fathoms(){
     // In the picture, large enough to read: capitals of some nine pixels and more.
     const View v=one.view();for(int k=0;k<2;k++){const V o=Sights::PLATE[k];const P p=v.project(o),q=v.project(o+V{0,23.5f,0});assert(p.x>200&&p.x<WIDTH-200&&p.y>one.line+20&&fabsf(q.y-p.y)>9);}
 }
-// The city that stood in her eye until she shut it is alight as soon as the next picture is open, and stays so.
+// The city that stood in her eye is alight when the lens comes down to it, and stays so.
 // Only the four names over it wait: FINLEY until the bathysphere comes by, the others until
 // it turns at the statue. They are all lit before the first arch is.
 static void reveal(){
-    const Cut eye(GAPS[1]-19),next(GAPS[1]+SKIPPED+23);assert(eye.shot==4&&next.shot==6&&eye.city>.9f&&next.city>.65f);
-    assert(eye.lid()==0);for(P p:{P{0,0},P{WIDTH,0},P{0,HEIGHT},P{WIDTH,HEIGHT}})assert(eye.shutterAt(p.x,p.y)==1&&next.shutterAt(p.x,p.y)==1);
-    for(int f=GAPS[1]+SKIPPED+1;f<1548;f++){
+    const Cut eye(EDIT[1].from+EDIT[1].count-1),next(WIDE+167);assert(eye.shot==4&&next.shot==6&&eye.city>.9f&&next.city>.65f);
+    for(int f=WIDE+145;f<1548;f++){
         const Cut c(f),was(f-1);
         if(c.t>39.5f&&c.t<47.8f)assert(c.neon==0);
         if(c.t>49.4f&&c.t<52.4f)assert(fabsf(c.neon-.246f)<1e-3f);

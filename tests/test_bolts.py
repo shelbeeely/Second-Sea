@@ -12,7 +12,6 @@ import score
 from tests.test_film import render_raw
 
 STRIKES = [round(score.film_time(at)*film.FPS) for at, *_ in score.STRIKES]
-BEFORE = Path("build/renderer-before")          # the renderer without bolts, where somebody has kept one
 
 
 def luminance(frames):
@@ -52,8 +51,8 @@ class Bolts(unittest.TestCase):
     # The box each stands in, and the share of its rows that must show a thin bright line.
     # The second is out of focus, the seventh stays in the cloud, the eighth is a flicker. The
     # big one has forks side by side, and lights the sky next to it nearly white.
-    BOXES = {88: ((400, 800, 80, 480), .85), 162: ((60, 380, 60, 640), 0), 180: ((1430, 1900, 20, 780), .85),
-             216: ((330, 760, 20, 290), .6), 540: ((930, 1140, 340, 510), .8), 558: ((210, 400, 280, 400), .7),
+    BOXES = {448: ((440, 760, 60, 520), .85), 270: ((60, 380, 60, 640), 0), 288: ((1430, 1900, 20, 780), .85),
+             324: ((330, 760, 20, 290), .6), 540: ((930, 1140, 340, 510), .8), 558: ((210, 400, 280, 400), .7),
              594: ((1000, 1300, 100, 270), 0), 1008: ((1000, 1160, 215, 280), .5)}
 
     def test_every_strike_is_seen(self):
@@ -71,8 +70,8 @@ class Bolts(unittest.TestCase):
 
     def test_sea_and_stone_answer(self):
         # The first lies in the water under itself. The big one lights the wing it strikes.
-        frames = luminance(render_raw([82, 88, 210, 216], 4, 480))
-        path, beside = (slice(132, 180), slice(105, 160)), (slice(132, 180), slice(20, 60))
+        frames = luminance(render_raw([442, 448, 318, 324], 4, 480))
+        path, beside = (slice(144, 190), slice(110, 165)), (slice(144, 190), slice(20, 60))
         gain = lambda box: frames[1][box].mean()/frames[0][box].mean()
         self.assertGreater(gain(path), 1.5)
         self.assertGreater(gain(path), 1.15*gain(beside))
@@ -84,12 +83,13 @@ class Bolts(unittest.TestCase):
         # them; the big one holds on to the statue, which grows smaller as the lens draws back.
         width = 960
         s = width/1920
-        for f, later, box in ((88, 94, self.BOXES[88][0]), (216, 222, (400, 770, 20, 270))):
+        for f, later, box in ((448, 454, self.BOXES[448][0]), (324, 330, (400, 770, 20, 270))):
             first, second = render_raw([f, later], 2, width)
             x, _ = line(second, *box)
             y = box[2]+(np.arange(len(x))+.5)/s
-            if f == 88:
-                x = x+13.67*(later-f)/24
+            if f == 448:
+                a, b = film.describe(f), film.describe(later)
+                x, y = x+b["clouds_x"]-a["clouds_x"], y+a["horizon"]-b["horizon"]
             else:
                 (a, b), k = film.describe(later)["lamp_xy"], film.describe(later)["tower_scale"]
                 (u, v), n = film.describe(f)["lamp_xy"], film.describe(f)["tower_scale"]
@@ -110,15 +110,15 @@ class Bolts(unittest.TestCase):
         wave[:, 3:] = wave[:, :, 3:] = .2
         self.assertEqual(flashes(wave), [0])
         # Then the storm, with the flashes of the lamp in it.
-        for first, end in ((0, 264), (528, 624)):
+        for first, end in ((228, 480), (528, 624)):
             seen = flashes(luminance(render_raw(range(first, end), 4, 160)))
             self.assertLessEqual(max(seen), 3, (first, seen))
-            if not first:
+            if first == 228:
                 self.assertGreaterEqual(max(seen), 1)
 
     def test_the_faint_ones_flicker_faintly(self):
         # Where strikes stand close together, the light only dies away after the flash.
-        for f in (162, 180, 540, 558, 594):
+        for f in (270, 288, 540, 558, 594):
             y = luminance(render_raw(range(f, f+10), 4, 160))
             after = np.maximum.accumulate(y[::-1])[::-1][1:]          # the brightest still to come
             again = (after-np.minimum.accumulate(y)[:-1]).max(axis=0)
@@ -133,20 +133,10 @@ class Bolts(unittest.TestCase):
             # The first is heralded by a glow, and its light is slow to go.
             self.assertLess(max(storm[f-6], storm[f+11]) if k else storm[f+30], .1*power, f)
         near = np.zeros(len(storm), bool)
+        near[STRIKES[0]-57:STRIKES[0]+57] = True
         for f in STRIKES[1:]:
             near[f-1:f+11] = True
-        self.assertFalse(storm[144:][~near[144:]].any())
-
-    @unittest.skipUnless(BEFORE.exists(), "no older renderer to compare with")
-    def test_calm_frames_are_as_they_were(self):
-        ids = [40, 130, 330, 700, 1300]
-        now = render_raw(ids, 4).astype(int)
-        old = np.frombuffer(sp.check_output([str(BEFORE), str(film.CACHE), "480", *map(str, ids)], stderr=sp.DEVNULL), np.uint8).reshape(now.shape)
-        for n, a, b in zip(ids, now, old):
-            # The strike that is gone from 9.98 s left a trace in every sky: a few ten-thousandths
-            # in the first shot, a hundred-thousandth in the farewell and in the sea outside the window.
-            self.assertLessEqual(np.abs(a-b).max(), 1, n)
-            self.assertLessEqual((a != b).mean(), {40: .02, 130: .02, 700: .001, 1300: .0001}.get(n, 0), n)
+        self.assertFalse(storm[~near].any())
 
 
 if __name__ == "__main__":

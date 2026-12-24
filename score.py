@@ -176,6 +176,16 @@ def film_time(at):
     raise ValueError(f"{at} s of the clock is not in the film")
 
 
+def on_clock(film):
+    """The way back: what the clock shows at these seconds of the film."""
+    film, begin = np.asarray(film, float), 0
+    at = film.copy()
+    for start, length in EDIT:
+        at = np.where(film >= begin, film - begin + start, at)
+        begin += length
+    return at
+
+
 def smooth(t):
     t = np.clip(t, 0, 1)
     return t * t * (3 - 2 * t)
@@ -254,7 +264,7 @@ def thunder(storm, at, length, far):
         sound += low(sound, 90) * 2 / (1 + 2 * far)               # close by, the ground takes the blow as well
         sound *= smooth(t / (.002 + .08 * far)) * smooth((length - t) / (.5 * length))
         # Water lets nothing but the deepest of it through.
-        wet = curve(UNDER, at + t)
+        wet = curve(UNDER, on_clock(film_time(at) + t))
         both.append(sound * (1 - wet) + .6 * low(sound, 260) * wet)
     return 4 * np.tanh(np.array(both) / np.std(both) / 4)
 
@@ -275,10 +285,7 @@ def render(cache, output):
     hall, deep = np.zeros((2, N)), np.zeros((2, N))
     five, beside, sub = np.zeros((5, N)), np.zeros((5, N)), np.zeros(N)       # L R C Ls Rs, in the water and at the ear
     film = clock(DURATION)
-    T, begin = film.copy(), 0
-    for start, length in EDIT:                         # the clock at every moment of the film
-        T[film >= begin] = film[film >= begin] - begin + start
-        begin += length
+    T = on_clock(film)
     run = film + 15                                    # what has to swing on without a step: the clock of the last piece
     wet = curve(UNDER, T)
     events = []

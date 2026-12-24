@@ -19,7 +19,7 @@ class Scattering(unittest.TestCase):
         self.assertNotEqual(sp.run([*COMMAND, "--new", "nonsense", "100"], stdout=sp.DEVNULL, stderr=sp.DEVNULL).returncode, 0)
 
     def test_what_it_does_and_what_it_leaves_alone(self):
-        frames = [100, 380, 900]
+        frames = [380, 160, 900]
         old, new = (np.asarray(x).astype(float) for x in (render_raw(frames, 3), scattered(*frames)))
         change = new - old
         # The sky over the sea, and the whale's skin as a whole, are as they were.
@@ -37,4 +37,4 @@ class Scattering(unittest.TestCase):
         self.assertGreater(red, 2 * max(blue, .1))
 
     def test_the_same_frame_is_always_the_same_picture(self):
-        self.assertTrue(np.array_equal(scattered(380), scattered(380)))
+        self.assertTrue(np.array_equal(scattered(160), scattered(160)))
