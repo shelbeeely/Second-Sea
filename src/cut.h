@@ -104,6 +104,7 @@ struct Cut {
     // Underwater state. `line` is the lens waterline in the split shot.
     float line=-1e4f,city=0,gate=0;
     float cover=0;                                  // how far the clouds have drawn over the moon
+    float glow=-1;                                  // the light the city sends up, seen before the city is: `city` itself unless a shot says otherwise
     float berth=1;                                  // how bright the lock is: it goes down behind the bathysphere
     float neon=1,mark[2]={.07f,.07f};                 // the names in the city; the lamps on the depth plates
     float arch[5]={.8f,.8f,.8f,.8f,1};                // the words on the four arches of the entrance; its lamps and its chamber
@@ -151,6 +152,7 @@ struct Cut {
             whales.push_back({{640+1010*u+560*k,690-190*u-600*k},1750.f+620*u,-.16f-.52f*ss(.25f,1,u),p*1.5f,.4f,
                 .22f+.25f*u,.42f-.30f*u,-.42f+.10f*u,0,.16f});        // seen from below, turning up
             power=1.15f-.55f*u;
+            glow=.20f+.65f*smooth(u);                       // the first of it, long before there is anything to see it come from
             break;}
         case 4:{
             // Framed on the eye itself, with a slow push in.
@@ -158,6 +160,7 @@ struct Cut {
             P eye={835+70*u,470-26*u-10*sinf(u*PI)};
             whales.push_back({eye-rot(P{-.2312f,.0318f},tilt)*L,L,tilt,p,.45f+answer*.8f});
             city=ss(.12f,1,u);power=.5f+flash;
+            glow=mix(.85f,1.f,city);                        // on from there over the cut, until the city itself takes over
             break;}
         case 6:{
             // Open on the farewell above the surface, then sink the lens until
@@ -200,6 +203,7 @@ struct Cut {
             power=.62f+flash*1.7f;turn=swung();
             break;}
         }
+        if(glow<0)glow=city;
     }
     // The beam goes once round while the bathysphere is on its way, and is across
     // the letters on the title chord. A little faster once the walls are in.

@@ -9,6 +9,13 @@ inline float shafts(float x,float y,P source,float t,float spread=1){
     return f*f*1.25f;
 }
 
+// The city lights the low water before it is seen itself: green, in uneven banks, and
+// a little amber from the forges until the city is there to outshine it.
+inline V cityglow(const Cut& c,float x,float y,float f,float g){
+    const float low=ss(.35f,1.25f,y/HEIGHT),early=c.glow-c.city;
+    return V{.0040f,.0620f,.0400f}*((c.city+.75f*early)*low*max(0.f,1+(.8f+.7f*early)*f+.3f*g))+V{.0620f,.0200f,.0016f}*(early*low*low*bell((x-420)/220)*clamp(.45f+1.2f*f));
+}
+
 void Plate::abyss(){
     if(c.shot==2){
         // Looking up at the underside of the sea, all of it in motion. Real water
@@ -65,7 +72,7 @@ void Plate::abyss(){
             V col=sum/sub;
             float ray=shafts(x0,y0,{lampAt.x+30,-560},c.t,1.f)*ss(-60,330,y0)*ss(HEIGHT+300,120,y0);
             col+=(V{.008f,.036f,.044f}+V{.115f,.064f,.024f}*(beat*bell((x0-lampAt.x)/360)))*(ray*.85f);
-            out=col;
+            out=col+cityglow(c,x0,y0,field.f(x0*.35f+c.t*3,y0*.45f-c.t*4),field.f(x0*1.1f-c.t*5,y0*.9f));
         });
         return;
     }
@@ -73,7 +80,7 @@ void Plate::abyss(){
         box(0,0,WIDTH,HEIGHT,[&](V& out,float x,float y){
             float v=y/HEIGHT,f=field.f(x*.35f+c.t*3,y*.45f),g=field.f(x*1.1f-c.t*5,y*.9f);
             V col=mix(V{.0060f,.0420f,.0640f},V{.0014f,.0088f,.0160f},powf(v,.65f));
-            col+=V{.0040f,.0620f,.0400f}*(c.city*ss(.35f,1.25f,v)*(1+.8f*f+.3f*g));
+            col+=cityglow(c,x,y,f,g);
             col+=V{.020f,.075f,.092f}*(shafts(x,y,{1180,-640},c.t,1.1f)*ss(1.05f,.05f,v));
             col+=V{.13f,.070f,.022f}*(c.flash*.35f*shafts(x,y,{1500,-520},c.t+3,1.1f)*ss(.95f,.05f,v));
             out=col*(1+.20f*f);
@@ -240,7 +247,7 @@ void Plate::snow(int count,float light){
         if(c.shot==6&&y<c.line+10)continue;
         float radius=near>1.9f?2.2f*near:.55f+.45f*near;
         float alpha=light*(near>1.9f?.035f:.17f)*(.3f+.7f*b);
-        V tint=mix(V{.35f,.72f,.80f},V{.30f,1,.70f},c.city*ss(200,816,y));
+        V tint=mix(V{.35f,.72f,.80f},V{.30f,1,.70f},c.glow*ss(200,816,y));
         if(near>1.9f)glow({x,y},radius*3,radius*3,tint*(alpha*1.9f));
         else disc({x,y},radius,radius,tint,alpha,true);
     }
