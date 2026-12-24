@@ -483,9 +483,10 @@ struct Rorqual {
 };
 
 void Plate::whale(Whale a){
+    if(a.gone>=1)return;
     Rorqual animal(*this,a);animal.run();
     // In the city she goes between the houses: what stands nearer than she swims hides her.
     if(c.shot==6){const vector<float>& off=a.among<-900?hid:fore;
-        animal.lay([&](float x,float y){const int i=int(x*s),j=int(y*s);return ss(-2,10,y-lap(x))*(off.empty()||i<0||j<0||i>=w||j>=h?1.f:1-off[size_t(j)*w+i]);});}
+        animal.lay([&](float x,float y){const int i=int(x*s),j=int(y*s);return ss(-2,10,y-lap(x))*(off.empty()||i<0||j<0||i>=w||j>=h?1.f:1-off[size_t(j)*w+i])*(1-a.gone);});}
     else animal.lay([](float,float){return 1.f;});
 }

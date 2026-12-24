@@ -27,7 +27,7 @@ void Plate::sky(){
         float mx=(x-c.moon.x)/max(1.f,c.radius),my=(y-c.moon.y)/max(1.f,c.radius);
         float mr=sqrtf(mx*mx+my*my);
         float skyLight=(.38f+1.35f*scatter+.56f*rim)*(1-.67f*weather);
-        float veil=ss(1.05f,3.6f,mr);
+        float veil=max(ss(1.05f,3.6f,mr),c.cover);
         float open=ss(-.21f,.64f,g+.26f*(1-h))*.78f;
         float cover=mix(1.f,(1-open)*(.13f+.87f*veil),dusk);
         float storm=(1-vol.x)*cover;
@@ -38,7 +38,8 @@ void Plate::sky(){
         out=transmitSky*transmit+(light*vol.y+indirect*vol.z+rgb(0x08111e)*(1-vol.x))*cover;
         out+=rgb(0x52879f)*(.26f*rim+.16f*scatter+squall*scatter*.62f);
         out=out*V{.48f,.72f,.82f}*(.37f+.25f*h+.23f*scatter+.14f*weather);
-        if(mr<7){
+        if(mr<7&&c.cover<1){
+            const float shows=1-c.cover;
             float albedo=1;
             if(mr<1.08f){
                 float z=sqrtf(max(0.f,1-mr*mr));
@@ -47,8 +48,8 @@ void Plate::sky(){
                 float detail=field.n(mx*104,my*104);
                 albedo=(.92f-.62f*ss(-.225f,.08f,rock+.24f*crater)+.28f*crater+.10f*detail)*(.8f+.2f*z);
             }
-            out+=rgb(0xffefd2)*(albedo*1.05f*transmit*ss(1.005f,.994f,mr));
-            out+=rgb(0xc3ecff)*((.25f*bell(mr*1.48f)+.125f*bell(mr*.73f))*(.65f+.35f*transmit)*ss(7,3.2f,mr));
+            out+=rgb(0xffefd2)*(albedo*1.05f*transmit*ss(1.005f,.994f,mr)*sq(shows));
+            out+=rgb(0xc3ecff)*((.25f*bell(mr*1.48f)+.125f*bell(mr*.73f))*(.65f+.35f*transmit)*ss(7,3.2f,mr)*shows);
         }
         float fog=ss(400,0,d)*clamp(.84f+g*.73f+f*.23f);
         fog=max(fog*.60f,.86f*ss(150,0,d+34*f));

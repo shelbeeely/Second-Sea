@@ -299,8 +299,9 @@ struct Sights : Letters {
     }
     // It leaves its stop as ours comes down, and in the bottle draws slowly up to the other.
     // `t` is the film's own clock, the same in the bottle.
+    static float draws(float u){return JOIN+(LAST-24-JOIN)*u*u*(3-2*u)+75*4.5f*u*(1-u)*(1-u);}
     Instance round(float t)const{
-        const float x=t<64.5f?FIRST+14+75*ramp(54,56,t):JOIN+(LAST-24-JOIN)*(1-expf((64.5f-t)*75/(LAST-24-JOIN)));
+        const float x=t<64.5f?FIRST+14+75*ramp(54,56,t):draws(min(1.f,(t-64.5f)/4.5f));
         Instance i;i.mesh=&world().pod;i.at=lane(x);i.z=norm(lane(x+1)-lane(x-1));i.x=norm(cross(V{0,1,0},i.z));i.y=cross(i.z,i.x);return i;
     }
     // And two far off among the towers, hardly more than their lamps.
