@@ -15,8 +15,8 @@ struct Entrance : Landmarks {
     static constexpr const char* WORDS[ARCHES]={"ALL GOOD THINGS","OF THIS EARTH","FLOW","INTO THE CITY"};
     // How far before the rim each stands; the radius its letters stand on; their height.
     // They close in like a funnel, or the near ones would hide the far ones.
-    static constexpr float AHEAD[ARCHES]={242,184.5f,127,69.5f},ROUND[ARCHES]={169.5f,134.5f,102.5f,76},CAP[ARCHES]={25.5f,22.5f,20.5f,15};
-    static constexpr float HOLE=36,LAMPS=60;                // the radius of the way in, and of the ring of lamps
+    static constexpr float AHEAD[ARCHES]={160,122,84,46},ROUND[ARCHES]={111,93.5f,77.5f,63},CAP[ARCHES]={11.5f,10.5f,9.5f,8.5f};      // no wider than the front of the hall behind them
+    static constexpr float HOLE=36,LAMPS=53;                // the radius of the way in, and of the ring of lamps
     static constexpr int BULBS=11;
     enum Part {LETTER=0,STEEL=10,DARK=14,CARVED=15,STONE_=20,GRILLE=21,DISC=22,RELIEF=23,LOUNGE=25,LIFT=26,CHAMBER=30,POSTER=31,STRING=34,LAMP=40};
     static V ahead(){return norm(LENS-RIM);}
@@ -35,14 +35,14 @@ struct Entrance : Landmarks {
             // The plate the letters stand on, and the open hoops under it.
             b.id=DARK;const int n=40;for(int i=0;i<n;i++){const float p=mix(-wide,wide,float(i)/n),q=mix(-wide,wide,float(i+1)/n);auto at=[&](float r,float a,float d){return V{r*sinf(a),r*cosf(a),z+d};};
                 b.quad(at(low,p,-3),at(low,q,-3),at(high,q,-3),at(high,p,-3));b.quad(at(low,q,-7),at(low,p,-7),at(high,p,-7),at(high,q,-7));b.quad(at(high,p,-3),at(high,q,-3),at(high,q,-7),at(high,p,-7));b.quad(at(low,q,-3),at(low,p,-3),at(low,p,-7),at(low,q,-7));}
-            b.id=STEEL+k;round_(high,-open,open,z-4,2.4f,64);round_(low,-open,open,z-4,2.4f,64);
+            b.id=STEEL+k;round_(high,-open,open,z-4,1.5f,64);round_(low,-open,open,z-4,1.5f,64);
             for(int e:{-1,1})b.tube({{low*sinf(e*wide),low*cosf(e*wide),z-4},{high*sinf(e*wide),high*cosf(e*wide),z-4}},1.9f,1.9f,7);
             for(int e:{-1,1})for(int i=0;i<=6;i++){const float a=e*mix(open,wide+.16f,i/6.f);b.tube({{low*sinf(a),low*cosf(a),z-4},{high*sinf(a),high*cosf(a),z-4}},1.5f,1.5f,6);}
             b.id=LETTER+k;round(b,WORDS[k],{0,0,z+1},{1,0,0},{0,1,0},R,cap,cap*.082f,0,gap);
         }
         // Great curved arms come down from the towers on either side and hold them, with a lamp here and there.
         for(int e:{-1,1})for(int k=0;k<ARCHES;k++){
-            const float R=ROUND[k]-.80f*CAP[k],z=AHEAD[k]-4,far=R+26-4*k,r=6.4f-1.1f*k;const V knee={e*far,4,z};
+            const float R=ROUND[k]-.80f*CAP[k],z=AHEAD[k]-4,far=R+15-2.5f*k,r=4.f-.7f*k;const V knee={e*far,4,z};
             const V a={e*(104.f-9*k),262.f-16*k,-26},c={e*(124.f-12*k+.14f*z),238.f-20*k,z*.62f},d={e*(far+30.f-8*k),104.f-12*k,z+6};vector<V> p;
             for(int i=0;i<=20;i++){const float u=i/20.f,v=1-u;p.push_back(a*(v*v*v)+c*(3*v*v*u)+d*(3*v*u*u)+knee*(u*u*u));}
             b.id=DARK;b.tube(p,r,r*.82f,9);b.ball(knee,r*1.9f,12);b.tube({knee,{e*R,-2,z}},r*.72f,r*.6f,8);
@@ -50,11 +50,11 @@ struct Entrance : Landmarks {
         }
         // The rim: a drum of dressed stone round the way in, lettered, in a square housing.
         inward(b);const float H=HOLE;b.id=CARVED;
-        b.lathe({{H,-34},{H,0},{H+2.5f,4},{H+5,5},{H+19,5},{H+20,2},{H+20,-6},{LAMPS+9,-7},{LAMPS+10,-12},{LAMPS+10,-34}},72);
+        b.lathe({{H,-34},{H,0},{H+2.5f,4},{H+5,5},{H+13,5},{H+14,2},{H+14,-6},{LAMPS+9,-7},{LAMPS+10,-12},{LAMPS+10,-34}},72);
         b.id=DARK;b.lathe({{H+.5f,-44},{H+.5f,-30}},48);
-        sloped(b);b.id=CARVED+1;const float cap=9.5f,on=H+12;
+        sloped(b);b.id=CARVED+1;const float cap=6.6f,on=H+9;
         round(b,"RAPTVRE",{0,0,6.5f},{1,0,0},{0,1,0},on,cap,1.0f,-1.02f,.34f);round(b,"TRANSIT",{0,0,6.5f},{1,0,0},{0,1,0},on,cap,1.0f,1.02f,.34f);round(b,"AVTHORITY",{0,0,6.5f},{1,0,0},{0,1,0},on,cap,1.0f,PI,.30f,true);
-        for(int i=0;i<BULBS;i++){const float a=PI+.50f*(i-BULBS/2);const V o={LAMPS*sinf(a),LAMPS*cosf(a),-3};b.id=DARK;b.ball(o+V{0,0,-3},5.2f,10);b.id=LAMP;b.ball(o+V{0,0,1.5f},4.1f,12);}
+        for(int i=0;i<BULBS;i++){const float a=PI+.50f*(i-BULBS/2);const V o={LAMPS*sinf(a),LAMPS*cosf(a),-3};b.id=DARK;b.ball(o+V{0,0,-3},4.2f,10);b.id=LAMP;b.ball(o+V{0,0,1.5f},3.3f,12);}
         // It is set in a gate of the same stone: two posts, a sill with the name of the hall, and over
         // it a winged bar of brass with the seal between its two words, a panel in relief and three finials.
         auto gate=[&](float x0,float x1,float y0,float y1,float z1,uint32_t id=CARVED){b.id=id;b.box(x0,x1,y0,y1,-34,z1,1.2f);};
