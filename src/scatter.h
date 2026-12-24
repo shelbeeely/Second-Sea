@@ -54,6 +54,14 @@ struct Scatter {
     // fine bubbles a storm beats into the first metres.
     static constexpr V TAKEN={.35f,.062f,.030f};
     static constexpr float TURNED=.16f,BUBBLES=.55f;
+    // Water a breaking sea has beaten full of air is another matter: light goes from bubble to bubble and
+    // much of it comes up again, turquoise, as the water between them keeps the red. What share does, after
+    // Kubelka and Munk, for so much `air` (light turned aside in a metre) and water without a floor.
+    static V milk(float air){
+        const float back=.04f*air+1e-5f;                          // bubbles throw little of it straight back
+        auto up=[&](float taken){const float q=2*taken/back;return 1+q-sqrtf(q*q+2*q);};
+        return {up(TAKEN.x),up(TAKEN.y),up(TAKEN.z)};
+    }
     static float henyey(float g,float k){return (1-g*g)/(4*PI*powf(1+g*g-2*g*k,1.5f));}
     // How much of the light turned aside goes off at an angle with the cosine k. A bubble throws it wider.
     static float aside(float k,float deep){return TURNED*(.97f*henyey(.92f,k)+.03f/(4*PI))+BUBBLES*expf(-deep/1.2f)*(.94f*henyey(.80f,k)+.06f/(4*PI));}

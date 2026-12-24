@@ -1,5 +1,6 @@
 #pragma once
-#include "plate.h"
+#include "bolt.h"
+#include "scatter.h"
 // A perspective ocean. Near the lens each ray marches the displaced surface;
 // farther out the filtered tile supplies mean slope and roughness. Reflections
 // read a blurred copy of the sky, and trace the lighthouse itself.
@@ -23,6 +24,27 @@ void Plate::water(){
     const float ebb=c.held?ss(43.8f,44.55f,c.pull.clock):0,edge=c.held?c.pull.brink():0;
     vector<V> far(w);
     for(int i=0;i<w;i++)far[i]=mix(air.at((i+.5f)*px,level-9,46),haze,.25f);
+    // With Scatter: light that has gone into the back of a wave and comes out of its face, or
+    // out of the thin top of it. Along the eye's way into the water, at three depths, what the sea there
+    // turns towards the eye. `to` points at the light, `light` is how much of it there is.
+    V strike;if(squall>.01f&&striking(c.t)>=0){P top,foot;span(striking(c.t),top,foot);strike=cam.ray((top.x+foot.x)*.5f,min(level-6,(top.y+foot.y)*.5f));strike=norm(strike);}
+    auto through=[&](V p,V n,V in,V to,V light,float side)->V{
+        constexpr float M=Ocean::LIFT;                                // world units in a metre
+        const V eye=Scatter::bend(in,n);V sum;const Ocean::Foot foot(max(side*2,3.f));const Ocean::Blend slope(max(side*2,3.f));
+        for(const P step:{P{.30f,.65f},P{1.2f,1.35f},P{3.4f,3.4f}}){      // how far in, and how long a stretch that stands for, in metres
+            const V q=p+eye*(step.x*M);V top={0,1,0},way;float up=0;
+            for(int k=0;k<2;k++){
+                way=Scatter::bend(to*-1,top)*-1;                      // back towards the light, as it runs under water
+                const float rise=max(.15f,way.y);up=max(0.f,up);
+                for(int m=0;m<2;m++){const V e=q+way*up;up=max(0.f,up+(SEA+ocean.height({e.x,e.z},foot)-e.y)/rise*.8f);}
+                const V e=q+way*up;const auto w=ocean.at({e.x,e.z},slope);top=norm(V{-w.x,1,-w.z});
+            }
+            const float k=dot(top,to);if(k<=0)continue;               // the light does not see where it would have to go in
+            const float far=step.x+up/M;const V left={expf(-far*Scatter::TAKEN.x),expf(-far*Scatter::TAKEN.y),expf(-far*Scatter::TAKEN.z)};
+            sum+=light*left*(k*Scatter::into(k)/max(.3f,dot(top,way))*Scatter::aside(dot(way,eye),up*way.y/M)*step.y);
+        }
+        return sum*.557f;                                             // it spreads as it leaves the water
+    };
     auto sample=[&](int i,int j,int pass)->V{
         float x=(i+fract(.7548777f*(pass+.5f)))*px,y=(j+(pass+.5f)/spp)*px,v=max(.30f,y-level);
         V ray=cam.right*((x-960)/F)+V{0,-v/F,0}+cam.fwd;
@@ -99,7 +121,13 @@ void Plate::water(){
         }
         // Body colour, with light carried through thin crests.
         V body=mix(V{.0030f,.0105f,.0150f},V{.0085f,.0360f,.0400f},ss(-9,15,W.h));
-        body+=V{.012f,.058f,.055f}*(ss(3,16,W.h)*ss(.0f,.30f,W.x*cam.fwd.x+W.z*cam.fwd.z));
+        if(!Scatter::on||depth>5200)body+=V{.012f,.058f,.055f}*(ss(3,16,W.h)*ss(.0f,.30f,W.x*cam.fwd.x+W.z*cam.fwd.z));
+        else{
+            const float d2=dot(p,p);
+            body+=through(p,n,norm(ray),p*(-1/sqrtf(d2)),V{1,.54f,.19f}*(c.power*facing*230000/(d2+130000)),side);
+            if(moonlight>0)body+=through(p,n,norm(ray),moonDir,V{.80f,.92f,1}*(.15f*moonlight),side);
+            if(strike.y>0)body+=through(p,n,norm(ray),strike,V{.62f,.80f,1}*(2.6f*squall),side);
+        }
         // Close under the lens one looks into it, and there is a city down there.
         if(c.shot==6&&!c.held&&v>70)body+=V{.012f,.160f,.098f}*(c.city*ss(70,240,v)*(.45f+.55f*expf(-sq((x-1180)/760)))*(.75f+.7f*ss(-9,15,W.h)));
         V out=body*(1-fresnel)+sky*fresnel;
@@ -113,7 +141,7 @@ void Plate::water(){
         };
         const F8 speck=Noise::n8(F8{at.x*.33f,at.x*.9f+c.t*3.1f,at.x*.21f+c.t*.4f,at.x*.55f,at.x*1.3f},F8{at.y*.33f+c.t*2.7f,at.y*.9f,at.y*.21f,at.y*.55f-c.t*.5f,at.y*1.3f});
         float grain=ss(.35f,1.6f,1.f+speck[0]+.7f*speck[1]);
-        V lamp=p*-1;float d2=dot(lamp,lamp);
+        V lamp=p*-1;float d2=dot(lamp,lamp);const float d0=d2;
         out+=V{1,.54f,.19f}*(min(9.f,glitter(lamp/sqrtf(d2)))*c.power*facing*(.25f+1.5f*grain)*230000/(d2+130000));
         if(moonlight>0)out+=V{.80f,.92f,1}*(moonlight*min(12.f,glitter(moonDir))*.15f*(1-.62f*ss(39.3f,41.2f,c.late))*(.2f+1.6f*grain));
         if(near){
@@ -130,6 +158,14 @@ void Plate::water(){
         // Surf working at the foot of the tower.
         float ax=abs(at.x),az=abs(at.y),wall=max(max(ax,az)-77,(ax+az-133)*.707f);
         if(wall<60)foam+=1.25f*ss(17+30*lace+5*sinf(c.t*1.7f+(at.x+at.y)*.045f)+.8f*W.h,1,wall)*ss(-.75f,.25f,lace);
+        if(Scatter::on){
+            // The air stays in the water where the foam has long gone, in clouds that drift off with the swell.
+            const float cloud=field.f(at.x*.55f+c.t*2.2f,at.y*.55f-c.t*1.3f),drift=.62f+.55f*cloud+.25f*swirl[0];
+            const float surf=ss(150,4,wall+34*cloud),cap=gale*ss(4.5f-2*gale,13,W.h+2.4f*cloud);
+            const float beaten=max(0.f,drift)*(14*surf*surf+3.2f*cap)+4*clamp(foam);
+            const float lamp2=c.power*230000/(d0+130000);
+            out+=(froth+V{1,.54f,.19f}*(.16f*lamp2*(.35f+.65f*facing)))*Scatter::milk(beaten)*((1-fresnel)*.85f);
+        }
         V white2=froth;
         // Bubbles thin the foam into lace, and its lumps shade one another.
         float web=speck[2]+.7f*speck[3]+.45f*speck[4]*ss(1.4f,.2f,side);
