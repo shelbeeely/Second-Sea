@@ -104,7 +104,7 @@ No typeface is on screen now: the title is the owner's logo, and the line under 
 - [x] Rebuild the city to the owner's description of 2026-12-24: volcano, abyss, lava, three miles to a side, houses up to just under the surface, the lighthouse as its air intake ([plan](RAPTURE_MAP.md#the-city-as-a-whole)).
 - [x] Take moon and whales out of the bottle, and let everything in it but the lamp come to rest (owner's request of 2026-12-24).
 - [ ] Review every bolt and the way from her eye to the sea in motion, at 24 and at 60 fps.
-- [ ] Owner decides about the glow, the eyelid, the storm, the new city and the still bottle. One question is open with it: the whale still sings once from outside the window at 1:00.3. She is not to be seen there.
+- [ ] Owner decides about the glow, the eyelid, the storm, the new city and the still bottle. Decided already: the whale's one call from outside the window at 1:00.3 stays, though she is not to be seen there.
 - [ ] Owner approves the tower, the whale and the ending.
 - [ ] Complete a full-sequence human review; record findings in the Review Log.
 
