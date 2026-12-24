@@ -43,9 +43,9 @@ with open(a.light, "w") as light:
                               maxscl=[float(v) for v in lit.max((0, 1))],
                               percentiles={{str(q): float(np.percentile(top, q)) for q in (1, 5, 10, 25, 50, 75, 90, 95, 99, 99.98)}})), file=light)
 '''
-TV = deliver.TV._replace(frame=(480, 272), film=(480, 200))
-PIXEL = deliver.PIXEL._replace(frame=(404, 180), film=(404, 180))
-ARCHIVE = deliver.ARCHIVE._replace(frame=(480, 204), film=(480, 204))
+TV = deliver.TV._replace(frame=(320, 182), film=(320, 134))
+PIXEL = deliver.PIXEL._replace(frame=(202, 90), film=(202, 90))
+ARCHIVE = deliver.ARCHIVE._replace(frame=(320, 136), film=(320, 136))
 
 
 def small(reel, cut):
@@ -57,7 +57,7 @@ def small(reel, cut):
 def mixes(folder, frames):
     t = np.arange(frames*2000)/48000
     for i, (name, count) in enumerate((("score", 2), ("surround", 6), ("soundbar", 2), ("phone", 2), ("phone-flat", 2))):
-        tones = np.stack([.2*np.sin(2*np.pi*(110*(i+c+1)*t+30*t*t/t[-1]))*(.6+.4*np.sin(t+c)) for c in range(count)], -1)
+        tones = np.stack([.2*np.sin(2*np.pi*((40 if c == 3 else 110*(i+c+1))*t+30*t*t/t[-1]))*(.6+.4*np.sin(t+c)) for c in range(count)], -1)
         with wave.open(str(folder/f"{name}.wav"), "wb") as out:
             out.setparams((count, 3, 48000, 0, "NONE", None))
             raw = (tones*2**23).astype("<i4")
@@ -94,9 +94,9 @@ class Packing(unittest.TestCase):
         self.parts = parts
         return json.loads((self.folder/"delivery/Render.json").read_text())["films"]
 
-    def whole(self, quality, frames=60, share=1e9):
-        # A cut at film frame 24, which is a whole picture at 60 a second too.
-        with mock.patch.object(deliver, "CUTS", (0, 24)):
+    def whole(self, quality, frames=48, share=1e9):
+        # The cut is at a whole picture at 60 a second too.
+        with mock.patch.object(deliver, "CUTS", (0, frames//2)):
             films = self.make(quality, frames, lambda reel: (deliver.Take(0, frames),), share)
         (name, about), = films.items()
         reel, = deliver.REELS[quality]
@@ -116,8 +116,8 @@ class Packing(unittest.TestCase):
             for name, options in (("missing", ("-map", "-0:a:2")), ("order", ("-map", "-0:a", "-map", "0:a:1", "-map", "0:a:0", "-map", "0:a:2", "-map", "0:a:3")),
                                   ("default", ("-disposition:a:0", "0", "-disposition:a:1", "default")), ("title", ("-metadata:s:a:0", "title=Sound")),
                                   ("curve", ("-bsf:v", "hevc_metadata=transfer_characteristics=18", "-color_trc", "arib-std-b67")),
-                                  ("dynamic", ("-bsf:v", "filter_units=remove_types=39")), ("late", ("-bsf:v", "setts=pts=PTS+40*gt(N\\,30)")),
-                                  ("short", ("-frames:v", "40")), ("other", ("-map", "-0:a:3", "-map", "0:a:3", "-c:a:3", "ac3", "-b:a:3", "640k", "-filter:a:3", "volume=.5"))):
+                                  ("dynamic", ("-bsf:v", "filter_units=remove_types=39")), ("late", ("-bsf:v", "setts=pts=PTS+40*gt(N\\,20)")),
+                                  ("short", ("-frames:v", "30")), ("other", ("-map", "-0:a:3", "-map", "0:a:3", "-c:a:3", "ac3", "-b:a:3", "640k", "-filter:a:3", "volume=.5"))):
                 wrong = temp/f"{name}.mkv"
                 film.run("ffmpeg", "-nostdin", "-v", "error", "-y", "-i", movie, *copy, *options, wrong)
                 with self.assertRaises((RuntimeError, KeyError), msg=name) as caught:
@@ -133,19 +133,19 @@ class Packing(unittest.TestCase):
             print(about, *spoilt, sep="\n", file=sys.stderr)
 
     def test_television_60(self):
-        about = self.whole("tv60", 48, 1)
+        about = self.whole("tv60", 24, 1)
         # So small a share that several machines draw one stretch, and the packing step encodes it.
         self.assertTrue(any(" of " in name for name in self.parts))
         self.assertEqual(about["fps"], 60)
 
     def test_phone(self):
-        for quality in ("pixel24", "pixel60"):
+        for quality, frames in (("pixel24", 48), ("pixel60", 24)):
             with self.subTest(quality):
                 shutil.rmtree(self.folder/"parts", ignore_errors=True)
-                self.assertEqual(self.whole(quality, 48)["MaxCLL"], 2000)
+                self.assertEqual(self.whole(quality, frames)["MaxCLL"], 2000)
 
     def test_archive(self):
-        about = self.whole("archive", 48)
+        about = self.whole("archive")
         self.assertEqual(set(about["sound"].values()), {"lossless"})
 
     def test_clips(self):
