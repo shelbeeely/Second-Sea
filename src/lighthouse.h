@@ -35,9 +35,9 @@ void Plate::stage(){
         rig.dir=aim({.66f,.42f,.10f});rig.key=V{.40f,.55f,.66f}*(1.15f+2.6f*squall);
         rig.zenith={.018f,.040f,.066f};rig.skyline={.080f,.150f,.190f};rig.ground={.010f,.026f,.036f};rig.thin=1.f/11000;
     }else if(c.shot==1){
-        // For a moment the strike is the key light. The second stands off to the right and
-        // behind her, and the third comes down on her left wing.
-        const V from=norm(V{-.70f,.50f,-.50f}),bolt=norm(c.t<7?V{-.90f,.30f,.30f}:c.t<8.5f?V{.92f,.30f,.25f}:V{-.68f,.48f,-.55f});
+        // For a moment the strike is the key light: behind her on the left, behind her on
+        // the right, then on her left wing. It changes places only while none burns.
+        const V from=norm(V{-.70f,.50f,-.50f}),bolt=norm(c.t<7.3f?V{-.90f,.30f,.30f}:c.t<8.5f?V{.92f,.30f,.25f}:V{-.68f,.48f,-.55f});
         rig.dir=aim(mix(from,bolt,squall/(squall+.12f)));rig.key=V{.40f,.55f,.63f}*1.75f+V{.62f,.80f,1}*(6.5f*squall);
         rig.zenith=V{.045f,.078f,.098f}*(1+3*squall);rig.skyline=V{.120f,.185f,.215f}*(1+3*squall);rig.ground={.012f,.022f,.028f};rig.thin=1.f/26000;
     }else{
