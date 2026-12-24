@@ -1,5 +1,5 @@
 #pragma once
-#include "plate.h"
+#include "bolt.h"
 void Plate::sky(){
     const float weather=c.clear;
     float dusk=weather;
@@ -11,6 +11,11 @@ void Plate::sky(){
     // The sea covers everything under the horizon, so stop just below it.
     const float floor=ocean.ready()&&c.size>0?min(float(HEIGHT),c.horizon+4*px+4):HEIGHT;
     P soft[14];for(int k=1;k<14;k++){float r=125*sqrtf(k/13.f),q=k*2.39996f;soft[k]={r*cosf(q),r*sinf(q)*.8f};}
+    // The first strike lights the cloud that was always lit from behind, the others the
+    // cloud round their own channel.
+    const int now=striking(c.t);P top,foot,arm[14];
+    if(now>=0){channel(now);span(now,top,foot);for(int k=0;k<14;k++){const float r=STAND[now].soft*sqrtf((k+.5f)/14),q=k*2.39996f;arm[k]={r*cosf(q),r*sinf(q)};}}
+    const P heart=mix(top,foot,.3f),wide=c.shot==1?P{620,430}:P{380,190};const float all=now==3?.75f:.05f,near=c.shot==6?2.2f:1.1f;
     box(0,0,WIDTH,floor,[&](V& out,float x,float y){
         float v=x+sx,a=y-sy;
         float f=field.f(v*.89f+c.t*3,a*1.14f),g=field.f(v*.25f,a*.48f+.8f*c.t);
@@ -24,6 +29,7 @@ void Plate::sky(){
         float h=bell(d*.0028f);
         float scatter=bell((v-706)/476)*bell((a-268)/290);
         float rim=bell((v-1193)/690)*bell((a-495)/210);
+        const float flash=now>0?squall*(all+near*bell((x-heart.x)/wide.x)*bell((y-heart.y)/wide.y)):squall*scatter;
         float mx=(x-c.moon.x)/max(1.f,c.radius),my=(y-c.moon.y)/max(1.f,c.radius);
         float mr=sqrtf(mx*mx+my*my);
         float skyLight=(.38f+1.35f*scatter+.56f*rim)*(1-.67f*weather);
@@ -32,11 +38,11 @@ void Plate::sky(){
         float cover=mix(1.f,(1-open)*(.13f+.87f*veil),dusk);
         float storm=(1-vol.x)*cover;
         float transmit=1-storm;
-        V transmitSky=zenith+mist*(h*h*.74f)+rgb(0x8fc5d6)*(skyLight*.47f+squall*scatter*1.52f);
-        V light=rgb(0x6698ac)*(.145f+.64f*skyLight+scatter*squall*1.4f);
+        V transmitSky=zenith+mist*(h*h*.74f)+rgb(0x8fc5d6)*(skyLight*.47f+flash*1.52f);
+        V light=rgb(0x6698ac)*(.145f+.64f*skyLight+flash*1.4f);
         V indirect=rgb(0x315069)*(.32f+.52f*h+.37f*scatter);
         out=transmitSky*transmit+(light*vol.y+indirect*vol.z+rgb(0x08111e)*(1-vol.x))*cover;
-        out+=rgb(0x52879f)*(.26f*rim+.16f*scatter+squall*scatter*.62f);
+        out+=rgb(0x52879f)*(.26f*rim+.16f*scatter+flash*.62f);
         out=out*V{.48f,.72f,.82f}*(.37f+.25f*h+.23f*scatter+.14f*weather);
         if(mr<7&&c.cover<1){
             const float shows=1-c.cover;
@@ -57,7 +63,17 @@ void Plate::sky(){
         out*=clamp(1+f*.18f+g*.21f,.54f,1.45f);
         if(c.shot==1)out*=.27f+.30f*bell((v-1300)/420)*bell((y-250)/330);
         if(c.shot==0)out*=.77f+.32f*bell((v-725)/400);
+        if(now<0)return;
+        // Its light soaks into the cloud round about. The channel itself is dimmer where
+        // the cloud is thick, and in the haze over the water.
+        out+=halo.tap(0,x,y)*(.22f+.55f*vol.y+.75f*vol.z);
+        if(now==3||now==6)return;                 // one comes forward, see hits(); one stays in the cloud
+        float core=0;const float soft=STAND[now].soft;
+        if(soft>0){const float l=arc.depth(soft*.45f);for(int k=0;k<14;k++)core+=arc.blend(x+arm[k].x,y+arm[k].y,l).x/14;}
+        else core=arc.tap(0,x,y).x;
+        out+=V{.80f,.90f,1}*(core*(.34f+.66f*transmit)*(1-.45f*fog));
     });
+    if(now!=3)arc={};
     if(weather>.3f){
         RNG r{5611};
         for(int i=0;i<3900;i++){
