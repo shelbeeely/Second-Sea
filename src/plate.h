@@ -3,6 +3,7 @@
 #include "volume.h"
 #include "solid.h"
 #include "sights.h"
+#include "storm.h"
 
 // Between two baked pictures, two before and two after count, weighed by Catmull-Rom.
 // Where a run of them ends, one or two are missing, for the next belong to another shot
@@ -224,7 +225,8 @@ struct Plate : Canvas {
     float day=1;                  // light under the farewell: next to none until the city shows
     vector<float> fore,hid;       // what stands nearer than a whale swims, for passing behind
     V dark=rgb(0x06111d),haze;
-    float squall;
+    float squall;                 // how much light the storm throws on everything just now
+    Pyramid arc,halo;             // the channel of the strike that burns now, alone, and its glow in the cloud
     // With an open shutter a picture is made of `many` moments, and this is number `turn`, which
     // stands for `lasts` seconds. They share the rays of a pixel out between them and each takes
     // its own part of the pattern, so many of them cost little more than one.
@@ -237,8 +239,7 @@ struct Plate : Canvas {
             drops=read(n);if(c.part>0)drops=fall(drops,n<287?read(n+1):vector<Drop>(),c.part);
         }
         if(c.shot!=1&&c.shot!=4&&c.shot!=7)ocean.load(Ocean::at(f,cache),c.t);
-        squall=(.33f*bell((c.t-3.39f)*20)+.62f*bell((c.t-3.65f)*12)+.31f*bell((c.t-3.81f)*8)
-            +1.15f*bell((c.t-9.98f)*26)+.75f*bell((c.t-10.17f)*13));
+        squall=stormlight(c.t);
         if(c.shot>1)net.build(c.t*.9f);
         if(c.size>0)cam=c.view();
         if(c.shot==6)day=mix(1.f,.26f,ss(36.6f,39,c.t)*ss(56.5f,52,c.t));
@@ -250,6 +251,9 @@ struct Plate : Canvas {
     void scene();                  // sky, sea and tower
     void split();                  // the second sea: air above the line, city below it
     void sky();
+    void span(int k,P& top,P& foot)const;
+    void channel(int k);          // see bolt.h
+    void hits();
     void mirror();
     void lighthouse();
     void drowned();

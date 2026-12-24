@@ -11,7 +11,7 @@ void Plate::water(){
     V top=air.at(960,20,400)*.75f;
     haze=air.at(960,level-14,90);
     V moonDir;float moonlight=0;
-    if(c.radius>0){moonDir=cam.ray(c.moon.x,c.moon.y);moonlight=1;}
+    if(c.radius>0){moonDir=cam.ray(c.moon.x,c.moon.y);moonlight=1-c.cover;}
     Rig mirror=rig;mirror.haze=haze;
     int j0=max(0,int(level*s)),j1=min(h,int(bottom*s)+1);
     const float facing=.22f+.78f*sq(clamp(cosf(c.turn)*.5f+.5f)),lit=.26f+.10f*rig.key.y+.35f*c.clear*moonlight;
@@ -115,7 +115,7 @@ void Plate::water(){
         float grain=ss(.35f,1.6f,1.f+speck[0]+.7f*speck[1]);
         V lamp=p*-1;float d2=dot(lamp,lamp);
         out+=V{1,.54f,.19f}*(min(9.f,glitter(lamp/sqrtf(d2)))*c.power*facing*(.25f+1.5f*grain)*230000/(d2+130000));
-        if(moonlight>0)out+=V{.80f,.92f,1}*(min(12.f,glitter(moonDir))*.15f*(1-.62f*ss(39.3f,41.2f,c.late))*(.2f+1.6f*grain));
+        if(moonlight>0)out+=V{.80f,.92f,1}*(moonlight*min(12.f,glitter(moonDir))*.15f*(1-.62f*ss(39.3f,41.2f,c.late))*(.2f+1.6f*grain));
         if(near){
         // Whitecaps on the steep, high faces and a lace of surf at the reef.
         float lace=swirl[0]+.55f*swirl[1];
