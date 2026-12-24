@@ -88,6 +88,8 @@ Then choose **5.1 Surround** in the player. Apps built on Android's own player t
 
 ### Versions for a Samsung TV and a Pixel 10
 
+> **Still being built** (24 December 2026): the presets of this section are not in the workflow yet. Three things that the papers describe are on their way as well: the lid that closes over her eye, rain and spray that catch the light, and sounds that move with the picture.
+
 Two versions are made for the owner's own screens: a Samsung 55" Crystal UHD with an onn 20" soundbar on the optical cable, and a Pixel 10. Each has its own frame, its own [HDR grade for every scene](docs/VISUAL_BIBLE.md#scene-grades) and its own sound. [PRODUCTION.md](PRODUCTION.md#two-screens) says how they are made, and why some numbers are not the ones first asked for.
 
 | | Samsung TV | Pixel 10 |

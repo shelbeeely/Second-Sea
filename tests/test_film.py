@@ -98,10 +98,10 @@ class Edit(unittest.TestCase):
     def test_split_level(self):
         # Two seas, two colours: steel blue above the line, green below it.
         frame = render_raw([1159], 4)[0].astype(float)
-        # The fire of Hephaestus and the statue's fan light the water round them on
+        # Hephaestus with its lava and the statue's fan light the water round them on
         # purpose, so it is read low down between the two. The sign is brass, so
         # the sky is read beyond the tower.
-        sky, city = frame[10:60, :130], frame[186:204, 180:212]
+        sky, city = frame[10:60, :130], frame[186:204, 200:232]
         self.assertGreater(sky[..., 2].mean(), 1.1*sky[..., 1].mean())
         self.assertGreater(city[..., 1].mean(), 1.2*city[..., 2].mean())
         self.assertGreater(city[..., 1].mean(), 1.5*city[..., 0].mean())
@@ -119,12 +119,12 @@ class Edit(unittest.TestCase):
 
     def test_world_in_a_bottle(self):
         # The glass has closed, and everything is standing in it: a blue night with
-        # a warm lamp, over a green city, over a mountain with a blue glow at its foot.
+        # a warm lamp, over a green city (read clear of its lava), over a mountain with a blue glow at its foot.
         # The sign is in there with it, read while the lens rests: none on the desk.
         before, after, held, frame = render_raw([1187, 1188, 1340, 1478], 4).astype(float)
         self.assertLess(np.abs(after-before).mean(), 4)
         self.assertLess(after.max(axis=2).mean(), 1.02*before.max(axis=2).mean())
-        night, city, foot = frame[84:102, 175:190], frame[137:144, 165:205], frame[158:171, 163:170]
+        night, city, foot = frame[84:102, 175:190], frame[137:144, 188:205], frame[158:171, 163:170]
         self.assertGreater(night[..., 2].mean(), 1.15*night[..., 0].mean())
         self.assertGreater(city[..., 1].mean(), 1.2*city[..., 2].mean())
         self.assertGreater(city[..., 1].mean(), 1.6*city[..., 0].mean())
