@@ -15,9 +15,12 @@ on:
         default: current
         required: true
       quality:
-        description: fast is 720p, master 1080p, uhd 4K, all is every size with surround sound
+        description: >-
+          fast is 720p, master 1080p, uhd 4K, all is every size with surround sound.
+          tv24 and tv60 are HDR for the Samsung TV and its soundbar, pixel24 and pixel60 HDR for the Pixel 10,
+          at 24 or 60 frames a second. tv-test and pixel-test are 20 seconds to try first. archive is to keep.
         type: choice
-        options: [fast, master, uhd, all, proofs]
+        options: [fast, master, uhd, all, proofs, tv-test, tv24, tv60, pixel-test, pixel24, pixel60, archive]
         default: fast
         required: true
 
@@ -33,12 +36,18 @@ env:
   CUT: ${{ inputs.cut || 'current' }}
   QUALITY: ${{ inputs.quality || (github.event_name == 'pull_request' && 'proofs' || 'fast') }}
   PYTHONUNBUFFERED: '1'
+  # The films for one screen each. Only a person can choose them: a push or a pull request has no `inputs.quality`.
+  SCREEN: ${{ contains(fromJSON('["tv-test", "tv24", "tv60", "pixel-test", "pixel24", "pixel60", "archive"]'), inputs.quality) }}
 
 # bake ─┬─ render × up to 18 parts, and the twelve stills ──┬─ package ── tidy
 #       └─ test ────────────────────────────────────────────┘
 # One bake feeds every machine. Blender's ocean differs in the last bit from run
 # to run, so parts baked separately would not match where they meet. The solved
 # physics travels through the cache, which is several times faster than artifacts.
+#
+# A film for one screen has many more parts than there are machines. They are a queue,
+# the dearest first, and each is encoded where it is drawn. Should one fail, "Re-run
+# failed jobs" repeats that one alone and then packs: the others are kept three days.
 jobs:
   bake:
     runs-on: ubuntu-24.04
@@ -46,6 +55,7 @@ jobs:
     timeout-minutes: 30
     outputs:
       parts: ${{ steps.plan.outputs.parts }}
+      screen: ${{ env.SCREEN }}
       solved: ${{ steps.solved.outputs.cache-primary-key }}
     steps:
       - name: Install compiler and Python
@@ -96,7 +106,7 @@ jobs:
           name: work-film
           path: film.tar
           compression-level: 1
-          retention-days: 1
+          retention-days: ${{ env.SCREEN == 'true' && 3 || 1 }}
 
   test:
     needs: bake
@@ -109,7 +119,7 @@ jobs:
           if [ "$CUT" = original ]; then blender=blender; fi
           apt-get -o Acquire::Retries=3 update
           apt-get -o Acquire::Retries=3 install -y --no-install-recommends \
-            build-essential ffmpeg python3 python3-numpy python3-scipy zstd $blender
+            build-essential ffmpeg python3 python3-numpy python3-scipy python3-yaml zstd $blender
       - uses: actions/cache/restore@v6
         with:
           path: build/cache
@@ -126,15 +136,19 @@ jobs:
     name: render ${{ matrix.part }}
     runs-on: ubuntu-24.04
     container: debian:13-slim
-    timeout-minutes: 90
+    # For one screen no part is planned beyond an hour, but machines differ by a factor of two.
+    timeout-minutes: ${{ needs.bake.outputs.screen == 'true' && 180 || 90 }}
     strategy:
+      # One failed part ends the others, unless they are to wait for a re-run.
+      fail-fast: ${{ needs.bake.outputs.screen != 'true' }}
       matrix:
         part: ${{ fromJSON(needs.bake.outputs.parts) }}
     steps:
       - name: Install FFmpeg
         run: |
           apt-get -o Acquire::Retries=3 update
-          apt-get -o Acquire::Retries=3 install -y --no-install-recommends ffmpeg libgomp1 python3 zstd
+          if [ "$SCREEN" = true ]; then numpy=python3-numpy; fi
+          apt-get -o Acquire::Retries=3 install -y --no-install-recommends ffmpeg libgomp1 python3 zstd $numpy
       - uses: actions/cache/restore@v6
         with:
           path: build/cache
@@ -156,7 +170,7 @@ jobs:
           path: build/parts/
           if-no-files-found: error
           compression-level: 0
-          retention-days: 1
+          retention-days: ${{ env.SCREEN == 'true' && 3 || 1 }}
 
   package:
     needs: [bake, test, render]
@@ -177,6 +191,24 @@ jobs:
           pattern: part-*
           path: build/parts
           merge-multiple: true
+      # HDR10+ is an experiment, and only the test clips have a second file with it. The tool that
+      # writes it is built from one fixed commit, whose files have to add up. Without it there is no such file.
+      - name: Build the tool for HDR10+
+        if: env.QUALITY == 'tv-test' || env.QUALITY == 'pixel-test'
+        continue-on-error: true
+        timeout-minutes: 15
+        env:
+          TAG: 1.7.2
+          COMMIT: faa437e52b317d08f5d0df43278640623d318479
+          FILES: 9ea3c45fcc28a99715af96a0e1bcc078a52808ca6bd15865cdc9f0141c7cf61b
+        run: |
+          apt-get -o Acquire::Retries=3 install -y --no-install-recommends ca-certificates cargo git
+          git clone -q --depth 1 --branch "$TAG" https://github.com/quietvoid/hdr10plus_tool /tmp/hdr10plus
+          cd /tmp/hdr10plus
+          [ "$(git rev-parse HEAD)" = "$COMMIT" ]
+          [ "$(git ls-files -z | xargs -0 sha256sum | sha256sum | cut -d ' ' -f 1)" = "$FILES" ]
+          cargo build --release --locked --no-default-features --features internal-font
+          install target/release/hdr10plus_tool /usr/local/bin/
       - name: Encode, decode and verify
         run: python3 deliver.py "$QUALITY" --join
       # One line a frame, as it was before encoding. They are kept in the log
@@ -193,7 +225,7 @@ jobs:
       # takes one file, so `all` has a step for each of its eight.
       - name: Save the film
         id: film
-        if: env.QUALITY != 'proofs' && env.QUALITY != 'all'
+        if: env.QUALITY != 'proofs' && env.QUALITY != 'all' && env.SCREEN != 'true'
         uses: actions/upload-artifact@v7
         with:
           path: build/delivery/The-Second-Sea.mp4
@@ -273,6 +305,44 @@ jobs:
           overwrite: true
           if-no-files-found: error
           retention-days: 30
+      # For one screen it is one film, and with the test clips two or three.
+      - name: List the films
+        id: films
+        if: env.SCREEN == 'true'
+        run: |
+          count=0
+          for film in build/delivery/The-Second-Sea-*.m??; do
+            count=$((count+1))
+            echo "film$count=$film" >> "$GITHUB_OUTPUT"
+          done
+      - name: Save the first
+        id: first
+        if: env.SCREEN == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          path: ${{ steps.films.outputs.film1 }}
+          archive: false
+          overwrite: true
+          if-no-files-found: error
+          retention-days: 30
+      - name: Save the second
+        if: steps.films.outputs.film2
+        uses: actions/upload-artifact@v7
+        with:
+          path: ${{ steps.films.outputs.film2 }}
+          archive: false
+          overwrite: true
+          if-no-files-found: error
+          retention-days: 30
+      - name: Save the third
+        if: steps.films.outputs.film3
+        uses: actions/upload-artifact@v7
+        with:
+          path: ${{ steps.films.outputs.film3 }}
+          archive: false
+          overwrite: true
+          if-no-files-found: error
+          retention-days: 30
       # Proofs have no film in them, so there it is the stills.
       - name: Save the stills
         id: stills
@@ -287,7 +357,7 @@ jobs:
           retention-days: 30
       - name: Link to this render
         env:
-          ARTIFACT_URL: ${{ steps.film.outputs.artifact-url || steps.stills.outputs.artifact-url }}
+          ARTIFACT_URL: ${{ steps.film.outputs.artifact-url || steps.stills.outputs.artifact-url || !steps.films.outputs.film2 && steps.first.outputs.artifact-url || '' }}
         run: |
           if [ -n "$ARTIFACT_URL" ]; then echo "[Download it]($ARTIFACT_URL)"
           else echo "The files are under **Artifacts**, below."; fi >> "$GITHUB_STEP_SUMMARY"
@@ -306,9 +376,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RUN: repos/${{ github.repository }}/actions
         run: |
-          gh api "$RUN/runs/$GITHUB_RUN_ID/artifacts?per_page=100" \
-            --jq '.artifacts[] | select(.name == "work-film" or (.name | startswith("part-"))) | .id' |
+          # First the whole list, which has pages, and only then remove: the pages would shift.
+          gh api --paginate "$RUN/runs/$GITHUB_RUN_ID/artifacts?per_page=100" \
+            --jq '.artifacts[] | select(.name == "work-film" or (.name | startswith("part-"))) | .id' > ids
           while read -r id; do
             gh api -X DELETE "$RUN/artifacts/$id" ||
-              echo "::notice::Artifact $id could not be removed. It expires tomorrow."
-          done
+              echo "::notice::Artifact $id could not be removed. It expires by itself."
+          done < ids
