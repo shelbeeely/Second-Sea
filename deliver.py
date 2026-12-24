@@ -22,7 +22,7 @@ from concurrent.futures import ThreadPoolExecutor
 from fractions import Fraction
 import hashlib
 import heapq
-from itertools import groupby
+import itertools
 import json
 import math
 import os
@@ -532,8 +532,13 @@ def split(reel):
     """Many small parts, with an edge at every cut, as (first, end, core-seconds)."""
     (load, extra), parts = work(reel), []
     for at, until, take in takes(reel):
-        edges = [at+(c-take.first)*reel.rate//film.FPS for c in CUTS if take.first < c < take.end and not take.card]
-        for first, stop in zip([at, *edges], [*edges, until]):
+        edges = [at]
+        # A stretch at rest has its own parts, unless the take has only a scrap of it.
+        for c in sorted({*CUTS, *itertools.chain(*RESTS)}):
+            edge = at+(c-take.first)*reel.rate//film.FPS
+            if not take.card and at < edge < until and (c in CUTS or min(edge-edges[-1], until-edge) >= LEAST):
+                edges.append(edge)
+        for first, stop in zip(edges, [*edges[1:], until]):
             while first < stop:
                 rest = extra[first]+sum(load[first:stop])
                 goal, end, spent = rest/max(1, round(rest/SHARE)), first, extra[first]
@@ -594,7 +599,7 @@ def runs(reel, first, end):
     """What to draw for some pictures of a reel, in stretches for one call of the renderer: numbers at this rate, moments."""
     for at, until, take in takes(reel):
         shift = take.first*reel.rate//film.FPS-at
-        for count, group in groupby(range(max(first, at)+shift, min(end, until)+shift),
+        for count, group in itertools.groupby(range(max(first, at)+shift, min(end, until)+shift),
                                     lambda n: 0 if take.card else moments(reel, n*film.FPS//reel.rate)):
             yield take, list(group), count
 
@@ -732,7 +737,7 @@ def box(name, *parts):
 def units(raw):
     """The bitstream picture by picture, and the one set of parameters that all of it is decoded with."""
     heads, pictures, begun = {}, [[]], False
-    for nal in re.split(rb"\0*\0\0\1", raw)[1:]:
+    for nal in re.split(rb"\x00*\x00\x00\x01", raw)[1:]:
         kind = nal[0] >> 1 & 63
         if begun and (kind in range(32, 40) or kind < 32 and nal[2] & 128):
             pictures.append([])
@@ -834,7 +839,7 @@ def dynamic(light):
     one says 99 and means 99.98.
     """
     entries, starts, marks = [], [], (1, 5, 10, 25, 50, 75, 90, 95, 99)
-    for number, (_, group) in enumerate(groupby(light, lambda row: row["scene"])):
+    for number, (_, group) in enumerate(itertools.groupby(light, lambda row: row["scene"])):
         rows = list(group)
         tenths = lambda v: min(100000, max(0, round(v*10)))
         mean = lambda pick: tenths(sum(map(pick, rows))/len(rows))
