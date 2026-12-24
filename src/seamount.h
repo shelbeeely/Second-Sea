@@ -5,7 +5,7 @@
 // with their windows at the pane, one below the other, shafts between them, and tubes. On the
 // right the crevice is cut down through all of it. In units of the city, from its ground.
 struct Seamount {
-    static constexpr float BED=(FLOOR-Kept::GROUND)/Kept::CITY,GAP=.13f;                       // the floor of the glass; what is left free along the wall
+    static constexpr float BED=(FLOOR-Kept::GROUND)/Kept::CITY,GAP=.11f+(Flask::BODY.hi-FLOOR)*Flask::BODY.lean;       // the floor of the glass; what is left free along a wall that comes in on its way down
     static constexpr float WEST=Kept::MIDDLE.x-(Flask::WIDE-WALL-GAP)/Kept::CITY,EAST=Kept::MIDDLE.x+(Flask::WIDE-WALL-GAP)/Kept::CITY,SOUTH=Kept::MIDDLE.y+(Flask::DEEP-WALL-GAP)/Kept::CITY;
     // How far south the rock comes, at a height given by its share of the way down: to the pane, but for its joints.
     static float face(float x,float v){
