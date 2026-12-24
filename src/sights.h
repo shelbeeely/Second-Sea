@@ -136,19 +136,19 @@ struct Sights : Letters {
         b.O={};b.k=1;b.yaw(0);b.mat=GLOW;b.id=0;for(int e:{-1,1})b.ball(at+V{e*30.f,World::PLINTH+3,30},4,10);    // the lamps at its feet
     }
     // Four names, each on a front of its own. They are built about their middle, and
-    // `aside` is how far they move over on the roofs when they grow in the bottle.
-    struct Sign {const char* text;V at;float cap,r;bool down;float aside;};
+    // stand there at `SIZE`: no sign is as wide as the house that carries it.
+    struct Sign {const char* text;V at;float cap,r;bool down;};
     static constexpr Sign SIGNS[4]={
-        {"FINLEY",{-838,372,-262},29,2.6f,true,0},{"BELLA MIA'S",{724,360,-560},31,2.5f,false,-90},
-        {"SIR PRIZE",{812,262,-330},30,2.7f,false,-60},{"FLEET HALL",{1026,410,-500},32,2.3f,false,-95}};
-    static constexpr float GROWN=1.30f;
+        {"FINLEY",{-838,332,-262},29,2.6f,true},{"BELLA MIA'S",{724,345,-560},31,2.5f,false},
+        {"SIR PRIZE",{812,250,-330},30,2.7f,false},{"FLEET HALL",{1026,392,-500},32,2.3f,false}};
+    static constexpr float SIZE=.72f;
     enum Gas {OWN,CYAN,GOLD,RED,VIOLET,MINT,IVORY,PINK};           // solid.h has the colours
     enum Enamel {OXBLOOD,ROSE,FAN,NAVY,STEEL,TEAL,SCARLET};
     static vector<P> arc(P o,float rx,float ry,float from,float to,int n){
         vector<P> p;for(int i=0;i<=n;i++){const float a=mix(from,to,float(i)/n);p.push_back({o.x+rx*sinf(a),o.y+ry*cosf(a)});}return p;}       // 0 is up, and round to the right
     void neon(){
         for(int k=0;k<4;k++){
-            const Sign& s=SIGNS[k];Builder b(word[k]);
+            const Sign& s=SIGNS[k];Builder b(word[k]);b.k=SIZE;const float ground=-s.at.y/SIZE;
             // A tube bent through these points; the lower the slot the sooner it lights.
             auto tube=[&](const vector<P>& p,Gas gas,int slot,float r,float z){
                 b.mat=NEON;b.id=gas*64+k*16+slot;
@@ -223,8 +223,8 @@ struct Sights : Letters {
             // What holds it up: rails behind it and legs down to the roofs.
             b.mat=IRON;b.id=0;const V o={0,0,-16};
             for(float y:{low+6,low+30})b.tube({o+V{-wide,y,0},o+V{wide,y,0}},1.5f,1.5f,6);
-            const int legs=s.down?2:5;for(int i=0;i<legs;i++){const float x=mix(-wide*.94f,wide*.94f,float(i)/(legs-1));b.tube({o+V{x,low+30,0},o+V{x,-s.at.y,0}},1.5f,1.5f,6);
-                if(i+1<legs){const float z=mix(-wide*.94f,wide*.94f,float(i+1)/(legs-1));for(float y=low+6;y>-s.at.y+40;y-=58){b.tube({o+V{x,y,0},o+V{z,y-58,0}},.8f,.8f,5);b.tube({o+V{z,y,0},o+V{x,y-58,0}},.8f,.8f,5);}}}
+            const int legs=s.down?2:5;for(int i=0;i<legs;i++){const float x=mix(-wide*.94f,wide*.94f,float(i)/(legs-1));b.tube({o+V{x,low+30,0},o+V{x,ground,0}},1.5f,1.5f,6);
+                if(i+1<legs){const float z=mix(-wide*.94f,wide*.94f,float(i+1)/(legs-1));for(float y=low+6;y>ground+40;y-=58){b.tube({o+V{x,y,0},o+V{z,y-58,0}},.8f,.8f,5);b.tube({o+V{z,y,0},o+V{x,y-58,0}},.8f,.8f,5);}}}
         }
     }
     // The air scrapers, their crowns just under the surface, and the northern end of the city.
