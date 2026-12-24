@@ -69,6 +69,9 @@ struct Scatter {
     static V bend(V d,V n){const float k=-dot(d,n),e=1/1.34f;return d*e+n*(e*k-sqrtf(max(0.f,1-e*e*(1-k*k))));}
     static float into(float k){return .98f*(1-powf(1-clamp(k),5));}
 
-    // A leaf of weed: what gets through it, olive and gold, and what of the light behind it that is.
-    static constexpr V LEAF={.30f,.40f,.055f};
+    // A leaf of weed: what share of the light behind it gets through, olive and gold. The lamps of the
+    // city are set for stone that is drawn at .055 and in truth throws back .30, so a leaf is drawn as much darker.
+    static constexpr float DRAWN=.055f/.30f;
+    static constexpr V LEAF={.24f*DRAWN,.33f*DRAWN,.045f*DRAWN};
+    static constexpr float STAND=70;         // how far off other leaves still take light from one
 };

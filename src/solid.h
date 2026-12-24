@@ -1,4 +1,5 @@
 #pragma once
+#include "scatter.h"
 #include "model.h"
 #include "cut.h"
 #include "entrance.h"
@@ -481,7 +482,8 @@ struct Shader {
         V eye=d*-1,from=p+flat*.03f,mirror=d-n*(2*dot(n,d));
         float facing=clamp(dot(n,eye));
         float fres=mix(.04f,1.f,powf(1-facing,5));
-        V color,spec;
+        V color,spec,behind;                      // behind: what falls on the other side, for a leaf that lets it through
+        const bool leaf=Scatter::on&&m==CONCRETE&&id==781;
         // Ambient, one cosine-weighted probe per sample.
         float open=0;
         float reach=m==CITY||m==CONCRETE||m==SEABED?90.f:34.f;
@@ -494,10 +496,17 @@ struct Shader {
         dome=g.under?dome:mix(g.ground,mix(g.skyline,g.zenith,.5f+.4f*n.y),.5f+.5f*n.y)
               +g.key*(.10f*clamp(.5f+.5f*dot(n,g.dir)));
         color+=dome*(.18f+.82f*open);
+        if(leaf){
+            // No glow painted on. The streets are below, and their light comes up between the
+            // stems and reaches both sides; what the leaf does with it is its own affair.
+            const V street=mix(V{.018f,.66f,.33f},V{.62f,.62f,.26f},powf(heart(p),3))*(g.city*(.30f+.45f*heart(p))*(.30f+.70f*expf(-max(0.f,p.y)/110)));
+            emit={};color+=street*(.5f-.5f*n.y);behind=env(n*-1)*(.18f+.82f*open)+street*(.5f+.5f*n.y);
+        }
         if(g.key.x+g.key.y+g.key.z>1e-4f){
             V b,t;basis(g.dir,b,t);
             V l=norm(g.dir+(b*(r()-.5f)+t*(r()-.5f))*.16f);
             float c=clamp(dot(n,l));
+            if(leaf&&dot(n,l)<0&&!scene.blocked(p-flat*.03f,l,900))behind+=g.key*-dot(n,l);
             if(c>0&&!scene.blocked(from,l,900)){
                 color+=g.key*c;
                 spec+=g.key*(powf(clamp(dot(mirror,l)),power)*(power+8)*.08f);
@@ -517,12 +526,14 @@ struct Shader {
         if(g.city>0&&(m==CITY||m==CONCRETE||m==SEABED||m==TUBE||m==PLATE||(m==BASALT&&g.lamp<=0&&g.key.x<=0))&&id!=1){
             // The bell is the brightest thing down here and models its neighbours.
             V to=V{World::HEART.x,170,World::HEART.y}-p;float l2=dot(to,to),c=clamp(.12f+.88f*dot(n,to)/sqrtf(l2));
-            color+=V{1,.66f,.30f}*(g.city*(1+.85f*g.song)*c*8.5e5f/(l2+3e4f)*expf(-l2/sq(900)));
+            const V bell=V{1,.66f,.30f}*(g.city*(1+.85f*g.song)*8.5e5f/(l2+3e4f)*expf(-l2/sq(900)));
+            if(!leaf)color+=bell*c;
+            else if(const V l=to/sqrtf(l2);!scene.blocked(p+l*.05f,l,Scatter::STAND*r()+4)){color+=bell*c;behind+=bell*clamp(.12f-.88f*dot(n,l));}      // unless other leaves are in the way
         }
         if(g.city>0){
             // The vents light what stands among them, from below.
             const V to=V{Rapture::at(Rapture::HEPHAESTUS).x,Rapture::CONE-30,Rapture::at(Rapture::HEPHAESTUS).y+130}-p;const float l2=dot(to,to);
-            if(l2<260*260&&id!=2){const V l=to/sqrtf(l2);const V w=V{1,.33f,.060f}*(g.city*3.4f*ss(260,60,sqrtf(l2))*(.82f+.18f*field.n(g.seconds*1.3f,q.x*.02f)));color+=w*(.25f+.75f*clamp(dot(n,l)));spec+=w*(powf(clamp(dot(mirror,l)),power)*(power+8)*.05f);}
+            if(l2<260*260&&id!=2){const V l=to/sqrtf(l2);const V w=V{1,.33f,.060f}*(g.city*3.4f*ss(260,60,sqrtf(l2))*(.82f+.18f*field.n(g.seconds*1.3f,q.x*.02f)));color+=w*(.25f+.75f*clamp(dot(n,l)));if(leaf)behind+=w*(.25f+.75f*clamp(-dot(n,l)));spec+=w*(powf(clamp(dot(mirror,l)),power)*(power+8)*.05f);}
         }
         if(g.spot.y>0){
             // The bathysphere's own light on whatever it comes close to: a hard beam
@@ -547,6 +558,7 @@ struct Shader {
             }
         }
         V result=base*color*(1-.85f*metal)+emit;
+        if(leaf)result+=Scatter::LEAF*behind;
         if(metal>0||gloss>.3f){
             V e=env(mirror);
             if(depth==0&&metal>.5f){Hit h;h.t=60;if(scene.blocked(from,mirror,46))e=e*.25f+color*base*.5f;}

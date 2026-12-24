@@ -30,13 +30,16 @@ void Plate::water(){
     V strike;if(squall>.01f&&striking(c.t)>=0){P top,foot;span(striking(c.t),top,foot);strike=cam.ray((top.x+foot.x)*.5f,min(level-6,(top.y+foot.y)*.5f));strike=norm(strike);}
     auto through=[&](V p,V n,V in,V to,V light,float side)->V{
         constexpr float M=Ocean::LIFT;                                // world units in a metre
-        const V eye=Scatter::bend(in,n);V sum;const Ocean::Foot foot(max(side*2,3.f));const Ocean::Blend slope(max(side*2,3.f));
+        const V eye=Scatter::bend(in,n);V sum;
+        // Most of the sea throws next to nothing of it this way. A look at still water tells, with room for a slope.
+        if(to.y<=-.3f||luma(light)*Scatter::aside(min(1.f,dot(Scatter::bend(to*-1,{0,1,0})*-1,eye)+.25f),0)*5<8e-4f)return {};
+        const Ocean::Foot foot(max(side*2,3.f));const Ocean::Blend slope(max(side*2,3.f));
         for(const P step:{P{.30f,.65f},P{1.2f,1.35f},P{3.4f,3.4f}}){      // how far in, and how long a stretch that stands for, in metres
             const V q=p+eye*(step.x*M);V top={0,1,0},way;float up=0;
             for(int k=0;k<2;k++){
                 way=Scatter::bend(to*-1,top)*-1;                      // back towards the light, as it runs under water
                 const float rise=max(.15f,way.y);up=max(0.f,up);
-                for(int m=0;m<2;m++){const V e=q+way*up;up=max(0.f,up+(SEA+ocean.height({e.x,e.z},foot)-e.y)/rise*.8f);}
+                for(int m=0;m<2-k;m++){const V e=q+way*up;up=max(0.f,up+(SEA+ocean.height({e.x,e.z},foot)-e.y)/rise*.8f);}
                 const V e=q+way*up;const auto w=ocean.at({e.x,e.z},slope);top=norm(V{-w.x,1,-w.z});
             }
             const float k=dot(top,to);if(k<=0)continue;               // the light does not see where it would have to go in
