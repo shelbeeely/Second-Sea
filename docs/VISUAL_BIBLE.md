@@ -117,7 +117,7 @@ Shot 07 must visibly communicate all of the following in a single continuous com
 
 Warm light is scarce and meaningful. Keep the Fresnel beam warm against the cold ocean. The bathysphere warning lamps may echo that amber, but must not compete with the beacon. Moonlight is cool and broad; avoid a flat, evenly lit scene.
 
-**The glow of the city on her** (owner's request, 2026-12-24): in Undertow, 0:10.5–0:15, the city lights her belly from below, green with a little amber, and grows as she rises. The low water has the same haze as the scene of her eye. No building can be seen yet, and the glow does not drop at the cut to her eye (359/360).
+**The glow of the city on her** (owner's request, 2026-12-24): in Undertow, 0:00–0:04.5, the city lights her belly from below, green with a little amber, and grows as she rises. The low water has the same haze as the scene of her eye. No building can be seen yet, and the glow does not drop at the cut to her eye (107/108).
 
 **The city in haze:** its silhouettes step back in layers of haze.
 
@@ -127,11 +127,11 @@ The 720p film keeps one look for any screen. The versions in HDR are graded scen
 
 | Scene | Film time | Character | Measured (frame) | Samsung, nits | Pixel, nits |
 |---|---|---|---|---:|---:|
-| Open water | 0:00–0:06 | Cold, grey, soft in the rain | Lightning (88) | 300 | 2,000 |
-| The call | 0:06–0:10.5 | Dark stone against a warm lamp | Beam (180) | 250 | 1,200 |
-| | | | Lightning (216) | 300 | 2,000 |
-| Undertow | 0:10.5–0:15 | Nearly black below, a green glow on her belly | Ocean abyss (330) | 0.05 | 0.05 |
-| Her eye | 0:15–0:21 | Soft and close, only reflections sparkle | Underwater ambient light (380) | 15 | 10 |
+| Undertow | 0:00–0:04.5 | Nearly black below, a green glow on her belly | Ocean abyss (78) | 0.05 | 0.05 |
+| Her eye | 0:04.5–0:10.5 | Soft and close, only reflections sparkle | Underwater ambient light (128) | 15 | 10 |
+| The call | 0:10.5–0:15 | Dark stone against a warm lamp | Beam (288) | 250 | 1,200 |
+| | | | Lightning (324) | 300 | 2,000 |
+| Storm sea | 0:15–0:21 | Cold, grey, soft in the rain | Lightning (448) | 300 | 2,000 |
 | The night sea | 0:21–0:24.5 | A silver path of the moon, a deep blue sky | Moonlit ocean (610) | 40 | 80 |
 | Down to the lock | 0:24.5–0:30 | From blue into warm brass and glass | Art Deco interior (680) | 100 | 200 |
 | The city | 0:30–0:49.5 | Green haze in layers, warm windows, strong neon | Lit windows (1060) | 160 | 500 |
@@ -157,7 +157,7 @@ Each target has to be met to within 15%. The moonlit ocean is measured at 25.4 s
 | Establishing | restrained wide, slow drift | isolation and scale |
 | Beacon | measured push or locked-off hold | intention / call |
 | Undertow | low, close, fluid movement | anticipation |
-| Eye | intimate, stable close-up. She closes it at 0:20–0:21, and out of the dark the night sea opens from the horizon outwards, a little too bright at first | recognition, and a way into the next scene without a jolt |
+| Eye | intimate, stable close-up. At 0:08–0:10.5 the lens goes into the iris, which becomes the lamp | recognition, and a way into the next scene without a jolt |
 | The reveal (shot 05) | wide enough to preserve tower + gateway; slow deliberate settle | recontextualization |
 | Bottle | one unbroken move straight back from the lamp: it rests close, to be read, then lets go of the whole bottle | how small it all is, and that someone kept it |
 

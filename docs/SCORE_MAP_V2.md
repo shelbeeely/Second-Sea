@@ -7,7 +7,7 @@ Everything is synthesised in NumPy and SciPy from fixed seeds. There are no samp
 
 ## Idea
 
-There are three notes, A–D–E: a fourth, then a step. Only the whale sings them (A3, D4, E4). The light asks with three flashes and no sound, and flashes three times more as she leaves. The harmony withholds the third of D until the city comes on, where it arrives as D minor, and withholds it again in the last chord. It never turns to D major.
+There are three notes, A–D–E: a fourth, then a step. Only the whale sings them (A3, D4, E4). She calls, the light answers with three flashes and no sound, and flashes three times more as she leaves. The harmony withholds the third of D until the city comes on, where it arrives as D minor, and withholds it again in the last chord. It never turns to D major.
 
 Until 2026-12-24 the lighthouse had the three notes first (A4, D5, E5), in two horns with an echo, and at the end as a music box, and one heard the clockwork that turns its lens. The owner asked for something else: "It's not feeling right anymore, swap it out for Lightning and thunder?" So thunder follows bolts that one can see. How far off a strike is decides how late its thunder comes, how bright it is and how much of the open sea answers it. The notes are hers alone now, and there is no horn under them.
 
@@ -15,7 +15,7 @@ On 2026-12-23 the owner asked for the cheerful brass tune on the way down to go,
 
 So nothing here has a tune to dance to. Low strings count time, two strokes to a beat and never a different length. Over them plays one solo violin, close enough to hear the bow. On the way down the bass sinks by half steps, D to B flat, one step to a bar of three beats. Short strings stir high in the dark, none of them together. When the city comes on, the violins climb slowly through A–D–E, the whale's own notes, to a high C. One great wave crests as the whole city lights up, at 43.5 s, and the theme comes to rest on the title chord. While the lens draws back there is a single thin violin note. After it the bottle is almost silent.
 
-The picture cuts between two worlds, so the sound does too. Each ambience exists above and below the water, and one curve (`UNDER`) decides which side the lens is on. From her eye to the night sea it goes through near silence: a heartbeat, then nothing, then surf, while the picture is dark. Shot 5 settles between them. The last shot puts both of them behind glass, over four seconds and without a cut.
+The picture cuts between two worlds, so the sound does too. Each ambience exists above and below the water, and one curve (`UNDER`) decides which side the lens is on. From her eye to the lamp the water opens into air as one becomes the other. Shot 4 settles between them. The last shot puts both of them behind glass, over four seconds and without a cut.
 
 ## Map
 
@@ -23,10 +23,10 @@ The picture cuts between two worlds, so the sound does too. Each ambience exists
 
 | Time | Shot | Music | Sound against picture |
 |---|---|---|---|
-| 0–6 s | Open water | An open fifth on D, then B flat. One quiet violin from 1.1 s, solo cello | Rain, wind, swell, buoy bell from the solver. Bolt at 3.65 s, thunder at 4.62 s |
-| 6–10.5 s | The call | D, then C, strings alone. The lamp flashes at 6.75, 7.50 and 9.00 s, silently | Rain on glass. Thunder at 7.35 s, a dull roll, at 7.80 s with some crack, and at 9.04 s, a crack and a long roll |
-| 10.5–15 s | Undertow | The count begins in the low strings. The bass sinks from B flat to A and G, and breaks off into the hush of the eye | Hard cut to under water, which swallows the thunder: pressure, bubbles, the mother's low call |
-| 15–21 s | Iris | Nearly silent, then the whale's three notes at 16.50, 17.25 and 18.75 s, with no horn under them | Two-stroke heartbeat, close water. The lid closes from 20.25 s: heartbeat, near silence, then surf |
+| 0–4.5 s | Undertow | Rises from nothing: an open fifth on D, then B flat and G. The count begins in the low strings | Under water: pressure, bubbles, the mother's low call |
+| 4.5–10.5 s | Iris | Nearly silent, then the whale's three notes at 6.00, 6.75 and 8.25 s, with no horn under them. The last chord leans on what comes | Two-stroke heartbeat, close water. From 9.6 s the water opens into air and rain |
+| 10.5–15 s | The call | D, then C, strings alone. The lamp flashes at 11.25, 12.00 and 13.50 s, silently | Rain on glass. Thunder at 11.85 s, a dull roll, at 12.30 s with some crack, and at 13.54 s, a crack and a long roll |
+| 15–21 s | The second sea, the storm moves off | An open fifth on D, then B flat. One quiet violin from 16.1 s, solo cello | The roll goes on over the cut. Rain and wind die away, swell, buoy bell from the solver. Bolt at 18.65 s, thunder at 19.62 s |
 | 21–25.5 s | The second sea | D minor. The lamp's farewell at 22.5, 23.25 and 24.75 s, silently | Far thunder at 23.40, 24.35 and 26.15 s. Lock opens at 24.2 s with a hiss of hydraulics. The bathysphere is off at 25.4 s |
 | 25.5–36.0 s | The way down | The count, with only thin chords above it. The bass goes D, C sharp, C, B, B flat. Solo violin from 27.0 s. Scattered short strings, more of them as the city nears | The motor of the bathysphere, whose pitch follows its speed and whose hull rings like metal, and bubbles. A relay and a bell for each depth plate at 27.75 and 29.95 s. Claws on stone from 30.4 s. The arm on the window, 30.7 to 32.1 s. FINLEY catches at 32.9 s. The mother's low call from 33.7 s, the calf's answer from 36.3 s |
 | 36.0–46.5 s | The city comes on | B flat minor, then D minor from 37.5 s. Violins and violas an octave apart, led by the solo violin, cellos from 43.5 s. The wave: a wash of noise from 41.3 s and low brass from 42.0 s, cresting at 43.5 s | Hum of the city from 37.4 s. The other three names catch at 37.5, 38.25 and 39.0 s. A bell for each arch at 40.5, 41.25, 42.0 and 42.75 s: A, D, E and A. A second bathysphere runs by from 40.6 s. The hall of the station from 42.6 s, one far roll of thunder through the water at 42.70 s, the rim at 43.65 s, and the berth at 46.35 s |

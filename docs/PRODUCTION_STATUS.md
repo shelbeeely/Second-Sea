@@ -11,7 +11,7 @@
 | Typeface | None on screen | — |
 | Title | PASS — the owner's logo, cast and hauled up in shot 05, and still up inside the bottle in shot 06, tested | OPEN |
 | Score and sound | PASS — duration, loudness, peak, cue times, in stereo and in 5.1 | OPEN — rewritten on 2026-12-23 at the owner's request, and mixed for 5.1. On 2026-12-24 the lighthouse's sounds made way for thunder. No listening is recorded |
-| Glow of the city on the whale, her eyelid, the storm with its bolts, light in rain and spray, haze in the city | `TODO(measure)` — result of the tests and of the search for jumps in all 1,512 frames | OPEN — asked for by the owner on 2026-12-24 |
+| Glow of the city on the whale, her eye that becomes the lamp, the storm with its bolts, light in rain and spray, haze in the city | `TODO(measure)` — result of the tests and of the search for jumps in all 1,512 frames | OPEN — asked for by the owner on 2026-12-24 |
 | HDR grade of every scene, for the TV and for the Pixel 10 | `TODO(measure)` — every target within 15% ([table](VISUAL_BIBLE.md#scene-grades)) | OPEN |
 | Pixel 10 cinematic versions | Implementation present: native 2424 × 1080 framing, 24/60 presets, HEVC Main 10 HDR10/PQ and three audio tracks. Full Actions renders and encoded-stream validation pending | OPEN — not yet tried on the physical Pixel 10 |
 | Samsung TV versions and archive master | `TODO(measure)` — presets and validation are not yet implemented in the workflow | OPEN — not yet tried on the TV |

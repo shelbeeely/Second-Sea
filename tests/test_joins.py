@@ -20,8 +20,8 @@ class Picture(unittest.TestCase):
         # No cut to be seen: where one scene ends the picture changes no more than while the lens goes in.
         self.assertLess(step[CUT-1-TURN[0]], step.max())
         self.assertLess(step.max(), 14)
-        # The middle is lit all the way over, and it is amber: more red than blue in every frame.
-        middle = frames[:, 45:95, 135:185]
+        # From where the iris fills it, the middle stays amber all the way over: more red than blue.
+        middle = frames[224-TURN[0]:, 45:95, 135:185]
         self.assertGreater((middle[..., 0]-middle[..., 2]).mean(axis=(1, 2)).min(), 8)
         self.assertGreater(frames.mean(axis=(1, 2, 3)).min(), 12)
 

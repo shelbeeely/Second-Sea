@@ -1,5 +1,21 @@
 # Render Review Log and Acceptance Gates
 
+## A new order of scenes — 24 December 2026
+
+The owner asked: "Can we change the order of the scenes. First have the whale underwater, the close up on the eye, transition the eye into the lighthouse's light, the lightning, the current first scene, then the decent. Make changes where ever needed to make it flow." **Not yet approved.** The film is still 63 seconds and 1,512 frames. From frame 504 on the pictures stand where they stood.
+
+| Join | Before | Now |
+|---|---|---|
+| Beginning | Fades in on the storm sea | Fades in under water, on the whale |
+| Whale to eye, 0:04.5 | Cut at 359/360 | The same cut, at 107/108 |
+| Eye to lamp, 0:10.5 | She closed her eye, and the sea opened out of the dark | She sings, and the lamp answers. The lens goes into her iris until it is as large as the lamp's glass, and one becomes the other over 18 frames |
+| Lamp to storm sea, 0:15 | The dive under water swallowed the thunder | A cut, with the thunder of the big strike rolling over it |
+| Storm sea to descent, 0:21 | Two shots | One take. The storm moves off, the moon comes out, the lens drifts across and sinks |
+
+Film frames 0–599, drawn at 1280 × 544, were searched for steps between neighbouring frames: only the two cuts and the lightning stand out. No second holds more than three flashes. The mix measures −16.0 LUFS with a peak of −1.62 dBFS.
+
+Frame numbers in the older sections below count in the order the film had then.
+
 ## The glow of the city, her eyelid, a storm, and versions for two screens — 24 December 2026
 
 The owner asked for three changes to the film: "Can we add the glow of the city to the whale in the first scene? Also the transition going from the eye to the next scene is kinda abrupt how can we transition that better? Also can we change the lighthouse sounds? It's not feeling right anymore, swap it out for Lightning and thunder?" Then: "I definitely want lighting bolts. Scene-specific HDR grading". And versions for their own screens: a Samsung 55" Crystal UHD with an onn 20" soundbar, and "My Pixel 10 deserves its own mastering profile as well". They approved a plan for this. After that they asked: "Can we also have a 60fps version for the Samsung?" So there is one. And about the Pixel at 60 fps: "If the full 60 fps Pixel render may take 2–5 hours, do 1.5 and i want to try and split the render work to speed things up if possible." So that version is drawn at one and a half times the size of the screen, and the large renders are split up.

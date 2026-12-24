@@ -13,6 +13,8 @@ The film stays fully computed: no footage, no textures, no image generator. Ever
 | [5. Volumetric clouds, fog and underwater scattering](#5-volumetric-clouds-fog-and-underwater-scattering) | Clouds computed once in depth; haze and glow in the water along each ray | Open |
 | [6. High-resolution fluid and ocean simulations](#6-high-resolution-fluid-and-ocean-simulations) | One wave field of 256 × 256 points; spray and splashes are drawn | Open |
 | [7. Real-time browser rendering](#7-real-time-browser-rendering) | Offline CPU renderer and prerecorded browser inspector | Open |
+| [8. Subsurface scattering](#8-subsurface-scattering) | Skin, waves and leaves are lit on their surface only | First version behind `--new scatter` |
+| [9. A graphics card for the film itself](#9-a-graphics-card-for-the-film-itself) | Everything runs on processors | Open, the owner decided: not yet |
 
 The order is on purpose. Smooth edges and motion help every later step and are nearly there. Light transport comes before bounced light, because the second builds on the first. The sea comes last among the six image-quality improvements, because a finer one only shows once light and reflections can do something with it.
 
@@ -83,12 +85,26 @@ The order is on purpose. Smooth edges and motion help every later step and are n
   4. Configurable indirect lighting, denoising and caustics derived from the actual ocean, bottle and lens geometry.
   5. Dynamic volumetric clouds, lightning, shadowed fog and physically based underwater absorption and scattering.
   6. Cascaded GPU FFT ocean fields, targeting 1024 × 1024 or higher where practical; localized fluid-solid interaction, foam and spray. Use compressed simulation data where live simulation cannot meet the frame budget.
-- **Playback:** preserve the 63-second trailer and its six-shot choreography; keep the planned five-minute short a separate deliverable. Synchronize audio with the cinematic clock, using Web Audio and procedural synthesis or precomputed procedural audio. Support seeking, pausing and refresh-independent animation at 24, 30, 60 and 120 fps, subject to Chrome scheduling and the device refresh rate.
+- **Playback:** preserve the 63-second trailer and its five-shot choreography; keep the planned five-minute short a separate deliverable. Synchronize audio with the cinematic clock, using Web Audio and procedural synthesis or precomputed procedural audio. Support seeking, pausing and refresh-independent animation at 24, 30, 60 and 120 fps, subject to Chrome scheduling and the device refresh rate.
 - **Performance:** first target a stable 30 fps lighthouse/storm prototype on Pixel 10, then the underwater sequence and bottle reveal. Then target sustained 60 fps and investigate 120 fps on the same Pixel 10 only. These are targets, not measured guarantees. Use dynamic resolution, reusable GPU resources, instancing, reduced-resolution volumetrics and adjustable ray/sample budgets. Profile actual Chrome WebGPU adapter limits and optional features at runtime; do not assume desktop GPU capabilities. Use a native 2424 × 1080 landscape presentation target (101:45, approximately 2.244:1). Fullscreen edge-to-edge presentation is required: no letterboxing, pillarboxing, stretching or permanent playback chrome. Recompose the original cinematic camera framing for this aspect ratio, preserving intended subjects and shot continuity rather than blindly cropping. Request fullscreen and landscape orientation following a user gesture; account for device pixel ratio, display cutout and Android/Chrome fullscreen restrictions. Keep essential controls and subjects within safe areas, while rendering the scene behind them. Verify actual fullscreen drawable dimensions on the physical Pixel 10; report any OS-imposed limitations. Dynamic internal rendering resolution may vary, but reconstruct to the native presentation target. Start below native internal resolution and adapt to measured GPU/CPU frame time, memory pressure and sustained thermal performance. Frame budgets are 33.3 ms at 30 fps, 16.7 ms at 60 fps and 8.3 ms at 120 fps. Test repeated full-trailer loops on the physical phone, recording dropped frames, frame-time percentiles, resolution, memory and thermal degradation; prioritize stable playback over peak FPS. Provide real-time, cinematic and progressive reference quality modes.
 - **Delivery:** an offline-capable PWA, built and tested by GitHub Actions and deployable to GitHub Pages. Require Chrome WebGPU for live rendering; provide a clear diagnostic if unavailable. Do not spend initial development effort on alternative rendering backends or browser compatibility. Optional later features include free camera, director tools, bathysphere exploration, gyroscope viewing, spatial audio and live frame inspection.
-- **Done when:** all six trailer shots, including the continuous bottle reveal, render live without video playback; the cinematic clock and audio remain synchronized; visual comparisons against CPU reference frames pass documented tolerances; physical Pixel 10 Chrome benchmarks report frame times, resolution, memory and sustained performance. Record results in the review log and obtain owner approval before changing defaults.
+- **Done when:** all five trailer shots, including the continuous bottle reveal, render live without video playback; the cinematic clock and audio remain synchronized; visual comparisons against CPU reference frames pass documented tolerances; physical Pixel 10 Chrome benchmarks report frame times, resolution, memory and sustained performance. Record results in the review log and obtain owner approval before changing defaults.
 - **Determinism:** retain the existing CPU reference-frame requirement. GPU floating-point and driver differences may prevent bit-identical pixels across devices; require reproducible scene state and tolerance-based visual comparisons for the browser instead.
 - **Cost:** GPU compute, memory bandwidth, mobile thermal limits and shader complexity. Full reference-quality multi-bounce transport at 120 fps is not a guaranteed deliverable.
+
+## 8. Subsurface scattering
+
+- **Today:** a surface is lit where the light falls on it, and nowhere else.
+- **First version:** `--new scatter` (`src/scatter.h`). In the whale's skin red light spreads farthest, blue the least. Light that enters the back of a wave comes out of its face, beaten water turns turquoise, and leaves of weed glow with what stands behind them. Without the option every picture stays exactly as it was.
+- **Next:** make the sea cheaper, which takes about two fifths longer with it, then compare both in motion.
+- **Done when:** the owner prefers it in every scene, and the everyday render stays fast.
+
+## 9. A graphics card for the film itself
+
+- **Today:** the renderer runs on ordinary processors only. A graphics card stays unused.
+- **Next:** move the ray tracing first (city, tower and bottle), which takes most of the time, and keep the processor version as the reference.
+- **Needs:** a machine with a graphics card. The free GitHub machines have none, and the owner chose to stay on them for now. Goal 7 needs much of the same work, so its shaders should be written to serve both.
+- **Done when:** the same frames come out within a set tolerance, several times as fast.
 
 ## Rules for every step
 

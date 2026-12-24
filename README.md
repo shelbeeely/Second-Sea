@@ -4,7 +4,7 @@
 >
 > It is free and strictly non-commercial: never sold, never monetized, no ads, no donations, no merchandise. If you share it, keep it that way and keep this notice with it. The full wording is in [DISCLAIMER.md](DISCLAIMER.md).
 
-A lighthouse flashes three times into an Atlantic storm, lightning strikes the winged statue that carries the lamp, and a whale answers with three notes. The camera follows her under, where the glow of a city lies on her belly, and comes close to her eye, where its lights show. She is never seen above the water. She closes her eye, and it opens on the night sea. Then both seas share one frame, the light above the water line and the dark below it. A lock opens in the rock, and a bathysphere swims out of it and down: past the depth plates, past crabs in its searchlight, past the whale and her calf and out over the drowned city, until it goes in under four lit arches, ALL GOOD THINGS / OF THIS EARTH / FLOW / INTO THE CITY. A sign rises out of the sea: SECOND SEA. Then, without a cut, the camera draws back, and walls of glass close in around that frame from its edges. The ocean, the tower, the sign, the whole city and the mountain it stands on are in an Art Deco bottle, in a room by the window, close to Jones Beach, New York.
+It begins under water. A whale rises towards a light, and the glow of a city lies on her belly. The camera comes close to her eye, where the lights of that city show. She sings three notes, her iris lights up, and it becomes the lamp of a lighthouse. The lamp answers with three flashes into an Atlantic storm, and lightning strikes the winged statue that carries it. She is never seen above the water. Out on the open sea the storm moves off and the moon comes out while the lens sinks. Then both seas share one frame, the light above the water line and the dark below it. A lock opens in the rock, and a bathysphere swims out of it and down: past the depth plates, past crabs in its searchlight, past the whale and her calf and out over the drowned city, until it goes in under four lit arches, ALL GOOD THINGS / OF THIS EARTH / FLOW / INTO THE CITY. A sign rises out of the sea: SECOND SEA. Then, without a cut, the camera draws back, and walls of glass close in around that frame from its edges. The ocean, the tower, the sign, the whole city and the mountain it stands on are in an Art Deco bottle, in a room by the window, close to Jones Beach, New York.
 
 **Trailer: 63 seconds · 1,512 frames · 24 fps · from 1280 × 544 to 3840 × 1632 · stereo or 5.1 surround, as the viewer chooses · on request in HDR [for a Samsung TV and a Pixel 10](#versions-for-a-samsung-tv-and-a-pixel-10)**
 
@@ -187,6 +187,7 @@ build/renderer build/cache WIDTH [OPTIONS] FRAME [FRAME ...]
 
 | Option | What it does |
 |---|---|
+| `--new scatter` | Light that goes into skin, waves and leaves and comes out elsewhere. Being tried out: see the [roadmap](docs/ROADMAP.md#8-subsurface-scattering) |
 | `--shape pixel` | The frame of the Pixel 10, 2.2444:1. The view opens by about 2.4% at the top and at the bottom, round the same centre |
 | `--rate 24`, `60` or `120` | Pictures a second. Frames are then counted at this rate, so frame 216 at 24 is frame 540 at 60 |
 | `--shutter N` | Averages N moments over the open 180° shutter, never across a cut |
@@ -199,11 +200,10 @@ Without any of them every picture is drawn as it is for the 720p film. [options.
 
 | Frames | Shot | Start here |
 |---|---|---|
-| 0–143 | Open water | [Tower and beam](src/lighthouse.h), [sea](src/sea.h), [the bolts](src/bolt.h) and [when they strike](src/storm.h), [buoy and clapper](buoy.py) |
-| 144–251 | The call | [Fresnel optic and guardian](src/model.h), [ray tracer](src/trace.h), [rain](src/weather.h), [thunder](score.py) |
-| 252–359 | Undertow | [Looking up through the surface](src/abyss.h), [whale](src/cetacean.h), [the glow of the city on her](src/cut.h) |
-| 360–503 | Iris | [Eye, lid and hide](src/cetacean.h), [her three notes](score.py) |
-| 504–1187 | The second sea | [Camera and staging](src/cut.h), [split water line](src/abyss.h), [the bathysphere and its searchlight](src/dive.h), [what it passes on the way down](src/sights.h), [the plan of the city](src/rapture.h), [its landmarks](src/landmarks.h), [the arches and the station](src/entrance.h), [what must hold on that way](tests/descent.cpp), [the sign](src/sign.h), [its rise and the water coming off it](src/title.h) |
+| 0–107 | Undertow | [Looking up through the surface](src/abyss.h), [whale](src/cetacean.h), [the glow of the city on her](src/cut.h) |
+| 108–251 | Iris | [Eye and hide](src/cetacean.h), [her three notes](score.py), [how it becomes the lamp](src/main.cpp) |
+| 252–359 | The call | [Fresnel optic and guardian](src/model.h), [ray tracer](src/trace.h), [rain](src/weather.h), [thunder](score.py) |
+| 360–1187 | The second sea | [The storm sea](src/sea.h), [the bolts](src/bolt.h) and [when they strike](src/storm.h), [buoy and clapper](buoy.py), [Camera and staging](src/cut.h), [split water line](src/abyss.h), [the bathysphere and its searchlight](src/dive.h), [what it passes on the way down](src/sights.h), [the plan of the city](src/rapture.h), [its landmarks](src/landmarks.h), [the arches and the station](src/entrance.h), [what must hold on that way](tests/descent.cpp), [the sign](src/sign.h), [its rise and the water coming off it](src/title.h) |
 | 1188–1511 | The bottle | [Glass, water, room and desk](src/bottle.h), [the shape of the glass](src/flask.h), [the mountain](src/seamount.h), [the move](src/cut.h), [what must fit inside](tests/bottle.cpp) |
 
 What belongs to no single shot:

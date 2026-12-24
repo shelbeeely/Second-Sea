@@ -84,13 +84,12 @@ Retain the story and shot grammar while raising the authored quality:
 
 ## 6. Story and runtime
 
-The first three beats start where they always did. Two of them were restaged and renamed after the owner's split-level reference:
-1. Open water (0–143), formerly Headland
-2. The call (144–251)
-3. Undertow (252–359)
-4. Iris (360–503)
-5. The second sea (504–1187), which opens as her eye closes (since 2026-12-24), with the bathysphere's whole way from the dock in the lighthouse to the arches of the station, and the whales on it
-6. The bottle (1188–1511), added at the owner's request
+Since 2026-12-24 the film begins with the whale, in an order the owner asked for:
+1. Undertow (0–107)
+2. Iris (108–251), whose end becomes the lamp
+3. The call (252–359)
+4. The second sea (360–1187), one take from the storm sea, formerly the opening shot Open water, to the bathysphere's whole way from the dock in the lighthouse to the arches of the station, and the whales on it
+5. The bottle (1188–1511), added at the owner's request
 
 Do not change timings just to fit the old score. If the new composition needs a different phrase length, propose a timing adjustment with an animatic and update every frame-based cue, physics bake range, storyboard and test together.
 
