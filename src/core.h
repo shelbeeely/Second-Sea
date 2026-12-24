@@ -193,7 +193,7 @@ struct Canvas {
     float s,px,oy=0;
     vector<V> img;
     explicit Canvas(int width,bool pixel=false):w(width),
-        h(int(roundf(width*(pixel?1080.f/2424.f:float(HEIGHT)/WIDTH))),
+        h(int(roundf(width*(pixel?1080.f/2424.f:float(HEIGHT)/WIDTH)))),
         s(width/float(WIDTH)),px(1/s),oy((h*px-HEIGHT)*.5f),img(size_t(w)*h){}
     V& pix(int x,int y){return img[y*w+x];}
     V sample(float x,float y)const{
