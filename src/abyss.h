@@ -124,6 +124,22 @@ struct Murk {
         }
         return sum;
     }
+    // Each rank of houses stands before the next bank of haze: the near ones keep their dark
+    // and their edges, the others are paler a step at a time. `clear` is what comes through.
+    // What is written in light stands out of it, or no one could read it.
+    static inline bool misty=true;                   // off only to measure what it does
+    static bool written(Mat m){return m==NEON||m==GLOW;}
+    V banks(V o,V d,float far,float& clear)const{
+        V sum;clear=1;if(!misty||d.z>-.2f||glow<=.01f)return sum;
+        const float z=o.z+d.z*far;
+        for(const Rapture::Bank& b:Rapture::HAZE){
+            const float past=ss(b.z+45,b.z-45,z);if(past<=0)break;
+            const V p=o+d*((b.z-o.z)/d.z);
+            const float a=past*b.thick*(1+.55f*field.f(p.x*.22f+b.z+seconds*1.1f,p.y*.40f))*ss(800,60,p.y)*ss(-300,-40,p.y)*ss(1650,1000,p.x);
+            sum+=mix(V{.010f,.110f,.080f},V{.005f,.040f,.050f},ss(20,420,p.y))*(glow*.86f*(.78f+.22f*expf(-sq((p.x-170)/900)))*clear*a);clear*=1-a;
+        }
+        return sum;
+    }
     V along(V eye,V d,float dist,float& through,float jitter)const{
         // Light and density at every step first, eight at a time, then one pass
         // front to back.
@@ -180,16 +196,17 @@ void Plate::skyline(){
     int first=max(0,int((c.line-(c.held?90:24))*s));
     vector<int> surface(w,0);
     for(int i=0;i<w;i++)surface[i]=max(0,int(lap((i+.5f)*px)*s)-1);
-    vector<V> lamps(img.size());
+    vector<V> lamps(img.size()),dim(img.size());
     for(int j=first;j<h;j++)for(int i=0;i<w;i++){
         if(j<surface[i])continue;
-        V light;
+        V light,veil,blur;
         uint32_t cell=hash32(i*73856093u^j*19349663u);
         float jitter=rnd(cell+c.frame*7717u),reach=0,through;
         for(int k=0;k<spp;k++){
             float jx=fract(rnd(cell)+.7548777f*(k+1)),jy=fract(rnd(cell+7)+.5698403f*(k+1));
             V d=c.town.ray((i+jx)*px,(j+jy)*px);Hit hit;
-            if(!streets.nearest(c.town.eye,d,hit)){reach+=3600;continue;}
+            float clear;
+            if(!streets.nearest(c.town.eye,d,hit)){reach+=3600;veil+=murk.banks(c.town.eye,d,3600,clear);continue;}
             // The mountain is drawn after the city, as part of the coast. What stands well
             // south of it, Hephaestus most of all, is in front of it. She goes behind that
             // too, and behind every name in neon, so that they shine before her dark side.
@@ -199,10 +216,17 @@ void Plate::skyline(){
             Shader sh{streets,g,cell+k*977u,0};
             V col=sh.shade(c.town.eye,d,hit,1)*expf(-hit.t*murk.sigma*.85f);
             float peak=max({col.x,col.y,col.z});col*=min(1.f,5/(peak+1e-5f));
+            veil+=murk.banks(c.town.eye,d,hit.t,clear);
+            // A lit window loses its edges to the haze, not its light.
+            if(Murk::written(m->skin[hit.tri].mat))col*=1.5f-.5f*clear;else{blur+=col*(.7f*(1-clear));col*=clear*clear;}
             light+=col;reach+=hit.t;
         }
         const V d=c.town.ray((i+.5f)*px,(j+.5f)*px);
-        lamps[size_t(j)*w+i]=light/spp;pix(i,j)=light/spp+murk.along(c.town.eye,d,reach/spp,through,jitter);
+        lamps[size_t(j)*w+i]=(light+blur)/spp;dim[size_t(j)*w+i]=blur/spp;pix(i,j)=(light+veil)/spp+murk.along(c.town.eye,d,reach/spp,through,jitter);
+    }
+    {
+        Pyramid faint;faint.build(dim,w,h,s,5);dim=vector<V>();
+        for(int j=first;j<h;j++)for(int i=0;i<w;i++)if(j>=surface[i])pix(i,j)+=faint.at((i+.5f)*px,(j+.5f)*px,4);
     }
     // Forward scattering: each lamp blooms into the water around it.
     Pyramid soft;soft.build(lamps,w,h,s,8);

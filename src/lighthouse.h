@@ -43,6 +43,29 @@ void Plate::stage(){
     }
 }
 
+// Where the swell breaks on the rock it throws up spray: a soft cloud with drops in it.
+// By itself it is hardly paler than the night. The side the beam passes over glows warm,
+// one after the other as it turns, and lightning catches all of it.
+void Plate::spray(){
+    const float k=c.size,fall=85;
+    for(int i=0;i<20;i++){
+        RNG r{7700u+131u*i};
+        const float a=r(-1.8f,1.8f),out=r(112,150),every=r(2.7f,4.4f),T=c.t/every+r(),age=fract(T)*every;
+        RNG q{hash32(i*7919+uint32_t(T)*104729)};         // each time a little different
+        const float up=q(62,112),life=2*up/fall,u=age/life;if(u>=1)continue;
+        const V away=cam.right*sinf(a)-cam.fwd*cosf(a),foot=away*out+V{0,SEA+2,0},wind=cam.right*-15.f;
+        const V light=V{.10f,.155f,.18f}+V{1,.62f,.29f}*(c.power*(.05f+.62f*expf(-sq((a-c.turn)/.6f))))+V{.72f,.92f,1.06f}*(.85f*min(squall,1.3f));
+        auto at=[&](float v,float w,float side,float off,float t){return cam.project(foot+wind*t+cam.right*(off+side*t)+away*(w*t)+V{0,max(-3.f,v*t-.5f*fall*t*t),0});};
+        const float show=ss(0,.16f,u)*ss(1,.45f,u),rise=up*age-.5f*fall*age*age;
+        const P o=cam.project(foot+wind*age+away*(8*age)+V{0,rise*.45f,0});
+        glow(o,(20+26*age)*k,(10+rise*.75f)*k,light*(.26f*show));
+        for(int n=0;n<34;n++){
+            const float v=up*q(.45f,1.08f),w=q(2,22),side=q(-12,12),off=q(-13,13),big=q(.45f,1.15f);
+            line(at(v,w,side,off,age),at(v,w,side,off,max(0.f,age-.045f)),big*k,light,.42f*show,true,.6f);
+        }
+    }
+}
+
 template<class Keep> void Plate::trace(const Scene& scene,const View& view,const Rig& g,float x0,float y0,float x1,float y1,int spp,Keep keep){
     int a=max(0,int(x0*s)),b=min(w,int(x1*s)+1),top=max(0,int(y0*s)),bot=min(h,int(y1*s)+1);
     for(int j=top;j<bot;j++)for(int i=a;i<b;i++){
@@ -79,6 +102,7 @@ void Plate::lighthouse(){
     if(c.shot==0){
         P o=cam.project({-360,SEA,905});
         trace(set,cam,rig,o.x-90,o.y-130,o.x+90,o.y+40,7,dry);
+        spray();
     }
 }
 
@@ -143,32 +167,34 @@ void Plate::mirror(){
 
 // Rotating beam. Integrate the medium around the optical axis in three
 // dimensions, so it foreshortens and flares as it swings past the lens.
+// This is how much of it is in the air at one point of the picture.
+float Plate::ray(float x,float y)const{
+    if(c.size<=0||c.shot==1)return 0;
+    const float k=c.size,dir=sinf(c.turn),across=(x-c.lamp.x)*(dir>0?1:-1);
+    if(across<0)return 0;
+    const float dist=across/(.15f+abs(dir)),v=(y-c.lamp.y-c.beam*dist)/(9*k+dist*.060f);
+    if(abs(v)>3.2f)return 0;
+    const float light=ss(3*k,20*k,across)*1.75f/(1+dist/(k*210))*ss(1900*k,500*k,dist);
+    return (expf(-v*v*1.9f)*.62f+expf(-v*v*9)*.42f)*light*c.power*ss(0,.22f,abs(dir));
+}
 void Plate::shaft(bool front){
-    if(c.size<=0||c.shot==1)return;
-    float k=c.size,dir=sinf(c.turn),facing=cosf(c.turn);
-    float side=dir>0?1:-1;
-    if(front!=(facing>0))return;
-    float limit=c.shot==6?min(c.horizon+4,c.line):c.horizon+4;
-    box(0,0,WIDTH,limit,[&](V& out,float x,float y){
-        float across=(x-c.lamp.x)*side;
-        if(across<0)return;
-        float dist=across/(.15f+abs(dir));
-        float width=9*k+dist*.060f;
-        float v=(y-c.lamp.y-c.beam*dist)/width;
-        if(abs(v)>3.2f)return;
-        float light=ss(3*k,20*k,across)*1.75f/(1+dist/(k*210))*ss(1900*k,500*k,dist);
+    if(c.size<=0||c.shot==1||front!=(cosf(c.turn)>0))return;
+    box(0,0,WIDTH,c.shot==6?min(c.horizon+4,c.line):c.horizon+4,[&](V& out,float x,float y){
+        const float b=ray(x,y);if(b<=0)return;
         float mist=clamp(field.f((x+c.t*22)*.75f,y*1.3f)+.55f*field.f((x+c.t*41)*2.1f,y*3.3f),-.8f,.8f);
-        float b=expf(-v*v*1.9f)*.62f+expf(-v*v*9)*.42f;
-        out+=V{1,.70f,.36f}*(.150f*(1+.30f*mist)*b*light*c.power*ss(0,.22f,abs(dir)));
+        // The rain out there is too far off for single drops. It shows as fine bright threads.
+        const float threads=c.rain<.1f?0:c.rain*ss(.20f,.85f,field.n((x+.30f*y)*.30f,(y-620*c.t)*.030f));
+        out+=V{1,.70f,.36f}*(.150f*(1+.30f*mist+1.1f*threads)*b);
     });
 }
 
+// How squarely a panel of the optic faces the lens.
+float Plate::square()const{return expf(-sq((fract((c.spin()-c.yaw)/(PI/3)+.5f)-.5f)*PI/3/.13f));}
 // Veiling glare from the optic: a compact core, a wide halo, a faint
 // horizontal streak from the lens coating.
 void Plate::glare(){
     if(c.size<=0)return;
-    float k=c.size,panel=c.spin()-c.yaw;
-    float on=expf(-sq((fract(panel/(PI/3)+.5f)-.5f)*PI/3/.13f));
+    float k=c.size,on=square();
     P o=c.lamp;
     if(c.shot==1){
         float a=c.power*(.10f+.90f*on);

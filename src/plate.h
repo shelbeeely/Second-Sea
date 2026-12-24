@@ -205,11 +205,14 @@ struct Plate : Canvas {
     void drowned();
     void glare();
     void shaft(bool front);
+    float ray(float x,float y)const;       // the beam in the air
+    float square()const;
     void bird(P p,float size,float phase);
     void birds();
     void whale(Whale w);
     void water();
     void rain();
+    void spray();
     void abyss();
     void skyline();
     void snow(int count,float light);

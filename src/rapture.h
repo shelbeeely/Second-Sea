@@ -46,6 +46,11 @@ struct Rapture {
             v.push_back({RANGE,52});v.push_back({ADONIS,58});v.push_back({TAIL,58});for(const Tower& t:TOWER)v.push_back({t.at,t.half+4});return v;}();
         return all;}
 
+    // Haze hangs in the avenues between the ranks of houses, lit from the streets. How far
+    // north each bank of it is, and how much of what stands behind it it takes away.
+    struct Bank {float z,thick;};
+    static constexpr Bank HAZE[]={{-395,.17f},{-690,.24f},{-1060,.36f},{-1560,.44f}};
+
     // The lighthouse stands on the bare top of a volcano on the Reykjanes Ridge. Its foot
     // runs out into a shelf of the same black rock, and on that the city was anchored. A
     // younger cone in the south still smoulders; Hephaestus lives off it. South and east
