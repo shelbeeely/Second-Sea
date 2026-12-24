@@ -48,8 +48,8 @@ struct Screen {const char* name;float peak,grain;Look look[SCENERY];};
 constexpr Screen SCREENS[]={
 //    exposure edge   toe contrast  start lights  lamps  glow  burn  knee   top    sat  shade light strike
     {"tv",300,3,{
-    {     .15f,  0,.004f,1.03f,     .50f,  .20f,  .30f,   0,  .5f, .40f,   1,  1.04f,-.15f,-.05f,   .5f},   // Open water: cold, grey, soft in the rain
-    {    -.05f,  0,.006f,1.05f,     .50f, -.05f, -.85f,   0,    4, .20f,   1,  1.03f,-.12f, .05f,   .1f},   // The call: dark stone against a warm lamp
+    {     .15f,  0,.004f,1.03f,     .50f, -.10f,  .50f,   0,  .5f, .50f,   1,  1.04f,-.15f,-.05f,     0},   // Open water: cold, grey, soft in the rain
+    {    -.05f,  0,.006f,1.05f,     .50f, -.30f, -.60f,   0,    4, .20f,   1,  1.03f,-.12f, .05f,     0},   // The call: dark stone against a warm lamp
     {     .90f,2.2f,.05f,1.30f,     .50f, -.30f, -.30f,1.3f,    1, .50f, .90f, 1.05f,    0,    0,     0},   // Undertow: nearly black below, green on her belly
     {     .54f,  0,.004f,1.03f,     .50f,  .20f,  .30f, .2f,  .5f, .50f, .80f, 1.04f,    0,    0,     0},   // Her eye: soft and close, only what is wet sparkles
     {        0,  0,.004f,1.03f,     .35f,  .50f,  .50f, .2f,  .5f, .50f, .95f, 1.05f,-.10f,    0,   .5f},   // The night sea: a silver path of the moon, deep blue sky

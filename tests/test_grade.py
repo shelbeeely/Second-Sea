@@ -57,10 +57,10 @@ class Grade(unittest.TestCase):
         self.assertEqual(len(goals), 9)
         goals = [g for g in goals if int(g[1]) < 400]
         for k, screen in enumerate(("tv", "pixel")):
-            codes, _ = draw(screen, [g[1] for g in goals], 960)
+            codes, _ = draw(screen, [g[1] for g in goals], 1920)
             for (name, _, box, how, *targets), x in zip(goals, NITS[codes].max(axis=3)):
                 x0, y0, x1, y1, share = (float(v.strip("f").replace("ALL", "1e4")) for v in box.split(","))
-                x = x[int(max(0, y0/2)):int(y1/2)+1, int(max(0, x0/2)):int(x1/2)+1]
+                x = x[int(max(0, y0)):int(y1)+1, int(max(0, x0)):int(x1)+1]
                 have, want = x.mean() if share < 0 else np.percentile(x, share), float(targets[k])
                 self.assertGreater(have, .85*want, (screen, name))
                 self.assertLess(have, want*(1.15 if how == "MEET" else 1), (screen, name))
