@@ -17,7 +17,7 @@ void Plate::focus(P at,float sharp,float soft,float blur){
 // Pyramid glare is computed before the sensor curve. Each octave gets a
 // progressively broader point-spread function with less energy in its tail.
 void Plate::print(unsigned char* buf){
-    // Nor is anything sharp yet to an eye that has just opened.
+    // An eye that has just opened is dazzled, and sees nothing sharp yet.
     if(const float more=c.dazzle();more>1){for(V& p:img)p*=more;if(c.t<36.75f)focus({},-2,-1,16*ss(36.75f,36.1f,c.t));}
     // Bloom. Every level is handed up to the next through a tent, so no wide
     // level is stretched straight over the plate, and levels are matched to the
