@@ -21,9 +21,9 @@ The film also skips 7.5 seconds of its own clock, twice. At 15 s the whale once 
 
 Four clocks follow from that:
 
-- `Cut::t` is the film's own. It drives the sea, the snow, the whale and the bathysphere, and the same things inside the bottle.
+- `Cut::t` is the film's own. It drives the sea, the snow, the whale and the bathysphere. Inside the bottle `Pull::still` takes its place: it runs down from 68.2 s and stands from `CLOSE` on.
 - `Cut::late` leaves the ride out and drives the title.
-- `Pull::clock` is the time of the closing walls. It runs at half pace (`PACE`), while waves, whales and lamp keep their natural pace. The walls, the refraction and the change to the traced inside hang on it. The lens itself goes by `Cut::late`: it draws back from 64.5 s, rests close from `CLOSE` to `LEAVE` (70.0 to 72.2 s) and has all of the bottle in the frame from `WHOLE` (75.7 s).
+- `Pull::clock` is the time of the closing walls. It runs at half pace (`PACE`), while the lamp keeps its natural pace. The walls, the refraction and the change to the traced inside hang on it. The lens itself goes by `Cut::late`: it draws back from 64.5 s, rests close from `CLOSE` to `LEAVE` (70.0 to 72.2 s) and has all of the bottle in the frame from `WHOLE` (75.7 s).
 - `Cut::close` leaves out both and drives the last seconds: the fade at 77.1 s and the lamp that goes out last.
 
 The music is described in [the score map](docs/SCORE_MAP_V2.md).
@@ -42,7 +42,8 @@ Thunder follows the lightning. The times in this table are seconds of the film.
 | 23.25 (558) | A smaller one | .22 | 24.35 |
 | 24.75 (594) | Only a glow in the cloud | .14 | 26.15 |
 | 42.00 (1008) | A flicker on the horizon, above the water line | .10 | 42.70, one far roll through the water |
-| 60.75 (1458) | A hair-thin bolt over the tiny sea in the bottle | .35 | 60.95, tiny, behind the glass |
+
+There is no bolt and no thunder in the bottle. There only the lamp moves.
 
 A bolt grows down in 1/24 s, flashes, flickers once more on the same path and fades over a quarter of a second. The limit is three flashes in any one second, with the lamp and the second flicker counted. Two pairs of strikes stand only 0.75 s apart, 6.75 and 7.50 s and 22.50 and 23.25 s, so there the flicker has to stay too faint to count. `STORM` in `src/storm.h` and `STRIKES` in `score.py` hold the same strikes, in seconds of the clock.
 
@@ -55,7 +56,7 @@ A bolt grows down in 1/24 s, flashes, flickers once more on the same path and fa
 5. `src/abyss.h` draws everything seen from under water: the moving surface overhead, the murk around the city with its pools of light and searchlights, the haze in which its silhouettes step back one behind the other, shafts, plankton, a shoal and the water line that crosses the lens.
 6. `src/cetacean.h` bends a sculpted body along a moving spine, poses it in three dimensions and rasterises it with a depth buffer. `Cut::glow` lights her belly green, with a little amber, as she rises. The close shot adds a lid, an iris and a curved reflection of the city. The lid comes down at the end of it, over frames 486 to 498 of the film.
 7. `src/sign.h` casts the owner's logo as metal and `src/title.h` hauls it out of the water. It stays up and ends inside the bottle.
-8. `src/bottle.h` puts the same tower, city, whales and bathysphere into one scene measured in centimetres. A ray bends into the glass, through it, into air or water, and out of the far side to the room, the desk and the window. The bottle is 32.5 cm tall. Everything else is a ratio of that (`src/flask.h`): a third as wide, walls of 0.015 and a foot of 0.06 of the height. Under the city stands the south face of its mountain (`src/seamount.h`). The last shot opens on the sea of the one before it, still running, seen through walls that are as clear as air and wider than the frame. As they close in they start to bend light. They enter the frame at 65.8 s, and between 67.1 and 68.9 s the traced inside of the bottle takes the place of the running sea. `Pull` in `src/cut.h` lays the move out in the picture and works out from it how large the tower and the city have to stand in the glass.
+8. `src/bottle.h` puts the same tower, city and bathysphere into one scene measured in centimetres. A ray bends into the glass, through it, into air or water, and out of the far side to the room, the desk and the window. The bottle is 32.5 cm tall. Everything else is a ratio of that (`src/flask.h`): a third as wide, walls of 0.015 and a foot of 0.06 of the height. Under the city stands the south face of its mountain (`src/seamount.h`). The last shot opens on the sea of the one before it, still running, seen through walls that are as clear as air and wider than the frame. As they close in they start to bend light. They enter the frame at 65.8 s, and between 67.1 and 68.9 s the traced inside of the bottle takes the place of the running sea. Twice the lens rests, close at the glass and with all of it in the frame (`Pull::rest`). Then nothing in the bottle moves but the lamp, so one flat picture is drawn and used again, and only the pixels that see the lamp or its light are traced anew. `build/bottle still` checks that this is the same to the last bit. `Pull` in `src/cut.h` lays the move out in the picture and works out from it how large the tower and the city have to stand in the glass.
 9. `src/optics.h` adds bloom, vignette, a highlight shoulder, grain and fades. FFmpeg downsamples, hashes each RGB frame and encodes BT.709 H.264 with stereo AAC. With `--grade` the picture leaves before the curve for eight bits, through `src/grade.h`: see [Two screens](#two-screens).
 10. `score.py` places every sound twice, in the stereo mix and in a room of five speakers and a subwoofer. Sounds move with what makes them. Water and glass muffle more with distance, and the bathysphere and the lock ring like metal. `deliver.py` puts the second beside the first in every `.mp4`, as AAC 5.1, for the viewer to choose, and `all` in an `.mkv` as well, as Dolby Digital 5.1 and as DTS 5.0. Stereo is the track that is on. The other also serves Spatial Audio: Android makes a room only of more than two channels that it decodes itself, and AAC is the one 5.1 that every phone has to decode.
 
@@ -103,7 +104,7 @@ All parts of one film must come from the same bake. Blender's ocean differs in t
 - A bolt is drawn, not simulated as a discharge. Thunder comes sooner after most bolts than it would over the distance in the picture.
 - The glow on the whale at 10.5 to 15 s comes from a city that is not drawn there. It is a light, and the water below has a haze to match.
 - The sky and the lens blur behind the guardian are layered plates.
-- The whales in the bottle are drawn once and hung on drums inside the glass, so they keep the same side to the lens. The bottle holds a thin night of its own, which hides the room until the glass has closed.
+- There is no moon and no whale in the bottle, at the owner's request. The clouds have closed over the moon before the walls come in, and the whales are gone in the haze. The bottle holds a thin night of its own, which hides the room until the glass has closed.
 - In the last shot the tower and the city change scale inside the bottle for the first eight and a half seconds of the move, so that the first frame matches the one before it.
 - The bathysphere follows a smooth path worked out beforehand (`Track::way`), and drifts and leans about it. Nothing on the screen carries it. In the bottle it lies at its berth, out of sight. Its searchlight lights the rock and the crabs without casting shadows from them.
 - The ridge the city stands on has been narrowed for the bottle: its sides are cut where the glass is, and only the south face is built.

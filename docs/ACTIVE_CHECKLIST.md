@@ -101,8 +101,10 @@ No typeface is on screen now: the title is the owner's logo, and the line under 
 - [x] Draw back to the bottle in two eases, held close for 2.2 seconds and whole for 1.4, as the owner chose.
 - [ ] Owner approves the way down, its length and its music, and the pace of the move back.
 - [ ] Bring the glow of the city to the whale at 0:10.5–0:15, close her eye at 0:20–0:21, draw the bolts, let rain and spray catch the light, and set the city back in layers of haze (owner's requests of 2026-12-24). Tick it with the run that passes.
+- [x] Rebuild the city to the owner's description of 2026-12-24: volcano, abyss, lava, three miles to a side, houses up to just under the surface, the lighthouse as its air intake ([plan](RAPTURE_MAP.md#the-city-as-a-whole)).
+- [x] Take moon and whales out of the bottle, and let everything in it but the lamp come to rest (owner's request of 2026-12-24).
 - [ ] Review every bolt and the way from her eye to the sea in motion, at 24 and at 60 fps.
-- [ ] Owner decides about the glow, the eyelid and the storm.
+- [ ] Owner decides about the glow, the eyelid, the storm, the new city and the still bottle. One question is open with it: the whale still sings once from outside the window at 1:00.3. She is not to be seen there.
 - [ ] Owner approves the tower, the whale and the ending.
 - [ ] Complete a full-sequence human review; record findings in the Review Log.
 

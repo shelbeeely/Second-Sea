@@ -18,7 +18,7 @@
 | Stereo and 5.1 in one file, for the viewer to choose, and for Spatial Audio on Pixel phones | PASS — stereo is on at first, 5.1 is AAC in the layout every phone decodes, both have names, tested | OPEN — not yet tried on a phone, with Pixel Buds 2a, Pro or Pro 2 |
 | Surround files | PASS — Dolby Digital 5.1 and DTS 5.0, decoded and held against the source. The free DTS encoder spoils the subwoofer channel, so its sound is in front there | OPEN — not yet heard on a real system |
 | Picture, all six shots | PASS — staging, exposure, determinism | OPEN |
-| City after the owner's map, dock, arches and station | PASS — order of the places, legibility of the names, timing of the inscriptions, clearances, tested ([plan](RAPTURE_MAP.md)) | OPEN |
+| City after the owner's map and description, dock, arches and station | PASS — order of the places, legibility of the names, timing of the inscriptions, clearances, tested ([plan](RAPTURE_MAP.md)) | OPEN |
 | Bottle in the owner's proportions | PASS — 1:3, walls 0.015 and foot 0.06 of the height, measured on the shape | OPEN |
 | Deviations from the Visual Bible | Recorded in its section 0 | OPEN |
 | Unbroken last shot | PASS — no cut or flash across 1187/1188, and no isolated step until the glass has closed | OPEN |

@@ -26,7 +26,7 @@ On 2026-12-22 the owner decided two more, and they are not open:
 
 The owner also asked for a new ending. The ocean, the lighthouse and the city stand in one corked bottle, upright so that it can hold the sea. On 2026-12-23 the owner chose how the film gets there: one continuous pull-back, with no cut or flash, in which the glass closes in. Later that day they asked for it to be slower. The bottle is Art Deco, 12.8 inches tall, three times as tall as it is wide, with walls of 0.015 and a foot of 0.06 of its height, stepped shoulders and fine gold lines, and it holds the whole city and the mountain under it. It stands in a room close to Jones Beach, New York. The owner also asked for the city to follow a map of Rapture, which [Where Things Are](RAPTURE_MAP.md) describes.
 
-On 2026-12-24 the owner decided three more: the glow of the city reaches the whale in her first scene, lightning is drawn as real bolts, and the lighthouse has no sound of its own. Sections 7, 8 and 11 have them.
+On 2026-12-24 the owner decided three more: the glow of the city reaches the whale in her first scene, lightning is drawn as real bolts, and the lighthouse has no sound of its own. Sections 7, 8 and 11 have them. The same day the owner described the city as a whole, and it was rebuilt to that ([Where Things Are](RAPTURE_MAP.md#the-city-as-a-whole)): in the remains of a volcano beside an abyss, fed by lava, three miles to a side, with its highest houses ending a few yards under the surface. And the bottle lost its moon and its whales: in it almost only the lamp moves now.
 
 The Fresnel optic and warm light rationing still apply unchanged. The motif is the whale's alone now.
 

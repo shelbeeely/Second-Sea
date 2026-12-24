@@ -2,7 +2,7 @@
 
 **Status:** active development brief; supersedes conflicting creative restrictions in revision-1 documents.  
 **Branch:** `creative-direction-v2`  
-**Target cut:** 63 s / 1,512 frames / 24 fps. The first three beats keep the timing of the 45-second cut. The whale's leap after them is gone: on 2026-12-23 the owner asked for her never to come out of the water. The fifth beat lasts as long as the bathysphere's way down needs. The sixth, the bottle, was asked for on 2026-12-22 and slowed down on 2026-12-23, when the owner also asked for the whale scene over the city to be merged with the descent. On 2026-12-24 the owner asked for the glow of the city on the whale, a softer way from her eye to the next scene, lightning and thunder in place of the lighthouse's sounds, and versions in HDR for a Samsung TV and a Pixel 10. The length and the cuts stay.
+**Target cut:** 63 s / 1,512 frames / 24 fps. The first three beats keep the timing of the 45-second cut. The whale's leap after them is gone: on 2026-12-23 the owner asked for her never to come out of the water. The fifth beat lasts as long as the bathysphere's way down needs. The sixth, the bottle, was asked for on 2026-12-22 and slowed down on 2026-12-23, when the owner also asked for the whale scene over the city to be merged with the descent. On 2026-12-24 the owner asked for the glow of the city on the whale, a softer way from her eye to the next scene, lightning and thunder in place of the lighthouse's sounds, for a city rebuilt to their description of Rapture, for a bottle without moon and whales in which almost only the lamp moves, and versions in HDR for a Samsung TV and a Pixel 10. The length and the cuts stay.
 
 ## 1. Creative mandate
 
@@ -50,7 +50,7 @@ Create a new, original score with a clear dramatic arc and a distinct Rapture-er
 - **Recognition** (there was a breach here; see the target cut above): the score grows through orchestration and harmony, not simply increased volume. The whale should remain emotionally legible; avoid horror stingers.
 - **Mother and calf:** reduce density and allow the two voices to have distinct registers and phrases. The calf is not a duplicate of the mother.
 - **Rapture reveal:** introduce a new harmonic world and unmistakable musical transformation. Use original synthesized/algorithmic timbres suggesting bowed metal, muted brass, low strings, mechanical resonance, distant phonograph coloration and submerged room acoustics. The reveal must feel awe-filled, mournful and slightly uncanny—not a generic bass drop or action hit.
-- **Farewell:** bring back the lighthouse/whale motif with changed harmony and orchestration so the ending resolves emotionally while leaving the hidden city mysterious. (Since 2026-12-24 it comes back as light only: three silent flashes at the farewell and three in the bottle, with a far bolt and its thunder.)
+- **Farewell:** bring back the lighthouse/whale motif with changed harmony and orchestration so the ending resolves emotionally while leaving the hidden city mysterious. (Since 2026-12-24 it comes back as light only: three silent flashes at the farewell, with far bolts and their thunder, and three in the bottle, where nothing else moves.)
 
 ### Composition requirements
 - Write a new section map, harmonic plan, motif variations, instrumentation plan and cue sheet before implementing the new renderer.

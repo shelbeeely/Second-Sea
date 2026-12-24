@@ -21,6 +21,7 @@ The building is a monumental, stepped Art Deco navigational tower on a small, ro
 - Monumental original winged bronze guardian at the apex. Tall, upright wings frame a circular red emitter; the figure and emitter share one consistent silhouette between wide and close shots.
 - Keep the existing rotating Fresnel optics readable inside/around the emitter; do not replace the lens with a generic glowing orb.
 - Add mechanically plausible bronze framing, rivets, access rails and service details where shot scale supports them.
+- Bronze louvres under the crown, on all eight sides: the tower is also the air intake of the city, and three mains go down the rock from it (owner's description of 24 December 2026).
 - Weathering should be physically motivated: rain streaks under ledges, salt bloom, dark seams, oxidation in recesses and wet specular edges.
 
 ## Environment and grade

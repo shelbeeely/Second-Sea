@@ -208,7 +208,7 @@ What belongs to no single shot:
 
 | File | What it holds |
 |---|---|
-| [src/storm.h](src/storm.h) | The nine strikes: when, and how bright. `STRIKES` in [score.py](score.py) has the same ones with their thunder, and a test compares the two |
+| [src/storm.h](src/storm.h) | The eight strikes: when, and how bright. `STRIKES` in [score.py](score.py) has the same ones with their thunder, and a test compares the two |
 | [src/bolt.h](src/bolt.h) | How a bolt grows, branches, flashes and fades |
 | [src/grade.h](src/grade.h) | The HDR grade: exposure, black, contrast, highlights and colour of every scene for each screen |
 | [src/options.h](src/options.h) | The renderer's options |
