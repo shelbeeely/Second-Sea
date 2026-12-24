@@ -4,7 +4,7 @@
 **Project state:** The 63-second trailer remains in V2 creative redevelopment; a separate approximately five-minute narrative short is in story development. No final master is approved.  
 **Rule:** Keep this checklist current in the same commit as meaningful production changes. A checked item needs a verifiable artifact or human approval; code existing by itself is not proof.
 
-This is the live execution checklist. [Creative Direction V2](CREATIVE_DIRECTION_V2.md) defines the target for the existing trailer; [Robotics Bible](ROBOTICS_BIBLE.md) and [Five-Minute Short Film Brief](SHORT_FILM_BRIEF.md) govern the wider setting and planned narrative short. [Logo Inspiration](LOGO_INSPIRATION.md) records the poster reference and design guardrails; [Production Status](PRODUCTION_STATUS.md) is the concise status summary; [Review Log](REVIEW_LOG.md) records evidence and decisions.
+This is the live execution checklist. [Creative Direction V2](CREATIVE_DIRECTION_V2.md) defines the target for the existing trailer; [Robotics Bible](ROBOTICS_BIBLE.md) and [Five-Minute Short Film Brief](SHORT_FILM_BRIEF.md) govern the wider setting and planned narrative short. [Logo Inspiration](LOGO_INSPIRATION.md) records the poster reference and design guardrails; [Production Status](PRODUCTION_STATUS.md) is the concise status summary; [Review Log](REVIEW_LOG.md) records evidence and decisions. What the renderer is to learn next is in the [Roadmap](ROADMAP.md), not here.
 
 ## 1. Creative and production foundation
 
@@ -73,6 +73,9 @@ No typeface is on screen now: the title is the owner's logo, and the line under 
 - [x] Cue and orchestrate the full score against all eight shots.
 - [x] Render stereo WAV and machine-readable cue/event data.
 - [x] Replace the cheerful tune of the way down, at the owner's request of 2026-12-23 ([score map](SCORE_MAP_V2.md)).
+- [ ] Replace the lighthouse's sounds with thunder that follows real bolts, at the owner's request of 2026-12-24. Tick it with the run that passes.
+- [ ] Let sounds move with the picture, and let the bathysphere and the lock ring like metal. Tick it with the run that passes.
+- [ ] Owner hears the storm and the whale singing alone, and decides.
 - [ ] Compare old and new score on identical picture ranges.
 - [ ] Inspect waveform, spectrum, clipping, loudness and transitions.
 - [ ] Listen on headphones and ordinary speakers; record review notes and revisions.
@@ -97,12 +100,17 @@ No typeface is on screen now: the title is the owner's logo, and the line under 
 - [x] Keep the title up until it ends in the bottle, without a second one on the desk.
 - [x] Draw back to the bottle in two eases, held close for 2.2 seconds and whole for 1.4, as the owner chose.
 - [ ] Owner approves the way down, its length and its music, and the pace of the move back.
+- [ ] Bring the glow of the city to the whale at 0:10.5–0:15, close her eye at 0:20–0:21, draw the bolts, let rain and spray catch the light, and set the city back in layers of haze (owner's requests of 2026-12-24). Tick it with the run that passes.
+- [x] Rebuild the city to the owner's description of 2026-12-24: volcano, abyss, lava, three miles to a side, houses up to just under the surface, the lighthouse as its air intake ([plan](RAPTURE_MAP.md#the-city-as-a-whole)).
+- [x] Take moon and whales out of the bottle, and let everything in it but the lamp come to rest (owner's request of 2026-12-24).
+- [ ] Review every bolt and the way from her eye to the sea in motion, at 24 and at 60 fps.
+- [ ] Owner decides about the glow, the eyelid, the storm, the new city and the still bottle. One question is open with it: the whale still sings once from outside the window at 1:00.3. She is not to be seen there.
 - [ ] Owner approves the tower, the whale and the ending.
 - [ ] Complete a full-sequence human review; record findings in the Review Log.
 
 ## 8. Trailer technical verification and delivery
 
-- [x] Run the complete automated test suite on the current `main` ([run 51478010905](https://github.com/shelbeeely/Second-Sea/actions/runs/51478010905)).
+- [ ] Run the complete automated test suite on the cut with the storm: `TODO(measure)`, the run. The cut before passed in [run 51478010905](https://github.com/shelbeeely/Second-Sea/actions/runs/51478010905).
 - [ ] Generate a fresh proof package and inspect its images, audio and cue data.
 - [x] Confirm a movie of this cut decodes to exactly 1,512 frames at 24 fps ([Review Log](REVIEW_LOG.md)).
 - [x] Mix for 5.1 and build the files for a home cinema, tested.
@@ -110,6 +118,11 @@ No typeface is on screen now: the title is the owner's logo, and the line under 
 - [x] Put stereo and 5.1 into every film, for the viewer to choose, tested.
 - [ ] Hear it on a Pixel phone with Pixel Buds 2a, and with Pro or Pro 2 and head tracking.
 - [ ] Render `all`, the eight files, when the owner asks for it.
+- [ ] Render the test clips, `tv-test` and `pixel-test`, and check every value in them ([presets](../README.md#versions-for-a-samsung-tv-and-a-pixel-10)).
+- [ ] Owner plays the TV clip on the Samsung with the soundbar: which tracks can be heard, at 24 and at 60 fps, and whether HDR10+ makes a difference.
+- [ ] Owner plays the Pixel clip in VLC: whether HDR stays HDR, the passage with and without speaker compensation, and the water at 120 fps.
+- [ ] Render `tv24`, `tv60`, `pixel24`, `pixel60` and `archive`, each only when the owner asks for it.
+- [ ] Download the archive master before GitHub deletes it after 30 days.
 - [x] Confirm 1920 × 816 delivery dimensions and stereo 48 kHz audio.
 - [ ] Verify frame hashes, audio/video synchronization, archive contents and checksums.
 - [ ] Render a new full master only after creative proof gates pass.

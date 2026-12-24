@@ -57,7 +57,7 @@ int main(){
         if(f)continuous(Cut(f-1),cut);
         assert(*Cut::names[cut.shot]&&(f<GAPS[0]||f>=GAPS[0]+SKIPPED)&&(f<GAPS[1]||f>=GAPS[1]+SKIPPED));     // nothing in the film comes from a gap
         assert(cut.u>=0 && cut.u<1 && cut.power>=0);
-        assert(cut.whales.size()==size_t(f<252?0:f<GAPS[1]?1:2));
+        assert(cut.whales.size()==size_t(f<252||cut.shot==7?0:f<GAPS[1]?1:2));
         if(f<GAPS[1]||f>=1044+RIDE*FPS)continue;
         Plate plate(f,320,"build/cache");
         Rorqual adult(plate,cut.whales[0]),calf(plate,cut.whales[1]);

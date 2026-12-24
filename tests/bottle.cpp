@@ -122,30 +122,31 @@ static void whole(){
     }
 }
 // The last shot opens on the frame that the farewell ends on: the same lamp, the same tower,
-// the same moon, the same line of water and the same bell.
+// the same line of water and the same bell, under the same clouds.
 static void joins(){
     const Cut a(LATE+1043),b(LATE+1044),c(LATE+1044,true);const Pull& p=b.pull;
     assert(a.shot==6&&b.shot==7&&c.shot==6&&c.held&&!a.held);
     auto near=[](P p,P q,float by){assert(len(p-q)<by);};
-    near(a.lamp,c.lamp,2);near(a.moon,c.moon,2);assert(fabsf(a.radius-c.radius)<.5f&&fabsf(a.line-c.line)<2&&fabsf(a.horizon-c.horizon)<1);
+    near(a.lamp,c.lamp,2);assert(a.cover==1&&b.cover==1&&c.cover==1);assert(fabsf(a.line-c.line)<2&&fabsf(a.horizon-c.horizon)<1);
     assert(fabsf(a.size/c.size-1)<.01f&&fabsf(a.yaw-c.yaw)<.005f&&fabsf(a.turn-c.turn)<.02f&&fabsf(a.power-c.power)<.02f);
     const V bell={World::HEART.x,300,World::HEART.y};near(a.town.project(bell),c.town.project(bell),2);
     // And the glass is drawn round the same things, in the same places.
-    const View v=b.view();near(v.project(p.kept),c.lamp,.5f);near(v.project(p.moon),c.moon,.5f);
+    const View v=b.view();near(v.project(p.kept),c.lamp,.5f);
     // The city eases on to the plan of the one in the bottle before that is seen.
     int first=LATE+1044;while(Cut(first).pull.traced<=0)first++;
     for(int f=first;f<first+42;f++){const Cut in(f,true),out(f);near(out.view().project(out.pull.town+bell*out.pull.KC),in.town.project(bell),1);near(out.view().project(out.pull.kept),in.lamp,1);}
     assert(p.traced==0&&p.glass==0&&p.water==0&&p.shown==0);          // clear as air, and only the sea in it
 }
 static void pull(){
-    float before=0,ratio=0,wide=1e9f,held=0;assert(Pull::LEAVE-Pull::CLOSE>2&&56.10f-Pull::WHOLE>1);int closing=0;
+    float before=0,ratio=0,wide=1e9f,held=0;int rest=0;assert(Pull::LEAVE-Pull::CLOSE>2&&56.10f-Pull::WHOLE>1);int closing=0;
     for(int f=LATE+1044;f<COUNT;f++){
         const Cut c(f);const Pull& p=c.pull;assert(c.shot==7);
         // The lens never goes through anything. It is outside the glass from the start.
         assert(p.eye.y<Flask::TOP&&p.eye.y>0&&Flask::outer(p.eye)>3.4f);
         const V e=p.eye-p.kept;const float d=sqrtf(dot(e,e));
-        // Close for two seconds and more, all but still; and the whole of it for one before it goes dark.
-        if(c.late>Pull::CLOSE&&c.late<Pull::LEAVE)assert(d<1.05f*held);else if(c.late<=Pull::CLOSE)held=d;
+        // Close for two seconds and more; and the whole of it for one before it goes dark. Both times it rests entirely.
+        assert(p.rest==(c.late>=Pull::CLOSE&&c.late<=Pull::LEAVE?1:c.late>=Pull::WHOLE?2:0));
+        if(p.rest&&p.rest==rest)assert(d==held);held=d;rest=p.rest;
         if(f>LATE+1044){const float step=logf(d/before);assert(step>-1e-5f&&step<.05f&&fabsf(step-ratio)<.005f);ratio=step;}
         before=d;
         const View v=c.view();const P l=v.project(p.kept);assert(fabsf(l.x-c.lamp.x)<.6f&&fabsf(l.y-c.lamp.y)<.6f);
@@ -229,16 +230,39 @@ static void shines(){
         assert(light>.10f&&spread<2*r&&miss<1.6f*r);
     }
 }
-// The moon lays its path on the water, and none of it stays behind in the sky
-// when the far edge of the water comes down.
-static void moonlight(){
-    for(int f:{LATE+1108,LATE+1120,LATE+1132,LATE+1144}){
-        Plate p(f,480,"build/cache",true);p.scene();const float top=p.c.horizon+2,edge=p.c.pull.brink()-6;assert(edge>top+8);
-        auto mean=[&](float a,float b){double s=0;int n=0;for(int j=int(top*p.s);j<int(edge*p.s);j++)for(int i=int(a*p.s);i<int(b*p.s);i++){s+=luma(p.img[size_t(j)*p.w+i]);n++;}return float(s/n);};
-        const float x=p.c.moon.x,under=mean(x-50,x+50),beside=.5f*(mean(x-260,x-180)+mean(x+180,x+260));
-        printf("Frame %d: over the water's edge the moon's side is %.2f of the dark beside it.\n",f,under/beside);
-        assert(under<1.25f*beside);
+// There is no moon in the bottle and no whale. The clouds have closed over the one, and the haze
+// over the other, before the walls come in: at the join and after it, no part of the sky or of
+// the water under where she hung is brighter than what lies beside it.
+static void moonless(){
+    for(int f:{LATE+1043,LATE+1052,LATE+1108,LATE+1144}){
+        const Cut c(f,true);assert(c.cover==1);if(f>=LATE+1087)assert(c.whales[1].gone==1&&c.whales[0].nose.x>WIDTH+400);
+        Plate p(f,480,"build/cache",true);p.scene();const float x=p.c.moon.x;
+        auto mean=[&](float a,float b,float top,float low){double s=0;int n=0;for(int j=max(0,int(top*p.s));j<int(low*p.s);j++)for(int i=int(a*p.s);i<min(p.w,int(b*p.s));i++){s+=luma(p.img[size_t(j)*p.w+i]);n++;}return float(s/n);};
+        const float low=c.horizon-12,disc=mean(x-46,x+46,30,min(low,122.f)),sky=.5f*(mean(x-260,x-140,30,min(low,122.f))+mean(x+140,x+260,30,min(low,122.f)));
+        const float path=mean(x-50,x+50,c.horizon+4,c.horizon+30),sea=.5f*(mean(x-260,x-180,c.horizon+4,c.horizon+30)+mean(x+180,x+260,c.horizon+4,c.horizon+30));
+        printf("Frame %d: where the moon was, the sky is %.2f and the water %.2f of what is beside them.\n",f,disc/sky,path/sea);
+        assert(disc<1.35f*sky&&path<1.35f*sea);
     }
+    for(int f=LATE+1044;f<COUNT;f++)assert(Cut(f).whales.empty());
+}
+// While the lens rests, most of the picture is drawn once. What comes out is the very picture that
+// tracing all of it again would have made, and from one frame to the next only the lamp has changed it.
+static void still(){
+    for(auto [a,b]:{std::pair{LATE+1190,LATE+1221},std::pair{LATE+1318,LATE+1340}}){
+        vector<V> way[3];
+        #pragma omp parallel for schedule(dynamic,1)
+        for(int k=0;k<3;k++){                               // the flat picture is begun by the one frame and used by the other
+            if(k==2)continue;
+            Plate p(k?b:a,240,"build/cache");assert(p.c.pull.rest);p.bottle();way[k]=p.img;}
+        Bottle::flat=false;{Plate p(b,240,"build/cache");p.bottle();way[2]=p.img;}Bottle::flat=true;
+        size_t moved=0;
+        for(size_t i=0;i<way[1].size();i++){const V p=way[1][i],q=way[2][i],o=way[0][i];assert(p.x==q.x&&p.y==q.y&&p.z==q.z);moved+=fabsf(luma(p)-luma(o))>.02f*(luma(o)+.02f);}
+        printf("Between frames %d and %d %.1f%% of the picture changes, and the flat picture is exact.\n",a,b,100.f*moved/way[1].size());
+        assert(moved>0&&moved<way[1].size()/3);
+        // Time stands still in there.
+        assert(Cut(a).pull.still==Cut(b).pull.still||Cut(b).pull.still-Cut(a).pull.still<1e-3f);
+    }
+    float last=0;for(int f=LATE+1044;f<COUNT;f++){const float now=Pull(f/float(FPS)).still;assert(now>=last&&now-last<1.01f/FPS+(last?0:1e9f));last=now;}
 }
 static void repeatable(){
     #pragma omp parallel for schedule(dynamic,1)
@@ -279,7 +303,7 @@ int main(int argc,char** argv){
     setvbuf(stdout,nullptr,_IOLBF,0);
     world();town();sign();cloud.data=readData<V>("build/cache/sky.bin",Cloud::W*Cloud::H);
     const struct {const char* name;void (*run)();} all[]={{"glass",glass},{"fits",fits},{"whole",whole},{"joins",joins},{"pull",pull},{"travels",travels},
-        {"moonlight",moonlight},{"shines",shines},{"repeatable",repeatable},{"unbroken",unbroken}};
+        {"moonless",moonless},{"still",still},{"shines",shines},{"repeatable",repeatable},{"unbroken",unbroken}};
     for(const auto& q:all){bool on=argc<2;for(int i=1;i<argc;i++)on|=!strcmp(argv[i],q.name);if(on)q.run();}
     puts("The sea turns out to stand in a bottle.");
     return 0;

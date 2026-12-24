@@ -49,13 +49,20 @@ class Edit(unittest.TestCase):
                 self.assertTrue(Path(path).is_file())
 
     def test_notes_meet_picture(self):
-        for cue, midi in score.CALL + score.REPLY + score.RETURN:
+        # The lamp flashes the three notes, before her and after her. Only the whale sings them.
+        for cue, _ in score.CALL + score.RETURN:
+            self.assertGreater(film.describe(round(score.film_time(cue) * film.FPS))["call"], .79)
+        data = wavfile.read(film.BUILD/"score.wav")[1].mean(axis=1)/32768
+        def tone(at, midi):
+            part = data[int(at*48000):int((at+.5)*48000)]*np.hanning(24000)
+            pitch = np.fft.rfftfreq(1 << 17, 1/48000)
+            return (np.abs(np.fft.rfft(part, 1 << 17))[np.abs(pitch/score.hz(midi)-1) < .03]**2).sum()
+        for cue, midi in score.REPLY:
             onset = score.film_time(cue)
-            n = round(onset * film.FPS)
-            state = film.describe(n)
-            self.assertGreater(state["reply"] if 23 < cue < 28 else state["call"], .79)
-            self.assertIn((onset, midi), [(e["start"], e["midi"]) for e in state["active_events"]
-                                           if e["source"] == "Signal"])
+            state = film.describe(round(onset * film.FPS))
+            self.assertGreater(state["reply"], .79)
+            self.assertIn("Mother sings the signal", [e["source"] for e in state["active_events"]])
+            self.assertGreater(tone(onset+.1, midi), 4*tone(onset-.65, midi), midi)
 
     def test_endpoints_and_range(self):
         self.assertFalse(render_raw([0, film.FRAMES-1], 2).any())
@@ -182,17 +189,17 @@ class Edit(unittest.TestCase):
 
     def test_renderer_options(self):
         # An option that is misspelt or has no value draws nothing.
-        for wrong in (("--shape", "square"), ("--rate", "25"), ("--grade", "cinema"), ("--shutter", "0"), ("--rate",)):
+        for wrong in (("--shape", "square"), ("--rate", "25"), ("--grade", "cinema"), ("--shutter", "0"), ("--rate", "24junk"), ("--shutter", "1x"), ("--rate",)):
             done = sp.run([str(film.RENDERER), str(film.CACHE), "160", *wrong, "0"], capture_output=True)
             self.assertEqual((done.returncode, done.stdout), (2, b""), wrong)
 
-    def test_music_box_meets_picture(self):
-        for cue, midi in score.KEPT:
+    def test_the_last_flashes_are_silent(self):
+        # The lamp in the bottle still flashes three times, and nothing is struck for it.
+        for cue, _ in score.KEPT:
             onset = score.film_time(cue)
             state = film.describe(round(onset*film.FPS))
             self.assertGreater(state["call"], .6)
-            self.assertIn((onset, midi+12), [(e["start"], e["midi"]) for e in state["active_events"]
-                                             if e["source"] == "Music box"])
+            self.assertFalse([e["source"] for e in state["active_events"] if e["start"] == onset])
 
     def test_timeline(self):
         states = [json.loads(row) for row in sp.check_output(

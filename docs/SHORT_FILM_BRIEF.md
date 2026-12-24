@@ -23,7 +23,7 @@ The world is post-collapse Rapture, where survivors are slowly rebuilding. McCle
 
 Preserve these trailer motifs as continuity anchors:
 - The monumental Art Deco lighthouse above the Atlantic.
-- The three-note call and the whale's answer.
+- The three silent flashes of the lamp and the whale's answer in three notes. (Until 24 December 2026 the lighthouse had the notes as well. The owner replaced its sounds with lightning and thunder.)
 - The mother-and-calf relationship.
 - The split-level image of cold surface water and green drowned city.
 - The concealed pressure lock and bathysphere descent.
@@ -73,7 +73,7 @@ A conscious robot chooses to help, or chooses a different way to protect the set
 
 End on a clear image of reconstruction: lights returning, machinery moving, a repaired passage opening, or multiple different robot families working together. The city is not restored, but it has a future.
 
-A final image may echo the trailer's split waterline or lighthouse signal.
+A final image may echo the trailer's split waterline or the three flashes of its lighthouse.
 
 ## 5. Five-minute storytelling rules
 
