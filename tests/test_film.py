@@ -192,7 +192,7 @@ class Edit(unittest.TestCase):
         width = 160
         height = round(width * 1080 / 2424)
         raw = sp.check_output([str(film.RENDERER), str(film.CACHE), str(width),
-                               "--shape", "pixel", "0"], stderr=sp.DEVNULL)
+                               "--shape", "pixel", "60"], stderr=sp.DEVNULL)
         self.assertEqual(len(raw), width * height * 3)
         self.assertGreater(np.frombuffer(raw, np.uint8).std(), 5)
 
@@ -233,7 +233,7 @@ class Edit(unittest.TestCase):
         cost = deliver.costs()
         self.assertEqual(len(cost), film.FRAMES)
         self.assertEqual(deliver.plan("proofs"), ["stills"])
-        for quality in ("fast", "master", "uhd", "all"):
+        for quality in ("fast", "master", "uhd", "all", "pixel24", "pixel60"):
             parts = deliver.plan(quality)
             self.assertEqual(parts[0], "stills")
             spans = [tuple(map(int, p.split("-"))) for p in parts[1:]]
