@@ -107,9 +107,9 @@ No typeface is on screen now: the title is the owner's logo, and the line under 
 - [x] Confirm a movie of this cut decodes to exactly 1,512 frames at 24 fps ([Review Log](REVIEW_LOG.md)).
 - [x] Mix for 5.1 and build the files for a home cinema, tested.
 - [ ] Hear the surround files on a real 5.1 system.
-- [x] Add a film for Spatial Audio to every render, tested.
+- [x] Put stereo and 5.1 into every film, for the viewer to choose, tested.
 - [ ] Hear it on a Pixel phone with Pixel Buds 2a, and with Pro or Pro 2 and head tracking.
-- [ ] Render `all`, the twelve files, when the owner asks for it.
+- [ ] Render `all`, the eight files, when the owner asks for it.
 - [x] Confirm 1920 × 816 delivery dimensions and stereo 48 kHz audio.
 - [ ] Verify frame hashes, audio/video synchronization, archive contents and checksums.
 - [ ] Render a new full master only after creative proof gates pass.

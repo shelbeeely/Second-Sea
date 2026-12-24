@@ -57,7 +57,7 @@ The film is mixed twice from the same sounds. The stereo mix is as described abo
 
 Folded down to two speakers it is the stereo mix again, within 2.5 dB in every second.
 
-This mix is also what a Pixel phone gets for Spatial Audio. The phone places the six channels round the head, so nothing is made for headphones beforehand.
+Every film has both mixes, and the viewer chooses. The second is also what a Pixel phone needs for Spatial Audio. The phone places the six channels round the head, so nothing is made for headphones beforehand.
 
 ## Measured
 

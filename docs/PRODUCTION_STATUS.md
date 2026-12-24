@@ -11,7 +11,7 @@
 | Typeface | None on screen | — |
 | Title | PASS — the owner's logo, cast and hauled up in shot 05, and still up inside the bottle in shot 06, tested | OPEN |
 | Score and sound | PASS — duration, loudness, peak, cue times, in stereo and in 5.1 | OPEN — rewritten on 2026-12-23 at the owner's request, and mixed for 5.1. No listening is recorded |
-| Film for Spatial Audio on Pixel phones | PASS — AAC 5.1 in the layout every phone decodes, then stereo, tested | OPEN — not yet tried on a phone, with Pixel Buds 2a, Pro or Pro 2 |
+| Stereo and 5.1 in one file, for the viewer to choose, and for Spatial Audio on Pixel phones | PASS — stereo is on at first, 5.1 is AAC in the layout every phone decodes, both have names, tested | OPEN — not yet tried on a phone, with Pixel Buds 2a, Pro or Pro 2 |
 | Surround files | PASS — Dolby Digital 5.1 and DTS 5.0, decoded and held against the source. The free DTS encoder spoils the subwoofer channel, so its sound is in front there | OPEN — not yet heard on a real system |
 | Picture, all six shots | PASS — staging, exposure, determinism | OPEN |
 | City after the owner's map, dock, arches and station | PASS — order of the places, legibility of the names, timing of the inscriptions, clearances, tested ([plan](RAPTURE_MAP.md)) | OPEN |

@@ -6,8 +6,8 @@ Many machines:  python3 deliver.py fast --plan          (after one bake; prints 
                 python3 deliver.py fast --join          (with every part in build/parts)
 
 `fast` is for every day. `master` is the film at 1920. `all` renders it once at 3840 and
-makes four sizes of that. Every film comes as an .mp4 with stereo sound and as a second
-one for Spatial Audio on a phone, and in `all` as an .mkv for a home cinema too.
+makes four sizes of that. Every film is an .mp4 with stereo sound and 5.1 to choose from,
+and `all` has each as an .mkv for a home cinema too.
 
 All parts must share one bake. Blender's ocean differs in the last bit from run
 to run, so parts from separate bakes would not match where they meet.
@@ -32,6 +32,7 @@ PRESETS = {"proofs": (1280, 1280), "fast": (1280, 1280),
 SIZES = {3840: "4K", 2560: "1440p", 1920: "1080p", 1280: "720p"}        # the films of `all`
 SAMPLES = tuple(n for n in (41, 148, 183, 219, 314, 415, 730, 924, 1030, 1174, 1340, 1478) if n < film.FRAMES)
 BASS = 1.58
+TRACKS = ("Stereo", "5.1 Surround")       # as the menu for sound shows them
 PARTS = film.BUILD/"parts"
 PLAN = film.BUILD/"plan.json"
 MACHINES, WORTHWHILE = 18, 240          # most parts, and core-seconds that justify one
@@ -168,27 +169,30 @@ def theatre(movie):
     return out
 
 
-def spatial(movie):
-    """The same picture for Spatial Audio on a phone: the 5.1 mix in AAC, then the stereo one.
+def choice(movie):
+    """Put the 5.1 mix beside the stereo one, for whoever is watching to choose.
 
-    Android makes a room only of sound with more than two channels, and only of what the
-    phone decodes itself. Every one has to decode AAC in 5.1. It need not know Dolby
-    Digital or DTS, so the .mkv is no use here. The phone does the rest: it follows the
-    head with Pixel Buds Pro and Pro 2, and with Pixel Buds 2a the room stands still.
-    Nothing of that can be set in the file. The mix must not be made for headphones
+    Stereo comes first and is the one that is on: a player without a menu for sound has
+    the right one, and so has every website. Both have a name for the menu.
+
+    The second is also what a phone needs for Spatial Audio. Android makes a room only of
+    sound with more than two channels, and only of what the phone decodes itself. Every
+    one has to decode AAC in 5.1. It need not know Dolby Digital or DTS, so the .mkv is no
+    use there. While Spatial Audio is on, Android's own player takes this track unasked.
+    The phone does the rest: it follows the head with Pixel Buds Pro and Pro 2, and with
+    Pixel Buds 2a the room stands still. The mix must not be made for headphones
     beforehand, or it would be done twice.
-
-    Surround comes first, for players that take the first track. Android's own takes it
-    while Spatial Audio is on, and the stereo mix when it is not.
     """
-    out = movie.with_stem(movie.stem+"-Spatial")
+    out = movie.with_stem(movie.stem+"-both")
     six = "pan=5.1|" + "|".join(f"c{i}=c{i}" for i in range(6))     # speakers behind, not beside: AAC has a number for that
+    names = [v for i, name in enumerate(TRACKS) for key in ("title", "handler_name") for v in (f"-metadata:s:a:{i}", f"{key}={name}")]
     film.run("ffmpeg", "-nostdin", "-v", "error", "-y", "-i", movie, "-i", film.BUILD/"surround.wav",
-             "-filter_complex", f"[1:a]{six}[room]", "-map", "0:v:0", "-map", "[room]", "-map", "0:a:0",
-             "-c:v", "copy", "-c:a:0", "aac", "-b:a:0", "512k", "-c:a:1", "copy", "-movflags", "+faststart",
-             "-metadata:s:a:0", "handler_name=Surround 5.1", "-metadata:s:a:1", "handler_name=Stereo",
-             "-disposition:a:0", "default", "-disposition:a:1", "0", "-map_metadata", "0", out)
-    return out
+             "-filter_complex", f"[1:a]{six}[room]", "-map", "0:v:0", "-map", "0:a:0", "-map", "[room]",
+             "-c:v", "copy", "-c:a:0", "copy", "-c:a:1", "aac", "-b:a:1", "512k", "-movflags", "+faststart",
+             *names, "-disposition:a:0", "default", "-disposition:a:1", "0", "-map_metadata", "0", out)
+    if picture(out) != picture(movie):
+        raise RuntimeError("The pictures changed when the second sound track went in")
+    out.replace(movie)
 
 
 def checksum(path):
@@ -225,31 +229,29 @@ def fidelity(copy, source):
     return 10*np.log10(np.sum(b.astype(float)**2)/np.sum((a-b).astype(float)**2))
 
 
-def same_film(copy, movie, tracks):
-    """`copy` shows the very pictures of `movie`, and has these sound tracks. Returns its streams."""
-    if picture(copy) != picture(movie):
-        raise RuntimeError(f"{copy.name} and {movie.name} do not show the same pictures")
-    info = json.loads(subprocess.check_output(["ffprobe", "-v", "error", "-show_streams", "-show_data", "-of", "json", copy]))["streams"]
-    found = [(s["codec_name"], s["channels"], int(s["sample_rate"]), s.get("channel_layout")) for s in info[1:]]
-    if found != tracks:
+def tracks(movie):
+    """What there is to hear in a film, and everything known about its streams."""
+    info = json.loads(subprocess.check_output(["ffprobe", "-v", "error", "-show_streams", "-show_data", "-of", "json", movie]))["streams"]
+    return [(s["codec_name"], s["channels"], int(s["sample_rate"]), s.get("channel_layout")) for s in info[1:]], info
+
+
+def validate_choice(movie):
+    """Two tracks to choose from, stereo on, and a true copy of the 5.1 mix that every phone can make a room of."""
+    found, (video, pair, room) = tracks(movie)
+    if found != [("aac", 2, 48000, "stereo"), ("aac", 6, 48000, "5.1")]:
         raise RuntimeError(f"Unexpected sound tracks: {found}")
-    return info
-
-
-def validate_spatial(movie):
-    """What an Android phone needs to make a room of it, and a true copy of the 5.1 mix."""
-    phone = movie.with_stem(movie.stem+"-Spatial")
-    video, room, pair = same_film(phone, movie, [("aac", 6, 48000, "5.1"), ("aac", 2, 48000, "stereo")])
     # AAC-LC, 48 kHz, layout 6: the first 13 bits a decoder reads. Any other layout has to be spelt out, and few read that.
     if room["profile"] != "LC" or "11b0" not in room["extradata"].split(":", 1)[1][:6]:
         raise RuntimeError(f"Not the plain 5.1 that every phone decodes: {room['extradata']}")
-    if (room["disposition"]["default"], pair["disposition"]["default"]) != (1, 0):
-        raise RuntimeError("Surround has to be the track that is on")
-    if room["tags"].get("language") != pair["tags"].get("language"):
+    if (pair["disposition"]["default"], room["disposition"]["default"]) != (1, 0):
+        raise RuntimeError("Stereo has to be the track that is on")
+    if tuple(s["tags"].get("handler_name") for s in (pair, room)) != TRACKS:
+        raise RuntimeError("The menu for sound has no names")
+    if pair["tags"].get("language") != room["tags"].get("language"):
         raise RuntimeError("Players would choose between the tracks by language")
-    if any(abs(float(s["duration"])-float(video["duration"])) > .001 for s in (room, pair)):
-        raise RuntimeError("Picture and sound differ in length")
-    clear = fidelity(sound(phone), sound(film.BUILD/"surround.wav"))
+    if abs(float(room["duration"])-float(video["duration"])) > .001:
+        raise RuntimeError("Picture and surround differ in length")
+    clear = fidelity(sound(movie, 1), sound(film.BUILD/"surround.wav"))
     if clear < 24:
         raise RuntimeError(f"The surround track is only {clear:.1f} dB from its source")
     return clear
@@ -258,7 +260,11 @@ def validate_spatial(movie):
 def validate_theatre(movie):
     """The .mkv shows the very pictures of its .mp4, and each of its tracks is whole and true."""
     home = movie.with_suffix(".mkv")
-    info = same_film(home, movie, [("ac3", 6, 48000, "5.1(side)"), ("dts", 5, 48000, "5.0(side)"), ("aac", 2, 48000, "stereo")])
+    if picture(home) != picture(movie):
+        raise RuntimeError(f"{home.name} and {movie.name} do not show the same pictures")
+    found, info = tracks(home)
+    if found != [("ac3", 6, 48000, "5.1(side)"), ("dts", 5, 48000, "5.0(side)"), ("aac", 2, 48000, "stereo")]:
+        raise RuntimeError(f"Unexpected sound tracks: {found}")
     source, report = sound(film.BUILD/"surround.wav").copy(), []
     for track, least in ((0, 25), (1, 45)):
         if track == 1:                                       # as `theatre` says
@@ -279,7 +285,7 @@ def validate(movie, width):
              "-map", "0:v:0", "-map", "0:a:0", "-f", "null", "-")
     info = json.loads(subprocess.check_output(
         ["ffprobe", "-v", "error", "-show_streams", "-of", "json", movie]))
-    video, audio = info["streams"]
+    video, audio = info["streams"][:2]
     expected = (width, width*816//1920, "24/1", film.FRAMES, "h264", "yuv420p", "aac", 48000, 2)
     actual = (video["width"], video["height"], video["avg_frame_rate"], int(video["nb_frames"]),
               video["codec_name"], video["pix_fmt"], audio["codec_name"], int(audio["sample_rate"]),
@@ -306,7 +312,7 @@ def assemble(folder, quality, joined=False):
     manifest = None
     machines = 1
     movies = {width: folder/"The-Second-Sea.mp4"}
-    phones, homes = [], []
+    surround, homes = False, []
     if quality == "all":
         movies = {w: folder/f"The-Second-Sea-{name}.mp4" for w, name in SIZES.items()}
         if not joined:                                       # every size is made from the same lossless pictures
@@ -320,15 +326,17 @@ def assemble(folder, quality, joined=False):
             film.render(0, film.FRAMES, width, internal, movie)
         # The original cut has no sound for six speakers.
         if (film.BUILD/"surround.wav").exists():
-            phones = [spatial(m) for m in movies.values()]
+            surround = True
+            for m in movies.values():
+                choice(m)
             homes = [theatre(m) for m in movies.values()] if quality == "all" else []
         with ThreadPoolExecutor(max_workers=3) as pool:
             sheet = pool.submit(review.sheet, movies[min(movies)], folder/"Contact-Sheet.png")
             checked = {w: pool.submit(validate, m, w) for w, m in movies.items()}
-            tracks = [pool.submit(check, m) for check, made in ((validate_spatial, phones), (validate_theatre, homes))
+            heard = [pool.submit(check, m) for check, made in ((validate_choice, surround), (validate_theatre, homes))
                       if made for m in movies.values()]
             frames, _ = checked[width].result(), sheet.result()
-            for step in (*checked.values(), *tracks):
+            for step in (*checked.values(), *heard):
                 step.result()
         manifest = movie.with_suffix(".frames")
     proofs = folder/"proofs"
@@ -350,7 +358,7 @@ def assemble(folder, quality, joined=False):
     metadata = {"revision": baked["revision"],
                 "workflow_revision": os.getenv("GITHUB_SHA"), "preset": quality, "width": width,
                 "height": width*816//1920, "internal_width": internal, "samples": SAMPLES,
-                "films": [m.name for m in (*movies.values(), *phones, *homes) if m.exists()],
+                "films": [m.name for m in (*movies.values(), *homes) if m.exists()],
                 "frames_verified": len(frames or {}), "fps": film.FPS, "parts": machines,
                 "blender": baked["blender"],
                 "ffmpeg": subprocess.check_output(["ffmpeg", "-version"], text=True).splitlines()[0]}
@@ -365,7 +373,7 @@ def assemble(folder, quality, joined=False):
             if frames:
                 print(f"Verified {film.FRAMES:,} frames at 24 fps and both {film.FRAMES/film.FPS:g}-second streams. "
                       f"All {len(SAMPLES)} PNGs matched their pre-encode frames.\n", file=out)
-                for m in sorted((*movies.values(), *phones, *homes)):
+                for m in sorted((*movies.values(), *homes)):
                     print(f"- {m.name} · {m.stat().st_size/1e6:.0f} MB · SHA-256 `{checksum(m)}`", file=out)
                 print(file=out)
 

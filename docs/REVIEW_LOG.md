@@ -1,5 +1,15 @@
 # Render Review Log and Acceptance Gates
 
+## One film, two sound tracks — 24 December 2026
+
+The owner asked for both kinds of sound to be in the film, so that the person watching can decide. The separate file for Spatial Audio, one day old, is gone. Every `.mp4` has **Stereo**, which is on at first, and **5.1 Surround** beside it. The pictures and both mixes are the same as before.
+
+- Stereo comes first, because a player without a menu for sound, like most web browsers, plays the first track.
+- The names are written in the two places where players look for them, and the tracks are marked as alternatives to each other.
+- `all` makes eight files again: four sizes, each as an `.mp4` with these two tracks and as an `.mkv` with Dolby Digital 5.1, DTS 5.0 and stereo. They were rehearsed at small size with test pictures.
+- The render on GitHub: its result goes here.
+- Not tried yet: the menu in players on real devices, and Spatial Audio on a phone.
+
 ## The whale stays under water, Hephaestus, surround sound — 23 December 2026
 
 The owner asked for the whale never to come out of the water, for the three flaws of the cut before to be fixed, for several sizes and kinds of sound, and for fast renders by default. During the work they sent the game's painted surroundings of Hephaestus and a second map of the districts. The film is now 63 seconds, 1,512 frames, in six shots.
@@ -14,7 +24,7 @@ The owner asked for the whale never to come out of the water, for the three flaw
 | Hephaestus | Veined vent spires on boulders, copper mains with green collars, coral, amber water, the lit rooms of Central Control. At the southern end of the city | Done, tested for its place |
 | Point Prometheus | The one district of the second map that was missing. A hall with a torch, in the north. Its look is our own idea | Done, tested for its place |
 | Surround | A second mix in 5.1 with its own place for every sound. Folded down it is the stereo mix within 2.5 dB in every second | Done, tested, **not yet listened to** |
-| Files | `fast` is 1280 × 544 and what a push renders. `all` makes four sizes, each in stereo, for Spatial Audio and for a home cinema | Done. The twelve files were rehearsed at small size with test pictures. **No real 4K run has been made** |
+| Files | `fast` is 1280 × 544 and what a push renders. `all` makes four sizes, each in stereo, for Spatial Audio and for a home cinema (since then two files a size, see above) | Done. The files were rehearsed at small size with test pictures. **No real 4K run has been made** |
 | Spatial Audio | A film of its own with the 5.1 mix in AAC, for Pixel Buds 2a without head tracking and for Pixel Buds Pro and Pro 2 with it | Done, tested, **not yet tried on a phone** |
 
 Names in lights, from the moment each is lit until the bottle is held: at least 91% of the letters of FINLEY can be seen, 97% of NEPTUNE'S BOUNTY, and all of BELLA MIA'S, SIR PRIZE and FLEET HALL.

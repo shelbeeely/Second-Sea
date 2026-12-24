@@ -190,7 +190,7 @@ jobs:
             echo "===== end $frames ====="
           done
       # The run keeps the films alone, as they are, not in a ZIP. An upload without a ZIP
-      # takes one file, so there is a step for each: two as a rule, twelve for `all`.
+      # takes one file, so `all` has a step for each of its eight.
       - name: Save the film
         id: film
         if: env.QUALITY != 'proofs' && env.QUALITY != 'all'
@@ -201,16 +201,7 @@ jobs:
           overwrite: true
           if-no-files-found: error
           retention-days: 30
-      - name: Save the film for Spatial Audio
-        if: env.QUALITY != 'proofs' && env.QUALITY != 'all' && env.CUT != 'original'
-        uses: actions/upload-artifact@v7
-        with:
-          path: build/delivery/The-Second-Sea-Spatial.mp4
-          archive: false
-          overwrite: true
-          if-no-files-found: error
-          retention-days: 30
-      - name: Save 4K, stereo
+      - name: Save 4K
         if: env.QUALITY == 'all'
         uses: actions/upload-artifact@v7
         with:
@@ -219,16 +210,7 @@ jobs:
           overwrite: true
           if-no-files-found: error
           retention-days: 30
-      - name: Save 4K, Spatial Audio
-        if: env.QUALITY == 'all' && env.CUT != 'original'
-        uses: actions/upload-artifact@v7
-        with:
-          path: build/delivery/The-Second-Sea-4K-Spatial.mp4
-          archive: false
-          overwrite: true
-          if-no-files-found: error
-          retention-days: 30
-      - name: Save 4K, surround
+      - name: Save 4K for a home cinema
         if: env.QUALITY == 'all' && env.CUT != 'original'
         uses: actions/upload-artifact@v7
         with:
@@ -237,7 +219,7 @@ jobs:
           overwrite: true
           if-no-files-found: error
           retention-days: 30
-      - name: Save 1440p, stereo
+      - name: Save 1440p
         if: env.QUALITY == 'all'
         uses: actions/upload-artifact@v7
         with:
@@ -246,16 +228,7 @@ jobs:
           overwrite: true
           if-no-files-found: error
           retention-days: 30
-      - name: Save 1440p, Spatial Audio
-        if: env.QUALITY == 'all' && env.CUT != 'original'
-        uses: actions/upload-artifact@v7
-        with:
-          path: build/delivery/The-Second-Sea-1440p-Spatial.mp4
-          archive: false
-          overwrite: true
-          if-no-files-found: error
-          retention-days: 30
-      - name: Save 1440p, surround
+      - name: Save 1440p for a home cinema
         if: env.QUALITY == 'all' && env.CUT != 'original'
         uses: actions/upload-artifact@v7
         with:
@@ -264,7 +237,7 @@ jobs:
           overwrite: true
           if-no-files-found: error
           retention-days: 30
-      - name: Save 1080p, stereo
+      - name: Save 1080p
         if: env.QUALITY == 'all'
         uses: actions/upload-artifact@v7
         with:
@@ -273,16 +246,7 @@ jobs:
           overwrite: true
           if-no-files-found: error
           retention-days: 30
-      - name: Save 1080p, Spatial Audio
-        if: env.QUALITY == 'all' && env.CUT != 'original'
-        uses: actions/upload-artifact@v7
-        with:
-          path: build/delivery/The-Second-Sea-1080p-Spatial.mp4
-          archive: false
-          overwrite: true
-          if-no-files-found: error
-          retention-days: 30
-      - name: Save 1080p, surround
+      - name: Save 1080p for a home cinema
         if: env.QUALITY == 'all' && env.CUT != 'original'
         uses: actions/upload-artifact@v7
         with:
@@ -291,7 +255,7 @@ jobs:
           overwrite: true
           if-no-files-found: error
           retention-days: 30
-      - name: Save 720p, stereo
+      - name: Save 720p
         if: env.QUALITY == 'all'
         uses: actions/upload-artifact@v7
         with:
@@ -300,16 +264,7 @@ jobs:
           overwrite: true
           if-no-files-found: error
           retention-days: 30
-      - name: Save 720p, Spatial Audio
-        if: env.QUALITY == 'all' && env.CUT != 'original'
-        uses: actions/upload-artifact@v7
-        with:
-          path: build/delivery/The-Second-Sea-720p-Spatial.mp4
-          archive: false
-          overwrite: true
-          if-no-files-found: error
-          retention-days: 30
-      - name: Save 720p, surround
+      - name: Save 720p for a home cinema
         if: env.QUALITY == 'all' && env.CUT != 'original'
         uses: actions/upload-artifact@v7
         with:
