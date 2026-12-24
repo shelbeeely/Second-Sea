@@ -19,13 +19,20 @@ preview:
 	python3 film.py movie --width 960 -o build/preview.mp4
 
 # The parts do not depend on each other: `make -j4 test` runs them side by side.
-CHECKS = blocking lighthouse lanes sign descent bottle
+CHECKS = blocking lighthouse lanes sign descent bottle grade
 .PHONY: unit $(CHECKS:%=check-%)
 test: unit $(CHECKS:%=check-%)
 
 $(CHECKS:%=check-%): check-%: tests/%.cpp src/*.h | bake
 	$(CXX) $(CXXFLAGS) $(ARCH) -Isrc $< -o build/$*
 	build/$*
+
+# How bright every scene is for the TV and the phone, against its target, and what to set in
+# src/grade.h to meet it. WIDTH=1920 is slower and nearer to the finished films.
+.PHONY: targets
+targets: tests/grade.cpp src/*.h src/main.cpp | bake
+	$(CXX) $(CXXFLAGS) $(ARCH) -Isrc $< -o build/grade
+	build/grade targets $(or $(WIDTH),960)
 
 unit: | bake
 	python3 -m unittest discover -s tests -v

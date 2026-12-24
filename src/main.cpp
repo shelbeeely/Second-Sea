@@ -56,7 +56,8 @@ int main(int argc,char** argv){
     if(ask.pixel){fprintf(stderr,"--shape is not built yet\n");return 2;}
     if(ask.rate!=FPS){fprintf(stderr,"--rate is not built yet\n");return 2;}
     if(ask.shutter>1){fprintf(stderr,"--shutter is not built yet\n");return 2;}
-    if(!ask.grade.empty()||!ask.light.empty()){fprintf(stderr,"--grade is not built yet\n");return 2;}
+    const Screen* screen=Grade::named(ask.grade);
+    if(!screen&&!ask.light.empty()){fprintf(stderr,"--light needs a --grade: eight bits do not say how bright a screen is\n");return 2;}
     int w=atoi(argv[2]),h=w*HEIGHT/WIDTH,frames=int(wanted.size());
     if(w<160||w>7680||w%80)return 2;
     // Build what the shots need before the workers start, on every core.
@@ -72,6 +73,8 @@ int main(int argc,char** argv){
     if(city||last)sights();
     if(title)sign();
     cloud.data=readData<V>(std::string(argv[1])+"/sky.bin",Cloud::W*Cloud::H);
+    FILE* light=nullptr;
+    if(!ask.light.empty()&&!(light=fopen(ask.light.c_str(),"w"))){fprintf(stderr,"Cannot write %s\n",ask.light.c_str());return 3;}
     auto t0=std::chrono::steady_clock::now();
     // One frame to a core. Each worker takes the next frame as soon as it is
     // free, and frames leave in the order they were asked for.
@@ -81,16 +84,21 @@ int main(int argc,char** argv){
     int jobs=max(1,min({frames,omp_get_max_threads(),int(min(room,1e6))})),done=0;bool failed=false;
     #pragma omp parallel for num_threads(jobs) schedule(dynamic,1) ordered
     for(int i=0;i<frames;i++){
-        vector<unsigned char> buf(size_t(w)*h*3);
-        if(!failed){Plate plate(order[i],w,argv[1]);plate.draw(buf.data());}
+        vector<unsigned char> buf(size_t(w)*h*(screen?6:3));std::string figures;
+        if(!failed){
+            Plate plate(order[i],w,argv[1]);plate.grade=Grade(screen,plate.c.t);plate.draw(buf.data());
+            if(light)figures=plate.grade.line(atoi(wanted[i].c_str()));
+        }
         #pragma omp ordered
         {
             if(!failed&&fwrite(buf.data(),1,buf.size(),stdout)!=buf.size())failed=true;
+            if(!failed&&light&&fputs(figures.c_str(),light)<0)failed=true;
             double dt=std::chrono::duration<double>(std::chrono::steady_clock::now()-t0).count();
             done++;
             fprintf(stderr,"%d/%d frames, %.2f s, %.2f fps\r",done,frames,dt,done/dt);
         }
     }
+    if(light&&fclose(light))failed=true;
     if(failed)return 3;
     fprintf(stderr,"\n");
 }

@@ -3,6 +3,7 @@
 #include "volume.h"
 #include "solid.h"
 #include "sights.h"
+#include "grade.h"
 
 // The Blender ocean tile, prefiltered. Each level keeps mean slope, height and
 // the slope variance that was averaged away, so distant water turns into
@@ -177,6 +178,7 @@ struct Plate : Canvas {
     vector<float> fore,hid;       // what stands nearer than a whale swims, for passing behind
     V dark=rgb(0x06111d),haze;
     float squall;
+    Grade grade;                  // for print(): none, and it is the film in eight bits
     Plate(int f,int width,const std::string& dir,bool sea=false):Canvas(width),c(f,sea),cache(dir),dive(c.t){
         char buf[64];
         if(!c.under()&&c.shot!=7){
