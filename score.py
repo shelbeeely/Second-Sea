@@ -57,7 +57,7 @@ KEPT = [(46.5 + END, 69), (47.25 + END, 74), (48.75 + END, 76)]
 # The storm, in seconds of the clock: when a strike is seen, how bright, and when it is
 # heard. `STORM` in src/storm.h has the same strikes. The nearest is the fourth.
 STRIKES = [(3.65, .62, 4.62), (6.75, .45, 7.35), (7.5, .70, 7.80), (9, 1.15, 9.04), (37.5, .30, 38.40),
-           (38.25, .22, 39.35), (39.75, .14, 41.15), (57, .10, 57.70), (75.75, .35, 75.95)]
+           (38.25, .22, 39.35), (39.75, .14, 41.15), (57, .10, 57.70)]
 
 # Start, bass, voicing, level. D minor with the third withheld until the
 # eye opens, and withheld again in the last chord. It never turns major.

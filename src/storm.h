@@ -1,10 +1,9 @@
 #pragma once
 #include "core.h"
 // The strikes, in seconds of the clock. `score.STRIKES` has the same ones, with the
-// thunder that follows. The first was always there; the last is inside the bottle.
+// thunder that follows. None falls in the bottle: there only the lamp moves.
 struct Strike {float at,power;};
-constexpr Strike STORM[]={{3.65f,.62f},{6.75f,.45f},{7.5f,.70f},{9,1.15f},{37.5f,.30f},{38.25f,.22f},{39.75f,.14f},{57,.10f},{75.75f,.35f}};
-
+constexpr Strike STORM[]={{3.65f,.62f},{6.75f,.45f},{7.5f,.70f},{9,1.15f},{37.5f,.30f},{38.25f,.22f},{39.75f,.14f},{57,.10f}};
 constexpr int STRIKES=sizeof STORM/sizeof*STORM;
 constexpr float FALL=1/24.f,OUT=.41f;            // how long a channel takes to come down, and when nothing is left of it
 // How brightly strike k burns: 1 at its own moment, when it has come all the way down.
