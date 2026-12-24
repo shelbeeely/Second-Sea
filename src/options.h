@@ -8,6 +8,7 @@ struct Options {
     int shutter=1;                 // --shutter N: moments averaged over a 180 degree shutter
     std::string grade;             // --grade tv, pixel or archive: 16-bit PQ instead of eight bits
     std::string light;             // --light FILE: one line of brightness figures for each frame
+    static int whole(const std::string& s){return s.empty()||s.size()>4||s.find_first_not_of("0123456789")!=s.npos?-1:atoi(s.c_str());}
     // Takes the options out of `args` and leaves the frames. False if one is not understood.
     bool take(vector<std::string>& args){
         vector<std::string> rest;
@@ -16,8 +17,8 @@ struct Options {
             if(i+1>=args.size())return false;
             const std::string key=args[i],value=args[++i];
             if(key=="--shape"){if(value!="pixel")return false;pixel=true;}
-            else if(key=="--rate"){rate=atoi(value.c_str());if(rate!=24&&rate!=60&&rate!=120)return false;}
-            else if(key=="--shutter"){shutter=atoi(value.c_str());if(shutter<1||shutter>64)return false;}
+            else if(key=="--rate"){rate=whole(value);if(rate!=24&&rate!=60&&rate!=120)return false;}
+            else if(key=="--shutter"){shutter=whole(value);if(shutter<1||shutter>64)return false;}
             else if(key=="--grade"){if(value!="tv"&&value!="pixel"&&value!="archive")return false;grade=value;}
             else if(key=="--light")light=value;
             else return false;

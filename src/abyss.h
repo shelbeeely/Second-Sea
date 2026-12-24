@@ -9,6 +9,13 @@ inline float shafts(float x,float y,P source,float t,float spread=1){
     return f*f*1.25f;
 }
 
+// The city lights the low water before it is seen itself: green, in uneven banks, and
+// a little amber from the forges until the city is there to outshine it.
+inline V cityglow(const Cut& c,float x,float y,float f,float g){
+    const float low=ss(.35f,1.25f,y/HEIGHT),early=c.glow-c.city;
+    return V{.0040f,.0620f,.0400f}*((c.city+.75f*early)*low*max(0.f,1+(.8f+.7f*early)*f+.3f*g))+V{.0620f,.0200f,.0016f}*(early*low*low*bell((x-420)/220)*clamp(.45f+1.2f*f));
+}
+
 void Plate::abyss(){
     if(c.shot==2){
         // Looking up at the underside of the sea, all of it in motion. Real water
@@ -65,7 +72,7 @@ void Plate::abyss(){
             V col=sum/sub;
             float ray=shafts(x0,y0,{lampAt.x+30,-560},c.t,1.f)*ss(-60,330,y0)*ss(HEIGHT+300,120,y0);
             col+=(V{.008f,.036f,.044f}+V{.115f,.064f,.024f}*(beat*bell((x0-lampAt.x)/360)))*(ray*.85f);
-            out=col;
+            out=col+cityglow(c,x0,y0,field.f(x0*.35f+c.t*3,y0*.45f-c.t*4),field.f(x0*1.1f-c.t*5,y0*.9f));
         });
         return;
     }
@@ -73,7 +80,7 @@ void Plate::abyss(){
         box(0,0,WIDTH,HEIGHT,[&](V& out,float x,float y){
             float v=y/HEIGHT,f=field.f(x*.35f+c.t*3,y*.45f),g=field.f(x*1.1f-c.t*5,y*.9f);
             V col=mix(V{.0060f,.0420f,.0640f},V{.0014f,.0088f,.0160f},powf(v,.65f));
-            col+=V{.0040f,.0620f,.0400f}*(c.city*ss(.35f,1.25f,v)*(1+.8f*f+.3f*g));
+            col+=cityglow(c,x,y,f,g);
             col+=V{.020f,.075f,.092f}*(shafts(x,y,{1180,-640},c.t,1.1f)*ss(1.05f,.05f,v));
             col+=V{.13f,.070f,.022f}*(c.flash*.35f*shafts(x,y,{1500,-520},c.t+3,1.1f)*ss(.95f,.05f,v));
             out=col*(1+.20f*f);
@@ -114,10 +121,14 @@ struct Murk {
     }
     // The vent: a hot foot, the plume over it, and the amber water round about. They are too narrow for the steps
     // of `along`, so the light along the ray is summed up exactly.
+    // So are the fires that are left in the old crater and where its channels come to the abyss.
+    struct Fire {V at;float wide,tall;V ink;};
+    static constexpr Fire FIRE[]={{VENT,165,1.5f,{1.15f,.52f,.045f}},{VENT,78,3.4f,{4.2f,1.20f,.16f}},{VENT,44,1.7f,{10.5f,3.9f,.70f}},
+        {{-60,40,-1130},210,1.5f,{2.4f,.74f,.075f}},{{-60,90,-1130},80,3.2f,{4.6f,1.35f,.15f}},{{800,20,-1090},150,1.7f,{2.6f,.80f,.085f}},{{1300,-60,-740},120,1.6f,{3.2f,.95f,.10f}},{{-90,20,-1640},170,1.5f,{3.0f,.92f,.10f}},{{-540,20,-430},90,1.4f,{1.9f,.60f,.065f}},{{-800,250,-700},85,2.3f,{3.4f,.95f,.095f}}};
     V ember(V o,V d,float far)const{
         V sum;if(glow<=.01f)return sum;
-        for(auto [wide,tall,ink]:{std::tuple{165.f,1.5f,V{1.15f,.52f,.045f}},std::tuple{78.f,3.4f,V{4.2f,1.20f,.16f}},std::tuple{44.f,1.7f,V{10.5f,3.9f,.70f}}}){
-            const V a={(o.x-VENT.x)/wide,(o.y-VENT.y)/(wide*tall),(o.z-VENT.z)/wide},b={d.x/wide,d.y/(wide*tall),d.z/wide};
+        for(const auto& [at,wide,tall,ink]:FIRE){
+            const V a={(o.x-at.x)/wide,(o.y-at.y)/(wide*tall),(o.z-at.z)/wide},b={d.x/wide,d.y/(wide*tall),d.z/wide};
             const float k=dot(b,b),s=-dot(a,b)/k,off=dot(a,a)-k*s*s;if(off>7||s<=0)continue;
             const float root=sqrtf(k),part=.5f*(erff((far-s)*root)+erff(s*root));
             sum+=ink*(.42f*glow*sigma*expf(-off-s*sigma*.8f)*part*1.7725f/root*(1+.16f*sinf(seconds*1.9f+wide)+.09f*sinf(seconds*4.7f)));
@@ -181,7 +192,7 @@ void Plate::skyline(){
     Scene streets;
     streets.all.push_back(Instance::turned(built.city));
     streets.all.push_back(Instance::turned(built.spire,World::SPIRE));
-    sights().put(streets.all,c.t);
+    sights().far(streets.all,built);sights().put(streets.all,c.t);
     Rig g=rig;g.under=true;g.lamp=0;g.gate=0;g.dir={0,1,0};g.key={};
     g.zenith=V{.004f,.020f,.030f};g.ground=V{.006f,.120f,.055f}*c.city;g.city=c.city;g.song=c.flash;g.neon=c.neon;
     // The bathysphere is drawn with the lighthouse, but its light falls on the city too.
@@ -260,7 +271,7 @@ void Plate::snow(int count,float light){
         if(c.shot==6&&y<c.line+10)continue;
         float radius=near>1.9f?2.2f*near:.55f+.45f*near;
         float alpha=light*(near>1.9f?.035f:.17f)*(.3f+.7f*b);
-        V tint=mix(V{.35f,.72f,.80f},V{.30f,1,.70f},c.city*ss(200,816,y));
+        V tint=mix(V{.35f,.72f,.80f},V{.30f,1,.70f},c.glow*ss(200,816,y));
         if(near>1.9f)glow({x,y},radius*3,radius*3,tint*(alpha*1.9f));
         else disc({x,y},radius,radius,tint,alpha,true);
     }

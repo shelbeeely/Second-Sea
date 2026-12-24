@@ -4,9 +4,9 @@
 >
 > It is free and strictly non-commercial: never sold, never monetized, no ads, no donations, no merchandise. If you share it, keep it that way and keep this notice with it. The full wording is in [DISCLAIMER.md](DISCLAIMER.md).
 
-A lighthouse calls into an Atlantic storm, and a whale answers. The camera follows her under and comes close to her eye, where the lights of a city show. She is never seen above the water. Then both seas share one frame, the light above the water line and the dark below it. A lock opens in the rock, and a bathysphere swims out of it and down: past the depth plates, past crabs in its searchlight, past the whale and her calf and out over the drowned city, until it goes in under four lit arches, ALL GOOD THINGS / OF THIS EARTH / FLOW / INTO THE CITY. A sign rises out of the sea: SECOND SEA. Then, without a cut, the camera draws back, and walls of glass close in around that frame from its edges. The ocean, the tower, the sign, the whole city and the mountain it stands on are in an Art Deco bottle, in a room by the window, close to Jones Beach, New York.
+A lighthouse flashes three times into an Atlantic storm, lightning strikes the winged statue that carries the lamp, and a whale answers with three notes. The camera follows her under, where the glow of a city lies on her belly, and comes close to her eye, where its lights show. She is never seen above the water. She closes her eye, and it opens on the night sea. Then both seas share one frame, the light above the water line and the dark below it. A lock opens in the rock, and a bathysphere swims out of it and down: past the depth plates, past crabs in its searchlight, past the whale and her calf and out over the drowned city, until it goes in under four lit arches, ALL GOOD THINGS / OF THIS EARTH / FLOW / INTO THE CITY. A sign rises out of the sea: SECOND SEA. Then, without a cut, the camera draws back, and walls of glass close in around that frame from its edges. The ocean, the tower, the sign, the whole city and the mountain it stands on are in an Art Deco bottle, in a room by the window, close to Jones Beach, New York.
 
-**Trailer: 63 seconds · 1,512 frames · 24 fps · from 1280 × 544 to 3840 × 1632 · stereo or 5.1 surround, as the viewer chooses**
+**Trailer: 63 seconds · 1,512 frames · 24 fps · from 1280 × 544 to 3840 × 1632 · stereo or 5.1 surround, as the viewer chooses · on request in HDR [for a Samsung TV and a Pixel 10](#versions-for-a-samsung-tv-and-a-pixel-10)**
 
 This repository contains the source and production pipeline for the trailer, which also serves as a visual prologue. A separate **narrative short of about five minutes**, set in the same *Second Sea* world, is in development. The trailer is not the five-minute film and should remain a distinct deliverable.
 
@@ -27,8 +27,9 @@ The film is set in the BioShock universe. It contains no file from the games: no
 ## Trailer production documents
 
 - [Creative Direction V2](docs/CREATIVE_DIRECTION_V2.md) — active creative authority for the existing trailer's Rapture aesthetic, typography, new score, picture quality and creative acceptance.
+- [Roadmap](docs/ROADMAP.md) — where the renderer goes next: light transport, bounced light, volumes, a finer sea, antialiasing and motion blur.
 - [Production Status](docs/PRODUCTION_STATUS.md) — concise current state, blockers and release readiness.
-- [Visual Design Bible](docs/VISUAL_BIBLE.md) — lighthouse silhouette, guardian, materials, palette, cetacean design, camera grammar, lighting and sound identity.
+- [Visual Design Bible](docs/VISUAL_BIBLE.md) — lighthouse silhouette, guardian, materials, palette, the HDR grade of every scene, cetacean design, camera grammar, lighting and sound identity.
 - [Storyboard and Shot Specification](docs/STORYBOARD.md) — six timed shots, frame ranges, dramatic purpose, camera/action/sound notes and required review frames.
 - [Where Things Are](docs/RAPTURE_MAP.md) — which place of Rapture stands where in the city, and why; the rock under it; how people get about.
 - [Asset and Reference Register](docs/ASSET_REGISTER.md) — provenance and distinction between supplied references and procedural runtime assets.
@@ -38,7 +39,7 @@ The film is set in the BioShock universe. It contains no file from the games: no
 
 ## Render the trailer in GitHub Actions
 
-Open [Render film](https://github.com/shelbeeely/Second-Sea/actions/workflows/render.yml), select **Run workflow** on `main`, pick the cut and choose a quality. After the run passes, follow **Download it** in its summary. The download is `The-Second-Sea.mp4` itself, not a ZIP, with [stereo and 5.1 to choose from](#choosing-the-sound). Every push to `main` that changes more than Markdown requests the `fast` film. Anything larger is rendered only when someone picks it here. Pull requests that change more than Markdown run the tests and draw the stills. The workflow can read the repository but not write to it, and needs no custom secrets.
+Open [Render film](https://github.com/shelbeeely/Second-Sea/actions/workflows/render.yml), select **Run workflow** on `main`, pick the cut and choose a quality. After the run passes, follow **Download it** in its summary. The download is `The-Second-Sea.mp4` itself, not a ZIP, with [stereo and 5.1 to choose from](#choosing-the-sound). Every push to `main` that changes more than Markdown requests the `fast` film. Anything larger, and every version for one screen, is rendered only when someone picks it here. Pull requests that change more than Markdown run the tests and draw the stills. The workflow can read the repository but not write to it, and needs no custom secrets.
 
 The work is spread over several machines. One job bakes the physics, clouds and score. Up to eighteen jobs then render a part of the film each, one more draws the twelve stills, and another runs the tests. The `package` job starts only if all of them passed. It encodes the parts as one film, checks the result, prints the fingerprint of every frame to its log and uploads the film. Solved physics is kept between runs until a solver script changes. Expect about ten minutes for `fast`, about twenty for `master` and about forty-five for `all`. These are estimates from earlier runs. Artifacts named `work-film` and `part-` only pass files between the jobs. The last job removes them. After a failure they expire in a day.
 
@@ -85,9 +86,56 @@ Both need a Pixel 6, Pixel 6 Pro or newer. Switch it on under **Settings → Con
 
 Then choose **5.1 Surround** in the player. Apps built on Android's own player take that track by themselves while Spatial Audio is on. The app has to pass 5.1 on to the phone. Google names streaming apps such as YouTube for this and says nothing about files of one's own, so not every player may do it. None of this has been tried on a phone yet.
 
+### Versions for a Samsung TV and a Pixel 10
+
+Two versions are made for the owner's own screens: a Samsung 55" Crystal UHD with an onn 20" soundbar on the optical cable, and a Pixel 10. Each has its own frame, its own [HDR grade for every scene](docs/VISUAL_BIBLE.md#scene-grades) and its own sound. [PRODUCTION.md](PRODUCTION.md#two-screens) says how they are made, and why some numbers are not the ones first asked for.
+
+| | Samsung TV | Pixel 10 |
+|---|---|---|
+| Picture | 3840 × 2160, of which the film fills 3840 × 1608 | 2424 × 1080. Drawn larger and scaled down: at 24 fps from 4848 × 2160, at 60 fps from 3636 × 1620 |
+| Shape | 2.39:1, 12 lines trimmed at the top and at the bottom | 2.2444:1. The camera sees a little more above and below, and nothing is cropped |
+| Frame rate | 24 and 60, 180° shutter | 24 and 60, 180° shutter. The owner prefers 60 |
+| Video | HEVC Main 10, HDR10, CRF 14–16, peak 50 Mbps | HEVC Main 10, HDR10, CRF 14–16, peak 45 Mbps |
+| Colour | P3 within BT.2020, PQ, 300 nits | P3 within BT.2020, PQ, 2,000 nits |
+| Sound tracks | Soundbar in FLAC 24/48, the same in AAC, Stereo, 5.1 in Dolby Digital | Phone speakers in FLAC 24/48, Headphones in FLAC 24/48, 5.1 in AAC for Spatial Audio on Pixel Buds |
+| File | `.mkv` | `.mp4` |
+
+They are started by hand and in no other way: **Run workflow**, then the preset. No push renders them.
+
+| Preset | What it makes |
+|---|---|
+| `tv24` | The whole film for the TV at 24 fps |
+| `tv60` | The same at 60 fps. Everything else is as in `tv24` |
+| `pixel24` | The whole film for the Pixel 10 at 24 fps |
+| `pixel60` | The same at 60 fps, drawn at one and a half times the size of the screen and not at twice, so that it renders faster |
+| `archive` | The archive master: 3840 × 1632, 24 fps, 12 bits, 4:4:4, PQ, highlights up to 4,000 nits, near lossless |
+| `tv-test` | A test clip of about 20 seconds: patches of brightness, a moment from every scene and every sound track. A second copy has HDR10+, and a short file of its own runs at 60 fps |
+| `pixel-test` | The same for the phone, also with a second copy in HDR10+, and about 4 seconds of water at 120 fps as an experiment |
+
+Start with the test clip. It shows in 20 seconds whether a player keeps the HDR and plays every track. A TV or Pixel film is at most about 400 MB. The large presets are split into many small parts, which up to 20 machines work through. If a part fails, it can be repeated alone. How long each preset takes: `TODO(measure)`. The files expire after 30 days like all others, so download the archive master in time.
+
+#### Playing the TV file
+
+1. Copy the `.mkv` to a USB stick formatted as exFAT or NTFS, and put it into the TV.
+2. On the TV, choose the picture mode **Filmmaker** or **Movie**.
+3. Switch motion smoothing off, for 24 and for 60 fps. Samsung calls it **Auto Motion Plus** or **Picture Clarity**. Otherwise the TV invents pictures of its own, and the difference between the two rates is lost.
+4. Set the digital sound output to **PCM** for the Soundbar track, and switch off any 3D or surround mode on the bar. That track already holds its own.
+5. Pick the sound track in the player's menu. If the FLAC track is silent, take the AAC one.
+
+#### Playing the Pixel file
+
+1. Open the `.mp4` in VLC, and hold the phone sideways, full screen.
+2. Switch **Smooth Display** on. For the brightest highlights switch adaptive brightness off and turn the brightness up.
+3. Pick the sound track: **Phone speakers**, **Headphones**, or **5.1** with Pixel Buds and [Spatial Audio](#spatial-audio-on-a-pixel-phone).
+4. If the picture looks flat and grey, the player has turned HDR into ordinary video. Try another player.
+
+These are settings to try. Nobody here has tested them on the devices. The names in the menus differ between Samsung's model years.
+
+### The original cut, local packages and checksums
+
 Choose `current` to render the selected branch, or `original` to render the [original cut](https://github.com/shelbeeely/Second-Sea/tree/original-cut) with the current packaging tools. The original is 45 seconds long, or 1,080 frames, and eight of the stills fall inside it. It has stereo sound only. Each movie must decode, contain every frame, pass timing checks and match the independent stills before upload. A run leaves one download, the film. `all` leaves its eight files, and `proofs` a ZIP of the stills. They expire after 30 days. Save a copy to keep a particular render.
 
-For a local package run `make test && python3 deliver.py fast`. Substitute any quality from the table. It writes the video, the disclaimer, a contact sheet, a pre-encode hash for every frame, the source inspector, twelve separately rendered PNGs, the WAVs in stereo and 5.1, cue list, tool versions and checksums to `build/delivery/`. With `proofs` there is no video, contact sheet or list of hashes. Each success replaces the previous package. To spread a render over your own machines, see the notes at the top of [deliver.py](deliver.py).
+For a local package run `make test && python3 deliver.py fast`. Substitute any quality from the table. It writes the video, the disclaimer, a contact sheet, a pre-encode hash for every frame, the source inspector, twelve separately rendered PNGs, the WAVs in stereo and 5.1, cue list, tool versions and checksums to `build/delivery/`. With `proofs` there is no video, contact sheet or list of hashes. Each success replaces the previous package. The presets for the two screens are started the same way, for example with `python3 deliver.py tv-test`. To spread a render over your own machines, see the notes at the top of [deliver.py](deliver.py).
 
 To check a download, compare its `sha256sum` with the one in the run summary. To check a local package, run `sha256sum -c SHA256SUMS` inside `build/delivery/`.
 
@@ -95,7 +143,7 @@ To check a download, compare its `sha256sum` with the one in the run summary. To
 
 `make movie` and `make inspector` put `The-Second-Sea.mp4` and `Frame-Inspector.html` side by side in `build/`. A local package holds both too. The workflow leaves only the MP4. Open the HTML in a browser and use **Open local MP4** if automatic loading fails. The inspector also works as a source reader without video. It includes every shot state, the timed score events, the film source and the frame fingerprints. The HTML snapshot is for reading. Edit the files in the project to change the film.
 
-Try frame **162** for the call, **300** for her rise, **415** for the eye's answer, **924** for the city, **1030** for the arches, **1232** for the glass closing in, **1340** for the city in the bottle or **1478** for the whole of it. The numbered buttons jump between shots. The arrow keys step frames with the page focused, Shift moves a second, and Space plays or pauses. For pixel comparisons use the lossless PNG command below. Browsers seek in the compressed preview and can round presentation timestamps.
+Try frame **162** for the call, **216** for the great bolt, **300** for her rise, **415** for the eye's answer, **498** for the closed lid, **924** for the city, **1030** for the arches, **1232** for the glass closing in, **1340** for the city in the bottle or **1478** for the whole of it. The numbered buttons jump between shots. The arrow keys step frames with the page focused, Shift moves a second, and Space plays or pauses. For pixel comparisons use the lossless PNG command below. Browsers seek in the compressed preview and can round presentation timestamps.
 
 ## Build on Linux or WSL2
 
@@ -125,18 +173,48 @@ python3 review.py sheet
 
 The frame command writes `build/frame-0415.png`. Frame indices start at zero. The end of a clip is exclusive. Frame 415 covers samples 830000 through 831999 in each audio channel. The inspect command prints the camera, whale pose and lighting state, and needs no bake for that. Once the score has been built it adds the active cue list.
 
-`make preview` produces a 960 × 408 review movie. `make movie` renders at 2560 × 1088 internally and downsamples to 1920 × 816 with Lanczos filtering. Use `--width 3840 --internal 3840` for a larger 3840 × 1632 render. The cloud field and physics grids have fixed resolution. Renders of different sizes can differ in fine grain, bloom and subpixel coverage.
+`make preview` produces a 960 × 408 review movie. `make movie` renders at 2560 × 1088 internally and downsamples to 1920 × 816 with Lanczos filtering. Use `--width 3840 --internal 3840` for a larger 3840 × 1632 render, and the [options of the renderer](#options-of-the-renderer) for anything beyond the everyday picture. The cloud field and physics grids have fixed resolution. Renders of different sizes can differ in fine grain, bloom and subpixel coverage.
+
+### Options of the renderer
+
+`film.py` and `deliver.py` start `build/renderer`, which writes raw pictures to its output. It can also be called by hand:
+
+```sh
+build/renderer build/cache WIDTH [OPTIONS] FRAME [FRAME ...]
+```
+
+| Option | What it does |
+|---|---|
+| `--shape pixel` | The frame of the Pixel 10, 2.2444:1. The view opens by about 2.4% at the top and at the bottom, round the same centre |
+| `--rate 24`, `60` or `120` | Pictures a second. Frames are then counted at this rate, so frame 216 at 24 is frame 540 at 60 |
+| `--shutter N` | Averages N moments over the open 180° shutter, never across a cut |
+| `--grade tv`, `pixel` or `archive` | The [grade of every scene](docs/VISUAL_BIBLE.md#scene-grades) for that screen, as 16-bit RGB in BT.2020 and PQ. Without it a picture has eight bits a colour |
+| `--light FILE` | With `--grade`: writes one line of JSON for each frame with its brightness in nits. HDR10+ is made from that |
+
+Without any of them every picture is drawn as it is for the 720p film. [options.h](src/options.h) reads them.
 
 ## Read the trailer
 
 | Frames | Shot | Start here |
 |---|---|---|
-| 0–143 | Open water | [Tower and beam](src/lighthouse.h), [sea](src/sea.h), [buoy and clapper](buoy.py) |
-| 144–251 | The call | [Fresnel optic and guardian](src/model.h), [ray tracer](src/trace.h), [rain](src/weather.h) |
-| 252–359 | Undertow | [Looking up through the surface](src/abyss.h), [whale](src/cetacean.h) |
-| 360–503 | Iris | [Eye and hide](src/cetacean.h), [her reply](score.py) |
+| 0–143 | Open water | [Tower and beam](src/lighthouse.h), [sea](src/sea.h), [the bolts](src/bolt.h) and [when they strike](src/storm.h), [buoy and clapper](buoy.py) |
+| 144–251 | The call | [Fresnel optic and guardian](src/model.h), [ray tracer](src/trace.h), [rain](src/weather.h), [thunder](score.py) |
+| 252–359 | Undertow | [Looking up through the surface](src/abyss.h), [whale](src/cetacean.h), [the glow of the city on her](src/cut.h) |
+| 360–503 | Iris | [Eye, lid and hide](src/cetacean.h), [her three notes](score.py) |
 | 504–1187 | The second sea | [Camera and staging](src/cut.h), [split water line](src/abyss.h), [the bathysphere and its searchlight](src/dive.h), [what it passes on the way down](src/sights.h), [the plan of the city](src/rapture.h), [its landmarks](src/landmarks.h), [the arches and the station](src/entrance.h), [what must hold on that way](tests/descent.cpp), [the sign](src/sign.h), [its rise and the water coming off it](src/title.h) |
 | 1188–1511 | The bottle | [Glass, water, room and desk](src/bottle.h), [the shape of the glass](src/flask.h), [the mountain](src/seamount.h), [the move](src/cut.h), [what must fit inside](tests/bottle.cpp) |
+
+What belongs to no single shot:
+
+| File | What it holds |
+|---|---|
+| [src/storm.h](src/storm.h) | The eight strikes: when, and how bright. `STRIKES` in [score.py](score.py) has the same ones with their thunder, and a test compares the two |
+| [src/bolt.h](src/bolt.h) | How a bolt grows, branches, flashes and fades |
+| [src/grade.h](src/grade.h) | The HDR grade: exposure, black, contrast, highlights and colour of every scene for each screen |
+| [src/options.h](src/options.h) | The renderer's options |
+| [soundbar.py](soundbar.py), [phone.py](phone.py) | The mixes for the soundbar and for the speakers of the Pixel, both made from the 5.1 mix |
+| [deliver.py](deliver.py) | Every quality and preset, and the checks of the finished files |
+| [tests/](tests) | Checks of the picture in C++, one program for each subject, and of film, sound and files in Python |
 
 The render order is in [main.cpp](src/main.cpp). [Production notes](PRODUCTION.md) document the physics, the artistic approximations and the checks. The [score map](docs/SCORE_MAP_V2.md) describes the music.
 

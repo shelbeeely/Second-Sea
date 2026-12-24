@@ -26,7 +26,9 @@ On 2026-12-22 the owner decided two more, and they are not open:
 
 The owner also asked for a new ending. The ocean, the lighthouse and the city stand in one corked bottle, upright so that it can hold the sea. On 2026-12-23 the owner chose how the film gets there: one continuous pull-back, with no cut or flash, in which the glass closes in. Later that day they asked for it to be slower. The bottle is Art Deco, 12.8 inches tall, three times as tall as it is wide, with walls of 0.015 and a foot of 0.06 of its height, stepped shoulders and fine gold lines, and it holds the whole city and the mountain under it. It stands in a room close to Jones Beach, New York. The owner also asked for the city to follow a map of Rapture, which [Where Things Are](RAPTURE_MAP.md) describes.
 
-The Fresnel optic, warm light rationing and motif rules still apply unchanged.
+On 2026-12-24 the owner decided three more: the glow of the city reaches the whale in her first scene, lightning is drawn as real bolts, and the lighthouse has no sound of its own. Sections 7, 8 and 11 have them. The same day the owner described the city as a whole, and it was rebuilt to that ([Where Things Are](RAPTURE_MAP.md#the-city-as-a-whole)): in the remains of a volcano beside an abyss, fed by lava, three miles to a side, with its highest houses ending a few yards under the surface. And the bottle lost its moon and its whales: in it almost only the lamp moves now.
+
+The Fresnel optic and warm light rationing still apply unchanged. The motif is the whale's alone now.
 
 ## 1. Creative north star
 
@@ -45,6 +47,7 @@ The lighthouse is the protagonist's visual anchor. The storm makes it vulnerable
 ## 3. Composition and screen grammar
 
 - Canvas: 1920 × 816, 2.353:1. Design coordinates use the same ratio.
+- Two versions have a frame of their own. For the Samsung TV 12 lines of 1632 are trimmed at the top and at the bottom, to 2.39:1. For the Pixel 10 the camera opens by about 2.4% at the top and at the bottom, to 2.2444:1, and nothing is cropped. Lettering keeps clear of the phone's rounded corners and of its camera hole, in the middle of the short side.
 - Positive Y points down; positive Z points toward camera in the plate renderer.
 - Maintain a readable horizon and a stable screen direction across cuts.
 - Lighthouse remains a recurring visual landmark. Do not crop its crown/guardian in establishing or reveal views.
@@ -114,9 +117,33 @@ Shot 07 must visibly communicate all of the following in a single continuous com
 
 Warm light is scarce and meaningful. Keep the Fresnel beam warm against the cold ocean. The bathysphere warning lamps may echo that amber, but must not compete with the beacon. Moonlight is cool and broad; avoid a flat, evenly lit scene.
 
+**The glow of the city on her** (owner's request, 2026-12-24): in Undertow, 0:10.5–0:15, the city lights her belly from below, green with a little amber, and grows as she rises. The low water has the same haze as the scene of her eye. No building can be seen yet, and the glow does not drop at the cut to her eye (359/360).
+
+**The city in haze:** its silhouettes step back in layers of haze.
+
+### Scene grades
+
+The 720p film keeps one look for any screen. The versions in HDR are graded scene by scene, for each screen on its own. Every scene has its own exposure, black level, contrast, highlights and colour (`src/grade.h`). Cuts switch at once. Inside a continuous shot the grade glides over one second.
+
+| Scene | Film time | Character | Measured (frame) | Samsung, nits | Pixel, nits |
+|---|---|---|---|---:|---:|
+| Open water | 0:00–0:06 | Cold, grey, soft in the rain | Lightning (88) | 300 | 2,000 |
+| The call | 0:06–0:10.5 | Dark stone against a warm lamp | Beam (180) | 250 | 1,200 |
+| | | | Lightning (216) | 300 | 2,000 |
+| Undertow | 0:10.5–0:15 | Nearly black below, a green glow on her belly | Ocean abyss (330) | 0.05 | 0.05 |
+| Her eye | 0:15–0:21 | Soft and close, only reflections sparkle | Underwater ambient light (380) | 15 | 10 |
+| The night sea | 0:21–0:24.5 | A silver path of the moon, a deep blue sky | Moonlit ocean (610) | 40 | 80 |
+| Down to the lock | 0:24.5–0:30 | From blue into warm brass and glass | Art Deco interior (680) | 100 | 200 |
+| The city | 0:30–0:49.5 | Green haze in layers, warm windows, strong neon | Lit windows (1060) | 160 | 500 |
+| The bottle | 0:49.5–1:03 | A quiet warm room, sharp glints on glass | Glints (1340) | up to 300 | up to 1,200 |
+
+Each target has to be met to within 15%. The moonlit ocean is measured at 25.4 s, just after the change to the next scene, while the moon still stands above the water line. Bloom, haze, reflections and dark surroundings do most of the work, so that peak brightness stays reserved for bolts and small highlights. Near black, gradients stay smooth: no bands, and nothing crushed. The archive master holds highlights up to 4,000 nits.
+
 ## 8. Weather, water and optics
 
 - Rain direction and wind direction should remain coherent within each shot.
+- **Lightning** is a jagged channel with finer and finer branches. Clouds veil it, the tower stands in front of it, the sea mirrors it. It grows down in 1/24 s, flashes, flickers once more on the same path and fades over a quarter of a second. No more than three flashes may fall in any one second, the lamp and the flicker counted. [PRODUCTION.md](../PRODUCTION.md#the-storm) has the table of the storm. Only the strike at 9.00 s comes forward to the statue.
+- Rain and spray shine where the beam or a bolt meets them.
 - Spray and wake should have visible inertia and decay; no abrupt disappearance at cuts.
 - Water reflections are screen-space approximations: inspect for discontinuities, offscreen ridge artifacts and horizon seams.
 - Fresnel beam rotation must be continuous and its luminous centre must remain attached to the lantern.
@@ -130,7 +157,7 @@ Warm light is scarce and meaningful. Keep the Fresnel beam warm against the cold
 | Establishing | restrained wide, slow drift | isolation and scale |
 | Beacon | measured push or locked-off hold | intention / call |
 | Undertow | low, close, fluid movement | anticipation |
-| Eye | intimate, stable close-up | recognition |
+| Eye | intimate, stable close-up. She closes it at 0:20–0:21, and out of the dark the night sea opens from the horizon outwards, a little too bright at first | recognition, and a way into the next scene without a jolt |
 | The reveal (shot 05) | wide enough to preserve tower + gateway; slow deliberate settle | recontextualization |
 | Bottle | one unbroken move straight back from the lamp: it rests close, to be read, then lets go of the whole bottle | how small it all is, and that someone kept it |
 
@@ -142,7 +169,7 @@ The title is the owner's logo, a brass and verdigris sign hauled out of the sea 
 
 ## 11. Sound identity — revision-1 motif continuity
 
-The call/answer motif remains useful continuity: lighthouse A4–D5–E5 and whale A3–D4–E4. The bowed/piano arrangement of revision 1 has been replaced. The present score, low strings that count time under one close violin, is described in the [score map](SCORE_MAP_V2.md). Follow [Creative Direction V2](CREATIVE_DIRECTION_V2.md) for its aims and acceptance. No copyrighted game score or unlicensed recordings.
+The motif is A–D–E, and only the whale sings it: A3–D4–E4. The lighthouse had it as well, A4–D5–E5, until the owner asked on 2026-12-24 for lightning and thunder instead. It calls with light alone now. Thunder follows each bolt, sooner and sharper the nearer it is. Sounds move with the picture, water and glass muffle them, and the bathysphere and the lock ring like metal. The bowed/piano arrangement of revision 1 has been replaced. The present score, low strings that count time under one close violin, is described in the [score map](SCORE_MAP_V2.md). Follow [Creative Direction V2](CREATIVE_DIRECTION_V2.md) for its aims and acceptance. No copyrighted game score or unlicensed recordings.
 
 ## 12. Continuity checklist
 
@@ -153,6 +180,8 @@ Before approving any frame range, verify:
 - [ ] Mother and calf scale, anatomy, screen direction and separation are coherent.
 - [ ] No fin/fluke intersections or visible mesh seams.
 - [ ] Rain, spray, wake and reflections are temporally continuous.
+- [ ] Thunder comes after its bolt, and no second has more than three flashes, the lamp and the flicker counted.
+- [ ] The glow on the whale does not jump at the cut to her eye.
 - [ ] Warm/cool balance matches the sequence.
 - [ ] Gateway parts are physically connected and move along plausible guides.
 - [ ] Bathysphere is distinct from the dark opening, swims free, and is the same one from the dock to the station.
