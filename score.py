@@ -136,9 +136,12 @@ SOAR = [
 ]
 # Which side of the surface the lens is on: 0 in air, 1 under water. While the
 # line divides the frame it rests at .72, more below than above, and it
-# comes back to air as the glass closes.
+# comes back to air as the glass closes. She shuts her eye under water, and what
+# opens is in the air: it changes in the dark, and slowly.
 UNDER = [(0, 0), (10.48, 0), (10.52, 1),
-         (28.48, 1), (28.5, .5), (36, .5), (36.02, 0), (36.9, 0), (39.4, .72), (43.5 + RIDE, .72), (47.7 + RIDE, 0), (DURATION, 0)]
+         (28.25, 1), (28.5, .85), (36, .85), (36.75, 0), (36.9, 0), (39.4, .72), (43.5 + RIDE, .72), (47.7 + RIDE, 0), (DURATION, 0)]
+# With her eye shut there is next to nothing to hear: down with the lid, and up again with the picture.
+HUSH = [(27.95, 1), (28.3, .16), (28.5, .10), (36, .10), (36.12, .12), (37, 1)]
 # Then the lens draws back and the sea turns out to be in a bottle. There is no
 # cut: the walls come into the frame at 66.3 s and have closed by 70, when the
 # lens comes to rest, and the surf goes small behind them as a quiet room opens. The room is ashore, and
@@ -370,16 +373,17 @@ def render(cache, output):
         env = smooth(t / .55) * smooth((length - t) / .95)
         place(name, at, sound / np.std(sound) * env, level, pan, .20, None, sea)
 
-    def thump(name, at, f0, f1, level, length=2.6, decay=2.1, pan=0, room=.3):
+    def thump(name, at, f0, f1, level, length=2.6, decay=2.1, pan=0, room=.3, near=0., dice=rng):
         t = clock(length)
         phase = TAU * (f1 * t + (f0 - f1) * (1 - np.exp(-9 * t)) / 9)
-        skin = noise(len(t), 60, 420) * np.exp(-t * 20) * .35
-        place(name, at, (np.sin(phase) * np.exp(-decay * t) + skin) * smooth(t / .006), level, pan, room)
+        skin = noise(len(t), 60, 420, dice) * np.exp(-t * 20) * .35
+        place(name, at, (np.sin(phase) * np.exp(-decay * t) + skin) * smooth(t / .006), level, pan, room, near=near)
 
     # ---- Music ------------------------------------------------------------
     for k, (at, bass, voicing, amp) in enumerate(CHORDS):
         length = film_time(CHORDS[k + 1][0] if k + 1 < len(CHORDS) else 50.3 + END) - film_time(at)
-        below = float(curve(UNDER, at + .1))
+        # The first one over the sea starts while her eye is still opening, but it belongs to the air.
+        below = 0. if at == GAPS[1] + SKIPPED else float(curve(UNDER, at + .1))
         sea = .55 * below
         lead = .10 if amp > .8 else .30
         strings("Low strings", at - lead, length, bass, .060 * amp, 0, .30 if amp > .8 else .7, 1.4, .8, 4, sea)
@@ -496,7 +500,7 @@ def render(cache, output):
             drop = (np.sin(TAU * (f0 * t + sweep * t * t)) + .71 * noise(len(t), 1000, 5430, dice)) * np.exp(-decay * t)
             out += fftconvolve(hits, drop)[:N] * gate * gain
         # Below: pressure, a filtered memory of the surface, and slow creaks.
-        near = 1 - .5 * smooth((T - 22.5) / 1) * smooth((36 - T) / .1)
+        near = 1 - .5 * smooth((T - 22.5) / 1) * smooth((37.5 - T) / 1.5)
         out += noise(N, 30, 105, dice) * wet * .030
         out += noise(N, 110, 420, dice) * wet * near * (.75 + .25 * np.sin(.83 * T + ch)) * .013
         out += noise(N, 700, 1500, dice) * wet * near * .0016
@@ -563,11 +567,14 @@ def render(cache, output):
 
     thump("Downbeat", 58.5, 56, 36, .13, 3, 1.4)
     thump("Downbeat", 42 + RIDE, 58, 36.7, .20, 3, 1.5)
-    for beat in range(6):                              # the close-up has a pulse
+    # The close-up has a pulse, and it slows. The last one falls as the lid is down: alone in
+    # the dark, close to the ear. Its draws are its own.
+    for beat in range(7):
+        loud, near, dice = (1.8, 1., np.random.default_rng(2825)) if beat == 6 else (1, 0., rng)
         for off, level in ((0, .085), (.24, .052)):
-            thump("Heartbeat", 22.72 + beat * .95 + off, 58, 41, level, .7, 8, .05, .1)
+            thump("Heartbeat", 22.72 + beat * (.85 + .0106 * beat) + off, 58, 41, level * loud, .7, 8, .05, .1, near, dice)
     # Reverse swells pull across the cuts out of air and into it.
-    for at, length, level, lo, hi in ((13.4, 1.6, .055, 90, 900), (27.2, 1.3, .028, 90, 600), (50.9, 1.6, .040, 90, 900),
+    for at, length, level, lo, hi in ((13.4, 1.6, .055, 90, 900), (26.95, 1.3, .028, 90, 600), (50.9, 1.6, .040, 90, 900),
                                        (57.2, 1.3, .026, 200, 2400), (40.6 + RIDE, 1.4, .034, 120, 1500), (42.35 + RIDE, 1.2, .030, 700, 7000)):
         t = clock(length)
         place("Swell", at, noise(len(t), lo, hi) * (t / length) ** 2.6 * smooth((length - t) / .03), level, 0, .35)
@@ -738,9 +745,11 @@ def render(cache, output):
     # Under water nothing sharp survives. Music keeps a little of its air.
     fade = smooth(T / .5) * smooth((50.96 + END - T) / 1.5)
 
+    hush = uniform_filter1d(curve(HUSH, T), int(.08 * SR))
+
     def under(bus):
         for k, x in enumerate(bus):
-            x = x * (1 - .78 * wet) + low(x, 1900, 2) * (.78 * wet)
+            x = (x * (1 - .78 * wet) + low(x, 1900, 2) * (.78 * wet)) * hush
             bus[k] = sosfilt(butter(2, 27, btype="highpass", fs=SR, output="sos"), x)
         return bus
 

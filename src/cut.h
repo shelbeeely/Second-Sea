@@ -234,4 +234,21 @@ struct Cut {
     float height()const{return 368-(horizon-lamp.y)/size;}
     float base()const{return lamp.y+368*size;}
     float fade()const{return ss(0,1.35f,t)*ss(50.95f,50.10f,close);}
+    // From her eye to the sea. She shuts it, and the light goes down with the lid, first at
+    // the edges of the frame and last on the eye itself. What opens on the other side of the cut
+    // is a gaze: two lids out of focus, close to the lens, that part at the horizon.
+    float lid()const{return shot==4?ss(27.75f,28.25f,t):0;}
+    float shutterAt(float x,float y)const{
+        if(shot==4){
+            const float far=min(1.f,len(P{(x-835-70*u)/1100,(y-470+26*u)/560}));
+            return 1-.90f*ss(27.90f-.14f*far,28.40f-.10f*far,t)-.075f*ss(28.30f,28.5f,t);
+        }
+        if(shot!=6||t>37)return 1;
+        // The lids still overlap when the picture changes, and part last in the corners. The upper one has the longer way.
+        const float k=(t-36)/.92f,side=sq((x-960)/960),soft=60+170*ss(0,.7f,k),go=k*(.42f+.58f*k),wide=1-.24f*side;
+        const float over=soft*(.58f*ss(.42f,0,k)+.95f*side*ss(.85f,0,k));
+        return ss(-soft,soft,y-horizon+1330*go*go*wide-over)*ss(-soft,soft,horizon+640*go*wide-over-y);
+    }
+    // An eye that comes out of the dark is dazzled at first.
+    float dazzle()const{return shot==6?1+1.6f*ss(37.1f,36.2f,t):1;}
 };

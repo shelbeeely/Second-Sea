@@ -82,9 +82,10 @@ class Edit(unittest.TestCase):
             self.assertLess(np.abs(a.mean(axis=(0, 1))-b.mean(axis=(0, 1))).max(), 5, n)
 
     def test_exposure_is_continuous(self):
-        # Away from cuts, notes and lightning, no shot may flicker. The last
+        # Away from cuts, notes and lightning, no shot may flicker. She shuts her eye from
+        # 486 and the sea is clear by 531: see test_eyelid. The last
         # shot begins at 1188, and nothing may show there: no cut, no flash.
-        for first in (100, 300, 492, 618, 700, 840, 912, 930, 970, 1020, 1122, 1154, 1184, 1186, 1224, 1272, 1468):
+        for first in (100, 300, 482, 532, 618, 700, 840, 912, 930, 970, 1020, 1122, 1154, 1184, 1186, 1224, 1272, 1468):
             frames = render_raw(range(first, first+4), 4).astype(float)
             self.assertLess(abs(np.diff(frames.mean(axis=(1,2,3)))).max(), 1.5, first)
 
@@ -129,9 +130,9 @@ class Edit(unittest.TestCase):
         self.assertLess(brass(desk), .03)
 
     def test_the_way_down(self):
-        # The city that shines in her eye shines in the next picture too: green light in
-        # the water under the lens, then the lamps themselves, all the way down.
-        ids = [503, 504, 595, 680, 840, 1060]
+        # The city that shines in her eye until she shuts it is there when the next picture has
+        # opened too: green light in the water under the lens, then the lamps themselves, all the way down.
+        ids = [485, 522, 595, 680, 840, 1060]
         eye, first, town_, lock, whale, all_ = render_raw(ids, 4).astype(float)
         green = lambda f, box: f[box][..., 1].mean()-f[box][..., 2].mean()
         under, near = (slice(150, 200), slice(20, 460)), (slice(196, 204), slice(200, 340))
