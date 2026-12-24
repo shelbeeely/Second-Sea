@@ -85,11 +85,23 @@ struct View {
     V local(V d)const{return{dot(d,right),d.y,dot(d,fwd)};}
     P project(V p)const{V q=local(p-eye);q.z=max(q.z,1.f);return{center.x+F*q.x/q.z,center.y-F*q.y/q.z};}
 };
+// A moment of the clock: one of its 24 pictures a second, and how far on from there
+// towards the next, from 0 up to 1. A plain frame number is a moment too.
+struct Moment {
+    int frame;float part;
+    Moment(int f,float on=0):frame(f),part(on){}
+    // Picture n of the film at `rate` pictures a second, and how far its shutter has been open
+    // since, 0 to 1. It is open for half a picture, and every cut comes a whole number of
+    // pictures into the film at any rate, so none of it ever falls into the next shot.
+    static Moment of(int n,int rate=FPS,float open=0){const int on=n*FPS;return{onClock(on/rate),(on%rate+.5f*FPS*open)/rate};}
+};
 struct Cut {
     // The two without a name stand for the gaps the film steps over: see core.h.
     static constexpr int marks[]={0,144,252,GAPS[0],GAPS[0]+SKIPPED,GAPS[1],GAPS[1]+SKIPPED,1044+RIDE*FPS,COUNT};
     static constexpr const char* names[]={"Open water","The call","Undertow","","Iris","","The second sea","The bottle"};
     int frame,shot;
+    float part;                                     // of the way to the next frame of the clock
+    int seed;                                       // for noise of sampling and grain: the frame of the clock, and a number of its own in between
     bool held=false;                                // the farewell still running, for the inside of the glass
     float t,u,local,late,close;                     // `late` leaves the ride out: the clock of the sign. `close` is that of the last seconds
     float skyX=0,skyY=0,horizon=560;
@@ -111,11 +123,12 @@ struct Cut {
     // The optic turns one panel per beat. A panel is square-on to the lens at
     // every note of the call, so the flash is the mechanism, not an overlay.
     float spin()const{return yaw+(t-6.75f)/.75f*PI/3;}
-    Cut(int f,bool sea=false):frame(f),shot(0),t(f/float(FPS)),late(f/float(FPS)-RIDE),close(late-DRAW),pull(f/float(FPS)){
-        while(shot<7&&f>=marks[shot+1])shot++;
+    Moment now()const{return{frame,part};}
+    Cut(Moment m,bool sea=false):frame(m.frame),shot(0),part(m.part),seed(frame+int(part*8192)*4096),t((frame+part)/FPS),late(t-RIDE),close(late-DRAW),pull(t){
+        while(shot<7&&frame>=marks[shot+1])shot++;
         if(sea&&shot==7){held=true;shot=6;}
         local=t-marks[shot]/float(FPS);
-        u=(f-marks[shot])/float(marks[shot+1]-marks[shot]);
+        u=(frame-marks[shot]+part)/float(marks[shot+1]-marks[shot]);
         flash=note(6.75f)+note(7.5f)+note(9,.73f)+note(37.5f)+note(38.25f)+note(39.75f,.7f)+note(46.5f+RIDE+DRAW)+note(47.25f+RIDE+DRAW)+note(48.75f+RIDE+DRAW,.7f);
         // Her answer swells into each note and out of it. An iris is not a shutter.
         auto swell=[&](float onset,float sustain){return ss(onset-.30f,onset+.02f,t)*ss(onset+sustain+.45f,onset+sustain-.11f,t);};

@@ -20,7 +20,8 @@ void Plate::stage(){
     if(c.shot==0){
         // The solver's anchor rides the same swell. Position is fixed at sea.
         auto motion=readData<float>(cache+"/buoy.bin",144*4);
-        const float* q=motion.data()+c.frame*4;
+        const Near n(c.now(),0,144);float q[4]={};
+        for(int k=0;k<4;k++)for(int i=0;i<4;i++)q[i]+=n.w[k]*motion[(n.first+k)*4+i];
         V at=V{-360,SEA,905};
         float swell=ocean.height({at.x,at.z},14);
         at=at+V{q[0]*World::BUOY,swell-3.2f,0};
@@ -45,12 +46,13 @@ void Plate::stage(){
 
 template<class Keep> void Plate::trace(const Scene& scene,const View& view,const Rig& g,float x0,float y0,float x1,float y1,int spp,Keep keep){
     int a=max(0,int(x0*s)),b=min(w,int(x1*s)+1),top=max(0,int(y0*s)),bot=min(h,int(y1*s)+1);
+    spp=rays(spp);const int from=turn*spp;
     for(int j=top;j<bot;j++)for(int i=a;i<b;i++){
         V sum;float cover=0;
         for(int k=0;k<spp;k++){
             // R2 sequence, rotated per pixel. No two workers share a stream.
-            uint32_t seed=hash32(i*73856093u^j*19349663u^uint32_t(c.frame)*83492791u)+k*4099u;
-            float jx=fract(rnd(hash32(i+j*w))+.7548777f*(k+1)),jy=fract(rnd(hash32(i+j*w)+7)+.5698403f*(k+1));
+            uint32_t seed=hash32(i*73856093u^j*19349663u^uint32_t(c.seed)*83492791u)+k*4099u;
+            float jx=fract(rnd(hash32(i+j*w))+.7548777f*(from+k+1)),jy=fract(rnd(hash32(i+j*w)+7)+.5698403f*(from+k+1));
             float x=(i+jx)*px,y=(j+jy)*px;
             V d=view.ray(x,y);Hit hit;
             if(!scene.nearest(view.eye,d,hit)){if(k==2&&cover==0)break;continue;}
@@ -90,15 +92,15 @@ void Plate::drowned(){
     g.key=V{.16f,.62f,.72f}*(1.5f*day);g.zenith=V{.030f,.150f,.180f}*day;g.ground=V{.016f,.420f,.230f}*c.city;
     g.mark[0]=c.mark[0];g.mark[1]=c.mark[1];std::copy(c.arch,c.arch+5,g.arch);g.spot=dive.glow();g.beam=dive.beam;g.at=dive.head;
     vector<float> stop(img.size(),1e6f);                         // where the water ends, for the beam
-    const float k=c.size;const int spp=6;
+    const float k=c.size;const int spp=rays(6),from=turn*spp;
     // The rock dissolves into the water itself, never into the streets behind.
     int a=max(0,int((c.lamp.x-640*k)*s)),b=min(w,int((c.lamp.x+760*k)*s)+1),top=max(0,int((c.line-(c.held?90:30))*s));
     for(int j=top;j<h;j++)for(int i=a;i<b;i++){
         if((j+.5f)*px<lap((i+.5f)*px))continue;
         V sum,mist=behind.tap(6,(i+.5f)*px,(j+.5f)*px);float cover=0;
         for(int q=0;q<spp;q++){
-            uint32_t seed=hash32(i*73856093u^j*19349663u^uint32_t(c.frame)*83492791u)+q*4099u;
-            float jx=fract(rnd(hash32(i+j*w))+.7548777f*(q+1)),jy=fract(rnd(hash32(i+j*w)+7)+.5698403f*(q+1));
+            uint32_t seed=hash32(i*73856093u^j*19349663u^uint32_t(c.seed)*83492791u)+q*4099u;
+            float jx=fract(rnd(hash32(i+j*w))+.7548777f*(from+q+1)),jy=fract(rnd(hash32(i+j*w)+7)+.5698403f*(from+q+1));
             V d=cam.ray((i+jx)*px,(j+jy)*px);Hit hit;
             if(!set.nearest(cam.eye,d,hit)){if(q==2&&cover==0)break;continue;}
             V p=cam.eye+d*hit.t;

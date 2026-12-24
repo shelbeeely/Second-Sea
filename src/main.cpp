@@ -14,17 +14,30 @@
 #include <chrono>
 
 // One function per shot layer, in depth order. Nothing is cached between
-// frames, so any frame can be rendered alone.
-void Plate::draw(unsigned char* buf){
+// frames, so any frame can be rendered alone. Rain and print come after the shutter.
+void Plate::draw(){
     switch(c.shot){
-    case 0:birds();scene();shaft(true);glare();rain();break;
-    case 1:sky();lighthouse();glare();rain();break;
+    case 0:birds();scene();shaft(true);glare();break;
+    case 1:sky();lighthouse();glare();break;
     case 2:abyss();whale(c.whales[0]);snow(900,1);break;
     case 4:abyss();whale(c.whales[0]);focus({835+70*c.u,470-26*c.u},300,1150,11);snow(700,1);break;
     case 6:split();break;
     case 7:bottle();break;
     }
-    print(buf);
+}
+// One picture: the mean of the light at so many moments while the shutter is open. The
+// moment the picture stands for comes last. It is the one that brings the rain and is printed.
+static void expose(unsigned char* buf,int n,int w,const char* cache,const Options& ask){
+    vector<V> sum;const int many=ask.shutter;
+    for(int k=many-1;k>=0;k--){
+        Plate plate(Moment::of(n,ask.rate,k/float(many)),w,cache);
+        plate.many=many;plate.turn=k;if(many>1)plate.lasts=.5f/(ask.rate*many);
+        plate.draw();
+        if(many>1){sum.resize(plate.img.size());for(size_t i=0;i<sum.size();i++)sum[i]+=plate.img[i]/many;}
+        if(k)continue;
+        if(many>1){plate.img.swap(sum);vector<V>().swap(sum);}
+        plate.rain(many>1?FPS/float(ask.rate):1);plate.print(buf);
+    }
 }
 int main(int argc,char** argv){
 #ifdef __AVX2__
@@ -54,8 +67,6 @@ int main(int argc,char** argv){
         return 2;
     }
     if(ask.pixel){fprintf(stderr,"--shape is not built yet\n");return 2;}
-    if(ask.rate!=FPS){fprintf(stderr,"--rate is not built yet\n");return 2;}
-    if(ask.shutter>1){fprintf(stderr,"--shutter is not built yet\n");return 2;}
     if(!ask.grade.empty()||!ask.light.empty()){fprintf(stderr,"--grade is not built yet\n");return 2;}
     int w=atoi(argv[2]),h=w*HEIGHT/WIDTH,frames=int(wanted.size());
     if(w<160||w>7680||w%80)return 2;
@@ -63,8 +74,8 @@ int main(int argc,char** argv){
     vector<int> order(frames);bool coast=false,city=false,title=false,last=false;
     for(int i=0;i<frames;i++){
         const int f=atoi(wanted[i].c_str());
-        if(f<0||f>=FRAMES)return 2;
-        Cut c(order[i]=onClock(f));coast|=c.size>0||c.shot==7;city|=c.shot==6||(c.shot==7&&c.pull.traced<1);last|=c.shot==7;title|=c.shot==7||(c.shot==6&&c.late>=Hoist::FROM);
+        if(f<0||f>=FRAMES*ask.rate/FPS)return 2;
+        Cut c(Moment::of(order[i]=f,ask.rate));coast|=c.size>0||c.shot==7;city|=c.shot==6||(c.shot==7&&c.pull.traced<1);last|=c.shot==7;title|=c.shot==7||(c.shot==6&&c.late>=Hoist::FROM);
     }
     if(coast)world();
     if(city)town();
@@ -76,13 +87,14 @@ int main(int argc,char** argv){
     // One frame to a core. Each worker takes the next frame as soon as it is
     // free, and frames leave in the order they were asked for.
     // A worker needs up to 95 bytes a pixel, or 125 while the last shot still has
-    // the sea of the one before it to draw. Leave a third of the memory alone.
-    const double room=double(sysconf(_SC_PHYS_PAGES))*sysconf(_SC_PAGESIZE)*.66/((last?125.:95.)*w*h);
+    // the sea of the one before it to draw. A shutter keeps the sum of its moments, 12
+    // more. Leave a third of the memory alone.
+    const double room=double(sysconf(_SC_PHYS_PAGES))*sysconf(_SC_PAGESIZE)*.66/((last?125.:95.)+(ask.shutter>1?12:0))/(double(w)*h);
     int jobs=max(1,min({frames,omp_get_max_threads(),int(min(room,1e6))})),done=0;bool failed=false;
     #pragma omp parallel for num_threads(jobs) schedule(dynamic,1) ordered
     for(int i=0;i<frames;i++){
         vector<unsigned char> buf(size_t(w)*h*3);
-        if(!failed){Plate plate(order[i],w,argv[1]);plate.draw(buf.data());}
+        if(!failed)expose(buf.data(),order[i],w,argv[1],ask);
         #pragma omp ordered
         {
             if(!failed&&fwrite(buf.data(),1,buf.size(),stdout)!=buf.size())failed=true;

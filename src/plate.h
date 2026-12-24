@@ -4,6 +4,17 @@
 #include "solid.h"
 #include "sights.h"
 
+// Between two baked pictures, two before and two after count, weighed by Catmull-Rom.
+// Where a run of them ends, one or two are missing, for the next belong to another shot
+// or were never baked. There it is the cubic through the last four that are left.
+struct Near {
+    int first;float w[4];
+    Near(Moment m,int from,int end):first(std::clamp(m.frame-1,from,end-4)){
+        const float x=m.frame-first+m.part,u=x-1;
+        if(u>=0&&u<=1){w[0]=.5f*u*(u*(2-u)-1);w[1]=.5f*(u*u*(3*u-5)+2);w[2]=.5f*u*(u*(4-3*u)+1);w[3]=.5f*u*u*(u-1);}
+        else for(int k=0;k<4;k++){w[k]=1;for(int q=0;q<4;q++)if(q!=k)w[k]*=(x-q)/(k-q);}
+    }
+};
 // The Blender ocean tile, prefiltered. Each level keeps mean slope, height and
 // the slope variance that was averaged away, so distant water turns into
 // roughness instead of aliasing.
@@ -35,6 +46,25 @@ struct Ocean {
             }
             mip.push_back(std::move(b));
         }
+    }
+    // The sea between four baked pictures. Slopes add up and normals do not, so the slopes are
+    // blended and made into a normal of length one again.
+    static vector<V> blend(const vector<V> (&near)[4],const float* w){
+        vector<V> out(near[0].size());
+        for(size_t i=0;i<out.size();i++){
+            V a;for(int k=0;k<4;k++){const V n=near[k][i];const float f=w[k]/sqrtf(max(.05f,1-n.x*n.x-n.y*n.y));a+=V{n.x*f,n.y*f,n.z*w[k]};}
+            const float f=1/sqrtf(1+a.x*a.x+a.y*a.y);out[i]={a.x*f,a.y*f,a.z};
+        }
+        return out;
+    }
+    // Frames of the clock with a sea in them, first and end of each run.
+    static constexpr int BAKED[][2]={{0,144},{252,GAPS[0]},{GAPS[1]+SKIPPED,1656}};
+    static vector<V> at(Moment m,const std::string& cache){
+        auto read=[&](int f){char name[16];snprintf(name,sizeof name,"/sea%04d.bin",f);return readData<V>(cache+name,65536);};
+        if(m.part>0)for(auto run:BAKED)if(m.frame>=run[0]&&m.frame<run[1]){
+            const Near n(m,run[0],run[1]);return blend({read(n.first),read(n.first+1),read(n.first+2),read(n.first+3)},n.w);
+        }
+        return read(m.frame);
     }
     Cell tap(int l,float u,float v)const{
         int n=256>>l;u=u*n-.5f;v=v*n-.5f;
@@ -163,6 +193,24 @@ struct Plate : Canvas {
     Cut c;
     std::string cache;
     struct Drop {V pos,vel;float radius;};
+    // The rain between two of its pictures. Both list the drops in the order they fell from the
+    // cloud, and a drop keeps its size. Of the few with the same one, the next comes two metres
+    // behind, so where it is due tells them apart. It takes the smooth path from here to there.
+    // A drop that is gone by the next picture keeps its speed until then, and a new one is
+    // there from when it left the cloud. A picture is .04 s to Blender's particles.
+    static vector<Drop> fall(const vector<Drop>& now,const vector<Drop>& next,float x){
+        constexpr float STEP=.04f,CLOUD=11;
+        vector<Drop> out;out.reserve(now.size()+200);size_t j=0;const float y=1-x;
+        for(const Drop& a:now){
+            const V due=a.pos+a.vel*STEP;size_t k=j;
+            while(k<next.size()&&(next[k].radius!=a.radius||dot(next[k].pos-due,next[k].pos-due)>.01f))k++;
+            if(k==next.size()){out.push_back({a.pos+a.vel*(STEP*x),a.vel,a.radius});continue;}
+            const Drop& b=next[k];j=k+1;
+            out.push_back({a.pos*(y*y*(1+2*x))+b.pos*(x*x*(3-2*x))+(a.vel*y-b.vel*x)*(STEP*x*y),mix(a.vel,b.vel,x),a.radius});
+        }
+        for(;j<next.size();j++){Drop b=next[j];b.pos=b.pos-b.vel*(STEP*y);if(b.pos.z<=CLOUD)out.push_back(b);}
+        return out;
+    }
     vector<Drop> drops;
     Ocean ocean;
     Caustics net;
@@ -177,16 +225,18 @@ struct Plate : Canvas {
     vector<float> fore,hid;       // what stands nearer than a whale swims, for passing behind
     V dark=rgb(0x06111d),haze;
     float squall;
-    Plate(int f,int width,const std::string& dir,bool sea=false):Canvas(width),c(f,sea),cache(dir),dive(c.t){
-        char buf[64];
+    // With an open shutter a picture is made of `many` moments, and this is number `turn`, which
+    // stands for `lasts` seconds. They share the rays of a pixel out between them and each takes
+    // its own part of the pattern, so many of them cost little more than one.
+    int many=1,turn=0;float lasts=0;
+    int rays(int all)const{return (all+many-1)/many;}
+    Plate(Moment f,int width,const std::string& dir,bool sea=false):Canvas(width),c(f,sea),cache(dir),dive(c.t){
         if(!c.under()&&c.shot!=7){
-            snprintf(buf,sizeof buf,"/rain%03d.bin",(f-Cut::marks[c.shot]+13*c.shot)%288);
-            drops=readData<Drop>(cache+buf);
+            auto read=[&](int n){char name[16];snprintf(name,sizeof name,"/rain%03d.bin",n);return readData<Drop>(cache+name);};
+            const int n=(c.frame-Cut::marks[c.shot]+13*c.shot)%288;
+            drops=read(n);if(c.part>0)drops=fall(drops,n<287?read(n+1):vector<Drop>(),c.part);
         }
-        if(c.shot!=1&&c.shot!=4&&c.shot!=7){
-            snprintf(buf,sizeof buf,"/sea%04d.bin",f);
-            ocean.load(readData<V>(cache+buf,65536),c.t);
-        }
+        if(c.shot!=1&&c.shot!=4&&c.shot!=7)ocean.load(Ocean::at(f,cache),c.t);
         squall=(.33f*bell((c.t-3.39f)*20)+.62f*bell((c.t-3.65f)*12)+.31f*bell((c.t-3.81f)*8)
             +1.15f*bell((c.t-9.98f)*26)+.75f*bell((c.t-10.17f)*13));
         if(c.shot>1)net.build(c.t*.9f);
@@ -209,7 +259,7 @@ struct Plate : Canvas {
     void birds();
     void whale(Whale w);
     void water();
-    void rain();
+    void rain(float open=1);       // how long the shutter is, against that of the film at 24
     void abyss();
     void skyline();
     void snow(int count,float light);
@@ -219,5 +269,5 @@ struct Plate : Canvas {
     void hoist();                  // the sign, and the water coming off it
     void focus(P at,float sharp,float soft,float blur);
     void print(unsigned char* buf);
-    void draw(unsigned char* buf);
+    void draw();
 };

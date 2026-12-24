@@ -2,8 +2,10 @@
 #include "plate.h"
 // Perspective shutter trails from Blender world-space position and velocity.
 // A particle whose center crosses z=0 turns into an expanding impact ring.
-void Plate::rain(){
-    if(c.rain<.03f)return;
+// It is drawn once for a whole picture, after the shutter: the trail is what an open
+// shutter makes of it. One open for less time has shorter trails, and as much light in them.
+void Plate::rain(float open){
+    if(c.shot>1||c.rain<.03f)return;
     float horizon=c.shot==1?460:c.horizon;
     float camera=3.8f,F=1150;
     for(const Drop& d:drops){
@@ -32,8 +34,8 @@ void Plate::rain(){
         }else{
             if(x< -72||x>WIDTH+120||y< -5||y>HEIGHT+106)continue;
             P movement={d.vel.x*mag-(x-960)*d.vel.y/z,-d.vel.z*mag-(y-horizon)*d.vel.y/z};
-            P a={x,y},b=a-movement*.0191f;
-            line(a,b,.34f+r*.62f+near*.85f,tint,alpha*(1-.62f*near),true,.55f);
+            P a={x,y},b=a-movement*(.0191f*open);
+            line(a,b,.34f+r*.62f+near*.85f,tint,alpha*(1-.62f*near)/open,true,.55f);
         }
     }
 }

@@ -108,7 +108,7 @@ void Plate::hoist(){
     };
     // ---- the sign itself, above the water and below it, into its own plate
     vector<V> ink(img.size());vector<float> mask(img.size());
-    const int spp=s>1.4f?2:s>.7f?3:4;const float SWELL=1.10f;       // water magnifies what is in it
+    const int spp=rays(s>1.4f?2:s>.7f?3:4),from=turn*spp;const float SWELL=1.10f;       // water magnifies what is in it
     box(SX-600*SK*SWELL,0,SX+600*SK*SWELL,HEIGHT,[&](V& back,float cx,float cy){
         const int i=std::clamp(int(cx*s),0,w-1),j=std::clamp(int(cy*s),0,h-1);
         const bool wet=cy>edge[i];
@@ -116,7 +116,7 @@ void Plate::hoist(){
         const Sign::Light A=lit((cx-SX)/SK);
         V sum;float got=0;
         for(int q=0;q<spp;q++){
-            const float x=cx+(fract(.7548777f*(q+.5f))-.5f)*px,y=cy+((q+.5f)/spp-.5f)*px,down=y-edge[i];
+            const float x=cx+(fract(.7548777f*(from+q+.5f))-.5f)*px,y=cy+((many>1?fract(.5698403f*(from+q+.5f)):(q+.5f)/spp)-.5f)*px,down=y-edge[i];
             // Under water the surface meets the sign at the lens line, and the swell bends it.
             const float stir=wet?(1.2f+3.2f*expf(-down/55))*field.n(x*.021f+t*1.3f,y*.050f-t*.9f):0,grow=wet?mix(1.f,1/SWELL,ss(0,60,down)):1;
             const float X=(x-SX)/SK*(wet?1/1.03f:1)+stir,Y=wet?-down*grow/SK+.5f*stir:G::EYE-(y-HY)/SK;
@@ -231,7 +231,7 @@ void Plate::hoist(){
             return 0;
         }
         if(lip.y+G::rise(lip.x,t)-low-y>lip.drop)return 0;              // it struck a lower part of the letter
-        half=.5f*(full*2.f+max(0.f,abs(v)*.0085f));at=place(x,y);air=true;return 1;
+        half=.5f*(full*2.f+max(0.f,abs(v)*.0085f/many));at=place(x,y);air=true;return 1;
     };
     for(const Sign::Lip& lip:S.lips){
         const float born=G::clears(lip.y,lip.x);if(born>t)continue;
@@ -294,7 +294,7 @@ void Plate::hoist(){
             const float X=r(-560,560),e=mix(40.22f,41.3f,sqrtf(r())),a=t-e,vy=r(40,175)*(.45f+.55f*r()),vx=r(-30,30),z=r(),y=-G::rise(X,e);
             if(a<=0||metal(X,y)>4)continue;
             const float up=vy*a-.5f*G::FALL*a*a;if(up<0)continue;
-            const P q=place(X+vx*a,up);const float vv=abs(vy-G::FALL*a)*.008f;
+            const P q=place(X+vx*a,up);const float vv=abs(vy-G::FALL*a)*.008f/many;
             bead({q.x,q.y-vv-.4f},{q.x,q.y+vv+.4f},.35f+.95f*z*z*z,.9f,0);
         }
         const float breath=ss(40.25f,40.8f,t)*ss(42.6f,41.3f,t);

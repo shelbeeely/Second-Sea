@@ -63,7 +63,7 @@ void Plate::print(unsigned char* buf){
         const float left=ember>0?max(fade,ember/(1+sq(((i+.5f)*px-c.lamp.x)/34)+sq(((j+.5f)*px-c.lamp.y)/26))):fade;
         float y=luma(p);
         p=mix(p,white*y,.035f+.2f*ss(.65f,7,y));
-        float grain=(rnd(id+c.frame*187163u)+rnd(id+747399u+c.frame*467117u)-1)*(.009f+.009f*ss(0,.28f,y));
+        float grain=(rnd(id+c.seed*187163u)+rnd(id+747399u+c.seed*467117u)-1)*(.009f+.009f*ss(0,.28f,y));
         auto byte=[&](float x){
             x=max(x,0.f);x=x*x/(x+.0050f);
             // Soft shoulder and raised toe. Keep the low end out of crushed black.

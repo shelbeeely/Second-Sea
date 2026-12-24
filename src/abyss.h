@@ -26,11 +26,11 @@ void Plate::abyss(){
             return norm(v*BEND-n*(BEND*cosi-sqrtf(max(0.f,k))));
         };
         float k0;V aim=bend(norm(V{(lampAt.x-up.x)/F,1,(lampAt.y-up.y)/F}),{0,1,0},k0);
-        const int sub=3;
+        const int sub=rays(3),from=turn*sub;
         box(0,0,WIDTH,HEIGHT,[&](V& out,float x0,float y0){
             V sum;
             for(int q=0;q<sub;q++){
-                float x=x0+(fract(.7548777f*(q+.5f))-.5f)*px,y=y0+(fract(.5698403f*(q+.5f))-.5f)*px;
+                float x=x0+(fract(.7548777f*(from+q+.5f))-.5f)*px,y=y0+(fract(.5698403f*(from+q+.5f))-.5f)*px;
                 V d={(x-up.x)/F,1,(y-up.y)/F};
                 float wide=sqrtf(dot(d,d)),dist=H,foot=dist/F*px,depth=dist*wide;
                 P at={d.x*dist+c.t*7,d.z*dist+c.t*4};
@@ -176,7 +176,7 @@ void Plate::skyline(){
     murk.day=day;murk.lights();
     fore.assign(img.size(),0);hid.assign(img.size(),0);
     const float among=c.whales.size()>1?c.whales[1].among:0;
-    const int spp=5;
+    const int spp=rays(5),from=turn*spp;
     int first=max(0,int((c.line-(c.held?90:24))*s));
     vector<int> surface(w,0);
     for(int i=0;i<w;i++)surface[i]=max(0,int(lap((i+.5f)*px)*s)-1);
@@ -185,9 +185,9 @@ void Plate::skyline(){
         if(j<surface[i])continue;
         V light;
         uint32_t cell=hash32(i*73856093u^j*19349663u);
-        float jitter=rnd(cell+c.frame*7717u),reach=0,through;
+        float jitter=rnd(cell+c.seed*7717u),reach=0,through;
         for(int k=0;k<spp;k++){
-            float jx=fract(rnd(cell)+.7548777f*(k+1)),jy=fract(rnd(cell+7)+.5698403f*(k+1));
+            float jx=fract(rnd(cell)+.7548777f*(from+k+1)),jy=fract(rnd(cell+7)+.5698403f*(from+k+1));
             V d=c.town.ray((i+jx)*px,(j+jy)*px);Hit hit;
             if(!streets.nearest(c.town.eye,d,hit)){reach+=3600;continue;}
             // The mountain is drawn after the city, as part of the coast. What stands well

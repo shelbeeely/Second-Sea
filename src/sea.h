@@ -17,14 +17,14 @@ void Plate::water(){
     const float facing=.22f+.78f*sq(clamp(cosf(c.turn)*.5f+.5f)),lit=.26f+.10f*rig.key.y+.35f*c.clear*moonlight;
     const V froth=(air.at(960,level*.6f,500)*1.15f+rig.key*.30f)*(.8f+.4f*lit);
     // Three samples a pixel: crests are grazing-angle edges and shimmer at one.
-    const int spp=3;
+    const int spp=3,part=rays(spp),from=turn*part;
     // The sea in the glass ends sooner than the open one. While the walls close,
     // what lies beyond that edge goes off into haze, and the moon's path with it.
     const float ebb=c.held?ss(43.8f,44.55f,c.pull.clock):0,edge=c.held?c.pull.brink():0;
     vector<V> far(w);
     for(int i=0;i<w;i++)far[i]=mix(air.at((i+.5f)*px,level-9,46),haze,.25f);
     auto sample=[&](int i,int j,int pass)->V{
-        float x=(i+fract(.7548777f*(pass+.5f)))*px,y=(j+(pass+.5f)/spp)*px,v=max(.30f,y-level);
+        float x=(i+fract(.7548777f*(pass+.5f)))*px,y=(j+(many>1?fract(.5698403f*(pass+.5f)):(pass+.5f)/spp))*px,v=max(.30f,y-level);
         V ray=cam.right*((x-960)/F)+V{0,-v/F,0}+cam.fwd;
         float depth=H*F/v;
         if(depth>26000)depth=26000;
@@ -85,7 +85,7 @@ void Plate::water(){
             if(f>0&&miss<150&&(c.shot!=0||f<9000)){
                 V sum;float got=0;const int rays=c.shot==6?3:1;
                 for(int k=0;k<rays;k++){
-                    uint32_t seed=hash32(i*83492791u^j*73856093u^uint32_t(c.frame)*19349663u)+k*977+pass*7001;
+                    uint32_t seed=hash32(i*83492791u^j*73856093u^uint32_t(c.seed)*19349663u)+k*977+pass*7001;
                     float a=TAU*rnd(seed),r=.30f*sigma*sqrtf(-2*logf(max(1e-4f,rnd(seed+1))));
                     V d=norm(mirrorRay+V{r*cosf(a),abs(r*sinf(a)),r*sinf(a)});
                     Hit hit;V o=p+V{0,1.5f,0};
@@ -142,7 +142,7 @@ void Plate::water(){
         return mix(out,far[i],fog);
     };
     for(int j=j0;j<j1;j++)for(int i=0;i<w;i++){
-        V sum;for(int k=0;k<spp;k++)sum+=sample(i,j,k);
-        pix(i,j)=sum/spp;
+        V sum;for(int k=0;k<part;k++)sum+=sample(i,j,from+k);
+        pix(i,j)=sum/part;
     }
 }

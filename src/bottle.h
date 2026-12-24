@@ -547,17 +547,21 @@ struct Bottle {
     }
 };
 
-// Two samples find the edges, six more settle them.
+// Two samples find the edges, six more settle them. While the shutter is open the lens draws
+// back here, and hardly anything else moves: so each ray has a moment of its own for the
+// lens, and two moments of the rest show no steps where many would.
 void Plate::bottle(){
     // The sea runs on until the real one, in the glass, has taken its place.
     Pyramid sea;Bottle B(*this);
-    if(c.pull.traced<1){Plate last(c.frame,w,cache,true);last.split();sea.build(last.img,w,h,s,2);B.live=&sea;}
-    const View v=c.view();const float real=c.pull.traced;
+    if(c.pull.traced<1){Plate last(c.now(),w,cache,true);last.many=many;last.turn=turn;last.split();sea.build(last.img,w,h,s,2);B.live=&sea;}
+    const View still=c.view();const float real=c.pull.traced;
+    const Pull then(c.t+lasts);const int least=many>1?max(2,rays(3)):3,most=max(least,rays(9)),from=turn*most;
     for(int j=0;j<h;j++)for(int i=0;i<w;i++){
         V sum;float lo=1e9f,hi=0;int n=0;const uint32_t id=hash32(i+j*w);
-        for(int q=0;q<9;q++){
-            if(q==3&&(hi-lo)<.05f*(hi+.02f))break;
-            const float jx=fract(rnd(id)+.7548777f*(q+1)),jy=fract(rnd(id+7)+.5698403f*(q+1));
+        for(int q=0;q<most;q++){
+            if(q==least&&(hi-lo)<.05f*(hi+.02f))break;
+            const float jx=fract(rnd(id)+.7548777f*(from+q+1)),jy=fract(rnd(id+7)+.5698403f*(from+q+1));
+            View v=still;if(many>1){const float on=fract(rnd(id+13)+.6180340f*(q+1));v.eye=mix(v.eye,then.eye,on);v.center=mix(v.center,then.centre,on);v.F=mix(v.F,then.F,on);}
             V col=B.look(v.eye,v.ray((i+jx)*px,(j+jy)*px),0,0,{(.5f-jx)*px,(.5f-jy)*px});
             const float pk=max({col.x,col.y,col.z});
             if(!(pk<1e6f))continue;
