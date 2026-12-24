@@ -28,11 +28,11 @@ $(CHECKS:%=check-%): check-%: tests/%.cpp src/*.h | bake
 	build/$*
 
 # How bright every scene is for the TV and the phone, against its target, and what to set in
-# src/grade.h to meet it. WIDTH=1920 is slower and nearer to the finished films.
+# src/grade.h to meet it. Two minutes on four cores.
 .PHONY: targets
 targets: tests/grade.cpp src/*.h src/main.cpp | bake
 	$(CXX) $(CXXFLAGS) $(ARCH) -Isrc $< -o build/grade
-	build/grade targets $(or $(WIDTH),960)
+	build/grade targets $(WIDTH)
 
 unit: | bake
 	python3 -m unittest discover -s tests -v

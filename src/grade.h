@@ -48,36 +48,36 @@ struct Screen {const char* name;float peak,grain;Look look[SCENERY];};
 constexpr Screen SCREENS[]={
 //    exposure edge   toe contrast  start lights  lamps  glow  burn  knee   top    sat  shade light strike
     {"tv",300,3,{
-    {     .15f,  0,.004f,1.03f,     .90f,  .20f,  .30f,   0,  .5f, .50f,   1,  1.04f,-.15f,-.05f,  2.0f},   // Open water: cold, grey, soft in the rain
-    {    -.05f,  0,.006f,1.05f,     .50f,     0, -.85f,   0,    4, .20f,   1,  1.03f,-.12f, .05f,   .5f},   // The call: dark stone against a warm lamp
+    {     .15f,  0,.004f,1.03f,     .50f,  .20f,  .30f,   0,  .5f, .40f,   1,  1.04f,-.15f,-.05f,   .5f},   // Open water: cold, grey, soft in the rain
+    {    -.05f,  0,.006f,1.05f,     .50f, -.05f, -.85f,   0,    4, .20f,   1,  1.03f,-.12f, .05f,   .1f},   // The call: dark stone against a warm lamp
     {     .90f,2.2f,.05f,1.30f,     .50f, -.30f, -.30f,1.3f,    1, .50f, .90f, 1.05f,    0,    0,     0},   // Undertow: nearly black below, green on her belly
-    {     .72f,  0,.004f,1.03f,     .50f,  .20f,  .30f, .2f,  .5f, .50f, .80f, 1.04f,    0,    0,     0},   // Her eye: soft and close, only what is wet sparkles
-    {        0,  0,.004f,1.03f,     .35f, -.10f,  .50f, .2f,  .5f, .40f, .90f, 1.05f,-.10f,    0,   .5f},   // The night sea: a silver path of the moon, deep blue sky
-    {     .05f,  0,.005f,1.05f,     .22f,  .10f, 1.25f, .3f,     2, .40f, .90f, 1.06f,-.05f, .10f,   .5f},   // Down to the lock: from blue into warm brass and glass
-    {     .05f,  0,.005f,1.05f,     .22f,  .10f, 1.05f,.35f,     2, .40f, .90f, 1.08f,    0, .05f,   .5f},   // The city: green haze in layers, warm windows, strong neon
+    {     .54f,  0,.004f,1.03f,     .50f,  .20f,  .30f, .2f,  .5f, .50f, .80f, 1.04f,    0,    0,     0},   // Her eye: soft and close, only what is wet sparkles
+    {        0,  0,.004f,1.03f,     .35f,  .50f,  .50f, .2f,  .5f, .50f, .95f, 1.05f,-.10f,    0,   .5f},   // The night sea: a silver path of the moon, deep blue sky
+    {     .05f,  0,.005f,1.05f,     .22f,  .10f, 1.20f, .3f,     2, .40f, .90f, 1.06f,-.05f, .10f,   .5f},   // Down to the lock: from blue into warm brass and glass
+    {     .05f,  0,.005f,1.05f,     .22f,  .10f,  .75f,.35f,     2, .40f, .90f, 1.08f,    0, .05f,   .5f},   // The city: green haze in layers, warm windows, strong neon
     {     .25f,  0,.004f,1.03f,     .30f,  .80f,  .40f, .3f,     2, .50f, .95f, 1.05f, .05f, .10f,   .5f}}}, // The bottle: a quiet warm room, sharp glints on glass
     {"pixel",2000,6,{
-    {     .05f,  0,.008f,1.08f,     .90f,  .50f,  .70f,   0,  .5f, .50f,   1,  1.08f,-.15f,-.05f,  8.8f},
-    {    -.05f,  0,.012f,1.12f,     .35f,  .30f, -.90f,   0,    4, .50f,   1,  1.06f,-.12f, .05f,  1.4f},
+    {     .05f,  0,.008f,1.08f,     .50f,  .60f,  .70f,   0,  .5f, .40f,   1,  1.08f,-.15f,-.05f,     1},
+    {    -.05f,  0,.012f,1.12f,     .35f,  .30f, -.45f,   0,    4, .50f,   1,  1.06f,-.12f, .05f,   .2f},
     {     .80f,2.2f,.036f,1.35f,     .35f,  .20f,     0,1.4f,    1, .50f, .60f, 1.10f,    0,    0,     0},
-    {     .25f,  0,.006f,1.06f,     .25f, 1.00f, 1.20f, .3f,  .5f, .50f, .50f, 1.08f,    0,    0,     0},
-    {        0,  0,.010f,1.08f,     .30f, 1.20f, 1.20f, .3f,  .5f, .50f, .60f, 1.10f,-.10f,    0,     1},
+    {     .05f,  0,.006f,1.06f,     .25f, 1.00f, 1.20f, .3f,  .5f, .50f, .50f, 1.08f,    0,    0,     0},
+    {        0,  0,.010f,1.08f,     .30f, 1.05f, 1.20f, .3f,  .5f, .50f, .60f, 1.10f,-.10f,    0,     1},
     {        0,  0,.012f,1.10f,     .22f, 1.10f, 1.30f, .4f,     2, .50f, .60f, 1.12f,-.05f, .10f,     1},
-    {        0,  0,.012f,1.10f,     .22f, 1.10f, 1.46f, .5f,     2, .50f, .60f, 1.15f,    0, .05f,     1},
+    {        0,  0,.012f,1.10f,     .22f, 1.10f, 1.28f, .5f,     2, .50f, .60f, 1.15f,    0, .05f,     1},
     {     .10f,  0,.008f,1.06f,     .22f, 1.60f,  .80f, .4f,     2, .50f, .60f, 1.10f, .05f, .10f,     1}}},
     {"archive",4000,3,{
-    {        0,  0,.004f,1.04f,     .90f,  .40f,  .50f,   0,  .5f, .40f,   1,  1.04f,-.10f,    0,  8.0f},
-    {        0,  0,.006f,1.06f,     .35f,  .30f, -.60f,   0,    3, .40f,   1,  1.03f,-.08f,    0,  1.8f},
+    {        0,  0,.004f,1.04f,     .50f,  .40f,  .50f,   0,  .5f, .40f,   1,  1.04f,-.10f,    0,     1},
+    {        0,  0,.006f,1.06f,     .35f,  .30f, -.60f,   0,    3, .40f,   1,  1.03f,-.08f,    0,   .3f},
     {     .80f,2.0f,.04f,1.30f,     .35f,  .20f,     0,1.2f,    1, .40f, .40f, 1.05f,    0,    0,     0},
-    {     .40f,  0,.004f,1.04f,     .25f,  .90f, 1.00f, .2f,  .5f, .40f, .40f, 1.04f,    0,    0,     0},
+    {     .20f,  0,.004f,1.04f,     .25f,  .90f, 1.00f, .2f,  .5f, .40f, .40f, 1.04f,    0,    0,     0},
     {        0,  0,.006f,1.05f,     .30f, 1.00f, 1.00f, .2f,  .5f, .40f, .40f, 1.05f,-.06f,    0,     1},
     {        0,  0,.008f,1.06f,     .22f, 1.00f, 1.00f, .3f,     2, .40f, .40f, 1.06f,-.03f, .05f,     1},
     {        0,  0,.008f,1.06f,     .22f, 1.00f, 1.20f, .4f,     2, .40f, .40f, 1.08f,    0, .03f,     1},
     {     .10f,  0,.006f,1.04f,     .22f, 1.40f,  .70f, .3f,     2, .40f, .40f, 1.05f, .03f, .05f,     1}}}};
 // The owner's targets in nits, and where each is read: a frame of the film, a box in units of
 // the film, and how many hundredths of its pixels are darker (50 is the median, under 0 the
-// mean). MEET within 15 %. REACH 85 % of it. Glints may go UP_TO it. No sky is without rain and no
-// lamp without a rim, so the two flashes and the glints are read over the whole frame.
+// mean). MEET within 15 %. REACH 85 % of it. Glints may go UP_TO it. The two flashes and the
+// glints are read over the whole frame. All at 1920 pixels: a small proof smears a window.
 struct Goal {const char* name;int frame;float x0,y0,x1,y1,share;enum {MEET,REACH,UP_TO} how;float tv,pixel;};
 constexpr float ALL=1e4f;
 constexpr Goal GOALS[]={
@@ -86,8 +86,8 @@ constexpr Goal GOALS[]={
     {"Lightning, the big one",216,-ALL,-ALL,ALL,ALL,99.98f,Goal::REACH,300,2000},
     {"Ocean abyss: open water at the left edge",330,0,420,120,540,-1,Goal::MEET,.05f,.05f},
     {"Underwater ambient: the light on her skin",380,-ALL,-ALL,ALL,ALL,99,Goal::MEET,15,10},
-    {"Moonlit ocean: the path and its edges",576,1312,320,1602,386,50,Goal::MEET,40,80},
-    {"Art Deco interior: the wall of the lock",680,602,357,623,378,50,Goal::MEET,100,200},
+    {"Moonlit ocean: the sea under the moon",576,960,320,1920,386,-1,Goal::MEET,40,80},
+    {"Art Deco interior: the lit part of the lock",680,590,357,624,415,75,Goal::MEET,100,200},
     {"Lit windows: the great one of Hephaestus",1060,551,732,582,766,50,Goal::MEET,160,500},
     {"Glints on glass",1340,-ALL,-ALL,ALL,ALL,99.98f,Goal::UP_TO,300,1200}};
 

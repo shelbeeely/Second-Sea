@@ -137,37 +137,43 @@ static std::string cure(Grade g,const vector<Grade::Dot>& dots,float share,doubl
     for(int i=0;i<13;i++){const float x=(lo+hi)/2;((with(x)>0)==up?hi:lo)=x;}
     snprintf(s,sizeof s,"%.3f>%.3f",was,(lo+hi)/2);return s;
 }
+// The phone has a taller frame, once `--shape pixel` is there. Then its pictures are drawn again.
+template<class C> static auto taller(bool on,int)->decltype(C::pixel=on,true){C::pixel=on;return true;}
+template<class C> static bool taller(bool,...){return false;}
 static int targets(int w,bool tell){
     world();town();kept();sights();sign();cloud.data=readData<V>("build/cache/sky.bin",Cloud::W*Cloud::H);
     if(tell)printf("%d wide. A setting is given as: now>what would meet the target if it alone changed; - is out of its reach.\n"
-        "%-7s%-17s%-6s%-42s%9s%9s%7s  %-15s%-15s%-15s%s\n",w,"screen","scene","frame","measured","nits","target","","exposure","lights","lamps","toe");
-    const int goals=sizeof(GOALS)/sizeof(Goal);int off=0;
-    #pragma omp parallel for collapse(2) schedule(dynamic,1) ordered reduction(+:off)
-    for(int k=0;k<2;k++)for(int i=0;i<goals;i++){
-        const Goal& q=GOALS[i];const Screen& s=SCREENS[k];const float target=k?q.pixel:q.tv;
-        Plate plate(onClock(q.frame),w,"build/cache");vector<Grade::Dot> all,dots;
-        plate.grade=Grade(&s,plate.c.t);plate.grade.kept=&all;
-        vector<unsigned char> buf(plate.img.size()*6);plate.draw(buf.data());
-        plate.box(q.x0,q.y0,q.x1,q.y1,[&](V& p,float,float){dots.push_back(all[&p-plate.img.data()]);});
-        const double have=measure(plate.grade,dots,q.share);const bool good=met(q,target,have);off+=!good;
-        std::string help[4];
-        if(tell){
-            const double aim=target*(q.how==Goal::MEET?1:.92);const Grade& g=plate.grade;
-            help[0]=cure(g,dots,q.share,aim,&Look::exposure,-4,4);help[1]=cure(g,dots,q.share,aim,&Look::lights,-1,6);
-            help[2]=cure(g,dots,q.share,aim,&Look::lamps,-1.5f,6);help[3]=cure(g,dots,q.share,aim,&Look::toe,.0005f,1);
+        "%-7s%-17s%-6s%-44s%9s%9s%7s  %-15s%-15s%-15s%s\n",w,"screen","scene","frame","measured","nits","target","","exposure","lights","lamps","toe");
+    const int goals=sizeof(GOALS)/sizeof(Goal);int off=0;std::string lines[2][goals];vector<Grade::Dot> dots[goals];
+    for(int k=0;k<2;k++){
+        const bool again=taller<Canvas>(k==1,0);const Screen& s=SCREENS[k];
+        #pragma omp parallel for schedule(dynamic,1) reduction(+:off)
+        for(int i=0;i<goals;i++){
+            const Goal& q=GOALS[i];const float target=k?q.pixel:q.tv,t=onClock(q.frame)/float(FPS);
+            if(!k||again){
+                Plate plate(onClock(q.frame),w,"build/cache");vector<Grade::Dot> all;all.reserve(plate.img.size());
+                plate.grade=Grade(&s,t);plate.grade.kept=&all;dots[i].clear();
+                vector<unsigned char> buf(plate.img.size()*6);plate.draw(buf.data());
+                plate.box(q.x0,q.y0,q.x1,q.y1,[&](V& p,float,float){dots[i].push_back(all[&p-plate.img.data()]);});
+            }
+            const Grade g(&s,t);const double have=measure(g,dots[i],q.share),aim=target*(q.how==Goal::MEET?1:.92);const bool good=met(q,target,have);off+=!good;
+            std::string help[4];
+            if(tell){
+                help[0]=cure(g,dots[i],q.share,aim,&Look::exposure,-4,4);help[1]=cure(g,dots[i],q.share,aim,&Look::lights,-1,6);
+                help[2]=cure(g,dots[i],q.share,aim,&Look::lamps,-1.5f,6);help[3]=cure(g,dots[i],q.share,aim,&Look::toe,.0005f,1);
+            }
+            const char* how[]={"","over","to"};char want[24],line[240];snprintf(want,sizeof want,"%s %g",how[q.how],q.how==Goal::REACH?.85*target:target);
+            snprintf(line,sizeof line,"%-7s%-17s%-6d%-44s%9.3f%9s%7s  %-15s%-15s%-15s%s",s.name,SCENES[g.scene].name,q.frame,q.name,have,want,good?"met":"OFF",help[0].c_str(),help[1].c_str(),help[2].c_str(),help[3].c_str());
+            lines[k][i]=line;
         }
-        #pragma omp ordered
-        {
-            const char* how[]={"","over","up to"};char want[24];snprintf(want,sizeof want,"%s %g",how[q.how],q.how==Goal::REACH?.85*target:target);
-            printf("%-7s%-17s%-6d%-42s%9.3f%9s%7s  %-15s%-15s%-15s%s\n",s.name,SCENES[plate.grade.scene].name,q.frame,q.name,have,want,good?"met":"OFF",help[0].c_str(),help[1].c_str(),help[2].c_str(),help[3].c_str());
-            fflush(stdout);
-        }
+        for(auto& l:lines[k])puts(l.c_str());
+        fflush(stdout);
     }
     return off;
 }
 int main(int argc,char** argv){
-    if(argc>1&&!strcmp(argv[1],"targets"))return targets(argc>2?atoi(argv[2]):960,true)>0;
+    if(argc>1&&!strcmp(argv[1],"targets"))return targets(argc>2?atoi(argv[2]):1920,true)>0;
     colours();neutral();curves();glides();grain();
-    const int off=targets(960,false);assert(!off);
+    const int off=targets(1920,false);assert(!off);
     puts("Colours, curves, glides, grain and the brightness of every scene agree with src/grade.h.");
 }
