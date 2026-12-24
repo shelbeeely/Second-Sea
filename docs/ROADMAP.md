@@ -1,8 +1,8 @@
 # Roadmap
 
-Where the renderer goes next. The owner set these six goals on 24 December 2026. They are plans, not promises, and none of them is part of the film unless it says so below.
+Where the renderer goes next. The owner set these six goals on 24 December 2026. A seventh goal adds a real-time browser backend alongside the six rendering improvements. They are plans, not promises, and none of them is part of the film unless it says so below.
 
-The film stays fully computed: no footage, no textures, no image generator. Every step has to run on ordinary processors, because that is what renders the film. The everyday 720p render has to stay fast, so anything slow becomes an option for the large versions.
+The film stays fully computed: no footage, no textures, no image generator. Every offline rendering improvement has to run on ordinary processors, because that is what renders the film. The browser backend may additionally use GPU acceleration. The everyday 720p render has to stay fast, so anything slow becomes an option for the large versions.
 
 | Goal | Today | State |
 |---|---|---|
@@ -13,7 +13,9 @@ The film stays fully computed: no footage, no textures, no image generator. Ever
 | [5. Volumetric clouds, fog and underwater scattering](#5-volumetric-clouds-fog-and-underwater-scattering) | Clouds computed once in depth; haze and glow in the water along each ray | Open |
 | [6. High-resolution fluid and ocean simulations](#6-high-resolution-fluid-and-ocean-simulations) | One wave field of 256 × 256 points; spray and splashes are drawn | Open |
 
-The order is on purpose. Smooth edges and motion help every later step and are nearly there. Light transport comes before bounced light, because the second builds on the first. The sea comes last, because a finer one only shows once light and reflections can do something with it.
+| [7. Real-time browser rendering](#7-real-time-browser-rendering) | Offline CPU renderer and prerecorded browser inspector | Open |
+
+The order is on purpose. Smooth edges and motion help every later step and are nearly there. Light transport comes before bounced light, because the second builds on the first. The sea comes last among the six image-quality improvements, because a finer one only shows once light and reflections can do something with it.
 
 ## 1. Supersampled antialiasing
 
@@ -66,6 +68,26 @@ The order is on purpose. Smooth edges and motion help every later step and are n
   3. Foam and spray thrown by that simulation, not by rule.
 - **Done when:** a wave that hits the rock breaks, runs up, and falls back as one body of water.
 - **Cost:** storage and a long bake. Today's sea takes 1.2 GB; sixteen times the points take about sixteen times that unless they are compressed.
+
+## 7. Real-time browser rendering
+
+- **Today:** the C++ CPU renderer produces frames for FFmpeg; the browser inspector plays a finished movie. The browser does not render the world.
+- **Goal:** a second rendering backend that computes the same procedural world live in a browser, with no prerecorded video or generated imagery. Keep the offline CPU renderer as the reference and preserve the existing non-commercial distribution rules.
+- **Architecture:** share scene geometry, materials, camera choreography, simulation parameters, seeds and a continuous-time cinematic timeline. Evaluate reuse of C++ through WebAssembly; port expensive rasterization, BVH traversal, ray tracing and simulation to WebGPU/WGSL. Three.js WebGPU/TSL may handle conventional scene rendering where useful, without replacing custom optical algorithms. Keep browser-specific code under a separate web target.
+- **Ordering:** establish shared interfaces early, alongside goals 1–6, so their improvements can be used by both backends. Do not block or reorder the existing offline work. Implement browser effects incrementally and retain independent feature switches.
+- **Parity with goals 1–6:**
+  1. Adaptive supersampling and temporal antialiasing/reconstruction, with true SSAA available.
+  2. Continuous-time shutter integration in linear light, with motion vectors where useful; never sample across a cut.
+  3. Shared energy-conserving materials, Fresnel transmission, scene-aware reflections and importance sampling.
+  4. Configurable indirect lighting, denoising and caustics derived from the actual ocean, bottle and lens geometry.
+  5. Dynamic volumetric clouds, lightning, shadowed fog and physically based underwater absorption and scattering.
+  6. Cascaded GPU FFT ocean fields, targeting 1024 × 1024 or higher where practical; localized fluid-solid interaction, foam and spray. Use compressed simulation data where live simulation cannot meet the frame budget.
+- **Playback:** preserve the 63-second trailer and its six-shot choreography; keep the planned five-minute short a separate deliverable. Synchronize audio with the cinematic clock, using Web Audio and procedural synthesis or precomputed procedural audio. Support seeking, pausing and refresh-independent animation at 24, 60 and 120 fps.
+- **Performance:** first target a stable 30 fps lighthouse/storm prototype on Pixel 10, then the underwater sequence and bottle reveal. Target 60 fps on RTX 3060-class desktop hardware and investigate 60/120 fps mobile and 120 fps desktop modes. These are targets, not measured guarantees. Use dynamic resolution, reusable GPU resources, instancing, reduced-resolution volumetrics and adjustable ray/sample budgets. Provide real-time, cinematic and progressive reference quality modes.
+- **Delivery:** an offline-capable PWA, built and tested by GitHub Actions and deployable to GitHub Pages. Detect WebGPU support and provide a clear unsupported-device message or separately labeled video fallback. Optional later features include free camera, director tools, bathysphere exploration, gyroscope viewing, spatial audio and live frame inspection.
+- **Done when:** all six trailer shots, including the continuous bottle reveal, render live without video playback; the cinematic clock and audio remain synchronized; visual comparisons against CPU reference frames pass documented tolerances; device benchmarks report frame times, resolution, memory and sustained performance. Record results in the review log and obtain owner approval before changing defaults.
+- **Determinism:** retain the existing CPU reference-frame requirement. GPU floating-point and driver differences may prevent bit-identical pixels across devices; require reproducible scene state and tolerance-based visual comparisons for the browser instead.
+- **Cost:** GPU compute, memory bandwidth, mobile thermal limits and shader complexity. Full reference-quality multi-bounce transport at 120 fps is not a guaranteed deliverable.
 
 ## Rules for every step
 
