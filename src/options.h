@@ -1,5 +1,5 @@
 #pragma once
-#include "core.h"
+#include "scatter.h"
 // What the renderer is asked for beyond a width and frames. Without any of it the
 // pictures are the film's own: 1920 x 816 units, 24 a second, eight bits.
 struct Options {
@@ -8,6 +8,7 @@ struct Options {
     int shutter=1;                 // --shutter N: moments averaged over a 180 degree shutter
     std::string grade;             // --grade tv, pixel or archive: 16-bit PQ instead of eight bits
     std::string light;             // --light FILE: one line of brightness figures for each frame
+    std::string extra;             // --new scatter: steps of the roadmap that are not part of the film yet
     static int whole(const std::string& s){return s.empty()||s.size()>4||s.find_first_not_of("0123456789")!=s.npos?-1:atoi(s.c_str());}
     // Takes the options out of `args` and leaves the frames. False if one is not understood.
     bool take(vector<std::string>& args){
@@ -21,6 +22,7 @@ struct Options {
             else if(key=="--shutter"){shutter=whole(value);if(shutter<1||shutter>64)return false;}
             else if(key=="--grade"){if(value!="tv"&&value!="pixel"&&value!="archive")return false;grade=value;}
             else if(key=="--light")light=value;
+            else if(key=="--new"){if(value!="scatter")return false;extra=value;Scatter::on=true;}
             else return false;
         }
         args=rest;return true;

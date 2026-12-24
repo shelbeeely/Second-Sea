@@ -1,4 +1,5 @@
 #pragma once
+#include "scatter.h"
 #include "plate.h"
 // A swept body with a moving spine, two pectorals, dorsal fin and two
 // independently flexing flukes. World Z points toward the lens. The (u,v)
@@ -12,10 +13,13 @@ struct Rorqual {
     int X0=0,Y0=0,W=0,H=0;
     float S=1,fp=0;
     static constexpr float EYE=.0088f;
+    static constexpr float METRES=14;    // how long a mother whale is
     P orbit;                       // screen position of the eye
     float squash=1,seen=1;         // its foreshortening, and how far it faces us
     vector<float> depth;
     vector<V> ink;
+    vector<V> lit,root;            // with Scatter: the light that goes into the skin, and the root of its colour
+    V into,colour;                 // the light that falls on the point just shaded, and the root of its colour
     enum Part { BODY, FLIPPER, FLUKE, DORSAL };
     struct Vertex { V pos,n; P uv; };
     Rorqual(Plate& plate,Whale model):p(plate),a(model),c(plate.c),t(c.t),phase(a.phase),L(a.length){}
@@ -175,7 +179,7 @@ struct Rorqual {
     static constexpr float shift[24]={1,5,9,13,21,33,41,55, 61,67,5,3,6,83,71,83, 91,97,120};
     float left[24]={};
     void bands(){for(int k=0;k<BANDS;k++)left[k]=ss(.75f,.28f,hz[k]*fp);}
-    V material(Part part,V n,P uv,float x,float y)const{
+    V material(Part part,V n,P uv,float x,float y){
         float u=uv.x,v=part==BODY?facing(uv.y):uv.y;
         // Skin coordinates in body lengths. Octaves finer than a pixel vanish.
         P q=part==BODY?P{u,v*.095f}:part==FLIPPER?P{u*.33f+3,v*.030f}:P{u*.17f+7,v*.075f};
@@ -280,7 +284,7 @@ struct Rorqual {
         n=norm(n);if(n.z<0)n.z=-n.z;
         return light(part,n,uv,pigment,x,y,groovy,line,edge);
     }
-    V light(Part part,V n,P uv,V pigment,float x,float y,float crease,float line,float edge)const{
+    V light(Part part,V n,P uv,V pigment,float x,float y,float crease,float line,float edge){
         float u=uv.x;V color;
         float rim=powf(1-clamp(n.z),3.2f);
         float hide=(1-.55f*crease)*(1-.85f*line);
@@ -290,11 +294,13 @@ struct Rorqual {
         float depthLight=c.shot==2?.40f:c.shot==4?1.f:c.shot==6?.62f*mix(.66f,1.f,p.day):.80f;
         float net=p.net(P{x+.30f*y+c.t*L*.020f,y*1.25f-.2f*x}*(1/(L*.046f)));
         float key=(.42f+2.1f*net*ss(.22f,.80f,up))*up;
-        color=pigment*(V{.34f,.92f,1.18f}*(1.55f*depthLight*key)+V{.05f,.12f,.16f}*(.75f+.4f*n.z));
+        into=V{.34f,.92f,1.18f}*(1.55f*depthLight*key)+V{.05f,.12f,.16f}*(.75f+.4f*n.z);
+        color=pigment*into;
         // While the city is still out of sight only a part of its light gets up to her,
         // with a touch of amber in it from the forges.
         const float early=(c.glow-c.city)*(c.shot==4?.27f:.42f),city=c.city*(c.shot==4?1.05f:c.shot==6?.52f:.95f)+early;
-        color+=pigment*(V{.16f,1.05f,.62f}*(2.1f*city*down)+V{1.20f,.36f,.03f}*(2.2f*early*down*bell((x-560)/200)*ss(480,860,y)));
+        const V streets=V{.16f,1.05f,.62f}*(2.1f*city*down)+V{1.20f,.36f,.03f}*(2.2f*early*down*bell((x-560)/200)*ss(480,860,y));
+        color+=pigment*streets;into+=streets;
         float s=powf(clamp(dot(n,norm(V{.10f,-.80f,.60f}))),20);
         color+=V{.16f,.46f,.56f}*(s*(.10f+.65f*net)*depthLight*hide);
         color+=V{.07f,.26f,.33f}*(rim*(.12f+.75f*up)*depthLight);
@@ -304,20 +310,24 @@ struct Rorqual {
             color+=V{.95f,.52f,.20f}*(.36f*back*(.5f+.5f*c.power)*bell((x-1330)/420)*(.5f+1.2f*net));
             // The bright disc overhead rims her back and fills the raised fin.
             color+=V{.16f,.42f,.50f}*(powf(1-clamp(n.z),1.7f)*clamp(-n.y*.9f+.25f)*(.45f+.9f*net));
-            color+=pigment*V{.30f,.85f,1.05f}*(.42f*clamp(.35f-n.y*.5f));
+            color+=pigment*V{.30f,.85f,1.05f}*(.42f*clamp(.35f-n.y*.5f));into+=V{.30f,.85f,1.05f}*(.42f*clamp(.35f-n.y*.5f));
         }
         // The call reaches her: warm light rakes the brow on every note.
         float warm=c.shot==4?c.answer*.20f:c.shot==6?.5f*c.flash:c.shot==2?.32f*c.power:0;
         float rake=clamp(dot(n,norm(V{.55f,-.62f,.52f})));
-        color+=(pigment*V{1,.52f,.20f}*(3.1f*rake)+V{1,.55f,.22f}*(.10f*powf(rake,9)))*(warm*(.5f+1.1f*net));
-        if(part==FLIPPER)color*=.60f+.40f*ss(.02f,.5f,u);
-        if(part==FLUKE)color*=.42f+.30f*ss(0,.6f,u);
+        color+=(pigment*V{1,.52f,.20f}*(3.1f*rake)+V{1,.55f,.22f}*(.10f*powf(rake,9)))*(warm*(.5f+1.1f*net));into+=V{1,.52f,.20f}*(3.1f*rake*warm*(.5f+1.1f*net));
+        const float dim=part==FLIPPER?.60f+.40f*ss(.02f,.5f,u):part==FLUKE?.42f+.30f*ss(0,.6f,u):1;
+        if(part==FLIPPER||part==FLUKE)color*=dim;
         (void)edge;
+        // With Scatter only what the surface throws back stays here. The rest goes into the skin
+        // through one half of the pigment, and `run` lets it out again through the other.
+        if(Scatter::on){color+=pigment*into*-dim;colour={sqrtf(max(0.f,pigment.x)),sqrtf(max(0.f,pigment.y)),sqrtf(max(0.f,pigment.z))};into=into*colour*(dim*(1-murk()));}
         return veil(color,y);
     }
     // Aerial perspective through air or water.
+    float murk()const{return c.shot==2?.34f:c.shot==4?.035f:.20f+.16f*clamp((900-L)/700)+(c.shot==6?a.among<-900?.16f:.13f:0);}
     V veil(V color,float y)const{
-        float k=c.shot==2?.34f:c.shot==4?.035f:.20f+.16f*clamp((900-L)/700)+(c.shot==6?a.among<-900?.16f:.13f:0);
+        const float k=murk();
         V water=mix(V{.0045f,.030f,.045f},V{.006f,.090f,.060f},(c.city+.5f*(c.glow-c.city))*ss(330,816,y));
         if(c.shot==6)water*=p.day;
         return mix(color,water,k);
@@ -340,8 +350,10 @@ struct Rorqual {
             if(z<depth[id])continue;
             P uv=a.uv*q+b.uv*l+d.uv*r;
             V shade=material(part,norm(a.n*q+b.n*l+d.n*r),uv,(i+X0)/S,(j+Y0)/S);
-            if(part==FLIPPER&&z>0&&uv.x<.09f&&depth[id]>-1e5f)shade=mix(ink[id],shade,ss(.01f,.09f,uv.x));
+            const float over=part==FLIPPER&&z>0&&uv.x<.09f&&depth[id]>-1e5f?ss(.01f,.09f,uv.x):1;
+            if(over<1)shade=mix(ink[id],shade,over);
             depth[id]=z;ink[id]=shade;
+            if(Scatter::on){lit[id]=over<1?mix(lit[id],into,over):into;root[id]=over<1?mix(root[id],colour,over):colour;}
         }
     }
     template<class F>void mesh(Part part,int nu,int nv,float first,float last,float bottom,float top,F fn){
@@ -456,11 +468,13 @@ struct Rorqual {
         W=min(int(WIDTH*S),int((hi.x+6)*S))-X0;H=min(int(HEIGHT*S),int((hi.y+6)*S))-Y0;
         if(W<=0||H<=0)return;
         depth.assign(size_t(W)*H,-1e6f);ink.assign(size_t(W)*H,V{});
+        if(Scatter::on){lit.assign(size_t(W)*H,V{});root.assign(size_t(W)*H,V{});}
         for(int face:{-1,1})mesh(FLIPPER,96,20,0,1,-1,1,[&](float u,float v){return fin(u,v,-1,face);});
         for(int face:{-1,1})mesh(DORSAL,40,24,0,1,0,1,[&](float u,float v){return dorsal(u,v,face);});
         for(int side:{-1,1})mesh(FLUKE,96,18,0,1,0,1,[&](float u,float v){return fluke(u,v,side);});
         mesh(BODY,420,220,0,.939f,-PI*.5f,PI*1.5f,[&](float u,float v){return body(u,v);});
         for(int face:{-1,1})mesh(FLIPPER,120,24,0,1,-1,1,[&](float u,float v){return fin(u,v,1,face);});
+        if(Scatter::on){const vector<V> out=Scatter::skin(lit,depth,W,H,L*S/METRES);for(size_t i=0;i<ink.size();i++)ink[i]+=out[i]*root[i];}
         eye();
     }
     // Area-average the layer onto the plate. `keep` can clip at a waterline.
