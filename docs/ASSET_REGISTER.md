@@ -49,17 +49,18 @@ FONT-01, the typeface Federo, set the line "An unofficial fan film" and was remo
 |---|---|---|---|
 | PROC-01 | Lighthouse, foundation and reef | `src/model.h`, shaded in `src/solid.h`, traced by `src/trace.h` | Geometry built from code. No supplied model file is read. The tower follows the massing of the game's lighthouse (REF-07) at the owner's request |
 | PROC-02 | Winged guardian | `guardian()` in `src/model.h` | Built from code after REF-07: a slim robed figure, arms raised, two tall wings closing above a ruby globe. No game model or texture is used, but it is **meant to resemble** the statue in the game |
-| PROC-03 | Six-panel Fresnel optic, beam and glare | `optic()` in `src/model.h`, `shaft()` and `glare()` in `src/lighthouse.h` | A panel faces the lens exactly at each note |
+| PROC-03 | Six-panel Fresnel optic, beam and glare | `optic()` in `src/model.h`, `shaft()` and `glare()` in `src/lighthouse.h` | A panel faces the lens exactly at each flash |
 | PROC-04 | Whale and calf | `src/cetacean.h` | Swept, keyframed mesh, proportioned after REF-06. Silhouette separation is tested |
 | PROC-05 | Ocean surface | `src/sea.h`, `physics.py` | Solver height field, ray-marched near the lens. Not a coupled fluid simulation |
 | PROC-06 | Rain, buoy | `src/weather.h`, `buoy.py`, `physics.py` | Solver caches with fixed seeds |
-| PROC-07 | Score and sound, in stereo and 5.1 | `score.py` | Synthesis only |
+| PROC-07 | Score and sound, in stereo and 5.1, and the mixes for the soundbar and the phone's speakers | `score.py`, `soundbar.py`, `phone.py` | Synthesis only. The two mixes are made from the 5.1 one |
 | PROC-08 | Dock in the lighthouse and bathysphere | `gate()`, `leaf()`, `bathysphere()` and `cradle()` in `src/model.h`, motion and searchlight in `src/dive.h` | Built from code. A round riveted ball after REF-08, with three decorative fish mouths over its door. It swims free. There is no track |
 | PROC-12 | Depth plates, crabs, diver, arm, weed, neon names, stops of the second line, plinth and fan of the statue | `src/sights.h` | Original designs, built from code. The figure of the statue is MODEL-01. The second bathysphere is the same model as the first (PROC-08). The lettering is a stroke alphabet drawn for this film. The names are the owner's choice |
 | PROC-09 | Drowned city | `metropolis()` in `src/model.h`, plan in `src/rapture.h`, landmarks, stops and galleries of glass in `src/landmarks.h`, light in `src/abyss.h` | Built from code. The places and their names are the game's (REF-14). What each looks like is an own design, after the kind of place it is |
 | PROC-13 | Arches, round entrance, Bathysphere Station, and beside it lounge, tunnel, waiting room and Atrium | `src/entrance.h` | Built from code after REF-16, which it is meant to resemble |
 | PROC-14 | The seamount: islet, slope, shelf and south face | `rock` and `land()` in `src/model.h`, `ground()` in `src/rapture.h`, `src/seamount.h` | Original design. The setting is described in [Where Things Are](RAPTURE_MAP.md) |
 | PROC-11 | Bottle, stand, cork, desk, room and window | `src/flask.h`, `src/bottle.h` | Original design in the owner's proportions: width to height 1:3, walls 0.015 and foot 0.06 of the height. The badge on its neck is REF-18 |
+| PROC-15 | Lightning | `src/storm.h`, `src/bolt.h` | Computed channels with branches. No picture or recording of real lightning is used |
 | PROC-10 | Title sign | `src/sign.h` after OWNER-01. Lift, light and water in `src/title.h` | Reads SECOND SEA only. The BioShock badge is on the bottle and not in the title |
 
 ## Required metadata for any new reference
