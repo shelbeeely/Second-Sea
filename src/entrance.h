@@ -110,11 +110,12 @@ struct Entrance : Landmarks {
     // Metro, and has the sign of the line beside it: a dark disc in a ring of light.
     static constexpr V DOCK={-176,-512,236};
     // The air the tower draws in goes down to the city in three mains, clamped to the rock beside
-    // the shaft, to a valve house at the foot of the mountain.
+    // the shaft, to a valve house at the foot of the mountain. They keep to the right of the
+    // crabs and of the beam that finds them.
     static void mains(Builder& b){
         b.O={};b.yaw(0);b.k=1;const float foot=-1172;
         for(int k=0;k<3;k++){
-            auto x=[&](float y){return mix(-46.f-15*k,-150.f-19*k,ss(-470,-760,y))+4*sinf(y*.011f+k);};
+            auto x=[&](float y){return mix(-30.f-14*k,-112.f-19*k,ss(-800,-1090,y))+4*sinf(y*.011f+k);};
             vector<V> p;float last=0;
             for(float y=-452;y>=foot;y-=24){Hit h;h.t=2000;const V o={x(y),y,1000};float z=world().rock.cast<false>(o,{0,0,-1},h)?1000-h.t:last;z=max(z,world().tower.cast<false>(o,{0,0,-1},h)?1000-h.t:-1e9f);z=clamp(z,40,420)+11;
                 if(!p.empty())z=max(z,last-9);
