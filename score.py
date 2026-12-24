@@ -783,12 +783,13 @@ def render(cache, output):
         return bus
 
     # ---- Master ------------------------------------------------------------------
-    def master(x, heard):
-        """To the target, and never over the ceiling. `heard` picks what counts as loud."""
+    def master(x, heard, down=lambda x: x):
+        """To the target, and never over the ceiling. `heard` picks what counts as loud, `down` is
+        what a player with fewer speakers makes of it: that must not clip either."""
         for _ in range(3):
             x *= 10 ** ((LOUDNESS - loudness(heard(x))) / 20)
             # Look-ahead limiter at -1.6 dBFS, 5 ms ahead with an 80 ms release.
-            peak = maximum_filter1d(np.abs(x).max(0), int(.010 * SR))
+            peak = maximum_filter1d(np.maximum(np.abs(x).max(0), .87 * np.abs(down(x)).max(0)), int(.010 * SR))
             gain = np.minimum(1, .83 / np.maximum(peak, 1e-9))
             gain = np.minimum(uniform_filter1d(gain, int(.005 * SR)), gain)
             slow = np.minimum(gain, uniform_filter1d(gain, int(.080 * SR)))
@@ -799,7 +800,7 @@ def render(cache, output):
     wavfile.write(output, SR, np.rint(32767 * mix.T).astype("<i2"))
     # What is behind counts for almost half as much again, and the subwoofer for nothing: BS.1770.
     five = (under(five) + beside) * fade
-    six = master(np.stack([*five[:3], sub * fade, *five[3:]]), around)
+    six = master(np.stack([*five[:3], sub * fade, *five[3:]]), around, folded)
     wavfile.write(output.with_name("surround.wav"), SR, np.rint((2 ** 31 - 1) * six.T).astype("<i4"))
     output.with_suffix(".json").write_text(json.dumps(sorted(events, key=lambda e: e["start"]), indent=2) + "\n")
     print(f"{len(events)} events. {loudness(mix):.1f} LUFS. Peak {20*np.log10(np.abs(mix).max()):.2f} dBFS. "

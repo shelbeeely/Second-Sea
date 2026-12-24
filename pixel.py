@@ -29,26 +29,27 @@ def encode(source, output, speakers, headphones, surround, rate=24):
     if rate not in (24, 60):
         raise ValueError("Pixel delivery supports 24 or 60 fps")
     if rate == 60:
-        motion = "minterpolate=fps=60:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1,"
+        # It holds the last pictures back, so it gets a few more to chew on, and the length is set below.
+        motion = "tpad=stop_mode=clone:stop=8,minterpolate=fps=60:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1,"
     else:
         motion = ""
-    # The renderer's SDR output is Rec.709. Decode its transfer to linear light,
-    # map 100-nit reference white to the 2,000-nit Pixel mastering target, convert
-    # primaries to BT.2020, and encode the PQ transfer. No SDR pixels are merely
-    # relabelled as HDR.
+    # The renderer's SDR output is Rec.709. Decode it to linear light, put its white at the
+    # 2,000 nits the display is mastered for, convert primaries to BT.2020 and encode as PQ.
+    # Both sides are named each time: `minterpolate` drops the tags of its pictures, and
+    # without them zscale finds "no path between colorspaces".
     video_filter = (
         motion
-        + "zscale=transferin=bt709:primariesin=bt709:matrixin=bt709:rangein=tv,"
+        + "zscale=tin=bt709:pin=bt709:min=bt709:rin=limited:t=linear:p=bt709:m=gbr:r=full:npl=2000,"
         + "format=gbrpf32le,"
-        + "zscale=transfer=linear:npl=100,"
-        + "geq=r='clip(r(X,Y)*20,0,20)':g='clip(g(X,Y)*20,0,20)':b='clip(b(X,Y)*20,0,20)',"
-        + "zscale=primaries=2020:transfer=smpte2084:matrix=2020_ncl:range=limited:npl=2000,"
+        + "zscale=tin=linear:pin=bt709:min=gbr:rin=full:p=2020:t=smpte2084:m=2020_ncl:r=limited:npl=2000,"
         + "format=yuv420p10le"
     )
     x265 = (
         "hdr-opt=1:repeat-headers=1:colorprim=9:transfer=16:colormatrix=9:"
         f"master-display={MASTER_DISPLAY}"
     )
+    video = next(s for s in probe(source)["streams"] if s["codec_type"] == "video")
+    frames = int(video["nb_read_frames"]) * rate // film.FPS
     comment = f"{DISCLAIMER} Not for sale or monetization. {CREDIT}"
     run(
         "ffmpeg", "-nostdin", "-v", "error", "-xerror", "-y",
@@ -60,7 +61,7 @@ def encode(source, output, speakers, headphones, surround, rate=24):
         "-x265-params", x265, "-tag:v", "hvc1",
         "-color_primaries", "bt2020", "-color_trc", "smpte2084",
         "-colorspace", "bt2020nc", "-color_range", "tv",
-        "-r:v", str(rate), "-fps_mode:v", "cfr",
+        "-r:v", str(rate), "-fps_mode:v", "cfr", "-frames:v", str(frames),
         "-c:a:0", "flac", "-sample_fmt:a:0", "s32",
         "-bits_per_raw_sample:a:0", "24",
         "-c:a:1", "flac", "-sample_fmt:a:1", "s32",

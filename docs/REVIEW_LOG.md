@@ -2,7 +2,7 @@
 
 ## A new order of scenes — 24 December 2026
 
-The owner asked: "Can we change the order of the scenes. First have the whale underwater, the close up on the eye, transition the eye into the lighthouse's light, the lightning, the current first scene, then the decent. Make changes where ever needed to make it flow." **Not yet approved.** The film is still 63 seconds and 1,512 frames. From frame 504 on the pictures stand where they stood.
+The owner asked: "Can we change the order of the scenes. First have the whale underwater, the close up on the eye, transition the eye into the lighthouse's light, the lightning, the current first scene, then the decent. Make changes where ever needed to make it flow." **Not yet approved.** The film is still 63 seconds and 1,512 frames. From frame 504 on every scene stands where it stood, and from 528 on seven sampled frames at 480 pixels are identical to those before.
 
 | Join | Before | Now |
 |---|---|---|

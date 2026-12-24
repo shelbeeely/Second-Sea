@@ -54,7 +54,7 @@ class Edit(unittest.TestCase):
             self.assertGreater(film.describe(round(score.film_time(cue) * film.FPS))["call"], .79)
         data = wavfile.read(film.BUILD/"score.wav")[1].mean(axis=1)/32768
         def tone(at, midi):
-            part = data[int(at*48000):int((at+.5)*48000)]*np.hanning(24000)
+            part = data[round(at*48000):][:24000]*np.hanning(24000)
             pitch = np.fft.rfftfreq(1 << 17, 1/48000)
             return (np.abs(np.fft.rfft(part, 1 << 17))[np.abs(pitch/score.hz(midi)-1) < .03]**2).sum()
         for cue, midi in score.REPLY:
@@ -139,7 +139,7 @@ class Edit(unittest.TestCase):
     def test_the_way_down(self):
         # The city that shines in her eye is there when the lens sinks
         # to the water: green light in the water under the lens, then the lamps themselves, all the way down.
-        ids = [190, 522, 595, 680, 840, 1060]
+        ids = [232, 522, 595, 680, 840, 1060]
         eye, first, town_, lock, whale, all_ = render_raw(ids, 4).astype(float)
         green = lambda f, box: f[box][..., 1].mean()-f[box][..., 2].mean()
         under, near = (slice(150, 200), slice(20, 460)), (slice(196, 204), slice(200, 340))
@@ -250,7 +250,7 @@ class Edit(unittest.TestCase):
             parts = deliver.plan(quality)
             self.assertEqual(parts[0], "stills")
             spans = [tuple(map(int, p.split("-"))) for p in parts[1:]]
-            self.assertLessEqual(len(spans), deliver.MACHINES)
+            self.assertLessEqual(len(spans), deliver.most(quality))
             self.assertEqual([a for a, _ in spans]+[film.FRAMES], [0]+[b for _, b in spans])
             work = [sum(cost[a:b]) for a, b in spans]
             self.assertLess(max(work), 1.1*min(work))

@@ -126,8 +126,9 @@ jobs:
     name: render ${{ matrix.part }}
     runs-on: ubuntu-24.04
     container: debian:13-slim
-    timeout-minutes: 90
+    timeout-minutes: 180
     strategy:
+      fail-fast: false                  # what is drawn is kept, and one part can be run again alone
       matrix:
         part: ${{ fromJSON(needs.bake.outputs.parts) }}
     steps:

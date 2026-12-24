@@ -40,7 +40,13 @@ BASS = 1.58
 TRACKS = ("Stereo", "5.1 Surround")       # as the menu for sound shows them
 PARTS = film.BUILD/"parts"
 PLAN = film.BUILD/"plan.json"
-MACHINES, WORTHWHILE = 18, 240          # most parts, and core-seconds that justify one
+MACHINES, WORTHWHILE = 18, 240          # machines at a time, and core-seconds that justify one
+
+
+def most(quality):
+    """How many parts at most. Very large pictures get more: a slow machine once needed
+    over 90 minutes for one of 18. Beyond 30 a single frame of the bottle weighs too much to share evenly."""
+    return 30 if PRESETS[quality][1] > 3000 else MACHINES
 
 
 def costs():
@@ -59,7 +65,7 @@ def plan(quality):
         cost = costs()
         total = sum(cost)
         work = total*(PRESETS[quality][1]/960)**2
-        count = max(1, min(MACHINES, round(work/WORTHWHILE)))
+        count = max(1, min(most(quality), round(work/WORTHWHILE)))
         edges, done = [0], 0
         for i, c in enumerate(cost):
             if len(edges) < count and done+c/2 >= total*len(edges)/count:
