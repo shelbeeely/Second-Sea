@@ -1,0 +1,84 @@
+"""The storm as it is heard. Needs the baked score."""
+import json
+import unittest
+
+import numpy as np
+from scipy.io import wavfile
+
+import film
+import score
+
+
+def band(sound, low, high):
+    """Power of a stereo sound between two pitches, in hertz."""
+    pitch = np.fft.rfftfreq(sound.shape[1], 1/score.SR)
+    return (np.abs(np.fft.rfft(sound))[:, (pitch >= low) & (pitch < high)]**2).sum()/sound.shape[1]**2
+
+
+class Thunder(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.events = json.loads((film.BUILD/"score.json").read_text())
+        cls.two = wavfile.read(film.BUILD/"score.wav")[1].T/2**15
+        cls.six = wavfile.read(film.BUILD/"surround.wav")[1].T/2**31
+        storm = np.random.default_rng(1752)
+        cls.rolls = [(far, level*score.thunder(storm, at, length, far))
+                     for (_, _, at), (far, length, level, _) in zip(score.STRIKES[1:], score.ROLLS)]
+
+    def cut(self, a, b):
+        return self.two[:, int(a*score.SR):int(b*score.SR)]
+
+    def test_every_strike_is_heard_and_nothing_else(self):
+        heard = {e["start"] for e in self.events if "thunder" in e["source"].lower()}
+        self.assertEqual(heard, {score.film_time(at) for _, _, at in score.STRIKES})
+        self.assertEqual(len(score.ROLLS), len(score.STRIKES)-1)
+
+    def test_the_lighthouse_is_silent(self):
+        gone = {"Signal", "Signal overtone", "Signal echo", "Optic detent", "Optic drive", "Shutter relay", "Music box"}
+        self.assertFalse(gone & ({e["source"] for e in self.events} | set(score.ROOM) | set(score.FLOOR)))
+
+    def test_near_is_sharp_and_far_is_dull(self):
+        # Above 1 kHz the one overhead has by far the most, the next nearest far more than any of the others.
+        sharp = [band(x, 1000, 20000) for _, x in sorted(self.rolls, key=lambda r: r[0])]
+        self.assertGreater(sharp[0], 30*sharp[1])
+        self.assertGreater(sharp[1], 10*max(sharp[2:]))
+        # In the film as well: the strike on the statue tears through the rain, the far one before it does not.
+        before, dull, torn = (band(self.cut(a, a+.35), 1000, 20000) for a in (6.95, 7.37, 9.04))
+        self.assertLess(dull, 1.6*before)
+        self.assertGreater(torn, 5*before)
+
+    def test_weight_without_booming(self):
+        # Small speakers play little under 80 Hz. There has to be thunder left on them.
+        for far, x in self.rolls:
+            self.assertGreater(band(x, 80, 300), .35*band(x, 0, 24000), far)
+            self.assertGreater(band(x, 80, 300), band(x, 0, 60), far)
+
+    def test_the_dive_swallows_the_roll(self):
+        _, x = self.rolls[2]
+        dive = round((10.5-score.STRIKES[3][2])*score.SR)
+        above, below = x[:, dive-14400:dive-480], x[:, dive+1440:dive+15360]
+        self.assertLess(band(below, 1000, 20000), .01*band(above, 1000, 20000))
+        self.assertGreater(np.std(x[:, dive+score.SR:dive+2*score.SR]), .002)          # and it still goes on under there
+
+    def test_no_hole_where_the_horns_were(self):
+        for a, b, least in ((6.5, 7.35, -25), (7.35, 10.5, -17), (22.5, 23.4, -27), (23.4, 26.5, -22)):
+            self.assertGreater(score.loudness(self.cut(a, b)), least, a)
+
+    def test_the_bottle_ends_almost_silent(self):
+        # With the music box and the full chords these seconds were at -22.1 LUFS.
+        end = score.loudness(self.cut(58, 62.5))
+        self.assertLess(end, -24.5)
+        self.assertGreater(end, -32)
+
+    def test_peaks_are_safe(self):
+        for mix in (self.two, self.six):
+            strike = mix[:, 9*score.SR:10*score.SR]
+            self.assertLess(np.abs(mix).max(), .96)
+            self.assertGreater(np.abs(strike).max(), .4)
+            # The limiter has hardly anything to hold back: no flat tops.
+            self.assertLess(np.mean(np.abs(strike).max(axis=0) > .8), .002)
+        self.assertLess(max(np.abs(x).max() for _, x in self.rolls), .5)
+
+
+if __name__ == "__main__":
+    unittest.main()
