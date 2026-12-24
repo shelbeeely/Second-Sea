@@ -147,12 +147,14 @@ struct Shader {
     }
     // How near a point is to the heart of the city, 0 to 1.
     static float heart(V p){return expf(-(sq(p.x-World::HEART.x)+sq(p.z-World::HEART.y))/sq(820));}
-    // Street lamps wash the foot of every wall and nothing higher.
+    // Street lamps wash the foot of every wall.
     V flood(V p,V flat)const{
         if(abs(flat.y)>.5f)return V{.010f,.13f,.075f}*(g.city*.08f);
         float pools=.70f+.30f*sinf((p.x+p.z)*.23f);
+        // Lamps on the setbacks light the upper walls of the tall houses, or they would be lost in the dark up there.
+        const V upper=V{.10f,.21f,.15f}*(g.city*ss(340,620,p.y)*(.45f+.55f*clamp(flat.z)));
         V hue=mix(V{.018f,.66f,.33f},V{.62f,.62f,.26f},powf(heart(p),5));
-        return hue*(g.city*(.12f+.55f*heart(p))*pools*expf(-max(0.f,p.y)/27));
+        return hue*(g.city*(.12f+.55f*heart(p))*pools*expf(-max(0.f,p.y)/27))+upper;
     }
     V surface(V p,V q,V d,V n,V flat,P uv,Mat m,uint32_t id,const Instance& I,float dist,int depth){
         V base,emit;float metal=0,gloss=0,power=24;
@@ -233,6 +235,12 @@ struct Shader {
                 float weed=fbm3(q*.045f,4),fur=rock.at[2];
                 base=mix(base*1.6f,V{.050f,.092f,.066f}*(1+.9f*fur),ss(-.25f,.35f,weed+.5f*up));
             }  // silt and growth
+            // The mountain is an old volcano, and not quite dead: fire in the cracks of its western side.
+            if(g.under&&g.city>0&&id!=90&&id!=91){
+                const float w=field.n(q.y*.011f+3,q.x*.004f)*42+field.n(q.y*.05f,5)*8+field.n(q.y*.16f,9)*3;
+                for(int k=0;k<3;k++){const float own=abs(q.x+238-62*k-w*(1-.2f*k)),top=-610-74*k,wide=2.4f+3.4f*ss(-.2f,.5f,field.n(q.y*.031f+k*7,2)),crust=.45f+.75f*ss(-.35f,.25f,field.n(q.y*.075f-g.seconds*.10f,k*9+4));if(own>70)continue;
+                    emit+=V{1,.20f,.028f}*(g.city*(4.2f*crust*expf(-sq(own/wide))+.36f*expf(-own/12))*ss(top,top-90,q.y)*(.60f+.45f*field.n(q.y*.045f-g.seconds*.3f,k*5)));}
+            }
             if(id==90||id==91)base=(id==90?V{.52f,.13f,.17f}:V{.56f,.46f,.37f})*(1+.6f*fine);   // coral
             gloss=.17f*g.wet;power=30;n=bump(n,q,.55f,.16f);
             break;}
@@ -279,7 +287,8 @@ struct Shader {
             float fx=fract(U),fy=fract(W),edge=clamp(dist/2600);
             float glass=ss(.16f,.27f+edge,fx)*ss(.88f,.77f-edge*.4f,fx)*ss(.16f,.26f+edge,fy)*ss(.94f,.84f-edge*.4f,fy);
             uint32_t w=hash32(id*97+i*7919+j*104729);
-            float quarter=.5f+.5f*field.n(i*.31f+id%64,j*.23f),share=(.10f+.54f*quarter)*(.56f+.66f*near);
+            const float high=ss(330,600,p.y);        // the tall houses keep their lights on all the way up
+            float quarter=.5f+.5f*field.n(i*.31f+id%64,j*.23f),share=(.10f+.54f*quarter)*(.56f+.66f*near+.55f*high);
             float on=rnd(w)<share?.30f+1.35f*sq(rnd(w+5)):0.f;
             if(j%8==5){on=0;glass=0;}               // string courses
             V hue=mix(V{.06f,.95f,.50f},V{.40f,1,.70f},rnd(w+1));
@@ -287,7 +296,7 @@ struct Shader {
             if(rnd(w+2)<.07f+.53f*powf(near,3))hue=mix(V{1,.72f,.32f},V{1,.50f,.17f},rnd(w+6));
             if(rnd(k+8)<.07f&&rnd(w+7)<.6f)hue=V{.62f,.95f,1};            // some houses burn white
             float flick=rnd(w+3)<.02f?(.6f+.4f*sinf(g.seconds*9+rnd(w+4)*40)):1,far=ss(2000,3800,dist);
-            emit=hue*(mix(on*glass*flick,share*.27f,far)*(1.75f+1.7f*near)*g.city)+flood(p,flat);
+            emit=hue*(mix(on*glass*flick,share*.27f,far)*(1.75f+1.7f*near+2.6f*high)*g.city)+flood(p,flat);
             base=V{.046f,.060f,.056f}*(1+.6f*fbm3(q*.05f,3))*(j%8==5?1.5f:1.f);
             base*=1-.6f*glass;gloss=.08f*glass;power=40;
             break;}
@@ -362,7 +371,7 @@ struct Shader {
         case TUBE:{
             // The light of the lamps on the deck, lying on the glass behind them.
             const float seg=fract((q.x+q.z)*.040f),low=ss(1,.0f,abs(flat.y));
-            emit=(V{.30f,.86f,.66f}*(.16f+.30f*low)+V{1,.74f,.40f}*(.42f*expf(-sq((seg-.5f)/.17f))*low))*g.city;
+            emit=(V{.30f,.86f,.66f}*(.16f+.30f*low)+V{1,.74f,.40f}*(.42f*expf(-sq((seg-.5f)/.17f))*low))*(g.city*(id==804?.22f:1.f));     // 804: down the cliff, where few lamps burn
             base=V{.02f,.04f,.04f};gloss=.35f;power=50;
             break;}
         case NEON:{
@@ -443,6 +452,12 @@ struct Shader {
                 const float a=atan2f(hot.x,hot.y),wind=.20f*field.n(far*.045f,a*1.3f+4)+.07f*field.n(far*.16f,a*3),u=(a/TAU+.5f)*17+wind*2.4f,own=abs(fract(u)-.5f)*far*TAU/17,id_=floorf(u);
                 const float reach=ss(150+70*rnd(hash32(uint32_t(int(id_)+90))),110,far),heat=(.65f+.5f*field.n(far*.05f-g.seconds*.35f,id_*3));
                 emit+=V{1,.20f,.028f}*(g.city*heat*reach*(3.4f*expf(-sq(own/2.1f))+.34f*expf(-own/11)));base*=1-.4f*reach;}
+            // Channels of lava between the districts, crusted over, and brightest where the crust has torn.
+            if(id!=2){
+                const float bent=8*field.n(q.x*.05f,q.z*.05f)+4*field.n(q.x*.16f+7,q.z*.16f),own=Rapture::lava(P{q.x+bent,q.z-bent});
+                if(own<70){const float torn=.45f+.75f*field.n(q.x*.09f-g.seconds*.12f,q.z*.09f+g.seconds*.05f)+.35f*field.n(q.x*.31f,q.z*.31f);
+                    emit+=V{1,.20f,.028f}*(g.city*(7.5f*clamp(torn)*ss(12,3,own)+.60f*expf(-own/18)));base*=1-.5f*ss(30,8,own);}
+            }
             // The face of the mountain, in the bottle: lit from the city over its brink, by a little
             // moonlight from above, and from below by what glows in the trenches.
             if(id==2){

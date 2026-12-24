@@ -121,9 +121,9 @@ struct Grade {
         }
         return out;
     }
-    // It is there in 1/24 s and dies away in a quarter of one. By the square of the strength, so
-    // that the small ones far off leave the picture round them alone.
-    static float strike(float t){float a=0;for(Strike s:STORM)a+=sq(s.power)*ss(s.at-1/24.f,s.at,t)*expf(-10*max(0.f,t-s.at));return a;}
+    // As the bolt itself flares and flickers, by the square of its strength, so that the
+    // small ones far off leave the picture round them alone.
+    static float strike(float t){float a=0;for(int k=0;k<STRIKES;k++)a+=sq(STORM[k].power)*flare(k,t);return a;}
     // The curve of today's film, as nits on its own screen (gamma 2.4). From OPEN on it no longer
     // bends over but keeps the slope it has there.
     static float film(float x){x=x*x/(x+.0050f);return 100*powf(x*(1.34f*x+.76f)/(x*(1.34f*x+1.05f)+.66f)+.0003f,1.2f);}

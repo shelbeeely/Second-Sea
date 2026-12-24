@@ -109,7 +109,25 @@ struct Entrance : Landmarks {
     // The stop it starts from. The lock under the lighthouse is one end of the Rapture
     // Metro, and has the sign of the line beside it: a dark disc in a ring of light.
     static constexpr V DOCK={-176,-512,236};
+    // The air the tower draws in goes down to the city in three mains, clamped to the rock beside
+    // the shaft, to a valve house at the foot of the mountain.
+    static void mains(Builder& b){
+        b.O={};b.yaw(0);b.k=1;const float foot=-1172;
+        for(int k=0;k<3;k++){
+            auto x=[&](float y){return mix(-46.f-15*k,-150.f-19*k,ss(-470,-760,y))+4*sinf(y*.011f+k);};
+            vector<V> p;float last=0;
+            for(float y=-452;y>=foot;y-=24){Hit h;h.t=2000;const V o={x(y),y,1000};float z=world().rock.cast<false>(o,{0,0,-1},h)?1000-h.t:last;z=max(z,world().tower.cast<false>(o,{0,0,-1},h)?1000-h.t:-1e9f);z=clamp(z,40,420)+11;
+                if(!p.empty())z=max(z,last-9);
+                last=z;p.push_back({x(y),y,z});}
+            for(int n=0;n<2;n++)for(size_t i=1;i+1<p.size();i++)p[i].z=max(p[i].z,(p[i-1].z+p[i+1].z)*.5f);
+            b.mat=IRON;b.id=0;b.tube(p,5.6f,5.6f,10);
+            for(size_t i=1;i<p.size();i+=2){const V d=norm(p[i]-p[i-1]);b.mat=BRONZE;b.id=9;b.tube({p[i]-d*2.2f,p[i]+d*2.2f},7.6f,7.6f,10);}
+            if(k==1){const V e=p.back();b.mat=CONCRETE;b.id=773;b.box(e.x-38,e.x+38,foot-20,foot+34,e.z-30,e.z+24,2);b.box(e.x-28,e.x+28,foot+34,foot+44,e.z-22,e.z+14,1.5f);b.mat=GLOW;b.id=9;for(int i=-2;i<=2;i++)b.box(e.x+i*13-3.6f,e.x+i*13+3.6f,foot+6,foot+24,e.z+24,e.z+25,.2f);}
+        }
+        b.O={};
+    }
     static void dock(Builder& b){
+        mains(b);
         b.O=DOCK;b.yaw(0);b.k=1;b.mat=IRON;b.id=0;const float w=104,h=30;
         b.mat=GAUGE;b.id=6;b.box(-w,w,-h,h,-4,0,.8f);b.mat=BRASS;b.id=0;b.tube({{-w,-h,0},{w,-h,0},{w,h,0},{-w,h,0},{-w,-h,0}},1.7f,1.7f,6);
         b.mat=GAUGE;write(b,"RAPTURE",{28,13,2.2f},21,2.0f,8,0,false,.24f);write(b,"METRO",{28,-13,2.2f},21,2.0f,8,0,false,.24f);

@@ -108,8 +108,8 @@ static void glides(){
             assert(fabsf(top(a.nits(ink,.2f,1))/top(b.nits(ink,.2f,1))-1)<.03f);
         }
     }
-    // A strike comes on in 1/24 s and is over in half a second, and none far off counts for much.
-    assert(Grade::strike(9)>1.2f&&Grade::strike(8.95f)<.05f&&Grade::strike(9.5f)<.02f&&Grade::strike(38.25f)<.06f);
+    // Only the bolts that are near count for much.
+    assert(Grade::strike(9)>1.2f&&Grade::strike(8.95f)<.05f&&Grade::strike(9.5f)==0&&Grade::strike(38.25f)<.06f);
 }
 // Grain adds nothing on the whole, not even next to black, and black has none.
 static void grain(){
