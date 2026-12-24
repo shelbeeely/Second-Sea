@@ -29,7 +29,7 @@ import review
 
 PRESETS = {"proofs": (1280, 1280), "fast": (1280, 1280),
            "master": (1920, 2560), "uhd": (3840, 3840), "all": (3840, 3840),
-           "pixel24": (2424, 4848), "pixel60": (2424, 3636)}
+           "pixel24": (2424, 4848), "pixel60": (2424, 3640)}
 
 
 def dimensions(width, pixel_shape=False):

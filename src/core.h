@@ -203,6 +203,10 @@ struct Canvas {
         return mix(mix(a[0],a[1],u),mix(a[w],a[w+1],u),v);
     }
     template<class Func> void box(float x0,float y0,float x1,float y1,Func fn){
+        // Extend edge-touching scenery into the taller Pixel viewport. Objects
+        // beyond the old 816-unit frame are now visible instead of black bars.
+        if(y0==0)y0=-oy;
+        if(y1==HEIGHT)y1=HEIGHT+oy;
         int a=max(0,int(x0*s)),b=min(w,int(x1*s+1)),c=max(0,int((y0+oy)*s)),d=min(h,int((y1+oy)*s+1));
         for(int j=c;j<d;j++) for(int i=a;i<b;i++)fn(pix(i,j),(i+.5f)*px,(j+.5f)*px-oy);
     }

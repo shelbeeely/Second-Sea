@@ -194,7 +194,15 @@ class Edit(unittest.TestCase):
         raw = sp.check_output([str(film.RENDERER), str(film.CACHE), str(width),
                                "--shape", "pixel", "60"], stderr=sp.DEVNULL)
         self.assertEqual(len(raw), width * height * 3)
-        self.assertGreater(np.frombuffer(raw, np.uint8).std(), 5)
+        image = np.frombuffer(raw, np.uint8).reshape(height, width, 3)
+        self.assertGreater(image.std(), 5)
+        self.assertGreater(image[0].max(), 0)
+        self.assertGreater(image[-1].max(), 0)
+
+    def test_pixel_internal_widths_are_simd_aligned(self):
+        for quality in ("pixel24", "pixel60"):
+            self.assertEqual(deliver.PRESETS[quality][1] % 8, 0)
+        self.assertEqual(deliver.PRESETS["pixel60"][1], 3640)
 
     def test_renderer_options(self):
         # An option that is misspelt or has no value draws nothing.

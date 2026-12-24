@@ -1,5 +1,5 @@
 name: Render film
-run-name: The Second Sea · ${{ inputs.cut || 'current' }} · ${{ inputs.quality || (github.event_name == 'pull_request' && 'proofs' || 'fast') }}
+run-name: The Second Sea · ${{ inputs.cut || 'current' }} · ${{ inputs.quality || (github.event_name == 'pull_request' && 'proofs' || startsWith(github.event.head_commit.message, '[pixel24]') && 'pixel24' || startsWith(github.event.head_commit.message, '[pixel60]') && 'pixel60' || 'fast') }}
 on:
   push:
     branches: [main]
@@ -31,7 +31,7 @@ concurrency:
 env:
   DEBIAN_FRONTEND: noninteractive
   CUT: ${{ inputs.cut || 'current' }}
-  QUALITY: ${{ inputs.quality || (github.event_name == 'pull_request' && 'proofs' || 'fast') }}
+  QUALITY: ${{ inputs.quality || (github.event_name == 'pull_request' && 'proofs' || startsWith(github.event.head_commit.message, '[pixel24]') && 'pixel24' || startsWith(github.event.head_commit.message, '[pixel60]') && 'pixel60' || 'fast') }}
   PYTHONUNBUFFERED: '1'
 
 # bake ─┬─ render × up to 18 parts, and the twelve stills ──┬─ package ── tidy

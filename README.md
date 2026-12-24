@@ -102,14 +102,14 @@ Two versions are made for the owner's own screens: a Samsung 55" Crystal UHD wit
 | Sound tracks | Soundbar in FLAC 24/48, the same in AAC, Stereo, 5.1 in Dolby Digital | Compensated phone speakers in FLAC 24/48, headphones in FLAC 24/48, 5.1 AAC-LC 48 kHz for Android Spatial Audio |
 | File | `.mkv` | `.mp4` |
 
-They are started by hand and in no other way: **Run workflow**, then `pixel24` or `pixel60`. No push renders them. The Pixel presets currently target static-metadata HDR10; they do not claim HDR10+ dynamic metadata. The Samsung presets, archive master and device test clips are not yet exposed by the workflow.
+Use **Run workflow** and choose `pixel24` or `pixel60`. A push whose commit subject starts with `[pixel24]` or `[pixel60]` also selects that preset; ordinary pushes render `fast`. The Pixel presets currently target static-metadata HDR10; they do not claim HDR10+ dynamic metadata. The Samsung presets, archive master and device test clips are not yet exposed by the workflow.
 
 | Preset | What it makes |
 |---|---|
 | `tv24` | The whole film for the TV at 24 fps |
 | `tv60` | The same at 60 fps. Everything else is as in `tv24` |
 | `pixel24` | Native 2424 × 1080 Pixel frame, supersampled from 4848 × 2160 at 24 fps; HEVC Main 10, HDR10/PQ, 2,000-nit mastering metadata |
-| `pixel60` | Native Pixel frame, supersampled from 3636 × 1620; motion-compensated 24-to-60 fps interpolation, HEVC Main 10 HDR10. This is interpolated output, not 60 independently rendered temporal samples |
+| `pixel60` | Native Pixel frame, supersampled from 3640 × 1623; motion-compensated 24-to-60 fps interpolation, HEVC Main 10 HDR10. This is interpolated output, not 60 independently rendered temporal samples |
 | `archive` | The archive master: 3840 × 1632, 24 fps, 12 bits, 4:4:4, PQ, highlights up to 4,000 nits, near lossless |
 | `tv-test` | Not yet implemented; reserved for the Samsung HDR and soundbar playback checks |
 | `pixel-test` | Not yet implemented. Planned: brightness patches, all audio tracks, HDR playback check and a short 120 fps water experiment |

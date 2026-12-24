@@ -115,13 +115,23 @@ def validate(path, rate=24):
     audio_shape = [(s["codec_name"], int(s["channels"]), int(s["sample_rate"])) for s in audio]
     if audio_shape != [("flac", 2, 48000), ("flac", 2, 48000), ("aac", 6, 48000)]:
         raise RuntimeError(f"Unexpected Pixel audio tracks: {audio_shape}")
+    titles = [s.get("tags", {}).get("title") for s in audio]
+    if titles != ["Phone speakers (compensated)", "Headphones (stereo)", "5.1 Surround (Spatial Audio)"]:
+        raise RuntimeError(f"Unexpected Pixel audio track names: {titles}")
+    if any(int(s.get("bits_per_raw_sample", 0)) != 24 for s in audio[:2]):
+        raise RuntimeError("The phone and headphone FLAC tracks must be 24-bit")
+    if audio[2].get("profile") != "LC" or audio[2].get("channel_layout") not in ("5.1", "5.1(side)"):
+        raise RuntimeError("The surround track must be AAC-LC in a 5.1 layout")
     if [s.get("disposition", {}).get("default", 0) for s in audio] != [1, 0, 0]:
         raise RuntimeError("Phone speakers must be the default audio track")
     if any(abs(float(s["duration"]) - DURATION) > .03 for s in [video, *audio]):
         raise RuntimeError("Pixel picture and audio do not share the 63-second duration")
     side = video.get("side_data_list", [])
-    if not any("Mastering display metadata" in s.get("side_data_type", "") for s in side):
+    mastering = next((s for s in side if "Mastering display metadata" in s.get("side_data_type", "")), None)
+    if mastering is None:
         raise RuntimeError("The HEVC stream is missing HDR10 mastering-display metadata")
+    if abs(float(mastering.get("max_luminance", 0)) - 2000) > 1:
+        raise RuntimeError(f"Unexpected HDR10 mastering peak: {mastering.get('max_luminance')}")
     fmt = info["format"].get("tags", {})
     if DISCLAIMER not in fmt.get("comment", "") or CREDIT not in fmt.get("comment", ""):
         raise RuntimeError("The fan-work disclaimer or statue credit is missing")
