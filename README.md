@@ -92,7 +92,7 @@ Two versions are made for the owner's own screens: a Samsung 55" Crystal UHD wit
 
 | | Samsung TV | Pixel 10 |
 |---|---|---|
-| Picture | 3840 × 2160, of which the film fills 3840 × 1608 | 2424 × 1080, drawn at 4848 × 2160 and scaled down |
+| Picture | 3840 × 2160, of which the film fills 3840 × 1608 | 2424 × 1080. Drawn larger and scaled down: at 24 fps from 4848 × 2160, at 60 fps from 3636 × 1620 |
 | Shape | 2.39:1, 12 lines trimmed at the top and at the bottom | 2.2444:1. The camera sees a little more above and below, and nothing is cropped |
 | Frame rate | 24 and 60, 180° shutter | 24 and 60, 180° shutter. The owner prefers 60 |
 | Video | HEVC Main 10, HDR10, CRF 14–16, peak 50 Mbps | HEVC Main 10, HDR10, CRF 14–16, peak 45 Mbps |
@@ -107,12 +107,12 @@ They are started by hand and in no other way: **Run workflow**, then the preset.
 | `tv24` | The whole film for the TV at 24 fps |
 | `tv60` | The same at 60 fps. Everything else is as in `tv24` |
 | `pixel24` | The whole film for the Pixel 10 at 24 fps |
-| `pixel60` | The same at 60 fps |
+| `pixel60` | The same at 60 fps, drawn at one and a half times the size of the screen and not at twice, so that it renders faster |
 | `archive` | The archive master: 3840 × 1632, 24 fps, 12 bits, 4:4:4, PQ, highlights up to 4,000 nits, near lossless |
 | `tv-test` | A test clip of about 20 seconds: patches of brightness, a moment from every scene and every sound track. A second copy has HDR10+, and a short file of its own runs at 60 fps |
 | `pixel-test` | The same for the phone, also with a second copy in HDR10+, and about 4 seconds of water at 120 fps as an experiment |
 
-Start with the test clip. It shows in 20 seconds whether a player keeps the HDR and plays every track. A TV or Pixel film is at most about 400 MB. How long each preset takes: `TODO(measure)`. The files expire after 30 days like all others, so download the archive master in time.
+Start with the test clip. It shows in 20 seconds whether a player keeps the HDR and plays every track. A TV or Pixel film is at most about 400 MB. The large presets are split into many small parts, which up to 20 machines work through. If a part fails, it can be repeated alone. How long each preset takes: `TODO(measure)`. The files expire after 30 days like all others, so download the archive master in time.
 
 #### Playing the TV file
 

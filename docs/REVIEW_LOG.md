@@ -2,7 +2,7 @@
 
 ## The glow of the city, her eyelid, a storm, and versions for two screens — 24 December 2026
 
-The owner asked for three changes to the film: "Can we add the glow of the city to the whale in the first scene? Also the transition going from the eye to the next scene is kinda abrupt how can we transition that better? Also can we change the lighthouse sounds? It's not feeling right anymore, swap it out for Lightning and thunder?" Then: "I definitely want lighting bolts. Scene-specific HDR grading". And versions for their own screens: a Samsung 55" Crystal UHD with an onn 20" soundbar, and "My Pixel 10 deserves its own mastering profile as well". They approved a plan for this. After that they asked: "Can we also have a 60fps version for the Samsung?" So there is one.
+The owner asked for three changes to the film: "Can we add the glow of the city to the whale in the first scene? Also the transition going from the eye to the next scene is kinda abrupt how can we transition that better? Also can we change the lighthouse sounds? It's not feeling right anymore, swap it out for Lightning and thunder?" Then: "I definitely want lighting bolts. Scene-specific HDR grading". And versions for their own screens: a Samsung 55" Crystal UHD with an onn 20" soundbar, and "My Pixel 10 deserves its own mastering profile as well". They approved a plan for this. After that they asked: "Can we also have a 60fps version for the Samsung?" So there is one. And about the Pixel at 60 fps: "If the full 60 fps Pixel render may take 2–5 hours, do 1.5 and i want to try and split the render work to speed things up if possible." So that version is drawn at one and a half times the size of the screen, and the large renders are split up.
 
 **The plan is approved. No picture and no sound is.** The film is still 63 seconds, 1,512 frames, in the same six shots.
 
@@ -15,6 +15,8 @@ The owner asked for three changes to the film: "Can we add the glow of the city 
 | Thunder | Twice | After each strike, later and duller the further off it is. In the bottle one tiny roll, and otherwise almost silence | The owner |
 | Light in the air | Rain took on colour only close to the lamp | They shine where the beam or a bolt meets them. The city's silhouettes step back in layers of haze | The plan |
 | Sound that moves | Most sounds stood still | Sounds move with the picture, with a slight Doppler shift on the whales. Water and glass muffle more with distance. The bathysphere and the lock ring like metal | The plan |
+| Size the Pixel version is drawn at | Planned at twice the screen, 4848 × 2160, for both rates | Still so at 24 fps. At 60 fps it is one and a half times, 3636 × 1620. Both are delivered at 2424 × 1080 | The owner |
+| Large renders | At most 18 parts, one for each machine | Many small parts, which up to 20 machines work through. A failed one can be repeated alone | The owner asked for the split |
 | HDR | None | A grade for each scene and each screen ([table](VISUAL_BIBLE.md#scene-grades)). The 720p film keeps its look | The owner |
 | Screens | One film in several sizes | Versions for the TV and for the Pixel 10, each at 24 and 60 fps, with their own frame and sound, an archive master, and two test clips | The owner |
 
