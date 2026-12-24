@@ -236,12 +236,6 @@ struct Shader {
                 float weed=fbm3(q*.045f,4),fur=rock.at[2];
                 base=mix(base*1.6f,V{.050f,.092f,.066f}*(1+.9f*fur),ss(-.25f,.35f,weed+.5f*up));
             }  // silt and growth
-            // The mountain is an old volcano, and not quite dead: fire in the cracks of its western side.
-            if(g.under&&g.city>0&&id!=90&&id!=91){
-                const float w=field.n(q.y*.011f+3,q.x*.004f)*42+field.n(q.y*.05f,5)*8+field.n(q.y*.16f,9)*3;
-                for(int k=0;k<3;k++){const float own=abs(q.x+238-62*k-w*(1-.2f*k)),top=-610-74*k,wide=2.4f+3.4f*ss(-.2f,.5f,field.n(q.y*.031f+k*7,2)),crust=.45f+.75f*ss(-.35f,.25f,field.n(q.y*.075f-g.seconds*.10f,k*9+4));if(own>70)continue;
-                    emit+=V{1,.20f,.028f}*(g.city*(4.2f*crust*expf(-sq(own/wide))+.36f*expf(-own/12))*ss(top,top-90,q.y)*(.60f+.45f*field.n(q.y*.045f-g.seconds*.3f,k*5)));}
-            }
             if(id==90||id==91)base=(id==90?V{.52f,.13f,.17f}:V{.56f,.46f,.37f})*(1+.6f*fine);   // coral
             gloss=.17f*g.wet;power=30;n=bump(n,q,.55f,.16f);
             break;}
@@ -445,7 +439,7 @@ struct Shader {
             base=V{.050f,.062f,.056f}*(1+fbm3(q*.03f,4));
             // Where it is steep it is the bare black rock of the ridge, in columns.
             const float steep=ss(.88f,.60f,abs(flat.y));
-            if(steep>0){const float a=atan2f(q.z-Rapture::SUMMIT.y,q.x-Rapture::SUMMIT.x)*30,rib=fbm3(V{a,q.y*.012f,q.x*.01f},4),bed=fbm3(V{q.x*.006f,q.y*.055f,q.z*.006f},3);
+            if(steep>0){const float a=atan2f(q.z-Rapture::CRATER.y,q.x-Rapture::CRATER.x)*30,rib=fbm3(V{a,q.y*.012f,q.x*.01f},4),bed=fbm3(V{q.x*.006f,q.y*.055f,q.z*.006f},3);
                 base=mix(base,V{.040f,.044f,.048f}*(1+1.1f*rib+.6f*bed),steep);n=bump(n,V{q.x,q.y*.22f,q.z},.075f,.30f*steep);}
             // The young cone has cracks in it, and there is fire in them.
             const P hot=P{q.x,q.z}-Rapture::at(Rapture::HEPHAESTUS);const float far=len(hot);

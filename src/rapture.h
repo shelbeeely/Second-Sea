@@ -76,39 +76,38 @@ struct Rapture {
             v.push_back({RANGE,52});v.push_back({ADONIS,58});v.push_back({TAIL,58});for(const Tower& t:TOWER)v.push_back({t.at,t.half+4});return v;}();
         return all;}
 
-    // The city is founded on solid rock, in and round what is left of an old volcano on the
-    // Reykjanes Ridge: a broken ring of crags. The lighthouse stands on the highest of them,
-    // which is all that comes out of the sea. A younger cone in the south still smoulders, and
-    // Hephaestus lives off it. South and east the shelf breaks off into the abyss.
-    static constexpr P CRATER={-60,-1130};static constexpr float RING=600;
-    // Fire still runs in channels from the old crater: to the turbines of Hephaestus and on
-    // over the brink; east to the abyss; north; and one down the western flank.
+    // The city stands on the bedrock inside what is left of an old volcano on the Reykjanes
+    // Ridge. The broken rim goes all round it like a small range of mountains, high at the back and
+    // on the sides, worn down in the south. In the east it is torn open, and there a crevice goes
+    // down into the abyss. A younger cone still smoulders on the floor, and Hephaestus lives off it.
+    static constexpr P CRATER={-34,-440},RIM={1545,1250};
+    // Fire still runs in channels over the floor: to the turbines of Hephaestus, and into the crevice.
     static constexpr P CHANNEL[][2]={{{-60,-1130},{-232,-985}},{{-232,-985},{-345,-770}},{{-345,-770},{-545,-560}},{{-545,-560},{-540,-330}},{{-540,-330},{-452,-190}},{{-478,-60},{-520,120}},
         {{-60,-1130},{180,-1060}},{{180,-1060},{330,-1150}},{{330,-1150},{800,-1090}},{{800,-1090},{1010,-860}},{{1010,-860},{1330,-740}},{{-60,-1130},{-90,-1560}},{{-90,-1560},{150,-2060}},
         {{-668,-838},{-800,-700}},{{-800,-700},{-912,-610}},{{-912,-610},{-985,-400}},{{-985,-400},{-960,120}}};
     static float lava(P p){float d=1e9f;for(const auto& c:CHANNEL){const P u=c[1]-c[0],v=p-c[0];d=min(d,len(v-u*clamp((u.x*v.x+u.y*v.y)/(u.x*u.x+u.y*u.y))));}return d;}
-    // The ring, a crag here and a gap there. It leaves room for whatever has a place of its own.
-    static float crags(P p,float n,float fine){
-        const P d=p-CRATER;const float r=len(d);if(r<RING*.6f||r>RING*1.6f)return 0;
-        const float a=atan2f(d.x,d.y),far=r-RING*(1+.07f*sinf(2*a+1)+.10f*n),stand=ss(-.30f,.30f,field.f(170*cosf(a)+940,170*sinf(a)+30))*ss(.55f,1.15f,abs(a));       // open to the south
-        float high=(300+150*fine+90*n)*stand*expf(-sq(far/(far>0?120.f:78.f)))*ss(24,90,lava(p));
-        for(const Site& s:sites()){const float q=max(abs(p.x-s.at.x),abs(p.y-s.at.y));high*=ss(s.half*.9f,s.half+110,q);}
+    // The rim, by how far out a point is: 1 on its crest.
+    static float rim(P p,float n,float fine){
+        const P d=p-CRATER;const float r=sqrtf(sq(d.x/RIM.x)+sq(d.y/RIM.y)),a=atan2f(d.x/RIM.x,d.y/RIM.y);if(r<.6f)return 0;
+        const float out=(r-1-.035f*sinf(3*a+1)-.05f*n)*1400,low=mix(.17f,1.f,ss(.50f,1.45f,abs(a)));       // south is a = 0
+        const float teeth=.62f+.55f*abs(field.f(900*sinf(a)+77,900*cosf(a)+13))+.30f*field.f(2900*sinf(a),2900*cosf(a)+5);
+        float high=(430*teeth+90*fine)*low*expf(-sq(out/(out>0?230.f:125.f)));
+        for(const Site& s:sites()){const float q=max(abs(p.x-s.at.x),abs(p.y-s.at.y));high*=ss(s.half*.9f,s.half+90,q);}
         return high;
     }
-    static constexpr P SUMMIT={-578,-900};
-    static constexpr float CONE=200,SHELF_EAST=1222,SHELF_SOUTH=52;
+    // The crevice, from the gap in the rim to the south. How far a point is from the middle of it.
+    static constexpr P CREVICE[]={{2300,-1010},{1660,-760},{1395,-400},{1330,40},{1450,430},{1400,1300}};
+    static float crevice(P p){float d=1e9f;for(size_t i=1;i<std::size(CREVICE);i++){const P u=CREVICE[i]-CREVICE[i-1],v=p-CREVICE[i-1];d=min(d,len(v-u*clamp((u.x*v.x+u.y*v.y)/(u.x*u.x+u.y*u.y))));}return d;}
+    // The Olympian, the platform that was let down on to the sea bed for good, and carries the middle of the city.
+    // The bed lies lower than its deck along the front, where one sees its side.
+    static constexpr float DECK_WEST=-170,DECK_EAST=1010,DECK_SOUTH=22;
+    static constexpr float CONE=200;
     static float ground(P p){
         const float n=field.f(p.x*.3f,p.y*.3f),fine=field.f(p.x*1.1f+70,p.y*1.1f),lane=ss(60,150,abs(p.x-477));
         float h=-6+18*lane*n;
-        const float r=len(p-SUMMIT),a=atan2f(p.y-SUMMIT.y,p.x-SUMMIT.x),rib=1+.13f*sinf(3*a+1)+.10f*field.f(180*cosf(a)+31,180*sinf(a));
-        const float foot=clamp(1-r/(680*rib));h+=foot*foot*(330+230*foot)+foot*(46*n+26*fine);
-        // West and north of the lighthouse the flank of the old cone still stands, scored by its gullies.
-        const float side=ss(-.05f,.55f,(-(p.x-SUMMIT.x)*.93f-(p.y-SUMMIT.y)*.37f)/max(r,1.f)),gully=1-.16f*powf(abs(sinf(a*9+2.4f*n)),3);
-        h=max(h,side*(gully*980*expf(-max(r,120.f)/300)-70+40*fine));
-        h+=crags(p,n,fine)-9*ss(26,6,lava(p));
+        const float gap=crevice(p)+26*n+14*fine;
+        h+=rim(p,n,fine)*ss(110,300,gap)-9*ss(26,6,lava(p))-34*ss(8,60,p.y)+ss(60,400,p.y)*(26*n+9*fine);
         const float v=len(p-at(HEPHAESTUS)),k=ss(204,66,v+22*n);h+=CONE*k+ss(0,.5f,k)*ss(1,.7f,k)*22*fine;
-        // Two edges, rough where they break.
-        const float over=max(ss(SHELF_EAST,SHELF_EAST+130,p.x+34*n+16*fine),ss(SHELF_SOUTH,SHELF_SOUTH+130,p.y+34*n+16*fine));
-        return h-900*over;
+        return h-1100*ss(118,34,gap);
     }
 };

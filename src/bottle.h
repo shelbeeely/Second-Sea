@@ -91,8 +91,8 @@ struct Bottle {
         Rig& u=deep;u=g;u.under=true;u.lamp=0;u.dir=norm(V{.25f,.95f,.30f});u.key=V{.16f,.62f,.72f}*1.5f;u.zenith=V{.030f,.150f,.180f};u.ground=V{.016f,.420f,.230f};
         Rig& k=city;k.under=true;k.dir={0,1,0};k.key={};k.zenith=V{.006f,.030f,.040f};k.ground=V{.006f,.120f,.055f};k.city=1.9f;k.seconds=t;
         murk=Murk{Kept::SMALL/1500,1.45f,t,680.f,0};murk.lights();
-        // The lamps end at the brink of the shelf. Below it only the trenches glow.
-        murk.brink=30;murk.deep[0]={{1130,-1080,120},300,2.1f,{.04f,.42f,1.15f}};murk.deep[1]={{-655,-1120,170},190,2.4f,{.03f,.36f,.92f}};
+        // The lamps end at the edge of the city. Beyond it only the crevice glows.
+        murk.brink=90;murk.deep[0]={{1395,-420,330},230,2.4f,{.04f,.42f,1.15f}};murk.deep[1]={{1640,-380,-760},260,2.2f,{.03f,.36f,.92f}};
     }
     // ---- the room
     static V wood(V p,float seed){

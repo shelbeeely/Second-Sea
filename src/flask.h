@@ -9,8 +9,8 @@
 // Everything is a distance, never more than the true one, so a ray can walk to it.
 constexpr float TALL=32.5f,BROAD=TALL/3,WALL=.015f*TALL,BASE_=.06f*TALL;
 // `UP` is how much higher the whole bottle is set round its sea than it was drawn at first:
-// the city stands about halfway down the water, and there is more night over the lighthouse.
-constexpr float UP=3.7f,FOOT=UP-11.4f,FLOOR=FOOT+BASE_,DESK=UP-12.9f,CORKED=UP+15.4f;
+// the city stands at the bottom, and there is more night over the lighthouse.
+constexpr float UP=5.6f,FOOT=UP-11.4f,FLOOR=FOOT+BASE_,DESK=UP-12.9f,CORKED=UP+15.4f;
 inline float edge(float a,float b,float k){const float h=max(0.f,k-abs(a-b))/k;return max(a,b)+h*h*k*.25f;}   // the harder of two faces, the edge between them eased
 inline float join(float a,float b,float k){return -edge(-a,-b,k);}                                           // the nearer of two solids, the crease filled
 struct Tier {                                           // an eight-sided block
@@ -80,14 +80,13 @@ struct Flask {
     }
 };
 // How the film's world is laid out in it: its one scale, which lighthouse, sign and city share, and the point of the city's plan that
-// stands over the middle of the foot. It is the top of a mountain that rises from the
-// floor of the bottle: the city on a shelf high up, the lighthouse on the summit.
+// stands over the middle of the foot. It is the floor of an old crater at the
+// bottom of the bottle, with its rim round the city, and the lighthouse on its shaft.
 struct Kept {
     // `PLAN` is the scale at which the city was cut to the shape of the glass. It stands there smaller
     // than that, by `SMALL`, with open water on either side.
     static constexpr float SMALL=.70f,PLAN=1/262.f,CITY=PLAN*SMALL,GROUND=-2.60f*SMALL;
     static constexpr P MIDDLE={-34,-440};
-    static constexpr float WEST=-1400,EAST=1330;            // where the shelf breaks off on either side
     static V place(P at){return{(at.x-MIDDLE.x)*CITY,GROUND,(at.y-MIDDLE.y)*CITY};}
     // A whole building, by its footprint, with a little to spare while the walls come in.
     static bool holds(P at,float half){

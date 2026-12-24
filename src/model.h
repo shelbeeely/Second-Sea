@@ -1089,10 +1089,10 @@ struct World {
             b.mat=CONCRETE;turn(b,{{1.6f,0},{.9f,4},{.8f,24}},6,o);
             b.mat=PORTHOLE;b.id=0;b.ball(o+V{0,27,0},3.0f,8);
         }
-        // The shelf, the mountain, the cone and the two edges: see rapture.h.
+        // The floor of the crater, its rim, the cone and the crevice: see rapture.h.
         b.mat=SEABED;b.id=0;
-        constexpr int NX=250,NZ=150;const float X0=-3000,X1=3300,Z0=-2900,Z1=700;
-        auto g=[&](int i,int j){const P q={mix(X0,X1,float(i)/NX),mix(Z0,Z1,float(j)/NZ)};return V{q.x,land(q)-(corked&&(q.y>20||q.x<Kept::WEST+30||q.x>Kept::EAST-30)?4000.f:0.f),q.y};};       // in the bottle its faces are seamount.h's
+        constexpr int NX=250,NZ=190;const float X0=-3000,X1=3300,Z0=-2900,Z1=1700;
+        auto g=[&](int i,int j){const P q={mix(X0,X1,float(i)/NX),mix(Z0,Z1,float(j)/NZ)};return V{q.x,land(q),q.y};};
         vector<V> net((NX+1)*(NZ+1)),lie(net.size());auto of=[&](int i,int j){return size_t(j)*(NX+1)+i;};
         #pragma omp parallel for schedule(static)
         for(int j=0;j<=NZ;j++)for(int i=0;i<=NX;i++)net[of(i,j)]=g(i,j);

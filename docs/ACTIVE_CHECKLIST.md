@@ -6,6 +6,40 @@
 
 This is the live execution checklist. [Creative Direction V2](CREATIVE_DIRECTION_V2.md) defines the target for the existing trailer; [Robotics Bible](ROBOTICS_BIBLE.md) and [Five-Minute Short Film Brief](SHORT_FILM_BRIEF.md) govern the wider setting and planned narrative short. [Logo Inspiration](LOGO_INSPIRATION.md) records the poster reference and design guardrails; [Production Status](PRODUCTION_STATUS.md) is the concise status summary; [Review Log](REVIEW_LOG.md) records evidence and decisions. What the renderer is to learn next is in the [Roadmap](ROADMAP.md), not here.
 
+## 0. What is being worked on now
+
+Kept current with every push. `[x]` is done and tested, `[~]` is begun, `[ ]` is not begun. The work goes on in a cloud session, so every change is pushed at once, to the working branch first.
+
+**Film**
+
+- [x] New order of scenes: whale, eye, lamp and lightning, storm sea, way down. On `main`
+- [x] Her eye turns into the lamp, under a small flash. On `main`
+- [~] One scale for lighthouse, sign and city while the lens draws back from the bottle
+- [~] The city smaller in the bottle, with water on either side
+- [~] The city at the bottom of the bottle, inside the crater: rim all round, one crevice, the Olympian platform
+- [~] The lighthouse straight out of open water, on its shaft, with no rock round it
+- [ ] Ice floes about the lighthouse, and a boat at its steps
+- [ ] The owner has seen all of that and said yes; then `main`
+
+**Samsung 55" Crystal UHD and the soundbar: not finished**
+
+- [x] Glow of the city, lightning bolts, thunder (units 1, 3, 5). On `main`
+- [~] Sound mix for the soundbar (unit 10, pull request #13): done and read, to be merged
+- [~] Brightness and colour scene by scene in HDR (unit 7): built, to be finished on the new order
+- [~] Air and haze, motion (units 4, 6): built, tests to come
+- [~] True 60 fps (unit 8): moments between frames are built, tests to come
+- [~] The files for the USB stick, 24 and 60 fps (unit 12): begun
+- [ ] Short test clip for the television, seen by the owner
+- [ ] Full 24 and 60 fps versions, when the owner asks for them
+
+**Pixel 10**
+
+- [x] Encoding, black picture and missing frames at the end put right, tested on a clip. On `main`
+- [~] `pixel24` in under two hours: small parts from a queue, no separate stills, a second try for parts that land on a slow machine
+- [~] Phone picture and phone sound (units 9, 11): built, to be joined with what is on `main`
+- [ ] True 60 fps and brightness scene by scene in place of the present shortcuts
+- [ ] A full `pixel24` render that passes
+
 ## 1. Creative and production foundation
 
 - [x] Establish Rapture-era creative direction and acceptance criteria for the 63-second trailer.
