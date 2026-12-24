@@ -408,9 +408,10 @@ struct Rorqual {
                 V sclera=V{.016f,.013f,.012f}*(1-.4f*abs(v.x));
                 V ball=mix(iris*(1-.75f*limbus),sclera*.55f,ss(.95f,1.04f,r));
                 // The pupil is a horizontal bar with a sagging upper edge.
-                float shut=1-.34f*c.answer;
-                P e={f.x/.44f,(f.y-.035f*cosf(f.x*5))/(.21f*shut)};
-                ball=mix(V{.0016f,.0022f,.0030f},ball,ss(.90f,1.10f,sqrtf(sq(e.x)+sq(e.y))));
+                // As the eye becomes the lamp it draws together into the round middle of the lens, and lights up.
+                const float round=ss(0,.6f,c.turning),glass=ss(.35f,1,c.turning),shut=1-.34f*c.answer;
+                P e={(f.x+.010f*round)/mix(.44f,.132f,round),(f.y-.035f*(1-round)*cosf(f.x*5)+.078f*round)/mix(.21f*shut,.132f,round)};
+                ball=mix(mix(V{.0016f,.0022f,.0030f},V{.80f,.36f,.085f},ss(.45f,1,round)),ball,ss(.90f,1.10f,sqrtf(sq(e.x)+sq(e.y))));
                 // Light falling on a sphere, plus the shadow of the lid.
                 ball*=(.30f+.85f*ss(-.1f,.55f,over))*(.55f+.45f*ss(0,.25f,below))*(.75f+.5f*ss(.5f,-.6f,v.y));
                 // Cornea: the environment, compressed. Normal from the curve.
@@ -419,13 +420,14 @@ struct Rorqual {
                 float wob=.05f*sinf(c.t*2.1f+v.x*4);
                 // The bright disc of the surface, small and curved high on the eye.
                 P disc={(v.x+.06f+.10f*v.y)/.66f,(v.y+.40f+.16f*sq(v.x))/.17f};
-                float sea=ss(1.12f+wob,.66f+wob,len(disc))*(.45f+1.5f*this->p.net({v.x*.8f+c.t*.1f,v.y*2}));
+                float sea=(1-round)*ss(1.12f+wob,.66f+wob,len(disc))*(.45f+1.5f*this->p.net({v.x*.8f+c.t*.1f,v.y*2}));
                 ball+=V{.10f,.33f,.42f}*(sea*(.45f+ref)*.62f);
                 // A warm square of light: the optic, seen as she sees it.
-                P b={(v.x-gaze.x+.40f)/.092f,(v.y+.22f)/.125f};
+                // It ends as the glint on the lamp's glass, smaller and higher.
+                P b={(v.x-gaze.x+mix(.40f,.20f,round))/mix(.092f,.045f,round),(v.y-mix(0.f,gaze.y,round)+mix(.22f,.26f,round))/mix(.125f,.045f,round)};
                 float panel=expf(-powf(b.x*b.x+b.y*b.y,1.6f));
                 ball+=V{1,.60f,.24f}*(panel*(.28f+4.2f*c.answer));
-                ball+=V{1,.62f,.28f}*(c.answer*.30f*expf(-sq((v.y+.22f)/.05f)-sq((v.x-gaze.x+.40f)/.62f)));
+                ball+=V{1,.62f,.28f}*((1-round)*c.answer*.30f*expf(-sq((v.y+.22f)/.05f)-sq((v.x-gaze.x+.40f)/.62f)));
                 // The drowned city, wrapped round the lower half of the cornea:
                 // ranks of pipes on either side of one warm bell.
                 if(c.city>0){
@@ -445,7 +447,17 @@ struct Rorqual {
                     float ribs=.70f+.30f*ss(.10f,.32f,abs(fract(asinf(clamp(o.x/max(.05f,sqrtf(max(0.f,1-o.y*o.y))),-1,1))*2.55f)-.5f));
                     if(o.y>-.7f)town=mix(town,V{1,.60f,.24f}*((.42f+.50f*ss(1,0,o.y))*ribs),ss(1.06f,.94f,l));
                     town+=V{.42f,.24f,.09f}*(.30f*expf(-l*l*.42f));
-                    ball=ball*(1-.55f*c.city*ss(-.10f,.30f,v.y))+town*(c.city*.86f*ss(-.16f,.10f,.42f-yy)*ss(1.2f,.7f,abs(v.x)));
+                    const float left=c.city*(1-round);      // the city goes out as the lamp comes on
+                    ball=ball*(1-.55f*left*ss(-.10f,.30f,v.y))+town*(left*.86f*ss(-.16f,.10f,.42f-yy)*ss(1.2f,.7f,abs(v.x)));
+                }
+                if(glass>0){
+                    // The very glass of the lamp, seen from a little below, with a lens square on us.
+                    const P q=(v-gaze)/.70f;const float up=.111f,z=sqrtf(max(0.f,1-dot(q,q)));
+                    static const Scene none;Rig g;g.lamp=.45f;const Shader shader{none,g,1};
+                    const V n={q.x,-q.y*cosf(up)-z*sinf(up),z*cosf(up)-q.y*sinf(up)};
+                    V lens=shader.glassPanel(norm(n),{0,sinf(up),-cosf(up)},.01f)*V{.62f,.40f,.19f}*ss(0,.35f,z);   // through the rain-wet outer glass it is this much deeper
+                    lens+=V{1,.92f,.80f}*(1.6f*expf(-powf(b.x*b.x+b.y*b.y,1.2f)));
+                    ball=mix(ball,mix(V{.006f,.010f,.014f},lens,ss(1.01f,.985f,len(q))),glass);
                 }
                 if(c.shot!=4)ball*=c.shot==2?.42f:.60f;
                 col=mix(col,ball,ss(0,.045f,inside));

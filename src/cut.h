@@ -116,13 +116,20 @@ struct Cut {
     }
     float near=0;                                   // how far the lens has gone into her eye
     P iris;                                         // its middle
+    float turning=0;                                // how far the eye has become the lamp: first the pupil, then the glass
+    float kindle=0;                                 // the small flash with which the lamp takes over
     float gale=0;                                   // how much of the storm is left over the wide sea
     bool under()const{return shot==2||shot==4;}
     // The optic turns one panel per beat. A panel is square-on to the lens at
     // every note of the call, so the flash is the mechanism, not an overlay.
-    float spin()const{return yaw+(t-6.75f)/.75f*PI/3;}
+    // The lamp has one of its lenses square on us when its scene begins, and holds it there until then.
+    float spin()const{return yaw+((shot==1?max(t,6.f):t)-6.75f)/.75f*PI/3;}
     Cut(int f,bool sea=false,int as=-1):frame(f),shot(0),t(f/float(FPS)),late(f/float(FPS)-RIDE),close(late-DRAW),pull(f/float(FPS)){
         while(shot<7&&f>=marks[shot+1])shot++;
+        if(shot==4||shot==1){
+            // In frames from the join. It is up in five frames and gone before the first bolt.
+            const float j=(t-(shot==4?28.5f:6.f))*24;kindle=j<-5?ss(-10,-5,j):expf(-(j+5)/3.3f)*ss(15,8,j);
+        }
         if(sea&&shot==7){held=true;shot=6;}
         if(as>=0)shot=as;                           // the lamp is there before its scene begins: her eye turns into it
         local=shot==6?t-36:t-marks[shot]/float(FPS);
@@ -161,7 +168,7 @@ struct Cut {
             iris={835+70*u,470-26*u-10*sinf(u*PI)};
             // The last note stays alight in it, and the lens goes in until the iris is as large as the
             // lamp of the next scene and stands where that does.
-            answer=max(answer,ss(25.95f,26.27f,t));near=ss(25.9f,28.05f,t);
+            answer=max(answer,ss(25.95f,26.27f,t));near=ss(25.9f,28.05f,t);turning=ss(27.05f,28.25f,t);
             L*=powf(LAMP/(.70f*.0088f*12200),near);
             {const float a=L*.0088f;const P gaze={(.17f+.055f*cosf(.81f*t)+.05f*answer)*a,(.02f+.030f*sinf(t*.9f))*a};iris=mix(iris,P{960,418}-gaze,near);}
             const P eye=iris;

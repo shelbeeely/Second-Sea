@@ -27,10 +27,10 @@ The shots were staged after a split-level reference from the owner (REF-04 in th
 
 ### 02 — Iris (108–251)
 
-- **Picture:** Her eye, a blink, then green light and a curved reflection of the city she is looking at. The green does not drop at the cut from 107 to 108. On her last note the iris lights up amber and stays alight. From 190 the lens goes into it, until the iris is as large as the lamp's glass in the next scene and stands in the same place. Over 233–251 one dissolves into the other.
+- **Picture:** Her eye, a blink, then green light and a curved reflection of the city she is looking at. The green does not drop at the cut from 107 to 108. On her last note the iris lights up amber and stays alight. From 190 the lens goes into it, until the iris is as large as the lamp's glass in the next scene and stands in the same place. Meanwhile it turns into it (219–246): the pupil draws together into the round middle of the lens and lights up, the fibres become its rings, the glint moves to where the lamp has its own, and the city goes out. A small warm flash at 247 carries the change of everything round it.
 - **Sync:** Her three notes at 144, 162 and 198: A3, D4, E4. Nobody else sings them.
 - **Sound:** A heartbeat, her notes, then the water opens into air and rain while the lamp comes up.
-- **Review frames:** 107, 108, 128, 163, 198, 222, 236, 243, 251.
+- **Review frames:** 107, 108, 128, 163, 198, 226, 232, 238, 244, 247, 251.
 
 ### 03 — The call (252–359)
 

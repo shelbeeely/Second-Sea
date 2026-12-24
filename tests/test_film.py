@@ -139,11 +139,11 @@ class Edit(unittest.TestCase):
     def test_the_way_down(self):
         # The city that shines in her eye is there when the lens sinks
         # to the water: green light in the water under the lens, then the lamps themselves, all the way down.
-        ids = [232, 522, 595, 680, 840, 1060]
+        ids = [222, 522, 595, 680, 840, 1060]
         eye, first, town_, lock, whale, all_ = render_raw(ids, 4).astype(float)
         green = lambda f, box: f[box][..., 1].mean()-f[box][..., 2].mean()
         under, near = (slice(150, 200), slice(20, 460)), (slice(196, 204), slice(200, 340))
-        self.assertGreater(green(eye, under), 10)
+        self.assertGreater(green(eye, (slice(145, 170), slice(180, 230))), 10)       # low in her eye
         self.assertGreater(green(first, near), green(first, (slice(166, 172), slice(200, 340)))+3)
         town = (slice(120, 200), slice(200, 470))
         lamps = [(f[town][..., 0] > 110).mean() for f in (town_, lock, all_)]
@@ -274,7 +274,7 @@ class Solvers(unittest.TestCase):
         self.assertGreater(np.ptp(states[:, 3]-states[:, 2]), .18)
 
     def test_ocean_and_particles(self):
-        waves = [np.fromfile(film.CACHE / f"sea{n:04d}.bin", "<f4").reshape(256,256,3) for n in (53,54)]
+        waves = [np.fromfile(film.CACHE / f"sea{n:04d}.bin", "<f4").reshape(256,256,3) for n in (773,774)]
         self.assertTrue(np.isfinite(waves).all())
         self.assertGreater(waves[0][:,:,2].std(), .04)
         self.assertGreater(np.mean(np.abs(waves[1]-waves[0])), .0001)

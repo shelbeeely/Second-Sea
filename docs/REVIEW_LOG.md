@@ -8,7 +8,7 @@ The owner asked: "Can we change the order of the scenes. First have the whale un
 |---|---|---|
 | Beginning | Fades in on the storm sea | Fades in under water, on the whale |
 | Whale to eye, 0:04.5 | Cut at 359/360 | The same cut, at 107/108 |
-| Eye to lamp, 0:10.5 | She closed her eye, and the sea opened out of the dark | She sings, and the lamp answers. The lens goes into her iris until it is as large as the lamp's glass, and one becomes the other over 18 frames |
+| Eye to lamp, 0:10.5 | She closed her eye, and the sea opened out of the dark | She sings, and the lamp answers. The lens goes into her iris until it is as large as the lamp's glass. The first version dissolved one into the other. The owner: "The eye and the lighthouse light need to match and pretty much morph. We could use a small flash". So the iris now turns into the glass itself, and a small flash at 247 covers what changes round it |
 | Lamp to storm sea, 0:15 | The dive under water swallowed the thunder | A cut, with the thunder of the big strike rolling over it |
 | Storm sea to descent, 0:21 | Two shots | One take. The storm moves off, the moon comes out, the lens drifts across and sinks |
 

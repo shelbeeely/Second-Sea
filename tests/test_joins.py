@@ -17,9 +17,16 @@ class Picture(unittest.TestCase):
     def test_her_eye_becomes_the_lamp(self):
         frames = render_raw(TURN, 4, 320).astype(float)
         step = np.abs(np.diff(frames, axis=0)).mean(axis=(1, 2, 3))
-        # No cut to be seen: where one scene ends the picture changes no more than while the lens goes in.
-        self.assertLess(step[CUT-1-TURN[0]], step.max())
-        self.assertLess(step.max(), 14)
+        # The eye turns into the glass without a jolt, and nothing jumps where one scene ends.
+        at = lambda n: n-TURN[0]
+        self.assertLess(step[:at(242)].max(), 14)
+        self.assertLess(step[at(CUT)-1], 14)
+        # The flash comes up once and goes down once, and it stays a small one.
+        level = frames.mean(axis=(1, 2, 3))[at(242):at(262)]
+        top = int(level.argmax())
+        self.assertIn(top+242, range(245, 249))
+        self.assertTrue((np.diff(level[:top+1]) > 0).all() and (np.diff(level[top:]) < .5).all())
+        self.assertLess(level.max(), 170)
         # From where the iris fills it, the middle stays amber all the way over: more red than blue.
         middle = frames[224-TURN[0]:, 45:95, 135:185]
         self.assertGreater((middle[..., 0]-middle[..., 2]).mean(axis=(1, 2)).min(), 8)
