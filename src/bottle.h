@@ -85,8 +85,10 @@ struct Bottle {
         const V e=L.eye-T;
         put(W.tower);put(W.rock);put(W.lens,{},(c.t-6.75f)/.75f*PI/3+atan2f(e.x,e.z)*ss(44,46,L.clock)-yaw);
         put(W.doorL,World::GATE+V{-31,0,World::GATE_Z-9});put(W.doorR,World::GATE+V{31,0,World::GATE_Z-9});
+        // Of the ice only what floats well clear of the glass.
+        auto clears=[&](V at,float r){for(int k=0;k<8;k++){const float a=TAU*k/8,x=at.x+r*sinf(a),z=at.z+r*cosf(a),sy=sinf(yaw),cy=cosf(yaw);if(Flask::room(V{x*cy+z*sy,at.y,z*cy-x*sy}*KT+T)<.6f)return false;}return true;};
         put(W.launch,World::BERTH+V{0,1,0});
-        for(const auto& f:World::floes())if(len(P{f.at.x,f.at.z})<1100){put(W.floe[f.kind],f.at,f.turn);Instance& i=coast.all.back();for(V* v:{&i.x,&i.y,&i.z})*v=*v*(1/f.size);}
+        for(const auto& f:World::floes())if(clears(f.at,62*f.size)){put(W.floe[f.kind],f.at,f.turn);Instance& i=coast.all.back();for(V* v:{&i.x,&i.y,&i.z})*v=*v*(1/f.size);}
         // The bathysphere from the lighthouse lies at its berth in the station by now.
         put(W.line);put(sights().gauge);put(sights().mouth);
         // Whole buildings only, and the tall ranks of the skyline along the back wall

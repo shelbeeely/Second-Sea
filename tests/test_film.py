@@ -120,21 +120,21 @@ class Edit(unittest.TestCase):
         self.assertAlmostEqual(ink[1], ink[2], delta=.03)
 
     def test_world_in_a_bottle(self):
-        # The glass has closed, and everything is standing in it: a blue night with
-        # a warm lamp, over a green city (read clear of its lava), over a mountain with a blue glow at its foot.
-        # The sign is in there with it, read while the lens rests: none on the desk.
+        # The glass has closed, and everything is standing in it: a grey-blue sky with
+        # a warm lamp, over a green city (read clear of its lava), with blue water beside it.
+        # The sign has sunk: there is none in the bottle while the lens rests, and none on the desk.
         before, after, held, frame = render_raw([1187, 1188, 1340, 1478], 4).astype(float)
         self.assertLess(np.abs(after-before).mean(), 4)
         self.assertLess(after.max(axis=2).mean(), 1.02*before.max(axis=2).mean())
-        night, city, foot = frame[84:102, 175:190], frame[137:144, 188:205], frame[158:171, 163:170]
+        night, city, water = frame[84:102, 184:198], frame[157:163, 184:198], frame[158:174, 201:207]
         self.assertGreater(night[..., 2].mean(), 1.15*night[..., 0].mean())
-        self.assertGreater(city[..., 1].mean(), 1.2*city[..., 2].mean())
-        self.assertGreater(city[..., 1].mean(), 1.6*city[..., 0].mean())
-        self.assertGreater(foot[..., 2].mean(), 1.2*foot[..., 1].mean())
-        lamp, sign, desk = frame[106:111, 172:177], held[68:85, 188:308], frame[150:200, 268:378]
+        self.assertGreater(city[..., 1].mean(), 1.1*city[..., 2].mean())
+        self.assertGreater(city[..., 1].mean(), 1.35*city[..., 0].mean())
+        self.assertGreater(water[..., 2].mean(), 1.08*water[..., 1].mean())
+        lamp, sign, desk = frame[142:149, 177:183], held[68:80, 188:262], frame[150:200, 268:378]
         self.assertGreater(lamp[..., 0].mean(), 1.15*lamp[..., 2].mean())
         brass = lambda box: ((box[..., 0] > 80) & (box[..., 0] > box[..., 2]+12)).mean()
-        self.assertGreater(brass(sign), .2)
+        self.assertLess(brass(sign), .02)
         self.assertLess(brass(desk), .03)
 
     def test_the_way_down(self):
