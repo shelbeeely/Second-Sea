@@ -48,7 +48,7 @@ struct Sights : Letters {
     struct Perch {V at;float turn,size;};
     static const vector<Perch>& ledge(){
         // On the first two rings of the shaft, about Dive::CRABS.
-        static const vector<Perch> p={{{-42,-664,124},.35f,1.05f},{{-90,-664,81},-.45f,1.15f},{{-80,-612,90},.25f,.95f},{{-36,-612,120},-.3f,.85f}};
+        static const vector<Perch> p={{{-42,-664,122},.35f,.76f},{{-90,-664,79},-.45f,.82f},{{-80,-612,88},.25f,.70f},{{-36,-612,118},-.3f,.62f}};
         return p;}
     // Lit up, they shift sideways, stop, and shift again.
     void perched(vector<Instance>& all,float t)const{
@@ -61,8 +61,9 @@ struct Sights : Letters {
         }
     }
     // ---- In open water ----------------------------------------------------
+    static constexpr float DIVER=.52f;                      // under three metres to the top of the helmet
     void suit(){
-        Builder b(diver);b.mat=GLOW;b.id=3;
+        Builder b(diver);b.mat=GLOW;b.id=3;b.k=DIVER;
         auto body=[](V p){
             using namespace sdf;
             float d=ellipsoid(p-V{0,30,0},{7.6f,10.5f,6.2f});

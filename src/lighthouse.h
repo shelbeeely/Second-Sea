@@ -125,7 +125,7 @@ void Plate::drowned(){
         box(o.x-300,o.y-150,o.x+300,o.y+330,[&](V& p,float x,float y){if(y>lap(x))p+=dive.light(cam.eye,cam.ray(x,y),stop[&p-img.data()]);});
     }
     if(sights().sinking(c.t)){                                   // the diver's lamp in the murk
-        const Instance i=sights().sink(c.t);const P o=cam.project(i.at+i.y*47);const float on=ss(-1000,-760,i.at.y);
+        const Instance i=sights().sink(c.t);const P o=cam.project(i.at+i.y*(47*Sights::DIVER));const float on=ss(-1000,-760,i.at.y);
         if(o.y>c.line+6)glow(o,46*k,46*k,V{.30f,.52f,.50f}*(.30f*on));
     }
     // Light spilling out of the lock into silty water.

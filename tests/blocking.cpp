@@ -28,8 +28,8 @@ void attitude(){
     assert(Cut(1180).whales[0].yaw-Cut(1290).whales[0].yaw>.15f);            // and away
 }
 // The horizon sits above the lens waterline and both whales are under the line.
-// The mother goes by once, from one side to the other, and is out of the frame
-// before the sign comes up. The calf never swims through a word.
+// The mother comes in from the left and goes on among the towers until the haze has her.
+// The calf never swims through a word.
 void tableau(){
     const int title=int((Hoist::FROM+RIDE)*FPS),end=1044+RIDE*FPS;
     for(int f=990;f<end;f++){
@@ -37,13 +37,18 @@ void tableau(){
         assert(cut.line>cut.horizon+30&&cut.line<470);
         assert(cut.whales[0].nose.y>cut.line&&cut.whales[1].nose.y>cut.line);
     }
-    auto tail=[](const Whale& a){return a.nose.x-a.length*.96f;};
-    assert(Cut(1150).whales[0].nose.x<0&&Cut(1200).whales[0].nose.x>100&&tail(Cut(title).whales[0])>WIDTH);
-    for(int f=1001;f<end;f++)assert(Cut(f).whales[0].nose.x>Cut(f-1).whales[0].nose.x);
-    for(int f=title;f<end;f++){
-        Cut held(f);assert(held.fade()==1);
-        assert(tail(held.whales[0])>WIDTH);
+    // To the scale of the city: where each of them swims, a grown whale of some thirty metres and a
+    // young one of sixteen, no faster than a whale can. Ten units of the city are a metre.
+    assert(Cut(1150).whales[0].nose.x<0&&Cut(1200).whales[0].nose.x>100);
+    for(int f=WIDE+145;f<end;f++){
+        const Cut c(f),was(f-1);if(c.shot!=6||was.shot!=6)continue;
+        for(int k=0;k<2;k++){
+            const Whale &a=c.whales[k],&b=was.whales[k];const float z=a.among,unit=len(c.town.project({600,200,z})-c.town.project({500,200,z}))/100,metres=a.length/unit/10;
+            assert(k?metres>13&&metres<18:metres>27&&metres<33);assert(len(a.nose-b.nose)/unit/10*FPS<16);
+        }
+        assert(c.whales[0].nose.x>was.whales[0].nose.x);
     }
+    for(int f=title;f<end;f++)assert(Cut(f).fade()==1);
     // The calf comes out from behind the mountain and goes on eastward, high among the towers:
     // under the water line, and over the names and the great bell.
     for(int f=1140;f<end;f++){

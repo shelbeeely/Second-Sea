@@ -69,7 +69,7 @@ static void fits(){
             roof=max(roof,p.y);house=min(house,Flask::room(p));
         }
         printf("Frame %d: to the glass it is %.2f cm from the tower, %.2f from the rock and the station and %.2f from the houses; the tallest roof stands %.2f under the sea.\n",f,nearest,gate,house,-roof);
-        assert(nearest>.4f&&top>1.6f*Kept::SMALL&&top<CORKED-4&&gate>.01f&&house>.02f);
+        assert(nearest>.4f&&top>-SEA*Kept::CITY&&top<CORKED-4&&gate>.01f&&house>.02f);
         assert(roof<(now.pull.traced>.25f?-.25f:-.01f));
     }
 }
@@ -229,7 +229,7 @@ static void shines(){
 // the water under where she hung is brighter than what lies beside it.
 static void moonless(){
     for(int f:{LATE+1043,LATE+1052,LATE+1108,LATE+1144}){
-        const Cut c(f,true);assert(c.cover==1);if(f>=LATE+1087)assert(c.whales[1].gone==1&&c.whales[0].nose.x>WIDTH+400);
+        const Cut c(f,true);assert(c.cover==1);if(f>=LATE+1087)assert(c.whales[1].gone==1&&c.whales[0].gone==1);
         Plate p(f,480,"build/cache",true);p.scene();const float x=p.c.moon.x;
         auto mean=[&](float a,float b,float top,float low){double s=0;int n=0;for(int j=max(0,int(top*p.s));j<int(low*p.s);j++)for(int i=int(a*p.s);i<min(p.w,int(b*p.s));i++){s+=luma(p.img[size_t(j)*p.w+i]);n++;}return float(s/n);};
         const float low=c.horizon-12,disc=mean(x-46,x+46,30,min(low,122.f)),sky=.5f*(mean(x-260,x-140,30,min(low,122.f))+mean(x+140,x+260,30,min(low,122.f)));

@@ -190,7 +190,7 @@ struct Cut {
             lamp={610-8*u,horizon-52*(size/.565f)-(316-52)*size};
             skyX=41*u;skyY=lift*.35f;
             // The clouds close over the moon before the walls come in: there is none in the bottle.
-            moon={1460-30*u,76+lift*.55f};radius=46;cover=ss(61.5f,64.3f,t);
+            moon={1460-30*u,76+lift*.55f};radius=28;cover=ss(61.5f,64.3f,t);
             power=.62f+flash*1.7f+.55f*bell((late-42)/.13f);turn=swung();beam=-.05f+.02f*cosf(5*u);
             gate=ss(39.2f,40.6f,t);
             // The city that stood in her eye a moment ago is alight down there from
@@ -210,9 +210,9 @@ struct Cut {
             // among the towers. It dives through the searchlights, passes behind Olympus Heights and is
             // off into the haze over the abyss: no whale is left when it turns out to be a bottle.
             const float q=t-48,by=ss(0,11.5f,q),stroke=1.458f*(t-52.5f)-PI/2,on=t-54.6f,down=ss(1.5f,8.5f,on);
-            whales.push_back({{267*q+9*sinf(stroke),546-12*by-20*sinf(q*.42f+.3f)},1230-60*by,-.05f+.05f*cosf(.62f*q),stroke,.55f,
-                -.14f+.28f*by,.34f-.52f*by,.44f-.62f*by,0,.10f});
-            whales.push_back({{752+66*on+1.1f*max(0.f,on)*on+4.6f*sq(max(0.f,on-6.4f))+4*sinf(p*2.7f),449+34*down+6*sinf(on*.5f)},268-10*down,.12f-.06f*ss(5,10.5f,on)+.02f*sinf(.8f*on),p*2.7f+.9f,.9f,
+            whales.push_back({{84*q+3*sinf(stroke),540-12*by-9*sinf(q*.42f+.3f)},206-6*by,-.05f+.05f*cosf(.62f*q),stroke,.55f,
+                -.14f+.28f*by,.34f-.52f*by,.44f-.62f*by,0,.10f,-440,ss(62.4f,65.2f,t)});
+            whales.push_back({{752+42*on+.7f*max(0.f,on)*on+1.6f*sq(max(0.f,on-6.4f))+4*sinf(p*2.7f),449+34*down+6*sinf(on*.5f)},92-3*down,.12f-.06f*ss(5,10.5f,on)+.02f*sinf(.8f*on),p*2.7f+.9f,.9f,
                 .10f+.10f*sinf(on*.45f),.42f-.26f*down,.16f-.14f*down,0,.07f,-1010,ss(62.8f,65.6f,t)});
             if(held)recede();
             // Before that it was a storm. The lens stands higher and closer to the tower, with the open sea on
