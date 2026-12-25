@@ -208,8 +208,8 @@ static void shines(){
         const Cut c(at[k]);const Dive d(c.t);P o;float r;
         o=c.view().project(d.at);r=World::HULL*c.size;
         const int w=480;const size_t all=with[k].size();
-        // What its beam and lamps light up some way off, crabs or the statue, is not counted.
-        auto amber=[&](size_t i){if(len(P{(i%w+.5f)*WIDTH/w,(i/w+.5f)*WIDTH/w}-o)>4.5f*r)return 0.f;const V q=with[k][i]-without[k][i];return max(0.f,q.x-q.z);};
+        // What its beam and lamps light up beside it, the arm, crabs or the statue, is not counted.
+        auto amber=[&](size_t i){if(len(P{(i%w+.5f)*WIDTH/w,(i/w+.5f)*WIDTH/w}-o)>3.f*r)return 0.f;const V q=with[k][i]-without[k][i];return max(0.f,q.x-q.z);};
         // One lone pixel is only an edge somewhere that was sampled again.
         auto add=[&](size_t i){float beside=0;for(size_t n:{i-1,i+1,i-w,i+w})if(n<all)beside=max(beside,amber(n));return min(amber(i),beside*1.5f);};
         // Far off a lamp is less than a pixel, which it hits or misses. All of its light together is steady.

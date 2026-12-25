@@ -214,7 +214,7 @@ struct Cut {
             const float q=t-48,by=ss(0,11.5f,q),stroke=1.458f*(t-52.5f)-PI/2,on=t-54.6f,down=ss(1.5f,8.5f,on);
             whales.push_back({{84*q+3*sinf(stroke),540-12*by-9*sinf(q*.42f+.3f)},206-6*by,-.05f+.05f*cosf(.62f*q),stroke,.55f,
                 -.14f+.28f*by,.34f-.52f*by,.44f-.62f*by,0,.10f,-440,ss(62.4f,65.2f,t)});
-            whales.push_back({{600+42*on-1.6f*sq(max(0.f,-4-on))+.5f*max(0.f,on)*on+1.f*sq(max(0.f,on-6.4f))+1.4f*sinf(p*2.7f),449+34*down+6*sinf(on*.5f)},92-3*down,.12f-.06f*ss(5,10.5f,on)+.02f*sinf(.8f*on),p*2.7f+.9f,.9f,
+            whales.push_back({{600+42*on-1.3f*sq(max(0.f,-4-on))+.5f*max(0.f,on)*on+1.f*sq(max(0.f,on-6.4f))+1.4f*sinf(p*2.7f),449+34*down+6*sinf(on*.5f)},92-3*down,.12f-.06f*ss(5,10.5f,on)+.02f*sinf(.8f*on),p*2.7f+.9f,.9f,
                 .10f+.10f*sinf(on*.45f),.42f-.26f*down,.16f-.14f*down,0,.07f,-1010,ss(62.8f,65.6f,t)});
             day=.86f;wind=.62f*ss(61.f,55.f,t);
             if(held)recede();

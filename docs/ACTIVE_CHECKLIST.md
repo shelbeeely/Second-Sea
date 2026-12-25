@@ -14,12 +14,16 @@ Kept current with every push. `[x]` is done and tested, `[~]` is begun, `[ ]` is
 
 - [x] New order of scenes: whale, eye, lamp and lightning, storm sea, way down. On `main`
 - [x] Her eye turns into the lamp, under a small flash. On `main`
-- [~] One scale for lighthouse, sign and city while the lens draws back from the bottle
-- [~] The city smaller in the bottle, with water on either side
-- [~] The city at the bottom of the bottle, inside the crater: rim all round, one crevice, the Olympian platform
-- [~] The lighthouse straight out of open water, on its shaft, with no rock round it
-- [ ] Ice floes about the lighthouse, and a boat at its steps
-- [ ] The owner has seen all of that and said yes; then `main`
+- [x] One scale for everything, ten units to a metre: arches, signs, whales, diver, crabs, ships, and lighthouse, sign and city while the lens draws back
+- [x] The city smaller in the bottle, at the bottom of it, with water on either side
+- [x] The city inside the crater: rim all round, one crevice, the Olympian platform
+- [x] The real city mirrored in the whale's eye
+- [x] The sign sinks before the glass comes, so it is not drawn in the bottle
+- [x] The lighthouse straight out of open water on its shaft: square terrace, landing steps with a launch, sunlight mirrors, air intakes
+- [x] The North Atlantic in winter: silver overcast, slanting sun in place of the moon, spray, breakers, ice, icebergs (one knocks against the tower), platform ships, sentry launches, trawlers
+- [~] All checks run on the new geometry
+- [ ] The other documents brought up to date with all of this
+- [ ] The owner has seen all of that in a fast film and said yes; then `main`
 
 **Samsung 55" Crystal UHD and the soundbar: not finished**
 
@@ -38,6 +42,7 @@ Kept current with every push. `[x]` is done and tested, `[~]` is begun, `[ ]` is
 - [~] `pixel24` in under two hours: small parts from a queue, no separate stills, a second try for parts that land on a slow machine
 - [~] Phone picture and phone sound (units 9, 11): built, to be joined with what is on `main`
 - [ ] True 60 fps and brightness scene by scene in place of the present shortcuts
+- [ ] `pixel60` through the same small parts and queue, tested on a clip
 - [ ] A full `pixel24` render that passes
 
 ## 1. Creative and production foundation
