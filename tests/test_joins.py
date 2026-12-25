@@ -43,8 +43,13 @@ class Picture(unittest.TestCase):
         self.assertGreater(wide["rain"], .3)
         self.assertLess(last["rain"], .05)
         x, y = (round(v/4) for v in last["sun_xy"])
-        before, after = render_raw([400, 500], 2)[:, y-6:y+6, x-6:x+6].astype(float).mean(axis=(1, 2, 3))
-        self.assertGreater(after, 2*before)
+        # Against the sky right beside it: the broad beam of the lamp goes over both alike.
+        frames = render_raw([400, 500], 2).astype(float).mean(axis=3)
+        disc = frames[:, y-6:y+6, x-6:x+6].mean(axis=(1, 2))
+        beside = np.concatenate([frames[:, y-6:y+6, x-44:x-32], frames[:, y-6:y+6, x+32:x+44]], axis=2).mean(axis=(1, 2))
+        before, after = disc/beside
+        self.assertLess(before, 1.15)
+        self.assertGreater(after, 1.5*before)
 
 
 class Sound(unittest.TestCase):
