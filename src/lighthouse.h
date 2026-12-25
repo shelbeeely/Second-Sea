@@ -17,6 +17,10 @@ void Plate::stage(){
         if(s.sinking(c.t))set.all.push_back(s.sink(c.t));
         if(Sights::reaching(c.t)){Sights::arm(limb,dive,c.t);put(limb);}
     }
+    if(c.shot==6){   // The launch at the steps rides the same swell.
+        const V at=World::BERTH;const float a=ocean.height({at.x-30,at.z},14),e=ocean.height({at.x+30,at.z},14);
+        put(w.launch,at+V{0,.5f*(a+e)*.6f+1,0},0,.6f*(e-a)/60);
+    }
     if(moored()){
         // The solver's anchor rides the same swell. Position is fixed at sea.
         auto motion=readData<float>(cache+"/buoy.bin",144*4);
@@ -79,7 +83,20 @@ void Plate::lighthouse(){
     }
     // Clip against the swell at the point of contact, not a flat line.
     auto dry=[&](V p,float,float y){return p.y>SEA+ocean.height({p.x,p.z},4)-1&&(c.shot!=6||y<c.line+40);};
+    // The ice is drawn floe by floe, from far to near, what is behind the tower before it and the rest after.
+    struct Ice {Scene one;P at;float far,wide;};vector<Ice> ice;
+    const V o=cam.eye;const float middle=dot(o*-1,cam.fwd);
+    for(const auto& f:World::floes()){
+        const float swell=ocean.height({f.at.x,f.at.z},14),step=22*f.size,tx=(ocean.height({f.at.x+step,f.at.z},14)-ocean.height({f.at.x-step,f.at.z},14))/(2*step);
+        Instance i=Instance::turned(world().floe[f.kind],f.at+V{0,swell-1,0},f.turn,.55f*tx*cosf(f.turn));for(V* v:{&i.x,&i.y,&i.z})*v=*v*(1/f.size);
+        const float far=dot(f.at-o,cam.fwd);if(far<120)continue;
+        Ice q;q.one.all.push_back(i);q.at=cam.project(i.at);q.far=far;q.wide=62*f.size*c.lens/far;if(q.at.x>-q.wide&&q.at.x<WIDTH+q.wide)ice.push_back(q);
+    }
+    std::sort(ice.begin(),ice.end(),[](const Ice& a,const Ice& b){return a.far>b.far;});
+    auto float_=[&](bool behind){for(const Ice& q:ice)if((q.far>middle)==behind)trace(q.one,cam,rig,q.at.x-q.wide,q.at.y-.8f*q.wide-6,q.at.x+q.wide,q.at.y+.8f*q.wide+6,4,dry);};
+    float_(true);
     trace(set,cam,rig,c.lamp.x-190*k,c.lamp.y-160*k,c.lamp.x+190*k,min(c.lamp.y+415*k,float(HEIGHT)),7,dry);
+    float_(false);
     if(moored()){
         P o=cam.project(World::MOORED);
         trace(set,cam,rig,o.x-90,o.y-130,o.x+90,o.y+40,7,dry);

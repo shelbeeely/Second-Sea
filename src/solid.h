@@ -178,7 +178,8 @@ struct Shader {
             base=mix(base,V{.075f,.140f,.120f},.55f*ss(.12f,.5f,wear.at[3])*(wall?1.f:0.f));
             if(m==STONE)base=mix(base,V{.028f,.042f,.030f},ss(-342,-372,q.y+18*broad)*.9f);
             if(m==STONE&&id>=240&&id<=248)base*=1.5f;          // ribs and porch are dressed stone
-            base*=1-.55f*joint;
+            if(m==STONE&&id==790)base=mix(V{.10f,.22f,.27f},V{.50f,.56f,.60f},ss(1.5f,5.2f,q.y+1.5f*broad))*(.92f+.25f*grain);      // sea ice: blue at the broken edge, snow on top
+            else base*=1-.55f*joint;
             if(m==STONE&&!g.under&&q.y<SEA+30&&wall){
                 // White water runs up the wall and drains back between swells.
                 float beat=field.n(a*.055f+id%5,g.seconds*.62f),lace=field.n(a*.20f,y*.24f+g.seconds*2.3f)+.6f*field.n(a*.55f,y*.6f+g.seconds*4.1f);
@@ -212,6 +213,7 @@ struct Shader {
             break;}
         case BRASS:
             base=V{.46f,.27f,.10f}*(.86f+.35f*fbm3(q*1.7f,3));metal=.92f;power=60;gloss=.5f;
+            if(id==795){base=V{.74f,.77f,.78f};metal=1;power=240;gloss=1;}          // silvered: the mirrors under the lantern
             if(id==77){base=V{.60f,.185f,.060f}*(.75f+.7f*fbm3(q*.16f,3));metal=.22f;power=18;}
             break;
         case IRON:case CAGE:

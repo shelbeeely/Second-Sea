@@ -159,7 +159,7 @@ void Plate::water(){
             foam+=.5f*expf(-sq((r-104-12*lace-5*sinf(c.t*1.7f+at.x*.03f))/9))*ss(-.2f,.5f,lace);
         }
         // Surf working at the foot of the tower.
-        float ax=abs(at.x),az=abs(at.y),wall=max(max(ax,az)-77,(ax+az-133)*.707f);
+        float ax=abs(at.x),az=abs(at.y),wall=max(max(ax,az)-World::TERRACE-3,(ax+az-2*World::TERRACE)*.707f-1);
         if(wall<60)foam+=1.25f*ss(17+30*lace+5*sinf(c.t*1.7f+(at.x+at.y)*.045f)+.8f*W.h,1,wall)*ss(-.75f,.25f,lace);
         if(Scatter::on){
             // The air stays in the water where the foam has long gone, in clouds that drift off with the swell.

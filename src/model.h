@@ -220,7 +220,7 @@ struct Track {
 };
 inline const Track& track(){static const Track t;return t;}
 struct World {
-    Mesh tower,rock,lens,pod,line,doorL,doorR,buoy,tongue,city,spire,heights;
+    Mesh tower,rock,lens,pod,line,doorL,doorR,buoy,tongue,city,spire,heights,floe[4],launch;
     static constexpr float GATE_Z=132,GATE_HALF=33,GATE_SPRING=-318;
     static constexpr float GLOBE=12.2f,LENS_BALL=11.2f,FEET=-98;   // the lamp glass, the lens inside it, the guardian's plinth
     static constexpr V GATE={0,-186,-24};       // offset of the submerged lock
@@ -229,16 +229,19 @@ struct World {
     // One battered octagon, set back twice under the crown. Every face carries
     // a single tall slot, and every corner a rib that runs past the cornice.
     static constexpr float FOOT=-320,HEAD=-172,WIDE=50.5f,SLIM=41.5f;
+    static constexpr float TERRACE=80,STAIR=34;                      // half the width of the terrace, and of its steps
     static vector<P> eight(float apothem){return Builder::octagon(apothem,apothem*.585786f);}
 
     void shaft(){
         Builder b(tower);
         const float corner=1.0823922f,face=.41421356f;      // circumradius and half side of a unit octagon
         b.mat=STONE;b.id=40;
-        // Stepped plinth, seated on the shaft.
-        b.prism(eight(78),-420,-374,2.4f);
-        b.prism(eight(71),-376,-362,1.8f);
-        b.prism(eight(64.5f),-364,-350,1.5f);
+        // It stands as the lighthouse of Alexandria did: a square terrace of cut stone straight out of
+        // the open sea, the eight-sided shaft on it, and a round lantern on top of that.
+        const auto square=[](float h,float cut){return Builder::octagon(h,cut);};
+        b.prism(square(TERRACE+5,7),-420,-377,2.f);b.prism(square(TERRACE+2,6),-378,-364,1.6f);b.prism(square(TERRACE,5),-366,-352.4f,1.4f);
+        b.id=248;b.prism(square(TERRACE+2.6f,6),-356.5f,-352.8f,.8f);b.id=40;
+        b.prism(eight(62),-354,-350,1.f);
         for(int side=0;side<8;side++){
             // Piers that run on down into the dark.
             b.yaw(side*PI/4);b.id=60+side;
@@ -253,22 +256,27 @@ struct World {
         };
         b.prism(Builder::octagon(84,22),-900,-604,2);notched(84,22,-606,-440);
         b.prism(Builder::octagon(84,22),-432,-404,2);notched(90,24,-458,-436);
-        // The landing: a stone ramp that curls round from the door and runs down
-        // into the sea, with a kerb on its outer side.
-        b.mat=STONE;b.id=70;
-        {
-            const int n=26;auto ramp=[&](float t,float r,float y){const float a=mix(-1.95f,.52f,t);return V{r*sinf(a),y,r*cosf(a)};};
-            auto top=[&](float t){return mix(-349.f,-377.f,smooth(clamp((t-.22f)/.78f)));};
-            auto band=[&](float r0,float r1,float lift){
-                for(int i=0;i<n;i++){
-                    const float t0=i/float(n),t1=(i+1)/float(n),y0=top(t0)+lift,y1=top(t1)+lift,g=7*sinf(PI*t0),h=7*sinf(PI*t1);
-                    const V a=ramp(t0,r0+g,y0),c=ramp(t1,r0+h,y1),d=ramp(t1,r1+h,y1),e=ramp(t0,r1+g,y0),f=ramp(t0,r1+g,-420),q=ramp(t1,r1+h,-420),u=ramp(t0,r0+g,-420),v=ramp(t1,r0+h,-420);
-                    b.quad(e,d,c,a);b.quad(f,q,d,e);b.quad(v,u,a,c);
-                    if(i==0)b.quad(u,f,e,a);
-                    if(i==n-1)b.quad(q,v,c,d);
-                }
-            };
-            band(66,92,0);band(89.5f,95,5.5f);
+        // The landing: broad steps from the door down into the water, as wide as a launch is long, between
+        // two walls with bollards on them. Boats tie up at these.
+        b.mat=STONE;b.id=152;
+        for(int k=0;k<11;k++)b.box(-STAIR,STAIR,-420,-352.5f-3.4f*k,TERRACE-6,TERRACE+5+5.6f*k,.4f);
+        for(int e:{-1,1}){
+            const float a=e*STAIR,c=e*(STAIR+9);
+            for(int k=0;k<3;k++)b.box(min(a,c),max(a,c),-420,-345.f-9*k,TERRACE-4+18*k,TERRACE+15+18*k,1.f);
+            for(float z:{TERRACE+4.f,TERRACE+42.f})b.lathe({{3.6f,-380},{3.6f,z<TERRACE+9?-344.f:-361.f},{2.6f,z<TERRACE+9?-342.8f:-359.8f},{2.6f,z<TERRACE+9?-339.6f:-356.6f},{4.f,z<TERRACE+9?-338.8f:-355.8f},{4.f,z<TERRACE+9?-337.f:-354.f},{0,z<TERRACE+9?-335.6f:-352.6f}},20,{(a+c)/2,0,z});
+        }
+        // It breathes for the city: on every corner of the terrace a great cowl draws in the clean air
+        // of the surface, with louvres in its mouth, and sends it down the shaft.
+        for(int e=0;e<4;e++){
+            b.yaw(PI/4+e*PI/2);const float r=TERRACE*1.4142f-25;
+            b.O=b.Z*r;b.mat=STONE;b.id=248;b.prism(Builder::octagon(17,6),-353,-341,1.2f);b.prism(Builder::octagon(14,5),-342,-336,1.f);
+            vector<V> neck={{0,-338,0},{0,-306,0}};for(int k=1;k<=7;k++){const float a=PI/2*k/7;neck.push_back({0,-306+15*sinf(a),15*(1-cosf(a))});}neck.push_back({0,-291,23});
+            b.mat=BRONZE;b.id=77;b.tube(neck,9.5f,17.5f,24);
+            b.tube({{0,-338,0},{0,-333,0}},12,12,24);
+            {vector<V> lip;for(int k=0;k<=28;k++)lip.push_back({17.2f*sinf(TAU*k/28),-291+17.2f*cosf(TAU*k/28),23});b.id=0;b.tube(lip,1.5f,-1,8);}
+            b.mat=IRON;b.id=0;for(int k=0;k<28;k++){const float a=TAU*k/28,c=TAU*(k+1)/28;b.tri({0,-291,19},{17*sinf(c),-291+17*cosf(c),19},{17*sinf(a),-291+17*cosf(a),19});}
+            b.mat=BRONZE;b.id=170;for(int k=-3;k<=3;k++){const float y=4.6f*k,w=sqrtf(17*17-y*y);b.quad({-w,-291+y-1.5f,23.5f},{w,-291+y-1.5f,23.5f},{w,-291+y+1.4f,20.6f},{-w,-291+y+1.4f,20.6f});}
+            b.O={};
         }
         // Base storey: pale patinated panels between heavy ribs.
         b.yaw(0);b.mat=STONE;b.id=100;
@@ -298,12 +306,7 @@ struct World {
         b.mat=DOOR;b.id=150;b.box(-7.8f,7.8f,-352,-320,50,56,.3f);
         b.mat=BRASS;for(int s:{-1,1})for(int k=0;k<4;k++)b.box(min(s*(1.1f+1.6f*k),s*(1.5f+1.6f*k)),max(s*(1.1f+1.6f*k),s*(1.5f+1.6f*k)),-350+1.7f*k,-322,56,56.6f,.1f);
         b.mat=PORTHOLE;b.id=1;b.O={0,-314.4f,62.7f};{V Y=b.Y,Z=b.Z;b.Y=Z;b.Z=Y*-1;b.lathe({{0,1.1f},{2.f,.9f},{3.1f,0}},20);b.Y=Y;b.Z=Z;}
-        b.O={};b.mat=STONE;b.id=152;
-        for(int k=0;k<9;k++)b.box(-10,10,-420,-351-3.f*k,58+3.6f*k,64+3.6f*k,.35f);
-        for(int s:{-1,1}){
-            for(int k=0;k<3;k++)b.box(min(s*10.f,s*14.5f),max(s*10.f,s*14.5f),-420,-345-8.f*k,58+11.f*k,70+11.f*k,.9f);
-            b.lathe({{6.2f,-420},{6.2f,-352},{5.4f,-351},{5.4f,-347.6f},{6.6f,-346.8f},{6.6f,-344.4f},{4.4f,-342.4f},{0,-341.6f}},24,{s*13.f,0,94});
-        }
+        b.O={};
         // The shaft: eight leaning faces, each with its slot, eight leaning ribs.
         for(int side=0;side<8;side++){
             const float len=b.lean(side*PI/4,WIDE,FOOT,SLIM,HEAD),w0=WIDE*face,w1=SLIM*face,slot=4.1f,y0=side?11.f:27.f,y1=len-28;
@@ -338,6 +341,15 @@ struct World {
         b.yaw(0);b.O={};b.mat=STONE;b.id=300;
         b.prism(eight(43),FOOT+4,HEAD-2,.1f,34.f/43);       // backing, never seen but through a joint
         b.prism(eight(SLIM+1),HEAD-4.6f,HEAD-2.8f,.6f);b.prism(eight(SLIM+2.6f),HEAD-2,HEAD+1.8f,.9f);
+        // Under the lantern a ring of mirrors stands out from the cornice. By day they turn with the sun
+        // and throw its light down the shaft, to the domes of the city.
+        for(int side=0;side<8;side++){
+            b.yaw((side+.5f)*PI/4);const float r=SLIM*corner+13,y=HEAD+9;const V out=b.Z,up={0,1,0};
+            b.mat=BRONZE;b.id=0;b.tube({out*(r-22)+V{0,HEAD-1,0},out*(r-3)+V{0,y-3,0}},1.5f,1.2f,8);b.tube({out*(r-20)+V{0,HEAD+16,0},out*(r-3)+V{0,y+3,0}},1.1f,1.f,8);
+            const V face=norm(out+up*.42f);Builder m(tower);m.O=out*r+V{0,y,0};m.X=b.X;m.Y=face;m.Z=cross(m.X,m.Y);
+            m.mat=BRONZE;m.lathe({{0,-2.4f},{8,-1.8f},{12.6f,-.6f},{13.4f,.6f},{12.8f,1.6f},{11.6f,1.6f}},28);m.mat=BRASS;m.id=795;m.lathe({{11.7f,1.3f},{8,.55f},{4,.1f},{0,0}},28);
+        }
+        b.yaw(0);b.O={};
         // Setback: plain panels under a frieze of three chevron waves.
         const float ledge=-133,wall=35;
         b.prism(eight(wall-1),HEAD,ledge,.6f);b.prism(eight(wall+1.6f),HEAD+1,HEAD+5,.8f);b.prism(eight(wall+1.4f),ledge-3.6f,ledge+.8f,.9f);
@@ -796,6 +808,48 @@ struct World {
         Builder t(tongue);t.mat=IRON;
         t.tube({{0,0,0},{0,-.5f*k,0}},.02f*k,.02f*k,6);t.ball({0,-.53f*k,0},.07f*k,14);
     }
+    // ---- Ice and boats ---------------------------------------------------
+    // Winter in the North Atlantic: floes some four to fourteen metres across, with snow on them,
+    // broken edges, and a pressed-up ridge here and there. The water is at y = 0 of each.
+    void winter(){
+        for(int k=0;k<4;k++){
+            Builder b(floe[k]);b.mat=STONE;b.id=790;const uint32_t id=k*977+31;
+            auto plate=[&](P o,float r,float y0,float y1,int n,uint32_t q,float bevel){vector<P> p;for(int i=0;i<n;i++){const float a=TAU*(i+.55f*(rnd(hash32(q+i))-.5f))/n,l=r*(.74f+.34f*rnd(hash32(q+i+50)));p.push_back(o+P{l*sinf(a),l*cosf(a)});}b.prism(p,y0,y1,bevel);};
+            plate({},50,-22,4.4f,11,id,1.5f);plate({3.f-2*k,4},43,4,6.4f,10,id+7,1.8f);
+            for(int i=0;i<5;i++){const float a=TAU*rnd(hash32(id+i*3+90)),l=34*rnd(hash32(id+i*5+91));plate({l*sinf(a),l*cosf(a)},4+7*rnd(hash32(id+i+92)),5,7.5f+7*sq(rnd(hash32(id+i+93))),5,id+i*11+200,1.6f);}
+        }
+    }
+    // Snow and ice float wherever there is room: not at the steps, not at the buoy.
+    struct Floe {V at;float size,turn;int kind;};
+    static const vector<Floe>& floes(){
+        static const vector<Floe> all=[]{
+            vector<Floe> v;
+            for(uint32_t i=0;i<900&&v.size()<64;i++){
+                const float a=TAU*rnd(hash32(i*13+5)),r=175+1500*powf(rnd(hash32(i*17+6)),.8f),size=.36f+1.05f*sq(rnd(hash32(i*19+7)));const V at={r*sinf(a),SEA,r*cosf(a)};
+                bool room=!(fabsf(at.x)<170+50*size&&at.z>0&&at.z<420)&&len(P{at.x-MOORED.x,at.z-MOORED.z})>170;
+                for(const Floe& f:v)room&=len(P{at.x-f.at.x,at.z-f.at.z})>62*(size+f.size);
+                if(room)v.push_back({at,size,TAU*rnd(hash32(i*23+8)),int(i%4)});
+            }
+            return v;}();
+        return all;
+    }
+    // The launch that has come out from a ship: seven metres, clinker sides, a low cabin, and a line to the steps.
+    static constexpr V BERTH={-6,SEA,TERRACE+76};
+    void boat(){
+        Builder b(launch);const int n=14;const float half=36;
+        auto rib=[&](int i,float v){                             // along the hull, and up its side: from the keel to the rail
+            const float x=mix(-half,half,i/float(n)),u=i/float(n),wide=11.5f*powf(max(0.f,1-powf(max(0.f,(u-.35f)/.65f),2.4f)),.8f)*(.80f+.20f*ss(0,.35f,u));
+            return V{x+(u>.9f?5*v*(u-.9f)*10:0),mix(-7.f,7.f+4.5f*sq(max(0.f,u-.4f)/.6f),v),wide*powf(v,.55f)};};
+        b.mat=IRON;b.id=0;
+        for(int e:{-1,1})for(int i=0;i<n;i++)for(int k=0;k<5;k++){
+            V p=rib(i,k/5.f),q=rib(i+1,k/5.f),r=rib(i+1,(k+1)/5.f),s=rib(i,(k+1)/5.f);b.mat=k==4?STONE:HULLRED;b.id=k==4?248:0;
+            if(e<0){p.z=-p.z;q.z=-q.z;r.z=-r.z;s.z=-s.z;b.quad(q,p,s,r);}else b.quad(p,q,r,s);}
+        b.mat=BRASS;b.id=77;for(int i=0;i<n;i++){const V a=rib(i,.88f),c=rib(i+1,.88f);b.quad({a.x,a.y,a.z},{c.x,c.y,c.z},{c.x,c.y,-c.z},{a.x,a.y,-a.z});}
+        {const V a=rib(0,1);b.quad({a.x,-7,-2},{a.x,-7,2},{a.x,a.y,a.z},{a.x,a.y,-a.z});}
+        b.mat=BRASS;b.id=77;b.box(-8,14,5,15,-7,7,1);b.mat=WINDOW;b.id=2;for(int e:{-1,1})for(float x:{-4.5f,2.5f,9.5f}){const float z=e*7.15f;b.quad({x-2.4f,9,z},{x+2.4f,9,z},{x+2.4f,13,z},{x-2.4f,13,z});}
+        b.mat=BRONZE;b.id=0;b.box(-9.5f,15.5f,15,16.2f,-8,8,.4f);b.tube({{4,16,0},{4,27,0}},.5f,.4f,6);b.mat=GLOW;b.id=9;b.ball({4,28,0},1.3f,10);
+        b.mat=CAGE;b.id=0;for(int e:{-1,1})b.tube({{e*30.f,9,-6},{e*33.f,6.5f,-14},{e*(STAIR+4.f)-BERTH.x,12,TERRACE+42-BERTH.z}},.55f,.55f,5);
+    }
     // ---- The drowned city ------------------------------------------------
     // A city built to be sung to. Its towers are ranks of round pipes with
     // arched mouths, its halls are ribbed like baleen, and everything steps up
@@ -1080,9 +1134,9 @@ struct World {
         #pragma omp parallel
         #pragma omp single
         if(part==COAST){
-            shaft();lantern();guardian();gate();casing();bell();optic();bathysphere();cradle();
+            shaft();lantern();guardian();gate();casing();bell();winter();boat();optic();bathysphere();cradle();
             leaf(doorL,-1);leaf(doorR,1);
-            Mesh* all[]={&tower,&rock,&lens,&pod,&line,&doorL,&doorR,&buoy,&tongue};
+            Mesh* all[]={&tower,&rock,&lens,&pod,&line,&doorL,&doorR,&buoy,&tongue,&floe[0],&floe[1],&floe[2],&floe[3],&launch};
             for(Mesh* m:all){
                 #pragma omp task firstprivate(m)
                 m->build();

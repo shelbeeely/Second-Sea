@@ -43,6 +43,7 @@ void tableau(){
         const Cut c(f),was(f-1);if(c.shot!=6||was.shot!=6)continue;
         for(int k=0;k<2;k++){
             const Whale &a=c.whales[k],&b=was.whales[k];const float z=a.among,unit=len(c.town.project({600,200,z})-c.town.project({500,200,z}))/100,metres=a.length/unit/10;
+            if(len(a.nose-b.nose)/unit/10*FPS>=16)printf("Whale %d goes %.1f m/s at %d.\n",k,len(a.nose-b.nose)/unit/10*FPS,f);
             assert(k?metres>13&&metres<18:metres>27&&metres<33);assert(len(a.nose-b.nose)/unit/10*FPS<16);
         }
         assert(c.whales[0].nose.x>was.whales[0].nose.x);
