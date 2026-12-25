@@ -122,6 +122,8 @@ struct Cut {
     P iris;                                         // its middle
     float turning=0;                                // how far the eye has become the lamp: first the pupil, then the glass
     float kindle=0;                                 // the small flash with which the lamp takes over
+    float day=0;                                    // the grey light of a winter's day over the sea
+    float wind=0;                                   // cold wind, that takes the tops off the waves
     float gale=0;                                   // how much of the storm is left over the wide sea
     bool under()const{return shot==2||shot==4;}
     // The optic turns one panel per beat. A panel is square-on to the lens at
@@ -157,7 +159,7 @@ struct Cut {
             size=LAMP/12.2f*powf(5.55f/(LAMP/12.2f),k);
             lamp={960-20*k,mix(418.f,266.f,k)};lens=2300;yaw=-.36f+.13f*k;
             horizon=lamp.y+mix(7.f,58.f,k)*size;
-            skyX=120*u;skyY=-235;power=.42f+flash*1.75f;
+            skyX=120*u;skyY=-235;power=.42f+flash*1.75f;day=.55f;
             break;}
         case 2:{
             float k=u*u*(1.6f-.6f*u);
@@ -214,6 +216,7 @@ struct Cut {
                 -.14f+.28f*by,.34f-.52f*by,.44f-.62f*by,0,.10f,-440,ss(62.4f,65.2f,t)});
             whales.push_back({{600+42*on-1.6f*sq(max(0.f,-4-on))+.5f*max(0.f,on)*on+1.f*sq(max(0.f,on-6.4f))+1.4f*sinf(p*2.7f),449+34*down+6*sinf(on*.5f)},92-3*down,.12f-.06f*ss(5,10.5f,on)+.02f*sinf(.8f*on),p*2.7f+.9f,.9f,
                 .10f+.10f*sinf(on*.45f),.42f-.26f*down,.16f-.14f*down,0,.07f,-1010,ss(62.8f,65.6f,t)});
+            day=.86f;wind=.62f*ss(61.f,55.f,t);
             if(held)recede();
             // Before that it was a storm. The lens stands higher and closer to the tower, with the open sea on
             // its left, and drifts over to where it will go down. The storm goes off while it does.

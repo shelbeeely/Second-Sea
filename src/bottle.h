@@ -37,7 +37,7 @@ void Plate::scene(){sky();mirror();shaft(false);water();lighthouse();}
 // The second sea, in depth order. The last shot draws it again, held, for as
 // long as it is what the glass has round it.
 void Plate::split(){
-    scene();birds();shaft(true);glare();
+    scene();birds();spray();shaft(true);glare();
     skyline();behind.build(img,w,h,s,8);
     for(int k=int(c.whales.size())-1;k>=0;k--)whale(c.whales[k]);   // behind the rock and the bathysphere, and the near one before the far one
     drowned();

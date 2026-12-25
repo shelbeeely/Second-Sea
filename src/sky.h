@@ -53,8 +53,9 @@ void Plate::sky(){
                 float crater=field.f(mx*867+z*112,my*830);
                 float detail=field.n(mx*104,my*104);
                 albedo=(.92f-.62f*ss(-.225f,.08f,rock+.24f*crater)+.28f*crater+.10f*detail)*(.8f+.2f*z);
+                albedo=mix(albedo,1.25f*powf(z,.35f)*(.42f+.58f*ss(-.25f,.45f,f*.7f+g+.35f*vol.x)),c.day);        // the winter sun, with thin cloud going over it
             }
-            out+=rgb(0xffefd2)*(albedo*1.05f*transmit*ss(1.005f,.994f,mr)*sq(shows));
+            out+=rgb(0xffefd2)*(albedo*1.05f*transmit*ss(1.005f,mix(.994f,.90f,c.day),mr)*sq(shows));
             out+=rgb(0xc3ecff)*((.25f*bell(mr*1.48f)+.125f*bell(mr*.73f))*(.65f+.35f*transmit)*ss(7,3.2f,mr)*shows);
         }
         float fog=ss(400,0,d)*clamp(.84f+g*.73f+f*.23f);
@@ -63,6 +64,21 @@ void Plate::sky(){
         out*=clamp(1+f*.18f+g*.21f,.54f,1.45f);
         if(c.shot==1)out*=.27f+.30f*bell((v-1300)/420)*bell((y-250)/330);
         if(c.gale>0)out*=mix(1.f,.77f+.32f*bell((v-725)/400),c.gale);
+        if(c.day>0){
+            // A winter day out here: bleak cloud of silver and grey, one bank under another, and the sun
+            // behind it. Through the gaps its light comes down slantwise, now in one place and now in another.
+            const float l=luma(out);
+            V grey=V{.93f,1.f,1.06f}*(l*1.30f+.030f+.045f*h)*(.80f+.55f*ss(.05f,.75f,vol.y)+.30f*rim);
+            const float dx=x-c.moon.x,dy=y-c.moon.y,far=len(P{dx,dy}),way=dx/max(40.f,dy+70);
+            const float gap=ss(.02f,.46f,field.n(way*5.1f+c.t*.05f,c.t*.10f)+.6f*field.n(way*14.3f+4,c.t*.16f+7))*(.55f+.9f*clamp(.5f+f+g));
+            const float down=ss(40,230,dy)*ss(1300,260,far)*ss(2.1f,.7f,abs(way));
+            if(c.shot!=1){
+                grey+=V{1.f,.94f,.80f}*(.125f*gap*down*(1-.75f*c.gale)*(1-.55f*c.cover));
+                grey+=V{1.f,.95f,.85f}*((.17f*bell(far/330)+.30f*bell(far/75))*(1-c.cover)*(.4f+.6f*transmit));
+            }
+            if(c.shot==1)grey=V{.95f,1.f,1.05f}*l;
+            out=mix(out,grey,c.day);
+        }
         if(now<0)return;
         // Its light soaks into the cloud round about. The channel itself is dimmer where
         // the cloud is thick, and in the haze over the water.
@@ -74,7 +90,7 @@ void Plate::sky(){
         out+=V{.80f,.90f,1}*(core*(.34f+.66f*transmit)*(1-.45f*fog));
     });
     if(now!=3)arc={};
-    if(weather>.3f){
+    if(weather>.3f&&c.day<=0){
         RNG r{5611};
         for(int i=0;i<3900;i++){
             float x=r(-50,2200)-c.skyX*.37f,y=r(-95,655)+sy*.38f;

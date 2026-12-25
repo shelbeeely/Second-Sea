@@ -35,7 +35,7 @@ SEATS = ("L", "R", "C", "LFE", "Ls", "Rs")
 # comes from the centre speaker. Whatever is not named here is in front: (.08, .35).
 # Folded down to two, every sound is exactly where the stereo mix has it.
 ROOM = {
-    "Thunder": (.75, .2), "Buoy bell": (.15, .3), "Bubbles": (.6, .1), "Mother": (.7, .2), "Mother sings the signal": (.45, .5), "Calf": (.7, .1),
+    "Thunder": (.75, .2), "Ice": (.4, .4), "Buoy bell": (.15, .3), "Bubbles": (.6, .1), "Mother": (.7, .2), "Mother sings the signal": (.45, .5), "Calf": (.7, .1),
     "Heartbeat": (.35, .6), "Swell": (.55, .2), "Strings awake": (.7, .1), "Arm on the window": (.5, .2), "Crabs": (.2, .3),
     "City lights": (.55, .1), "The wave": (.6, .1), "Water off the sign": (.4, .3), "Sign dripping": (.35, .2), "Glass closing": (.3, .2),
     "The glass closes": (.5, .2), "Solo cello": (.05, .6), "Solo viola": (.05, .6), "Violin alone": (.05, .7),
@@ -43,7 +43,7 @@ ROOM = {
     "Title bell": (.15, .5), "Mother outside": (0, .5),
 }
 # What shakes the floor as well, and how hard. A receiver plays the subwoofer 10 dB louder.
-FLOOR = {"Thunder": .4, "Heartbeat": .35, "Downbeat": .4, "Mother": .25, "Mother sings the signal": .15, "Station": .3,
+FLOOR = {"Thunder": .4, "Ice": .3, "Heartbeat": .35, "Downbeat": .4, "Mother": .25, "Mother sings the signal": .15, "Station": .3,
          "Arm on the window": .3, "Sign hauled up": .25}
 BEAT = .75                       # 80 bpm; one beat is eighteen frames
 LOUDNESS = -16.0                 # integrated target, LUFS
@@ -58,6 +58,7 @@ KEPT = [(46.5 + END, 69), (47.25 + END, 74), (48.75 + END, 76)]
 # The storm, in seconds of the clock: when a strike is seen, how bright, and when it is
 # heard. `STORM` in src/storm.h has the same strikes. The nearest is the fourth. The first
 # is seen after it, far out, as the storm moves off.
+KNOCK = 38.8                        # ice against the lighthouse
 STRIKES = [(33.65, .62, 34.62), (6.75, .45, 7.35), (7.5, .70, 7.80), (9, 1.15, 9.04), (37.5, .30, 38.40),
            (38.25, .22, 39.35), (39.75, .14, 41.15), (57, .10, 57.70)]
 # How all but the first of them sound: far and dull behind the lamp, nearer, overhead. Then the storm
@@ -439,6 +440,16 @@ def render(cache, output):
         skin = noise(len(t), 60, 420, dice) * np.exp(-t * 20) * .35
         place(name, at, (np.sin(phase) * np.exp(-decay * t) + skin) * smooth(t / .006), level, pan, room, near=near)
 
+    # ---- Ice --------------------------------------------------------------
+    # A small berg drifts against the lighthouse: the terrace booms, and the iron of the shaft rings
+    # after it, all the way down. KNOCK in src/model.h is the same moment.
+    ring = np.random.default_rng(1945)
+    for at, level in ((KNOCK, 1.), (KNOCK + .52, .34)):
+        t = clock(4.6)
+        iron = sum(a * np.sin(TAU * f * t + ring.uniform(0, TAU)) * np.exp(-t * d)
+                   for f, a, d in ((87, 1, .9), (139, .8, 1.1), (211, .55, 1.4), (338, .42, 1.9), (521, .30, 2.7), (829, .16, 4.2), (1307, .08, 6.5)))
+        crack = noise(len(t), 180, 2600, ring) * np.exp(-t * 26)
+        place("Ice", at, (iron * smooth(t / .004) + 1.3 * crack), .030 * level, .25, .75, sea=.35)
     # ---- Music ------------------------------------------------------------
     for k, (at, bass, voicing, amp) in enumerate(CHORDS):
         length = film_time(CHORDS[k + 1][0] if k + 1 < len(CHORDS) else 50.3 + END) - film_time(at)

@@ -178,7 +178,7 @@ struct Shader {
             base=mix(base,V{.075f,.140f,.120f},.55f*ss(.12f,.5f,wear.at[3])*(wall?1.f:0.f));
             if(m==STONE)base=mix(base,V{.028f,.042f,.030f},ss(-342,-372,q.y+18*broad)*.9f);
             if(m==STONE&&id>=240&&id<=248)base*=1.5f;          // ribs and porch are dressed stone
-            if(m==STONE&&id==790)base=mix(V{.10f,.22f,.27f},V{.50f,.56f,.60f},ss(1.5f,5.2f,q.y+1.5f*broad))*(.92f+.25f*grain);      // sea ice: blue at the broken edge, snow on top
+            if(m==STONE&&(id==790||id==791))base=mix(V{.13f,.27f,.32f},V{.74f,.79f,.82f},id==790?ss(1.f,4.6f,q.y+1.5f*broad):clamp(ss(-.1f,.5f,up+.8f*broad)+.45f*ss(-.2f,.3f,run)))*(.92f+.25f*grain);      // sea ice: blue at the broken edge, snow on top
             else base*=1-.55f*joint;
             if(m==STONE&&!g.under&&q.y<SEA+30&&wall){
                 // White water runs up the wall and drains back between swells.

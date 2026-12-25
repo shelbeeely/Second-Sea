@@ -41,6 +41,7 @@ void Plate::stage(){
         rig.dir=aim(mix(V{.66f,.42f,.10f},V{-.74f,.46f,-.12f},g));rig.key=mix(V{.40f,.55f,.66f}*(1.15f+2.6f*squall),V{.42f,.58f,.66f}*(.80f+2.2f*squall),g);
         rig.zenith=mix(V{.018f,.040f,.066f},V{.040f,.072f,.094f},g);rig.skyline=mix(V{.080f,.150f,.190f},V{.120f,.180f,.205f},g);
         rig.ground=mix(V{.010f,.026f,.036f},V{.014f,.030f,.038f},g);rig.thin=1/mix(11000.f,7600.f,g);
+        rig.key=mix(rig.key,V{.80f,.80f,.74f}*(1.35f+2.2f*squall),.75f*c.day);rig.zenith=mix(rig.zenith,V{.15f,.17f,.185f},.75f*c.day);rig.skyline=mix(rig.skyline,V{.21f,.235f,.25f},.75f*c.day);
     }else if(c.shot==1){
         // For a moment the strike is the key light: behind her on the left, behind her on
         // the right, then on her left wing. It changes places only while none burns.
@@ -84,22 +85,61 @@ void Plate::lighthouse(){
     // Clip against the swell at the point of contact, not a flat line.
     auto dry=[&](V p,float,float y){return p.y>SEA+ocean.height({p.x,p.z},4)-1&&(c.shot!=6||y<c.line+40);};
     // The ice is drawn floe by floe, from far to near, what is behind the tower before it and the rest after.
-    struct Ice {Scene one;P at;float far,wide;};vector<Ice> ice;
+    struct Ice {Scene one;P at;float far,wide,tall;};vector<Ice> ice;
     const V o=cam.eye;const float middle=dot(o*-1,cam.fwd);
     for(const auto& f:World::floes()){
         const float swell=ocean.height({f.at.x,f.at.z},14),step=22*f.size,tx=(ocean.height({f.at.x+step,f.at.z},14)-ocean.height({f.at.x-step,f.at.z},14))/(2*step);
         Instance i=Instance::turned(world().floe[f.kind],f.at+V{0,swell-1,0},f.turn,.55f*tx*cosf(f.turn));for(V* v:{&i.x,&i.y,&i.z})*v=*v*(1/f.size);
         const float far=dot(f.at-o,cam.fwd);if(far<120)continue;
-        Ice q;q.one.all.push_back(i);q.at=cam.project(i.at);q.far=far;q.wide=62*f.size*c.lens/far;if(q.at.x>-q.wide&&q.at.x<WIDTH+q.wide)ice.push_back(q);
+        Ice q;q.one.all.push_back(i);q.at=cam.project(i.at);q.far=far;q.wide=62*f.size*c.lens/far;q.tall=.8f*q.wide;if(q.at.x>-q.wide&&q.at.x<WIDTH+q.wide)ice.push_back(q);
+    }
+    // Bergs, and the ships. A quarter of a mile off lie the platform ships, with the winches and hoists that
+    // lower the city's parts. The sentry launches are tied up behind the lighthouse, and trawlers go their rounds.
+    for(const auto& f:World::afloat(c.t)){
+        const float pitch=ocean.height({f.at.x+f.size*.4f,f.at.z},14)-ocean.height({f.at.x-f.size*.4f,f.at.z},14),lift=ocean.height({f.at.x,f.at.z},14);
+        Instance i=Instance::turned(world().vessel[f.kind],f.at+V{0,lift*min(1.f,120/f.size),0},f.turn,min(.7f*pitch/max(80.f,f.size*.8f),.12f)*min(1.f,260/f.size));
+        const float far=dot(f.at-o,cam.fwd);if(far<150)continue;
+        Ice q;q.one.all.push_back(i);q.at=cam.project(i.at);q.far=far;q.wide=.62f*f.size*c.lens/far;q.tall=f.tall*c.lens/far;if(q.at.x>-q.wide&&q.at.x<WIDTH+q.wide)ice.push_back(q);
     }
     std::sort(ice.begin(),ice.end(),[](const Ice& a,const Ice& b){return a.far>b.far;});
-    auto float_=[&](bool behind){for(const Ice& q:ice)if((q.far>middle)==behind)trace(q.one,cam,rig,q.at.x-q.wide,q.at.y-.8f*q.wide-6,q.at.x+q.wide,q.at.y+.8f*q.wide+6,4,dry);};
+    auto float_=[&](bool behind){for(const Ice& q:ice)if((q.far>middle)==behind)trace(q.one,cam,rig,q.at.x-q.wide,q.at.y-q.tall-6,q.at.x+q.wide,q.at.y+min(q.tall,.5f*q.wide)+6,4,dry);};
     float_(true);
     trace(set,cam,rig,c.lamp.x-190*k,c.lamp.y-160*k,c.lamp.x+190*k,min(c.lamp.y+415*k,float(HEIGHT)),7,dry);
     float_(false);
     if(moored()){
         P o=cam.project(World::MOORED);
         trace(set,cam,rig,o.x-90,o.y-130,o.x+90,o.y+40,7,dry);
+    }
+}
+
+// The wind snaps the tops off the waves and carries them off as spray, and where a breaker meets the
+// terrace of the lighthouse it goes up in a sheet.
+void Plate::spray(){
+    if(c.shot!=6||c.wind<.02f||!ocean.ready())return;
+    const float blow=max(c.gale,c.wind);
+    auto puff=[&](V p,V go,float r,float a){
+        if(p.y<SEA+ocean.height({p.x,p.z},8)-3)return;
+        const float far=dot(p-cam.eye,cam.fwd);if(far<260)return;
+        const P q=cam.project(p),e=cam.project(p-go);const float w=r*c.lens/far;
+        if(q.x<-90||q.x>WIDTH+90||q.y>c.line+20||w<.12f)return;
+        const V white=V{.62f,.69f,.71f}*(a*expf(-far*rig.thin*.6f));
+        for(int k=0;k<3;k++){const P m=mix(e,q,k/2.f);glow(m,max(1.2f,3.2f*w),max(1.2f,2.6f*w),white*(.55f*min(1.f,w)));}
+    };
+    for(int i=0;i<1700;i++){
+        const float life=.9f+.7f*rnd(hash32(i*7+1)),u=c.t/life+rnd(hash32(i*7+2));const uint32_t q=hash32(uint32_t(int(floorf(u)))*7919u+i*31u);const float k=fract(u);
+        const float far=300+3600*sq(rnd(q)),across=(rnd(q+1)*2-1)*far*.66f;const V at=cam.eye+cam.fwd*far+cam.right*across;
+        const float crest=ocean.height({at.x,at.z},8);if(crest<7.5f-3*blow)continue;
+        const V p={at.x+k*life*(70+50*rnd(q+2)),SEA+crest+3+17*k*(1-k)*(.5f+rnd(q+3)),at.z+k*life*18};
+        puff(p,V{9+8*rnd(q+4),1.2f*(1-2*k),2},.7f+2.2f*k,.34f*blow*sinf(PI*k));
+    }
+    const float side=World::TERRACE+4;
+    for(int i=0;i<1500;i++){
+        const float life=1.1f+.5f*rnd(hash32(i*11+3)),wave=c.t/2.9f+.25f*(i%4)+.06f*rnd(hash32(i*11+4));const uint32_t q=hash32(uint32_t(int(floorf(wave)))*104729u+i*17u);
+        const float k=fract(wave)*2.9f/life;if(k>1)continue;
+        const float along=(rnd(q)*2-1)*side,hit=ss(.15f,.9f,.5f+.5f*sinf(along*.04f+int(floorf(wave))*2.1f+i%4));const int e=i%4;
+        const V wall=e==0?V{along,0,side}:e==1?V{along,0,-side}:e==2?V{side,0,along}:V{-side,0,along},out=e==0?V{0,0,1}:e==1?V{0,0,-1}:e==2?V{1,0,0}:V{-1,0,0};
+        const float v=(42+78*rnd(q+1))*hit*(.55f+.45f*blow),time=k*life,h=v*time-62*time*time;
+        puff(wall+out*(3+16*time*rnd(q+2))+V{26*time*time,SEA+4+h,0},V{2,(v-124*time)*.045f,0},.7f+2.f*k,.42f*hit*(1-k)*min(1.f,k*9));
     }
 }
 

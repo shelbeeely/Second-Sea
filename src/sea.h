@@ -131,6 +131,7 @@ void Plate::water(){
             if(moonlight>0)body+=through(p,n,norm(ray),moonDir,V{.80f,.92f,1}*(.15f*moonlight),side);
             if(strike.y>0)body+=through(p,n,norm(ray),strike,V{.62f,.80f,1}*(2.6f*squall),side);
         }
+        if(c.day>0)body=mix(body,V{.010f,.058f,.060f}+V{.020f,.120f,.105f}*ss(-6,14,W.h),.62f*c.day);         // rough, green-blue
         // Close under the lens one looks into it, and there is a city down there.
         if(c.shot==6&&!c.held&&v>70)body+=V{.012f,.160f,.098f}*((1-c.gale)*c.city*ss(70,240,v)*(.45f+.55f*expf(-sq((x-1180)/760)))*(.75f+.7f*ss(-9,15,W.h)));
         V out=body*(1-fresnel)+sky*fresnel;
@@ -146,11 +147,11 @@ void Plate::water(){
         float grain=ss(.35f,1.6f,1.f+speck[0]+.7f*speck[1]);
         V lamp=p*-1;float d2=dot(lamp,lamp);const float d0=d2;
         out+=V{1,.54f,.19f}*(min(9.f,glitter(lamp/sqrtf(d2)))*c.power*facing*(.25f+1.5f*grain)*230000/(d2+130000));
-        if(moonlight>0)out+=V{.80f,.92f,1}*(moonlight*min(12.f,glitter(moonDir))*.15f*(1-.62f*ss(39.3f,41.2f,c.late))*(.2f+1.6f*grain));
+        if(moonlight>0)out+=mix(V{.80f,.92f,1},V{1.f,.93f,.80f},c.day)*(moonlight*min(12.f,glitter(moonDir))*.15f*(1-.62f*ss(39.3f,41.2f,c.late))*(.2f+1.6f*grain));
         if(near){
         // Whitecaps on the steep, high faces and a lace of surf at the reef.
         float lace=swirl[0]+.55f*swirl[1];
-        const float gale=c.gale;
+        const float gale=max(c.gale,c.wind);
         foam+=.85f*ss(8.2f-2.6f*gale,14.5f-3.6f*gale,W.h+3.2f*lace)*ss(.02f,.42f,lace);
         if(at.x*at.x+at.y*at.y<250*250){
             float reef=World::reef(at)-SEA,wash=reef+W.h*1.4f+15*field.f(at.x*1.6f,at.y*1.6f+c.t*14);

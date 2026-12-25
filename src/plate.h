@@ -216,7 +216,7 @@ struct Plate : Canvas {
     void birds();
     void whale(Whale w);
     void water();
-    void rain();
+    void rain();void spray();
     void abyss();
     void skyline();
     void snow(int count,float light);
