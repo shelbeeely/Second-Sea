@@ -22,7 +22,7 @@ Kept current with every push. `[x]` is done and tested, `[~]` is begun, `[ ]` is
 - [x] The lighthouse straight out of open water on its shaft: square terrace, landing steps with a launch, sunlight mirrors, air intakes
 - [x] The North Atlantic in winter: silver overcast, slanting sun in place of the moon, spray, breakers, ice, icebergs (one knocks against the tower), platform ships, sentry launches, trawlers
 - [~] All checks run on the new geometry
-- [ ] The other documents brought up to date with all of this
+- [x] The other documents brought up to date with all of this
 - [ ] The owner has seen all of that in a fast film and said yes; then `main`
 
 **Samsung 55" Crystal UHD and the soundbar: not finished**
@@ -39,7 +39,7 @@ Kept current with every push. `[x]` is done and tested, `[~]` is begun, `[ ]` is
 **Pixel 10**
 
 - [x] Encoding, black picture and missing frames at the end put right, tested on a clip. On `main`
-- [~] `pixel24` in under two hours: small parts from a queue, no separate stills, a second try for parts that land on a slow machine
+- [~] `pixel24` in under two hours: small parts from a queue, no separate stills, a second try for parts that land on a slow machine. Built and simulated; a full run is to show it
 - [~] Phone picture and phone sound (units 9, 11): built, to be joined with what is on `main`
 - [ ] True 60 fps and brightness scene by scene in place of the present shortcuts
 - [ ] `pixel60` through the same small parts and queue, tested on a clip

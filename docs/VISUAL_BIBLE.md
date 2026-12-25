@@ -28,6 +28,8 @@ The owner also asked for a new ending. The ocean, the lighthouse and the city st
 
 On 2026-12-24 the owner decided three more: the glow of the city reaches the whale in her first scene, lightning is drawn as real bolts, and the lighthouse has no sound of its own. Sections 7, 8 and 11 have them. The same day the owner described the city as a whole, and it was rebuilt to that ([Where Things Are](RAPTURE_MAP.md#the-city-as-a-whole)): in the remains of a volcano beside an abyss, fed by lava, three miles to a side, with its highest houses ending a few yards under the surface. And the bottle lost its moon and its whales: in it almost only the lamp moves now.
 
+On 2026-12-25 the owner described the surface: a harsh, open sea in the North Atlantic under silver-grey cloud with fitful sunlight, wind that takes the tops off the waves, slabs of ice, icebergs that sometimes knock against the tower, platform ships a quarter of a mile off, sentry launches behind the lighthouse and trawlers. It is day there now, and the moon has made way for a winter sun. The lighthouse follows that of Alexandria: a square terrace, an eight-sided shaft, a round lantern. It has steps where launches tie up, mirrors that send sunlight down to the domes, and great air intakes. Everything in the film is to one scale, ten units to a metre.
+
 The Fresnel optic and warm light rationing still apply unchanged. The motif is the whale's alone now.
 
 ## 1. Creative north star
@@ -132,12 +134,12 @@ The 720p film keeps one look for any screen. The versions in HDR are graded scen
 | The call | 0:10.5–0:15 | Dark stone against a warm lamp | Beam (288) | 250 | 1,200 |
 | | | | Lightning (324) | 300 | 2,000 |
 | Storm sea | 0:15–0:21 | Cold, grey, soft in the rain | Lightning (448) | 300 | 2,000 |
-| The night sea | 0:21–0:24.5 | A silver path of the moon, a deep blue sky | Moonlit ocean (610) | 40 | 80 |
+| The winter sea | 0:21–0:24.5 | Silver-grey cloud, a pale sun and its path on green-blue water | Grey ocean (610) | 40 | 80 |
 | Down to the lock | 0:24.5–0:30 | From blue into warm brass and glass | Art Deco interior (680) | 100 | 200 |
 | The city | 0:30–0:49.5 | Green haze in layers, warm windows, strong neon | Lit windows (1060) | 160 | 500 |
 | The bottle | 0:49.5–1:03 | A quiet warm room, sharp glints on glass | Glints (1340) | up to 300 | up to 1,200 |
 
-Each target has to be met to within 15%. The moonlit ocean is measured at 25.4 s, just after the change to the next scene, while the moon still stands above the water line. Bloom, haze, reflections and dark surroundings do most of the work, so that peak brightness stays reserved for bolts and small highlights. Near black, gradients stay smooth: no bands, and nothing crushed. The archive master holds highlights up to 4,000 nits.
+Each target has to be met to within 15%. The grey ocean is measured at 25.4 s, just after the change to the next scene, while the sun still stands above the water line. Bloom, haze, reflections and dark surroundings do most of the work, so that peak brightness stays reserved for bolts and small highlights. Near black, gradients stay smooth: no bands, and nothing crushed. The archive master holds highlights up to 4,000 nits.
 
 ## 8. Weather, water and optics
 

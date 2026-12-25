@@ -1,5 +1,20 @@
 # Render Review Log and Acceptance Gates
 
+## One scale, a crater, and a winter sea — 25 December 2026
+
+| Asked for by the owner | Now |
+|---|---|
+| "We need everything to scale and should be proportionate to each other in all scenes" | Ten units to a metre everywhere. Arches, neon signs, diver, crabs, whales and the disc in the sky were too large and are smaller. Lighthouse, sign and city keep one scale while the lens draws back |
+| The city at the bottom of the bottle, smaller, with water left and right | Done, over bedrock with fire in its seams |
+| Not on a mountain but inside a crater, on the *Olympian* platform, with one deep crevice | Done. `build/descent` checks floor, rim and crevice |
+| A lighthouse out of open water, after that of Alexandria, on a shaft, with mirrors, air intakes and boats at its steps | Done. The shaft is shorter than 300 yards, or tower and city would not fit in one picture |
+| Bleak silver-grey sky, fitful sun, wind, breakers, ice, icebergs, platform ships, sentry launches, trawlers | Done. It is day there now, and the moon is gone. One berg knocks against the tower |
+| "We need the actual city reflected in the eye" | The city itself is drawn once and mirrored in the curve of her eye |
+| "We can remove the logo in the bottle too to speed up the rendering" | The sign sinks before the inside of the bottle is traced |
+| Pixel24 under two hours, no separate stills, better sharing out | 64 small parts in one queue, a second round for lost ones, no stills. Simulated only: no full Pixel render has been made since |
+
+None of it has creative approval yet.
+
 ## A new order of scenes — 24 December 2026
 
 The owner asked: "Can we change the order of the scenes. First have the whale underwater, the close up on the eye, transition the eye into the lighthouse's light, the lightning, the current first scene, then the decent. Make changes where ever needed to make it flow." **Not yet approved.** The film is still 63 seconds and 1,512 frames. From frame 504 on every scene stands where it stood, and from 528 on seven sampled frames at 480 pixels are identical to those before.

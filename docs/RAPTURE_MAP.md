@@ -4,7 +4,7 @@ The city of the film follows the owner's map of Rapture and the notes that came 
 
 ## The rock
 
-The lighthouse stands on a small, bare islet: its own foundations, jagged rocks round them, no beach and nothing that grows. The film takes it for the top of a volcano on the **Reykjanes Ridge**, the part of the Mid-Atlantic Ridge that runs south-west from Iceland. That is a reading of the games, not something they state.
+The lighthouse rises straight out of open water. It is an artificial tower on a **vertical shaft** that goes down into the city, and there is no rock round it and no land in sight: the owner's description of 2026-12-24 took the place of the islet that stood here before. The city lies **inside the crater** of an old volcano, on the floor of it. The crater wall stands all round as a rampart, broken on one side by one deep crevice. The middle of the city rests on the *Olympian*, the great sinker platform that was lowered to the sea bed. The film takes the volcano for one on the **Reykjanes Ridge**, the part of the Mid-Atlantic Ridge that runs south-west from Iceland. That is a reading of the games, not something they state. In the film the shaft is shorter than the 300 yards of the description, or lighthouse and streets would not fit in one picture.
 
 What the real place offers for it:
 
@@ -17,20 +17,20 @@ What the owner's description says, and where it is in the film:
 
 | The description | In the film |
 |---|---|
-| Solid rock, in and round the remains of an ancient volcanic cone | A broken ring of crags. The lighthouse stands on the highest of them, and the old flank falls away to the west of it, scored by gullies. The houses stand inside the ring, on it and beyond it |
-| Next to a deep abyss | South and east the shelf breaks off in columns of basalt, down to trenches that glow |
+| Solid rock, in and round the remains of an ancient volcanic cone | A crater with its rim all round, and the houses on the floor of it, on the platform *Olympian* |
+| Next to a deep abyss | One crevice in the rim, in the east, that goes down out of sight and glows |
 | On channels of volcanic heat and lava, which drive the turbines | Fire in the cracks under the lighthouse, and channels of lava from the old crater to Hephaestus, over both brinks and to the north. The table `CHANNEL` in `src/rapture.h` says where they run, and nobody builds on them |
-| A lone lighthouse, which is also the city's air intake | Bronze louvres under the crown, on all eight sides. Three air mains go down the rock beside the entrance shaft, to a valve house at the foot of the mountain |
+| A lone lighthouse, which is also the city's air intake | Four great cowls on the terrace and bronze louvres under the crown. The air mains go down the shaft |
 | It holds the entrance shaft and the bathyspheres | The lock and the dock under the tower, as before |
 | The highest houses, the "air scrapers", end a few yards under the surface | Nine of them (`SCRAPER`), in steps, with fins and a lit crown, just under the water line as the lens sees it. In the bottle they grow with the depth of the water |
 | Three miles to a side, nine square miles | The plan is a square of three by three miles, 2,690 of its own units. What stands on it is drawn larger than life, or no house could be made out |
 | Built densely, on many levels | Some 360 houses, close together: Art Deco towers with setbacks, ranks of pipes, ribbed halls and glass domes, on the ground and up the flank |
 | Large glass domes | Arcadia, four great ones behind it, and many small ones |
-| Complexes under the ground | Nine halls cut into the cliff, one below the other, with their windows in the face of the rock. They are seen in the bottle |
-| Transit tubes and bathysphere shafts | About a hundred glass tubes from house to house, a shaft of glass beside each air scraper, and four more down the cliff |
+| Complexes under the ground | Lit rooms and passages in the bedrock under the city. They are seen in the bottle |
+| Transit tubes and bathysphere shafts | About a hundred glass tubes from house to house, a shaft of glass beside each air scraper |
 | More than 18,000 people | Nobody is seen but the diver. The lit windows stand for them |
 
-A test, `build/descent named`, sees to it that no house stands in front of a name. The full height of the cliff is seen only in the bottle ([src/seamount.h](../src/seamount.h)).
+A test, `build/descent named`, sees to it that no house stands in front of a name. The bedrock is seen only in the bottle ([src/seamount.h](../src/seamount.h)).
 
 ## The places
 
