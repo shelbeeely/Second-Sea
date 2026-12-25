@@ -67,20 +67,27 @@ struct Letters {
 };
 
 inline void World::portal(Builder& b){
-    const float w=STAIR,sill=-352;
+    const float w=STAIR,sill=-352;                 // the doors are 3 m high
     b.mat=STONE;b.id=248;
     b.box(-w,w,sill,LINTEL,20,57,.6f);b.box(-w-2,w+2,sill,sill+4,20,66,.6f);
     b.box(-w-1.5f,w+1.5f,LINTEL,LINTEL+13,20,65,.7f);b.box(-w+2,w-2,LINTEL+13,PORTAL-3,20,64,.7f);b.box(-w+14,w-14,PORTAL-3,PORTAL,20,62,.6f);
-    for(int e:{-1,1})for(int k=0;k<3;k++){const float x=e*(14.6f+1.9f*k);b.box(x-.6f,x+.6f,sill+4,LINTEL,57,59.4f-.6f*k,.2f);}
-    // The door lies upright, so the lathe turns about the way out.
-    const V Y=b.Y,Z=b.Z;const float R=12.4f;b.O={0,sill+4+R,0};b.Y=Z;b.Z=Y*-1;
-    b.mat=BRASS;b.id=796;b.lathe({{R+2.2f,57},{R+2.2f,60.2f},{R+1.2f,61},{R-.2f,61},{R-.8f,59.4f}},48);
-    b.id=797;b.lathe({{R-.6f,58.4f},{R-1.6f,59.6f},{R-3.6f,59.6f},{R-4.2f,58.8f},{5.6f,60.f},{5.0f,61.2f},{4.4f,61.4f},{0,61.4f}},48);
-    b.Y=Y;b.Z=Z;
-    for(int k=0;k<12;k++){const float a=TAU*(k+.5f)/12;const V u={sinf(a),cosf(a),0};b.mat=BRASS;b.id=797;b.tube({u*5.4f+V{0,0,60.2f},u*(R-3.4f)+V{0,0,59.8f}},.62f,.5f,6);b.id=796;b.ball(u*(R+.7f)+V{0,0,61},.6f,8);}
-    b.O={};
-    b.mat=BRASS;Letters::write(b,"R",{0,sill+4+R,61.8f},5.4f,.62f,796,0);
-    b.mat=PORTHOLE;b.id=1;for(int e:{-1,1})b.ball({e*15.4f,LINTEL-5,61},1.5f,12);
+    // Round columns carry the ends of the lintel.
+    b.id=244;for(int e:{-1,1})b.lathe({{6.2f,sill},{6.2f,sill+3},{5.4f,sill+4},{5.4f,sill+6},{4.6f,sill+7},{4.4f,LINTEL-6},{5.2f,LINTEL-5},{5.2f,LINTEL-3},{6.f,LINTEL-2},{6.f,LINTEL}},28,{e*35.5f,0,56});
+    // Two leaves as tall as two men, gilded, in a frame stepped back three times. On them, half out
+    // of the metal, stands a figure with its arms raised, and ribs like organ pipes on both sides.
+    const float top=sill+35;
+    for(int k=0;k<3;k++){const float x=10.4f+1.7f*k,y=top+1.5f*k;b.mat=k==1?BRASS:BRONZE;b.id=k==1?798:0;for(int e:{-1,1})b.box(min(e*x,e*(x+1.7f)),max(e*x,e*(x+1.7f)),sill+4,y+1.5f,56,58.4f+.9f*k,.25f);b.box(-x-1.7f,x+1.7f,y,y+1.5f,56,58.4f+.9f*k,.25f);}
+    b.mat=BRASS;b.id=798;for(int e:{-1,1})b.box(min(e*.25f,e*10.4f),max(e*.25f,e*10.4f),sill+4,top,56,57.6f,.2f);
+    for(int e:{-1,1})for(int k=0;k<4;k++){const float x=e*(4.9f+1.5f*k),y=top-2.4f-2.4f*k;b.tube({{x,sill+6,57.7f},{x,y,57.7f}},.55f,.55f,6);b.ball({x,y,57.7f},.62f,8);}
+    b.O={0,sill+5.4f,57.7f};b.k=.60f;b.net(bearer,{-8,-.6f,-4},{8,46.6f,5},.40f);b.k=1;
+    // The disc over them lies upright, so the lathe turns about the way out.
+    const V Y=b.Y,Z=b.Z;const float R=5.6f,at=(top+4.5f+LINTEL)/2;b.O={0,at,0};b.Y=Z;b.Z=Y*-1;
+    b.id=796;b.lathe({{R+1.1f,56},{R+1.1f,59.6f},{R+.5f,60.2f},{R-.2f,60.2f},{R-.5f,59}},48);
+    b.id=797;b.lathe({{R-.4f,58.2f},{R-1.f,59},{R-1.8f,59},{R-2.2f,58.6f},{0,58.6f}},48);
+    b.Y=Y;b.Z=Z;b.O={};
+    Letters::write(b,"R",{0,at,59.f},4.6f,.5f,796,0);
+    // A bracket lamp on each side of the doors.
+    for(int e:{-1,1}){b.mat=BRONZE;b.id=0;b.box(e*17.3f-1.2f,e*17.3f+1.2f,sill+23,sill+24.4f,56,61,.2f);b.box(e*17.3f-1.2f,e*17.3f+1.2f,sill+30,sill+31.4f,56,61,.2f);b.mat=PORTHOLE;b.id=1;b.lathe({{1.f,sill+24.4f},{1.f,sill+30}},12,{e*17.3f,0,59.6f});}
     b.mat=STONE;b.id=248;for(int e:{-1,1})b.box(e*25.5f-7,e*25.5f+7,sill,sill+4.2f,57,68,.4f);
     b.mat=BRASS;b.id=796;for(int e:{-1,1}){b.O={e*25.5f,LINTEL-46,60.6f};b.net(bearer,{-8,-.6f,-4},{8,46.6f,5},.36f);}
     b.O={};

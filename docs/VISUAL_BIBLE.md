@@ -34,6 +34,8 @@ The same day the owner described its foot: a flight of steps out of the water, a
 
 The mirrors under the lantern came off on the owner's word. An ink drawing they sent led to the present tower: it narrows by a third toward the top, pale ribs and ledges draw its edges against darker courses, a bronze lattice stands before the light in the slots, a rising sun crowns the entrance, and two caged lamps stand at the steps. The drawing gave ideas, not a pattern to copy.
 
+Three pictures of the entrance followed. They decide the door: tall gilded double doors with a raised figure, a round copper disc with an R above them in place of the round door, cylinder lamps on stone posts, a high base with a heavy rounded ledge, round columns, and smooth sloping walls along the steps.
+
 The Fresnel optic and warm light rationing still apply unchanged. The motif is the whale's alone now.
 
 ## 1. Creative north star

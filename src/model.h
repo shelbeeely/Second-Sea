@@ -228,11 +228,11 @@ struct World {
     // ---- Lighthouse ------------------------------------------------------
     // One battered octagon, set back twice under the crown. Every face carries
     // a single tall slot, and every corner a rib that runs past the cornice.
-    static constexpr float FOOT=-320,HEAD=-172,WIDE=51.f,SLIM=34.f;
+    static constexpr float FOOT=-298,HEAD=-172,WIDE=51.f,SLIM=34.f;
     static constexpr float TERRACE=80,STAIR=34;                      // half the width of the terrace, and of its steps
     static vector<P> eight(float apothem){return Builder::octagon(apothem,apothem*.585786f);}
 
-    // The entrance, as wide as the steps that lead up to it: a round copper Securis door between two
+    // The entrance, as wide as the steps that lead up to it: gilded double doors under a round copper Securis disc, between two
     // men of chromium, who carry on their long arms the lintel with the welcome on it, and the tower on that.
     static constexpr float PORTAL=-274,LINTEL=-302;                  // the tops of the whole, and of their hands
     static float bearer(V p){                                        // his feet at 0, his hands at 46
@@ -282,11 +282,14 @@ struct World {
         for(int k=0;k<11;k++)b.box(-STAIR,STAIR,-420,-352.5f-3.4f*k,TERRACE-6,TERRACE+5+5.6f*k,.4f);
         for(int e:{-1,1}){
             const float a=e*STAIR,c=e*(STAIR+9);
-            for(int k=0;k<3;k++)b.box(min(a,c),max(a,c),-420,-345.f-9*k,TERRACE-4+18*k,TERRACE+15+18*k,1.f);
-            for(float z:{TERRACE+4.f,TERRACE+42.f})b.lathe({{3.6f,-380},{3.6f,z<TERRACE+9?-344.f:-361.f},{2.6f,z<TERRACE+9?-342.8f:-359.8f},{2.6f,z<TERRACE+9?-339.6f:-356.6f},{4.f,z<TERRACE+9?-338.8f:-355.8f},{4.f,z<TERRACE+9?-337.f:-354.f},{0,z<TERRACE+9?-335.6f:-352.6f}},20,{(a+c)/2,0,z});
-            // A lamp on the head of each wall, in a cage, as tall as a man and a half.
-            {const V o={(a+c)/2,-336,TERRACE+4};b.mat=BRONZE;b.id=0;b.lathe({{2.8f,0},{2.8f,1.4f},{1.6f,2.2f},{1.6f,3.4f}},16,o);b.lathe({{2.7f,13},{2.9f,13.8f},{1.6f,15.6f},{.5f,18.5f},{0,19}},16,o);for(int k=0;k<6;k++){const float f=TAU*k/6;b.tube({o+V{2.3f*sinf(f),2.8f,2.3f*cosf(f)},o+V{2.3f*sinf(f),13.2f,2.3f*cosf(f)}},.34f,.34f,5);}
-                b.mat=PORTHOLE;b.id=1;b.lathe({{1.5f,3.2f},{1.6f,4},{1.6f,12.4f},{1.4f,13}},16,o);b.mat=STONE;b.id=152;}
+            // Each wall is one smooth slope down into the water, and at its foot stands a bollard.
+            b.X={0,0,1};b.Z={-1,0,0};b.id=244;const float T=TERRACE;b.slab({{T-4,-420},{T+66,-420},{T+66,-366},{T+54,-361},{T+12,-342},{T-4,-342}},min(-a,-c),max(-a,-c));b.yaw(0);
+            b.id=248;b.box((a+c)/2-5,(a+c)/2+5,-344,-332.6f,T-1,T+9,.9f);
+            b.lathe({{3.4f,-368},{3.4f,-354},{2.5f,-353},{2.5f,-350},{3.9f,-349},{3.9f,-347},{0,-345.6f}},20,{(a+c)/2,0,T+50});b.id=152;
+            // On its head a lamp as tall as a man, a bright cylinder in a dark cage with a stepped hood.
+            {const V o={(a+c)/2,-332.6f,TERRACE+4};b.mat=BRONZE;b.id=0;b.lathe({{4.f,0},{4.f,1.6f},{3.2f,2.2f},{3.2f,3.6f},{2.6f,4}},24,o);b.lathe({{3.3f,17.6f},{3.7f,18.2f},{3.7f,19.6f},{2.7f,20.2f},{2.7f,21.6f},{1.6f,22.4f},{1.2f,25},{0,26.4f}},24,o);
+                for(int k=0;k<6;k++){const float f=TAU*(k+.5f)/6;b.tube({o+V{3.1f*sinf(f),3.4f,3.1f*cosf(f)},o+V{3.1f*sinf(f),18,3.1f*cosf(f)}},.36f,.36f,5);}
+                b.mat=PORTHOLE;b.id=1;b.lathe({{2.4f,3.8f},{2.5f,4.6f},{2.5f,17.2f},{2.3f,17.8f}},20,o);b.mat=STONE;b.id=152;}
         }
         // It breathes for the city: on every corner of the terrace a great cowl draws in the clean air
         // of the surface, with louvres in its mouth, and sends it down the shaft.
@@ -304,7 +307,8 @@ struct World {
         // Base storey: pale patinated panels between heavy ribs.
         b.yaw(0);b.mat=STONE;b.id=100;
         b.prism(eight(54),-352,FOOT,1.f);
-        b.prism(eight(59),-352,-347.6f,.9f);b.prism(eight(56.4f),-326.6f,-324.4f,.5f);b.id=244;b.prism(eight(58.4f),-326,-322.6f,.7f);b.prism(eight(60.6f),-323,FOOT+1.4f,1.2f);b.id=100;
+        b.prism(eight(59),-352,-347.6f,.9f);b.prism(eight(56.4f),-326.6f,-324.4f,.5f);// the great ledge, rounded like a rope
+        b.id=244;b.prism(eight(57.4f),FOOT-9,FOOT-6.6f,.6f);for(int k=0;k<6;k++){const float f=PI*(k+.5f)/6;b.prism(eight(57.2f+4.2f*sinf(f)),FOOT-6.8f+1.5f*k,FOOT-5.f+1.5f*k,.5f);}b.id=100;
         for(int side=0;side<8;side++){
             b.yaw(side*PI/4);b.O={};
             const float w=54*face;

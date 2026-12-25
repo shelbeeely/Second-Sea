@@ -41,7 +41,7 @@ The shots were staged after a split-level reference from the owner (REF-04 in th
 
 ### 04 — The second sea (360–1187)
 
-It opens wide, on the storm: the tower on the horizon with no land in sight, its windows and lamp the only warmth, a buoy on the left, ice on the water, bergs and platform ships behind it, steps coming up out of the sea to a round copper door between two chromium men, WELCOME TO RAPTURE over it, and launches tied up behind. The sky is silver grey. At 448 a last forked bolt stands far out, mirrored in the water. Meanwhile the lens drifts to where it will go down, the rain thins, the clouds open and a pale sun slants through them. A small berg drifts against the tower at 38.8 s of the clock (0:23.8), with a clang. There is no cut before the descent.
+It opens wide, on the storm: the tower on the horizon with no land in sight, its windows and lamp the only warmth, a buoy on the left, ice on the water, bergs and platform ships behind it, steps coming up out of the sea to gilded double doors under a round copper disc, between two chromium men and two tall lamps, WELCOME TO RAPTURE over it, and launches tied up behind. The sky is silver grey. At 448 a last forked bolt stands far out, mirrored in the water. Meanwhile the lens drifts to where it will go down, the rain thins, the clouds open and a pale sun slants through them. A small berg drifts against the tower at 38.8 s of the clock (0:23.8), with a clang. There is no cut before the descent.
 
 The view does not change. The lens never follows the bathysphere and never goes inside it. The owner confirmed this after supplying a video of the same descent seen from within.
 
