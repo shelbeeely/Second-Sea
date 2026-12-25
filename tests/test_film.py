@@ -97,13 +97,14 @@ class Edit(unittest.TestCase):
             self.assertLess(abs(np.diff(frames.mean(axis=(1,2,3)))).max(), 1.5, first)
 
     def test_split_level(self):
-        # Two seas, two colours: steel blue above the line, green below it.
+        # Two seas, two colours: the silver grey of a winter sky above the line, green below it.
         frame = render_raw([1159], 4)[0].astype(float)
         # Hephaestus with its lava and the statue's fan light the water round them on
         # purpose, so it is read low down between the two. The sign is brass, so
         # the sky is read beyond the tower.
         sky, city = frame[10:60, :130], frame[186:204, 200:232]
-        self.assertGreater(sky[..., 2].mean(), 1.1*sky[..., 1].mean())
+        red, green, blue = sky.mean(axis=(0, 1))
+        self.assertTrue(red < green*1.02 and green < blue*1.02 and blue < 1.25*red, (red, green, blue))
         self.assertGreater(city[..., 1].mean(), 1.2*city[..., 2].mean())
         self.assertGreater(city[..., 1].mean(), 1.5*city[..., 0].mean())
 
