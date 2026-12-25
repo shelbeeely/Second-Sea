@@ -140,6 +140,7 @@ void Plate::hoist(){
                 const float clear=expf(-deep/125);
                 col=(S.colour(p,lod)*light*1.7f+V{.06f,.15f,.16f}*(sq(max(0.f,n.y))*.22f*(.4f+lace)))*(.25f+.75f*S.shade(p));
                 col=col*clear+(V{.0018f,.0120f,.0105f}+back*.07f)*(1-clear);cv*=ss(G::FROM,G::FROM+.45f,t)*(.93f+.07f*clear);
+                if(c.held)cv*=1-ss(.45f,.98f,L.hung);               // the murk closes over it as it goes down
             }
             sum+=col*cv;got+=cv;
         }

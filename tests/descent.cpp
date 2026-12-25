@@ -10,7 +10,7 @@ static float apart(V p,const Mesh::Face& q){
     auto side=[&](V o,V u){const V r=p-o-u*clamp(dot(p-o,u)/max(1e-9f,dot(u,u)));return dot(r,r);};
     return sqrtf(min({side(q.a,q.e),side(q.a,q.f),side(q.a+q.e,q.f-q.e)}));
 }
-// Where a ray from the searchlight first meets the rock or what stands on it.
+// Where a ray from the searchlight first meets the shaft or what stands on it.
 static float strikes(V from,V d,const vector<Instance>& also){
     Hit h;h.t=4000;W.rock.cast<false>(from,d,h);
     for(const Instance& i:also){Hit k;k.t=h.t;const V o=from-i.at,a={dot(o,i.x)/dot(i.x,i.x),dot(o,i.y)/dot(i.y,i.y),dot(o,i.z)/dot(i.z,i.z)},b={dot(d,i.x)/dot(i.x,i.x),dot(d,i.y)/dot(i.y,i.y),dot(d,i.z)/dot(i.z,i.z)};
@@ -18,7 +18,7 @@ static float strikes(V from,V d,const vector<Instance>& also){
     return h.t;
 }
 // In the lock and out over its sill the ball has water all round it: no part of the
-// tower and no column of the rock comes as near as its hull, or as the wheel on its
+// tower or its shaft comes as near as its hull, or as the wheel on its
 // hatch. From where it is out, tests/bottle.cpp watches the rest of the way.
 static void berth(){
     const int from=39*FPS,to=1043;float stone=1e9f,rock=1e9f,reach=0;
@@ -29,11 +29,11 @@ static void berth(){
         for(const Mesh::Face& q:W.tower.face)stone=min(stone,apart(at,q));
         for(const Mesh::Face& q:W.rock.face)rock=min(rock,apart(at,q));
     }
-    printf("In the lock and on the way out of it the ball keeps %.1f from the stone and %.1f from the rock; its hull is %.1f and its hatch stands %.1f.\n",stone,rock,World::HULL,reach);
+    printf("In the lock and on the way out of it the ball keeps %.1f from the tower and %.1f from its shaft; its hull is %.1f and its hatch stands %.1f.\n",stone,rock,World::HULL,reach);
     assert(Cut(from).gate==0&&Dive::gone(from/float(FPS))==Track::LOCK&&Dive(to/float(FPS)).at.z-World::HULL>World::GATE.z+World::GATE_Z);
     assert(min(stone,rock)>max(World::HULL,reach)+1);
 }
-// Beside the rock the light is on the rock, close by, and it sweeps along it.
+// Beside the shaft the light is on its stone, close by, and it sweeps along it.
 static void searchlight(){
     int on=0,all=0;float nearest=1e9f;V was;
     for(float t=42.3f;t<45.f;t+=1.f/FPS){
@@ -41,7 +41,7 @@ static void searchlight(){
         if(t>42.4f)assert(dot(d.beam,was)>.985f);                  // no jump from one frame to the next
         was=d.beam;
     }
-    printf("The searchlight is on the rock in %d frames of %d, as near as %.0f.\n",on,all,nearest);
+    printf("The searchlight is on the shaft in %d frames of %d, as near as %.0f.\n",on,all,nearest);
     assert(on>all*4/5&&nearest<160);
     // Then it finds the crabs, and stays on them while they move.
     for(float t:{45.7f,45.9f,46.2f,46.5f}){
@@ -100,7 +100,7 @@ static void entrance(){
         const float r=len(up-mid),cap=E::CAP[k]*r/E::ROUND[k];
         printf("%-16s stands %.0f px from the middle in letters of %.1f px, %.1f px off the axis.\n",E::WORDS[k],r,cap,len(mid-eye));
         assert(len(mid-eye)<5&&fabsf(len(left-mid)-r)<3&&cap>8.5f);
-        assert(r+cap*.8f<inner+1);inner=r-cap*.8f;widest=max(widest,r+cap*.8f);
+        assert(r+cap*E::EDGE<inner+1);inner=r-cap*E::EDGE;widest=max(widest,r+cap*E::EDGE);
         // The ball is in the middle of it on the beat, and just then its words come on; not one frame before the arch in front.
         const Dive d(Dive::ARCH[k]);const V q=d.at-E::RIM;const float ahead=dot(q,E::ahead()),off=sqrtf(max(0.f,dot(q,q)-ahead*ahead));
         printf("  on the beat the ball is %.1f before it and %.1f off the axis.\n",ahead-E::AHEAD[k],off);assert(fabsf(ahead-E::AHEAD[k])<5&&off<7);assert(fabsf(fmodf(Dive::ARCH[k],.75f))<1e-3f);

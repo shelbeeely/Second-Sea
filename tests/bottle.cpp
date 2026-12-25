@@ -13,13 +13,13 @@ static const Tier& BODY=Flask::BODY;
 static void glass(){
     int met=0,round=0;
     for(int i=0;i<6000;i++){
-        const V from={34*rnd(i*7+1)-17,34*rnd(i*7+2)-12,40},to={9.6f*rnd(i*7+3)-4.8f,30*rnd(i*7+4)-11,7.6f*rnd(i*7+5)-3.8f},d=norm(to-from);
+        const V from={34*rnd(i*7+1)-17,34*rnd(i*7+2)-12+UP,40},to={9.6f*rnd(i*7+3)-4.8f,30*rnd(i*7+4)-11+UP,7.6f*rnd(i*7+5)-3.8f},d=norm(to-from);
         V n;const float s=GLASS.hit(from,d,false,1,1e-3f,n);
         for(float a=20;a<(s<0?70:s-.02f);a+=.35f)assert(Flask::outer(from+d*a)>-.004f);
         if(s<0)continue;
         met++;
         assert(fabsf(Flask::outer(from+d*s))<.01f&&fabsf(dot(n,n)-1)<1e-3f&&dot(n,d)<.05f);
-        V m;const V o={2*rnd(i*7+3)-1,18*rnd(i*7+4)-7,2*rnd(i*7+5)-1};const float q=GLASS.hit(o,d,true,-1,1e-3f,m);
+        V m;const V o={2*rnd(i*7+3)-1,18*rnd(i*7+4)-7+UP,2*rnd(i*7+5)-1};const float q=GLASS.hit(o,d,true,-1,1e-3f,m);
         assert(q>0&&fabsf(Flask::inner(o+d*q))<.01f&&dot(m,d)>-.05f);round++;
         for(float a=.1f;a<q-.02f;a+=.35f)assert(Flask::inner(o+d*a)<.004f);
     }
@@ -37,13 +37,13 @@ static void glass(){
     printf("Width to height 1:%.3f; the walls are %.4f of the height at the side and %.4f in front, the foot %.4f. At its thinnest the glass is %.2f cm.\n",tall/broad,side/tall,front/tall,(bed-foot)/tall,thin);
     assert(fabsf(tall/broad-3)<.02f&&fabsf(side/tall-.015f)<.0004f&&fabsf(front/tall-.015f)<.0004f&&fabsf((bed-foot)/tall-.06f)<.001f&&thin>.25f);
     // Flat in front and at the sides, cut at the corners, in at the foot, and in three steps to the neck.
-    for(float y:{-8.f,0.f,8.f}){
+    for(float y:{UP-8,UP,UP+8}){
         const float w=BODY.side(y),e=BODY.front(y);
         assert(fabsf(Flask::outer({0,y,e}))<.02f&&fabsf(Flask::outer({w-BODY.cut-.5f,y,e}))<.03f&&fabsf(Flask::outer({w,y,0}))<.02f);
         assert(Flask::outer({w-.1f,y,e-.1f})>.3f);                 // where a square one would have its corner
     }
-    assert(BODY.side(-9)<BODY.side(9)-.2f);
-    int steps=0;for(float y=9;y<15;y+=.01f)steps+=Flask::outer({0,y,0})<0&&Flask::outer({Flask::NECK+.4f,y,0})<0&&Flask::outer({Flask::NECK+.4f,y+.01f,0})>=0;
+    assert(BODY.side(UP-9)<BODY.side(UP+9)-.2f);
+    int steps=0;for(float y=UP+9;y<UP+15;y+=.01f)steps+=Flask::outer({0,y,0})<0&&Flask::outer({Flask::NECK+.4f,y,0})<0&&Flask::outer({Flask::NECK+.4f,y+.01f,0})>=0;
     assert(steps==1);for(const Tier* t:{&Flask::ONE,&Flask::TWO,&Flask::THREE})assert(t->w<BODY.w-.8f&&Flask::outer({t->w-.4f,t->hi-.3f-t->fall*t->w,0})<0);
     // Eleven to thirteen inches of bottle, from the foot of the glass to the top of the cap.
     float top=0;for(float y=Flask::CAP;y<Flask::CAP+4;y+=.01f)if(cap({0,y,0})<0)top=y;
@@ -52,13 +52,13 @@ static void glass(){
     assert(plinth({0,FOOT-.1f,0})<0&&plinth({BODY.w,FOOT-.1f,0})<0&&cap({0,Flask::CAP+.5f,0})<0);
 }
 // The city has to fit, for as long as the real inside of the glass is seen and
-// at every scale it goes through. Nothing of the tower or the sign may stand through the
+// at every scale it goes through. Nothing of the tower may stand through the
 // wall, no house may be cut by it, and no roof may break the surface. What lies under the
 // ground of the city, the foot of the mountain, is buried and does not count.
 static void fits(){
     for(int f:{LATE+1108,LATE+1112,LATE+1130,LATE+1150,LATE+1180,LATE+1220,LATE+1260,LATE+1334}){
         const Cut now(f);assert(now.pull.traced>0);Plate plate(f,160,"build/cache");const Bottle B(plate);
-        float nearest=1e9f,top=-1e9f,roof=-1e9f,house=1e9f,letters=1e9f,gate=1e9f;
+        float nearest=1e9f,top=-1e9f,roof=-1e9f,house=1e9f,gate=1e9f;
         for(const Instance& i:B.coast.all)for(const Mesh::Face& f:i.mesh->face)for(V q:{f.a,f.a+f.e,f.a+f.f}){
             const V p=(i.out(q)+i.at)*B.KT+B.T;if(p.y>B.C.y&&(i.mesh==&sights().mouth||i.mesh==&sights().gauge||i.mesh==&world().rock))gate=min(gate,Flask::room(p));if(p.y<0)continue;
             nearest=min(nearest,Flask::room(p));top=max(top,p.y);
@@ -68,16 +68,14 @@ static void fits(){
             const V p=(i.grown(q)+i.at)*B.KC+B.C;if(p.y<B.C.y+.1f||i.mesh->skin[k].mat==SEABED)continue;
             roof=max(roof,p.y);house=min(house,Flask::room(p));
         }
-        const Sign& s=sign();for(float x:{s.glyph[0].lo.x,s.glyph[8].hi.x})for(float y:{-80.f,80.f})for(float z:{-12.f,12.f})
-            letters=min(letters,Flask::room(now.pull.sign+V{x,Hoist::rise(x,now.late)-Hoist::LOW*now.pull.hung+y,z}*now.pull.KS));
-        printf("Frame %d: to the glass it is %.2f cm from the tower, %.2f from the sign, %.2f from the rock and the station and %.2f from the houses; the tallest roof stands %.2f under the sea.\n",f,nearest,letters,gate,house,-roof);
-        assert(nearest>.4f&&top>1.6f&&top<CORKED-4&&letters>.3f&&gate>.01f&&house>.02f);
+        printf("Frame %d: to the glass it is %.2f cm from the tower, %.2f from the rock and the station and %.2f from the houses; the tallest roof stands %.2f under the sea.\n",f,nearest,gate,house,-roof);
+        assert(nearest>.4f&&top>1.6f*Kept::SMALL&&top<CORKED-4&&gate>.01f&&house>.02f);
         assert(roof<(now.pull.traced>.25f?-.25f:-.01f));
     }
 }
 // All of the city is in it, and to be seen while the lens rests: the four names, the four
 // arches, the colossus and the great bell stand inside the glass, in the picture, and in
-// front of whatever could hide them. So does the one sign, over the water.
+// front of whatever could hide them.
 static void whole(){
     for(int f:{int(Pull::CLOSE*FPS)+LATE+2,int(Pull::LEAVE*FPS)+LATE-2}){
     const Cut c(f);const View v=c.view();Plate plate(f,160,"build/cache");const Bottle B(plate);
@@ -114,11 +112,7 @@ static void whole(){
     const V up=World::COLOSSUS+V{0,World::PLINTH,0};check("Colossus",{up+V{0,324,12},up+V{-24,275,8},up+V{24,275,8},up+V{0,260,20},up+V{-19,216,14},up+V{19,216,14},up+V{0,190,16},up+V{0,150,16}},.7f);
     vector<V> bell;for(int i=0;i<9;i++)for(float up:{.35f,.7f,1.1f}){const float a=(i-4)*.3f;bell.push_back(V{World::HEART.x,176,World::HEART.y}+V{sinf(a)*cosf(up)*World::BELL,sinf(up)*126,cosf(a)*cosf(up)*World::BELL}*1.03f);}
     check("Arcadia",bell,.80f);
-    // The sign over the water, clear of the tower, with the lighthouse on its left.
-    const Sign& s=sign();const float y=Hoist::lift(c.late)-Hoist::LOW;
-    const P a=v.project(c.pull.sign+V{s.glyph[0].lo.x,y-74,0}*c.pull.KS),b=v.project(c.pull.sign+V{s.glyph[8].hi.x,y+80,0}*c.pull.KS);
-    printf("The sign is %.0f by %.0f px at %.0f,%.0f; the lamp is at %.0f,%.0f.\n",b.x-a.x,a.y-b.y,a.x,b.y,c.lamp.x,c.lamp.y);
-    assert(b.x-a.x>380&&a.x>c.lamp.x+40&&a.y<v.project({0,0,BODY.front(0)}).y&&b.x<v.project({BODY.side(1)-BODY.cut,1,BODY.front(1)}).x);
+    assert(c.pull.hung==1);                                 // the title of the film is not in it: it went back into the sea
     }
 }
 // The last shot opens on the frame that the farewell ends on: the same lamp, the same tower,

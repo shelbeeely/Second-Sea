@@ -48,7 +48,7 @@ struct Sights : Letters {
     struct Perch {V at;float turn,size;};
     static const vector<Perch>& ledge(){
         // On the first two rings of the shaft, about Dive::CRABS.
-        static const vector<Perch> p={{{-42,-664,120},.35f,1.05f},{{-90,-664,81},-.45f,1.15f},{{-80,-612,90},.25f,.95f},{{-36,-612,120},-.3f,.85f}};
+        static const vector<Perch> p={{{-42,-664,124},.35f,1.05f},{{-90,-664,81},-.45f,1.15f},{{-80,-612,90},.25f,.95f},{{-36,-612,120},-.3f,.85f}};
         return p;}
     // Lit up, they shift sideways, stop, and shift again.
     void perched(vector<Instance>& all,float t)const{

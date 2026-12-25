@@ -15,7 +15,7 @@ struct Dive {
     static constexpr int WAKE=16;
     V bubble[WAKE];float air[WAKE];                         // what it leaves behind it: where, and how large
     static V round(float a,V p){return{p.x*cosf(a)+p.z*sinf(a),p.y,p.z*cosf(a)-p.x*sinf(a)};}
-    // How far it has come. Slowly past the rock and what lives on it; then something
+    // How far it has come. Slowly past the shaft and what lives on it; then something
     // takes hold of it, and it runs, out over the city. It slows at the statue, turns, and
     // goes in through the arches at one every beat, and is gone before the sign is up.
     static float gone(float t){return Track::LOCK+50*ramp(LEAVE,LEAVE+1.2f,t)+154.73f*ramp(46.5f,48.6f,t)-86.73f*ramp(51.6f,53,t)-43*ramp(54,54.9f,t)-75*ramp(59.75f,61.35f,t);}
@@ -28,12 +28,12 @@ struct Dive {
         at+=s.x*(1.5f*sway*sinf(.83f*t+1))+V{0,2.2f*sway*sinf(.71f*t),0};
         auto on=[&](V p){return x*p.x+y*p.y+z*p.z;};
         lamp[0]=at+on(World::LAMP[0]);lamp[1]=at+on(World::LAMP[1]);head=at+on(World::SEEK);
-        // The searchlight looks ahead and a little down. Beside the rock it is turned on the
-        // rock, close by, and rests on what clings there; then it swings out over open
+        // The searchlight looks ahead and a little down. Beside the shaft it is turned on the
+        // stone, close by, and rests on what clings there; then it swings out over open
         // water. At the statue it looks that in the face, and in the arches straight ahead.
         beam=norm(on({.05f*sinf(.8f*t),mix(-.42f,-.03f,ss(53.2f,54.8f,t))-.05f*sinf(.55f*t)*ss(54.8f,53,t),1}));
-        static const struct {float t;V d;} look[]={{42.2f,{.86f,-.42f,.28f}},{42.8f,{.70f,-.68f,-.22f}},{43.5f,{-.50f,-.58f,-.64f}},{44.2f,{-.58f,-.44f,-.70f}},
-            {45.4f,{-.36f,-.38f,-.86f}},{47.7f,{-.05f,-.40f,-.91f}}};
+        static const struct {float t;V d;} look[]={{42.2f,{.40f,-.88f,-.14f}},{42.8f,{.42f,-.80f,-.42f}},{43.5f,{.45f,-.51f,-.73f}},{44.2f,{.12f,-.50f,-.80f}},
+            {45.4f,{.20f,-.30f,-.91f}},{47.7f,{-.05f,-.40f,-.91f}}};
         const int n=std::size(look);V aim=look[n-1].d;
         for(int k=1;k<n;k++)if(t<look[k].t){aim=norm(mix(look[k-1].d,look[k].d,smooth((t-look[k-1].t)/(look[k].t-look[k-1].t))));break;}
         aim=norm(mix(aim,norm(CRABS-head),ss(45.0f,45.6f,t)*ss(47.2f,46.5f,t)));

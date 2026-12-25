@@ -15,7 +15,8 @@ struct Entrance : Landmarks {
     static constexpr const char* WORDS[ARCHES]={"ALL GOOD THINGS","OF THIS EARTH","FLOW","INTO THE CITY"};
     // How far before the rim each stands; the radius its letters stand on; their height.
     // They close in like a funnel, or the near ones would hide the far ones.
-    static constexpr float AHEAD[ARCHES]={160,122,84,46},ROUND[ARCHES]={111,93.5f,77.5f,63},CAP[ARCHES]={11.5f,10.5f,9.5f,8.5f};      // no wider than the front of the hall behind them
+    static constexpr float AHEAD[ARCHES]={242,184.5f,127,69.5f},ROUND[ARCHES]={119,101,83,65},CAP[ARCHES]={13.4f,13.5f,13.6f,13.7f};      // no wider than the front of the hall behind them
+    static constexpr float EDGE=.66f;                       // half the height of the plate they stand on, by theirs
     static constexpr float HOLE=36,LAMPS=53;                // the radius of the way in, and of the ring of lamps
     static constexpr int BULBS=11;
     enum Part {LETTER=0,STEEL=10,DARK=14,CARVED=15,STONE_=20,GRILLE=21,DISC=22,RELIEF=23,LOUNGE=25,LIFT=26,CHAMBER=30,POSTER=31,STRING=34,LAMP=40};
@@ -31,7 +32,7 @@ struct Entrance : Landmarks {
         auto round_=[&](float R,float a0,float a1,float z,float r,int n){vector<V> p;for(int i=0;i<=n;i++){const float a=mix(a0,a1,float(i)/n);p.push_back({R*sinf(a),R*cosf(a),z});}b.tube(p,r,-1,8);};
         sloped(b);
         for(int k=0;k<ARCHES;k++){
-            const float R=ROUND[k],cap=CAP[k],z=AHEAD[k],low=R-.80f*cap,high=R+.80f*cap,gap=.30f,wide=width(WORDS[k],cap,gap)/R*.5f+.13f,open=2.42f;
+            const float R=ROUND[k],cap=CAP[k],z=AHEAD[k],low=R-EDGE*cap,high=R+EDGE*cap,gap=.30f,wide=width(WORDS[k],cap,gap)/R*.5f+.13f,open=2.42f;
             // The plate the letters stand on, and the open hoops under it.
             b.id=DARK;const int n=40;for(int i=0;i<n;i++){const float p=mix(-wide,wide,float(i)/n),q=mix(-wide,wide,float(i+1)/n);auto at=[&](float r,float a,float d){return V{r*sinf(a),r*cosf(a),z+d};};
                 b.quad(at(low,p,-3),at(low,q,-3),at(high,q,-3),at(high,p,-3));b.quad(at(low,q,-7),at(low,p,-7),at(high,p,-7),at(high,q,-7));b.quad(at(high,p,-3),at(high,q,-3),at(high,q,-7),at(high,p,-7));b.quad(at(low,q,-3),at(low,p,-3),at(low,p,-7),at(low,q,-7));}
@@ -42,7 +43,7 @@ struct Entrance : Landmarks {
         }
         // Great curved arms come down from the towers on either side and hold them, with a lamp here and there.
         for(int e:{-1,1})for(int k=0;k<ARCHES;k++){
-            const float R=ROUND[k]-.80f*CAP[k],z=AHEAD[k]-4,far=R+15-2.5f*k,r=4.f-.7f*k;const V knee={e*far,4,z};
+            const float R=ROUND[k]-EDGE*CAP[k],z=AHEAD[k]-4,far=R+15-2.5f*k,r=4.f-.7f*k;const V knee={e*far,4,z};
             const V a={e*(104.f-9*k),262.f-16*k,-26},c={e*(124.f-12*k+.14f*z),238.f-20*k,z*.62f},d={e*(far+30.f-8*k),104.f-12*k,z+6};vector<V> p;
             for(int i=0;i<=20;i++){const float u=i/20.f,v=1-u;p.push_back(a*(v*v*v)+c*(3*v*v*u)+d*(3*v*u*u)+knee*(u*u*u));}
             b.id=DARK;b.tube(p,r,r*.82f,9);b.ball(knee,r*1.9f,12);b.tube({knee,{e*R,-2,z}},r*.72f,r*.6f,8);

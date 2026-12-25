@@ -200,6 +200,8 @@ struct Plate : Canvas {
     bool moored()const{return c.shot==6&&c.t<36;}      // the buoy: the lens has left it behind by then
     void bottle();
     void scene();                  // sky, sea and tower
+    // What stands before her when she turns up: the city itself, all of it, for her eye.
+    static const Pyramid& before(const std::string& cache);
     void split();                  // the second sea: air above the line, city below it
     void sky();
     void span(int k,P& top,P& foot)const;

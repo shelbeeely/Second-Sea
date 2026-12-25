@@ -384,6 +384,7 @@ struct Rorqual {
         float blink=ss(23.10f,23.28f,t)*ss(23.66f,23.38f,t);
         float open=1-.97f*blink;
         float wide=1+.10f*c.answer+.75f*c.near;      // it opens as the lens goes in
+        static const Pyramid none;const Pyramid& before=c.city>0?Plate::before(this->p.cache):none;
         int i0=max(0,int((center.x-6*a)*S)-X0),i1=min(W,int((center.x+6*a)*S)-X0),j0=max(0,int((center.y-4*a)*S)-Y0),j1=min(H,int((center.y+4*a)*S)-Y0);
         for(int j=j0;j<j1;j++)for(int i=i0;i<i1;i++){
             float x=(i+.5f+X0)/S,y=(j+.5f+Y0)/S;
@@ -428,27 +429,15 @@ struct Rorqual {
                 float panel=expf(-powf(b.x*b.x+b.y*b.y,1.6f));
                 ball+=V{1,.60f,.24f}*(panel*(.28f+4.2f*c.answer));
                 ball+=V{1,.62f,.28f}*((1-round)*c.answer*.30f*expf(-sq((v.y+.22f)/.05f)-sq((v.x-gaze.x+.40f)/.62f)));
-                // The drowned city, wrapped round the lower half of the cornea:
-                // ranks of pipes on either side of one warm bell.
+                // The drowned city, wrapped round the lower half of the cornea. It is the very one that
+                // the lens goes down to later, and as in any mirror its left is on the right.
                 if(c.city>0){
-                    float bend=1+.42f*sq(v.x),X=(v.x-gaze.x)*bend,base=.55f-.30f*sq(v.x),yy=(base-v.y)*(1+.25f*sq(v.x)),up=ss(.10f,.85f,c.city);
-                    V town=V{.008f,.150f,.082f}*(ss(.42f,-.05f,yy)*(1+.5f*field.n(v.x*3,v.y*4+c.t*.1f)));
-                    for(int layer=0;layer<2;layer++){
-                        float scale=layer?11.5f:19.f,U=X*scale+layer*3.7f;int k=int(floorf(U));float fx=fract(U)-.5f;
-                        float valley=ss(.06f,.75f,abs(X-.20f)),tall=((layer?.10f:.08f)+.30f*rnd(hash32(k*31+layer*991+5))*(.25f+.75f*valley))*up;
-                        float cap=tall-(.5f-sqrtf(max(0.f,.25f-fx*fx)))*.10f,in=ss(.50f,.40f,abs(fx))*ss(.02f,-.02f,yy-cap)*ss(-.14f,-.02f,yy);
-                        float round=sqrtf(max(0.f,1-4*fx*fx));
-                        float wy=yy*(layer?36.f:46.f),wx=fx*4;uint32_t q=hash32(k*771+int(floorf(wx))*37+int(floorf(wy))*1009+layer);
-                        float lit=(rnd(q)<.26f)*bell((fract(wx)-.5f)*3.f)*bell((fract(wy)-.5f)*2.2f);
-                        V body=V{.005f,.085f,.050f}*(.25f+.95f*round)*ss(.42f,-.05f,yy)+mix(V{.05f,.62f,.34f},V{.9f,.72f,.34f},(rnd(q+1)<.16f)*1.f)*(lit*(layer?.62f:.40f));
-                        town=mix(town,body*(layer?1.f:.62f),in);
-                    }
-                    P o={(X-.20f)/.20f,yy/(.20f*up+1e-3f)};float l=len(o);
-                    float ribs=.70f+.30f*ss(.10f,.32f,abs(fract(asinf(clamp(o.x/max(.05f,sqrtf(max(0.f,1-o.y*o.y))),-1,1))*2.55f)-.5f));
-                    if(o.y>-.7f)town=mix(town,V{1,.60f,.24f}*((.42f+.50f*ss(1,0,o.y))*ribs),ss(1.06f,.94f,l));
-                    town+=V{.42f,.24f,.09f}*(.30f*expf(-l*l*.42f));
+                    const float bend=1+.42f*sq(v.x),X=(v.x-gaze.x)*bend,base=.47f-.24f*sq(v.x),yy=(base-v.y)*(1+.25f*sq(v.x));
+                    const float wave=.006f*field.n(v.x*5+c.t*.5f,v.y*7-c.t*.3f);
+                    V town=before.at(840-(X+wave)*690,727-(yy+wave)*690,690*bend/(a*S));
+                    const float in=ss(.51f,.30f,yy)*ss(-.20f,-.04f,yy);town=town*(2.4f*in);
                     const float left=c.city*(1-round);      // the city goes out as the lamp comes on
-                    ball=ball*(1-.55f*left*ss(-.10f,.30f,v.y))+town*(left*.86f*ss(-.16f,.10f,.42f-yy)*ss(1.2f,.7f,abs(v.x)));
+                    const float over=left*ss(1.2f,.8f,abs(v.x));ball=ball*(1-.86f*over*in)+town*over;
                 }
                 if(glass>0){
                     // The very glass of the lamp, seen from a little below, with a lens square on us.

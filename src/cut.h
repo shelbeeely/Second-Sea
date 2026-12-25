@@ -56,7 +56,7 @@ struct Pull {
         // and city fill the glass, and rests there to be read. The second lets go of all
         // that, and there is a bottle on a table by a window.
         const float s=clamp((late-FROM)/(CLOSE-FROM)),a=mix(smooth(s),1-powf(1-s,1.8f),ss(0,.9f,s)),q=clamp((late-LEAVE)/(WHOLE-LEAVE)),b=q*q*q*(q*(q*6-15)+10);
-        const float f=ss(FROM,47.6f,late);                                         // what little still has to settle does so before the lens
+        const float f=ss(FROM,46.4f,late);                                         // what little still has to settle does so before the lens
         const float ez=NEAR*powf(MID/NEAR,a)*powf(FAR/MID,b);
         F=mix(mix(1500.f,1750.f,a),2040.f,b);const float less=ratio(1,Kept::SMALL,f);KT=KC=KS=Kept::PLAN*less;
         const V bell={1.671f,0,.2f},mid=(Kept::place(HEART)-bell*Kept::SMALL)*(1/(1-Kept::SMALL));       // so that the city ends up where it was cut to stand

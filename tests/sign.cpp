@@ -57,8 +57,12 @@ static void haul(){
         assert(step<13&&step>-2.5f);
         if(t>42.4f)assert(fabsf(G::rise(x,t)-G::lift(42.02f))<4&&fabsf(step)<.4f);
     }
-    // It stays up to the last frame. In the bottle it hangs a little lower over the water, and never in it.
-    for(int f=1008;f<COUNT-RIDE*FPS;f++){const Cut c(f+RIDE*FPS);for(float x:{-560.f,0.f,560.f}){const float y=G::rise(x,f/float(FPS));assert(fabsf(y-G::lift(42.02f))<14&&y-G::LOW*c.pull.hung-80>2);}}
+    // It stays up until the lens draws back. Then it goes down into the sea again, steadily, and all of it.
+    float sunk=0;
+    for(int f=1008;f<COUNT-RIDE*FPS;f++){
+        const Cut c(f+RIDE*FPS);const float down=G::LOW*c.pull.hung;assert(down>=sunk&&down-sunk<13);sunk=down;
+        for(float x:{-560.f,0.f,560.f}){const float y=G::rise(x,f/float(FPS));assert(fabsf(y-G::lift(42.02f))<14);if(f<1060)assert(down==0&&y-80>2);if(c.pull.traced>0)assert(c.pull.hung==1&&y-down+80<0);}
+    }
 }
 static void hang(){
     typedef Hoist G;const Sign& s=sign();

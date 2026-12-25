@@ -46,6 +46,14 @@ void Plate::split(){
     snow(800,.75f);meniscus();
     if(!c.held&&c.t<37)rain();
 }
+// It is the picture the last shot opens out to, drawn once a process, without the sign and the
+// whales. Only so much of it is drawn as the film is wide.
+const Pyramid& Plate::before(const std::string& cache){
+    static const Pyramid city=[&]{
+        Plate p(Cut::marks[7]+52,1920,cache,true);p.c.whales.clear();p.skyline();p.behind.build(p.img,p.w,p.h,p.s,8);p.drowned();
+        Pyramid seen;seen.build(p.img,p.w,p.h,p.s,8);return seen;}();
+    return city;
+}
 struct Bottle {
     // `t` is the time in there, which comes to a stop: only the lamp goes on. Every ray that finds
     // some of its light, or could, says so in `sees`, and the others need not be traced again.
