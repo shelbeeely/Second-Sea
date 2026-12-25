@@ -28,7 +28,7 @@ Kept current with every push. `[x]` is done and tested, `[~]` is begun, `[ ]` is
 **Samsung 55" Crystal UHD and the soundbar: not finished**
 
 - [x] Glow of the city, lightning bolts, thunder (units 1, 3, 5). On `main`
-- [~] Sound mix for the soundbar (unit 10, pull request #13): done and read, to be merged
+- [x] Sound mix for the soundbar (unit 10): merged on the working branch, tested, not yet heard on the soundbar
 - [~] Brightness and colour scene by scene in HDR (unit 7): built, to be finished on the new order
 - [~] Air and haze, motion (units 4, 6): built, tests to come
 - [~] True 60 fps (unit 8): moments between frames are built, tests to come
