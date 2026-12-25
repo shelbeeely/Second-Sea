@@ -228,7 +228,7 @@ struct World {
     // ---- Lighthouse ------------------------------------------------------
     // One battered octagon, set back twice under the crown. Every face carries
     // a single tall slot, and every corner a rib that runs past the cornice.
-    static constexpr float FOOT=-320,HEAD=-172,WIDE=50.5f,SLIM=41.5f;
+    static constexpr float FOOT=-320,HEAD=-172,WIDE=51.f,SLIM=34.f;
     static constexpr float TERRACE=80,STAIR=34;                      // half the width of the terrace, and of its steps
     static vector<P> eight(float apothem){return Builder::octagon(apothem,apothem*.585786f);}
 
@@ -260,7 +260,7 @@ struct World {
         // the open sea, the eight-sided shaft on it, and a round lantern on top of that.
         const auto square=[](float h,float cut){return Builder::octagon(h,cut);};
         b.prism(square(TERRACE+5,7),-420,-377,2.f);b.prism(square(TERRACE+2,6),-378,-364,1.6f);b.prism(square(TERRACE,5),-366,-352.4f,1.4f);
-        b.id=248;b.prism(square(TERRACE+2.6f,6),-356.5f,-352.8f,.8f);b.id=40;
+        b.id=244;b.prism(square(TERRACE+3.2f,6),-357.5f,-352.8f,1.f);b.id=40;
         b.prism(eight(62),-354,-350,1.f);
         for(int side=0;side<8;side++){
             // Piers that run on down into the dark.
@@ -284,6 +284,9 @@ struct World {
             const float a=e*STAIR,c=e*(STAIR+9);
             for(int k=0;k<3;k++)b.box(min(a,c),max(a,c),-420,-345.f-9*k,TERRACE-4+18*k,TERRACE+15+18*k,1.f);
             for(float z:{TERRACE+4.f,TERRACE+42.f})b.lathe({{3.6f,-380},{3.6f,z<TERRACE+9?-344.f:-361.f},{2.6f,z<TERRACE+9?-342.8f:-359.8f},{2.6f,z<TERRACE+9?-339.6f:-356.6f},{4.f,z<TERRACE+9?-338.8f:-355.8f},{4.f,z<TERRACE+9?-337.f:-354.f},{0,z<TERRACE+9?-335.6f:-352.6f}},20,{(a+c)/2,0,z});
+            // A lamp on the head of each wall, in a cage, as tall as a man and a half.
+            {const V o={(a+c)/2,-336,TERRACE+4};b.mat=BRONZE;b.id=0;b.lathe({{2.8f,0},{2.8f,1.4f},{1.6f,2.2f},{1.6f,3.4f}},16,o);b.lathe({{2.7f,13},{2.9f,13.8f},{1.6f,15.6f},{.5f,18.5f},{0,19}},16,o);for(int k=0;k<6;k++){const float f=TAU*k/6;b.tube({o+V{2.3f*sinf(f),2.8f,2.3f*cosf(f)},o+V{2.3f*sinf(f),13.2f,2.3f*cosf(f)}},.34f,.34f,5);}
+                b.mat=PORTHOLE;b.id=1;b.lathe({{1.5f,3.2f},{1.6f,4},{1.6f,12.4f},{1.4f,13}},16,o);b.mat=STONE;b.id=152;}
         }
         // It breathes for the city: on every corner of the terrace a great cowl draws in the clean air
         // of the surface, with louvres in its mouth, and sends it down the shaft.
@@ -301,7 +304,7 @@ struct World {
         // Base storey: pale patinated panels between heavy ribs.
         b.yaw(0);b.mat=STONE;b.id=100;
         b.prism(eight(54),-352,FOOT,1.f);
-        b.prism(eight(59),-352,-347.6f,.9f);b.prism(eight(56.4f),-326.6f,-324.4f,.5f);b.prism(eight(58.6f),-324,FOOT+.8f,.9f);
+        b.prism(eight(59),-352,-347.6f,.9f);b.prism(eight(56.4f),-326.6f,-324.4f,.5f);b.id=244;b.prism(eight(58.4f),-326,-322.6f,.7f);b.prism(eight(60.6f),-323,FOOT+1.4f,1.2f);b.id=100;
         for(int side=0;side<8;side++){
             b.yaw(side*PI/4);b.O={};
             const float w=54*face;
@@ -321,7 +324,7 @@ struct World {
         b.yaw(0);b.O={};portal(b);
         // The shaft: eight leaning faces, each with its slot, eight leaning ribs.
         for(int side=0;side<8;side++){
-            const float len=b.lean(side*PI/4,WIDE,FOOT,SLIM,HEAD),w0=WIDE*face,w1=SLIM*face,slot=4.1f,y0=side?11.f:PORTAL-FOOT+6,y1=len-28;
+            const float len=b.lean(side*PI/4,WIDE,FOOT,SLIM,HEAD),w0=WIDE*face,w1=SLIM*face,slot=4.1f,y0=side?11.f:PORTAL-FOOT+24,y1=len-28;
             b.mat=STONE;b.id=200+side;
             for(int s:{-1,1})b.slab({{s*slot,0},{s*w0,0},{s*w1,len},{s*slot,len}},-8,0);
             b.box(-slot-.1f,slot+.1f,0,y0,-8,0,.1f);b.box(-slot-.1f,slot+.1f,y1,len,-8,0,.1f);
@@ -332,7 +335,7 @@ struct World {
             }
             b.box(-slot-2.7f,slot+2.7f,y0-3,y0-.2f,-3,1.6f,.3f);b.box(-slot-2.7f,slot+2.7f,y1+.2f,y1+3,-3,1.2f,.3f);
             // The tower breathes for the city below: under the crown every face has a grille of bronze louvres.
-            {const float a=y1+5.2f,c=len-3.2f,w=12.2f;b.mat=BRONZE;b.id=170+side;b.box(-w,w,a,c,-3,.25f,.1f);
+            {const float a=y1+5.2f,c=len-3.2f,w=8.f;b.mat=BRONZE;b.id=170+side;b.box(-w,w,a,c,-3,.25f,.1f);
                 for(int s:{-1,1})b.box(min(s*w,s*(w+1.5f)),max(s*w,s*(w+1.5f)),a-1,c+1,-3,1.8f,.3f);
                 b.box(-w-1.5f,w+1.5f,a-1.5f,a,-3,1.8f,.3f);b.box(-w-1.5f,w+1.5f,c,c+1.5f,-3,1.8f,.3f);b.box(-.6f,.6f,a,c,-3,1.7f,.2f);
                 const int n=6;for(int k=0;k<n;k++){const float y=mix(a,c,(k+.5f)/n),t=(c-a)/n*.36f;b.quad({-w,y-t,1.9f},{w,y-t,1.9f},{w,y+t,.3f},{-w,y+t,.3f});b.quad({-w,y-t-.35f,.2f},{w,y-t-.35f,.2f},{w,y-t,1.9f},{-w,y-t,1.9f});}}
@@ -342,28 +345,20 @@ struct World {
             for(int r=0;r<rows;r++){
                 const float a=mix(y0,y1,r/float(rows)),c=mix(y0,y1,(r+1)/float(rows));
                 b.mat=WINDOW;b.id=1000+100*side+r;b.quad({-slot,a,-5.2f},{slot,a,-5.2f},{slot,c,-5.2f},{-slot,c,-5.2f});
-                b.mat=BRONZE;b.box(-slot,slot,c-.35f,c+.35f,-5.4f,-4.3f,.1f);
+                // a lattice of bronze stands before the light
+                b.mat=BRONZE;for(int e:{-1,1})b.tube({{-slot*e,a,-3.6f},{slot*e,c,-3.6f}},.42f,.42f,5);
             }
             b.mat=BRONZE;b.box(-.35f,.35f,y0,y1,-5.4f,-4.1f,.1f);
             // Rib on the corner: a flat pier, a rounded nosing, a stepped cap.
             const float up=b.lean((side+.5f)*PI/4,WIDE*corner,FOOT,SLIM*corner,HEAD);
             b.mat=STONE;b.id=240+side;
-            b.box(-3.4f,3.4f,0,up+1,-9,.9f,.6f);b.box(-2.1f,2.1f,-2,up+2.6f,-9,2.4f,.9f);
+            b.box(-4.6f,4.6f,0,up+1,-9,.9f,.6f);b.box(-2.7f,2.7f,-2,up+2.6f,-9,2.6f,.9f);
         }
         b.yaw(0);b.O={};b.mat=STONE;b.id=300;
-        b.prism(eight(43),FOOT+4,HEAD-2,.1f,34.f/43);       // backing, never seen but through a joint
-        b.prism(eight(SLIM+1),HEAD-4.6f,HEAD-2.8f,.6f);b.prism(eight(SLIM+2.6f),HEAD-2,HEAD+1.8f,.9f);
-        // Under the lantern a ring of mirrors stands out from the cornice. By day they turn with the sun
-        // and throw its light down the shaft, to the domes of the city.
-        for(int side=0;side<8;side++){
-            b.yaw((side+.5f)*PI/4);const float r=SLIM*corner+13,y=HEAD+9;const V out=b.Z,up={0,1,0};
-            b.mat=BRONZE;b.id=0;b.tube({out*(r-22)+V{0,HEAD-1,0},out*(r-3)+V{0,y-3,0}},1.5f,1.2f,8);b.tube({out*(r-20)+V{0,HEAD+16,0},out*(r-3)+V{0,y+3,0}},1.1f,1.f,8);
-            const V face=norm(out+up*.42f);Builder m(tower);m.O=out*r+V{0,y,0};m.X=b.X;m.Y=face;m.Z=cross(m.X,m.Y);
-            m.mat=BRONZE;m.lathe({{0,-2.4f},{8,-1.8f},{12.6f,-.6f},{13.4f,.6f},{12.8f,1.6f},{11.6f,1.6f}},28);m.mat=BRASS;m.id=795;m.lathe({{11.7f,1.3f},{8,.55f},{4,.1f},{0,0}},28);
-        }
-        b.yaw(0);b.O={};
+        b.prism(eight(43),FOOT+4,HEAD-2,.1f,(SLIM-7.5f)/43);       // backing, never seen but through a joint
+        b.id=244;b.prism(eight(SLIM+1),HEAD-4.6f,HEAD-2.8f,.6f);b.prism(eight(SLIM+3.2f),HEAD-2,HEAD+2.6f,1.f);
         // Setback: plain panels under a frieze of three chevron waves.
-        const float ledge=-133,wall=35;
+        const float ledge=-133,wall=30;
         b.prism(eight(wall-1),HEAD,ledge,.6f);b.prism(eight(wall+1.6f),HEAD+1,HEAD+5,.8f);b.prism(eight(wall+1.4f),ledge-3.6f,ledge+.8f,.9f);
         for(int side=0;side<8;side++){
             const float w=(wall-1)*face-2.8f;
