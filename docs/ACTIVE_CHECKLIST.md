@@ -21,9 +21,9 @@ Kept current with every push. `[x]` is done and tested, `[~]` is begun, `[ ]` is
 - [x] The sign sinks before the glass comes, so it is not drawn in the bottle
 - [x] The lighthouse straight out of open water on its shaft: square terrace, landing steps with a launch, sunlight mirrors, air intakes
 - [x] The North Atlantic in winter: silver overcast, slanting sun in place of the moon, spray, breakers, ice, icebergs (one knocks against the tower), platform ships, sentry launches, trawlers
-- [~] All checks run on the new geometry
+- [x] All checks run on the new geometry, and a fast film drawn with them: [run 51703823953](https://github.com/shelbeeely/Second-Sea/actions/runs/51703823953) of `9d3827a`, 1,512 frames, −16.0 LUFS, peak −1.6 dBFS
 - [x] The other documents brought up to date with all of this
-- [ ] The owner has seen all of that in a fast film and said yes; then `main`
+- [ ] The owner has seen all of that in a fast film (sent on 2026-12-25) and said yes; then `main`
 
 **Samsung 55" Crystal UHD and the soundbar: not finished**
 
