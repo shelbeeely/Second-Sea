@@ -214,6 +214,9 @@ struct Shader {
         case BRASS:
             base=V{.46f,.27f,.10f}*(.86f+.35f*fbm3(q*1.7f,3));metal=.92f;power=60;gloss=.5f;
             if(id==795){base=V{.74f,.77f,.78f};metal=1;power=240;gloss=1;}          // silvered: the mirrors under the lantern
+            // The entrance, in the light of its own lamps: chromium, and copper kept clean of green.
+            if(id==796){base=V{.72f,.75f,.77f};metal=1;power=160;gloss=1;emit=V{.185f,.170f,.140f}*(.10f+.90f*powf(clamp(.20f+.62f*n.z+.50f*n.y),2.4f));}
+            if(id==797){base=V{.62f,.27f,.13f}*(.8f+.4f*fbm3(q*.7f,3));metal=.85f;power=50;gloss=.7f;emit=V{.20f,.075f,.028f}*(.3f+.7f*sq(clamp(.5f+.5f*n.z)));}
             if(id==77){base=V{.60f,.185f,.060f}*(.75f+.7f*fbm3(q*.16f,3));metal=.22f;power=18;}
             break;
         case IRON:case CAGE:

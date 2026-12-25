@@ -232,6 +232,26 @@ struct World {
     static constexpr float TERRACE=80,STAIR=34;                      // half the width of the terrace, and of its steps
     static vector<P> eight(float apothem){return Builder::octagon(apothem,apothem*.585786f);}
 
+    // The entrance, as wide as the steps that lead up to it: a round copper Securis door between two
+    // men of chromium, who carry on their long arms the lintel with the welcome on it, and the tower on that.
+    static constexpr float PORTAL=-274,LINTEL=-302;                  // the tops of the whole, and of their hands
+    static float bearer(V p){                                        // his feet at 0, his hands at 46
+        using namespace sdf;
+        const V m={abs(p.x),p.y,p.z};
+        float d=blend(capsule(m,{1.9f,0,.2f},{2.1f,8.6f,.5f},1.15f,1.5f),capsule(m,{2.1f,8.6f,.5f},{1.9f,17,0},1.5f,2.1f),.6f);
+        d=min(d,ellipsoid(m-V{2.0f,.7f,1.5f},{1.3f,.9f,2.6f}));
+        d=blend(d,ellipsoid(p-V{0,18.4f,0},{3.6f,2.7f,2.5f}),1.2f);
+        d=blend(d,ellipsoid(p-V{0,22,.1f},{3.1f,4.2f,2.2f}),1.2f);
+        d=blend(d,ellipsoid(p-V{0,26.6f,.1f},{4.9f,3.6f,2.7f}),1.4f);
+        d=blend(d,ellipsoid(m-V{2.0f,27.4f,1.9f},{2.2f,1.6f,1.1f}),.7f);
+        d=blend(d,ellipsoid(m-V{4.8f,28.8f,0},{1.8f,2.0f,1.7f}),1.0f);
+        d=blend(d,capsule(m,{4.9f,29,0},{5.3f,37,.7f},1.5f,1.1f),.8f);
+        d=blend(d,capsule(m,{5.3f,37,.7f},{4.3f,44.6f,.6f},1.15f,.75f),.5f);
+        d=blend(d,ellipsoid(m-V{4.3f,45.4f,.8f},{1.3f,.6f,1.8f}),.4f);
+        d=blend(d,capsule(p,{0,29,0},{0,31.6f,.3f},1.35f,1.2f),.7f);
+        return blend(d,ellipsoid(p-V{0,33.6f,.5f},{1.65f,2.3f,1.9f}),.4f);
+    }
+    void portal(Builder& b);                                         // in letters.h: it has a word to say
     void shaft(){
         Builder b(tower);
         const float corner=1.0823922f,face=.41421356f;      // circumradius and half side of a unit octagon
@@ -298,18 +318,10 @@ struct World {
             b.yaw((side+.5f)*PI/4);b.mat=STONE;b.id=240+side;
             const float c=54*corner;b.box(-4.4f,4.4f,-352,-322,c-8,c+1.8f,.9f);b.box(-2.6f,2.6f,-352,FOOT+1,c-8,c+3.0f,.8f);
         }
-        // Seaward door in its own tall porch, a lamp over it, and the water
-        // stair between two round bollards.
-        b.yaw(0);b.O={};b.id=248;b.mat=STONE;
-        b.box(-13.5f,-7.8f,-352,-309,50,62,.8f);b.box(7.8f,13.5f,-352,-309,50,62,.8f);b.box(-13.5f,13.5f,-320,-306,46,62.6f,.9f);
-        b.box(-10,10,-307,-300.5f,44,60,.8f);b.box(-6,6,-301.5f,-295.5f,42,56.6f,.7f);
-        b.mat=DOOR;b.id=150;b.box(-7.8f,7.8f,-352,-320,50,56,.3f);
-        b.mat=BRASS;for(int s:{-1,1})for(int k=0;k<4;k++)b.box(min(s*(1.1f+1.6f*k),s*(1.5f+1.6f*k)),max(s*(1.1f+1.6f*k),s*(1.5f+1.6f*k)),-350+1.7f*k,-322,56,56.6f,.1f);
-        b.mat=PORTHOLE;b.id=1;b.O={0,-314.4f,62.7f};{V Y=b.Y,Z=b.Z;b.Y=Z;b.Z=Y*-1;b.lathe({{0,1.1f},{2.f,.9f},{3.1f,0}},20);b.Y=Y;b.Z=Z;}
-        b.O={};
+        b.yaw(0);b.O={};portal(b);
         // The shaft: eight leaning faces, each with its slot, eight leaning ribs.
         for(int side=0;side<8;side++){
-            const float len=b.lean(side*PI/4,WIDE,FOOT,SLIM,HEAD),w0=WIDE*face,w1=SLIM*face,slot=4.1f,y0=side?11.f:27.f,y1=len-28;
+            const float len=b.lean(side*PI/4,WIDE,FOOT,SLIM,HEAD),w0=WIDE*face,w1=SLIM*face,slot=4.1f,y0=side?11.f:PORTAL-FOOT+6,y1=len-28;
             b.mat=STONE;b.id=200+side;
             for(int s:{-1,1})b.slab({{s*slot,0},{s*w0,0},{s*w1,len},{s*slot,len}},-8,0);
             b.box(-slot-.1f,slot+.1f,0,y0,-8,0,.1f);b.box(-slot-.1f,slot+.1f,y1,len,-8,0,.1f);
@@ -833,7 +845,8 @@ struct World {
             return v;}();
         return all;
     }
-    // The launch that has come out from a ship: seven metres, clinker sides, a low cabin, and a line to the steps.
+    // The launch that has come out from a ship: seven metres, clinker sides, a low cabin. It is tied up behind
+    // the tower's shoulder with a dinghy beside it, and leaves the steps free.
     // What else floats out there. `size` is its length and `tall` its height, in world units.
     enum Afloat {BERG,TOOTH,PLATFORM,SENTRY,TRAWLER};
     struct Hull {V at;float turn;int kind;float size,tall;};
@@ -901,9 +914,10 @@ struct World {
             b.mat=GLOW;b.id=9;b.ball({66,144,0},2.4f,8);b.ball({-60,128,0},2,8);
         }
     }
-    static constexpr V BERTH={-6,SEA,TERRACE+76};
+    static constexpr V BERTH={TERRACE+46,SEA,-50};
     void boat(){
         Builder b(launch);const int n=14;const float half=36;
+        auto hull=[&](){
         auto rib=[&](int i,float v){                             // along the hull, and up its side: from the keel to the rail
             const float x=mix(-half,half,i/float(n)),u=i/float(n),wide=11.5f*powf(max(0.f,1-powf(max(0.f,(u-.35f)/.65f),2.4f)),.8f)*(.80f+.20f*ss(0,.35f,u));
             return V{x+(u>.9f?5*v*(u-.9f)*10:0),mix(-7.f,7.f+4.5f*sq(max(0.f,u-.4f)/.6f),v),wide*powf(v,.55f)};};
@@ -913,9 +927,12 @@ struct World {
             if(e<0){p.z=-p.z;q.z=-q.z;r.z=-r.z;s.z=-s.z;b.quad(q,p,s,r);}else b.quad(p,q,r,s);}
         b.mat=BRASS;b.id=77;for(int i=0;i<n;i++){const V a=rib(i,.88f),c=rib(i+1,.88f);b.quad({a.x,a.y,a.z},{c.x,c.y,c.z},{c.x,c.y,-c.z},{a.x,a.y,-a.z});}
         {const V a=rib(0,1);b.quad({a.x,-7,-2},{a.x,-7,2},{a.x,a.y,a.z},{a.x,a.y,-a.z});}
+        };
+        hull();b.k=.42f;b.O={-8,-1,-36};hull();b.k=1;b.O={};
         b.mat=BRASS;b.id=77;b.box(-8,14,5,15,-7,7,1);b.mat=WINDOW;b.id=2;for(int e:{-1,1})for(float x:{-4.5f,2.5f,9.5f}){const float z=e*7.15f;b.quad({x-2.4f,9,z},{x+2.4f,9,z},{x+2.4f,13,z},{x-2.4f,13,z});}
         b.mat=BRONZE;b.id=0;b.box(-9.5f,15.5f,15,16.2f,-8,8,.4f);b.tube({{4,16,0},{4,27,0}},.5f,.4f,6);b.mat=GLOW;b.id=9;b.ball({4,28,0},1.3f,10);
-        b.mat=CAGE;b.id=0;for(int e:{-1,1})b.tube({{e*30.f,9,-6},{e*33.f,6.5f,-14},{e*(STAIR+4.f)-BERTH.x,12,TERRACE+42-BERTH.z}},.55f,.55f,5);
+        b.mat=CAGE;b.id=0;for(int e:{-1,1})b.tube({{-32,9,e*5.f},{-38,8.5f,e*7.f},{TERRACE+3-BERTH.x,13.5f,e*12.f}},.55f,.55f,5);
+        b.tube({{-22,3,-36},{-32,5,-34},{TERRACE+3-BERTH.x,13.5f,-30}},.45f,.45f,5);
     }
     // ---- The drowned city ------------------------------------------------
     // A city built to be sung to. Its towers are ranks of round pipes with
