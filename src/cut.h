@@ -59,7 +59,7 @@ struct Pull {
         const float f=ss(FROM,46.f,late);                                          // what little still has to settle does so before the lens
         const float ez=NEAR*powf(MID/NEAR,a)*powf(FAR/MID,b);
         F=mix(mix(1500.f,1750.f,a),2040.f,b);const float less=ratio(1,Kept::SMALL,f);KT=KC=KS=Kept::PLAN*less;
-        const V bell={1.671f,0,.2f},mid=(Kept::place(HEART)-bell*Kept::SMALL)*(1/(1-Kept::SMALL));       // so that the city ends up where it was cut to stand
+        const V bell={1.67337f,0,.21756f},mid=(Kept::place(HEART)-bell*Kept::SMALL)*(1/(1-Kept::SMALL));       // so that the city ends up where it was cut to stand
         auto held=[&](V p){return V{mid.x+(p.x-mid.x)*less,p.y*less,mid.z+(p.z-mid.z)*less};};
         yaw=mix(.20f-.03f*u,.14f,ss(.1f,.95f,a));
         centre={mix(mix(960.f,930.f,ss(.3f,1,a)),900.f,b),mix(mix(286.f,240.f,a),300.f,b)};
@@ -69,7 +69,7 @@ struct Pull {
         lamp.x=mix(mix(610-8*u,688.f,ss(.2f,1,a)),721.f,b);
         eye={kept.x+(centre.x-lamp.x)*d/F,above*d/F,ez};
         lamp.y=centre.y+F*(eye.y-kept.y)/d;
-        town=held({bell.x,mix(-2.528f,Kept::GROUND/Kept::SMALL,f),bell.z});town.x-=HEART.x*KC;town.z-=HEART.y*KC;
+        town=held({bell.x,mix(-2.51567f,Kept::GROUND/Kept::SMALL,f),bell.z});town.x-=HEART.x*KC;town.z-=HEART.y*KC;
         // It fits as it hangs, and only eases over from under the lamp.
         sign=held({1.19f,0,SIGN});over=ss(43.5f,44.7f,t);hung=ss(44.3f,46.1f,late);
         street=(eye-town)/KC;
