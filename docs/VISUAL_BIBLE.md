@@ -36,6 +36,8 @@ The mirrors under the lantern came off on the owner's word. An ink drawing they 
 
 Three pictures of the entrance followed. They decide the door: tall gilded double doors with a raised figure, a round copper disc with an R above them in place of the round door, cylinder lamps on stone posts, a high base with a heavy rounded ledge, round columns, and smooth sloping walls along the steps.
 
+A poster the owner sent, and the ink drawing before it, show the light as two broad fans, one to each side. So the lamp now sends out two beams with clear edges, which turn, and four floodlights on the terrace wash the tower in warm light from below.
+
 The Fresnel optic and warm light rationing still apply unchanged. The motif is the whale's alone now.
 
 ## 1. Creative north star

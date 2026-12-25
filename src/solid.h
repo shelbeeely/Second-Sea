@@ -504,6 +504,10 @@ struct Shader {
             const V street=mix(V{.018f,.66f,.33f},V{.62f,.62f,.26f},powf(heart(p),3))*(g.city*(.30f+.45f*heart(p))*(.30f+.70f*expf(-max(0.f,p.y)/110)));
             emit={};color+=street*(.5f-.5f*n.y);behind=env(n*-1)*(.18f+.82f*open)+street*(.5f+.5f*n.y);
         }
+        if(!g.under&&q.y>-353&&q.y<-104&&sq(q.x)+sq(q.z)<sq(74.f)){
+            // Four floodlights on the terrace wash the tower from below, and their light crosses on its faces.
+            for(int k=0;k<4;k++){const V l=V{k&1?88.f:-88.f,-350,k&2?88.f:-88.f}-q;const float l2=dot(l,l);color+=V{1,.60f,.24f}*(4200*clamp(dot(n,l)/sqrtf(l2))/(l2+2600));}
+        }
         if(g.key.x+g.key.y+g.key.z>1e-4f){
             V b,t;basis(g.dir,b,t);
             V l=norm(g.dir+(b*(r()-.5f)+t*(r()-.5f))*.16f);

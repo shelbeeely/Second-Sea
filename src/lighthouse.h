@@ -203,25 +203,26 @@ void Plate::mirror(){
     air.build(copy,w,h,s,9);
 }
 
-// Rotating beam. Integrate the medium around the optical axis in three
+// Two beams, one to each side of the lens, that open into broad fans. Integrate the medium around the optical axis in three
 // dimensions, so it foreshortens and flares as it swings past the lens.
 void Plate::shaft(bool front){
     if(c.size<=0||c.shot==1)return;
-    float k=c.size,dir=sinf(c.turn),facing=cosf(c.turn);
+    const float to=(cosf(c.turn)>0)==front?1:-1;                 // one comes toward the lens, the other goes away from it
+    float k=c.size,dir=sinf(c.turn)*to;
     float side=dir>0?1:-1;
-    if(front!=(facing>0))return;
+    const float open=.060f+.13f*c.day,strong=1+2.0f*c.day;      // by day it takes more to be seen
     float limit=c.shot==6?min(c.horizon+4,c.line):c.horizon+4;
     box(0,0,WIDTH,limit,[&](V& out,float x,float y){
         float across=(x-c.lamp.x)*side;
         if(across<0)return;
         float dist=across/(.15f+abs(dir));
-        float width=9*k+dist*.060f;
+        float width=9*k+dist*open;
         float v=(y-c.lamp.y-c.beam*dist)/width;
         if(abs(v)>3.2f)return;
         float light=ss(3*k,20*k,across)*1.75f/(1+dist/(k*210))*ss(1900*k,500*k,dist);
         float mist=clamp(field.f((x+c.t*22)*.75f,y*1.3f)+.55f*field.f((x+c.t*41)*2.1f,y*3.3f),-.8f,.8f);
-        float b=expf(-v*v*1.9f)*.62f+expf(-v*v*9)*.42f;
-        out+=V{1,.70f,.36f}*(.150f*(1+.30f*mist)*b*light*c.power*ss(0,.22f,abs(dir)));
+        const float b=mix(expf(-v*v*1.9f)*.62f+expf(-v*v*9)*.42f,.44f*ss(1.12f,.88f,abs(v))+.20f*expf(-v*v*40),c.day);     // a fan with an edge to it
+        out+=V{1,.70f,.36f}*(.150f*strong*(1+.30f*mist)*b*light*c.power*ss(0,.22f,abs(dir)));
     });
 }
 
