@@ -34,8 +34,9 @@ env:
   QUALITY: ${{ inputs.quality || (github.event_name == 'pull_request' && 'proofs' || startsWith(github.event.head_commit.message, '[pixel24]') && 'pixel24' || startsWith(github.event.head_commit.message, '[pixel60]') && 'pixel60' || 'fast') }}
   PYTHONUNBUFFERED: '1'
 
-# bake ─┬─ render × up to 30 parts, and the twelve stills ──┬─ package ── tidy
-#       └─ test ────────────────────────────────────────────┘
+# bake ─┬─ render × up to 64 parts ── missing ── again ──┬─ package ── tidy
+#       └─ test ─────────────────────────────────────────┘
+# `again` draws only what a slow or broken machine did not finish, and mostly there is nothing.
 # One bake feeds every machine. Blender's ocean differs in the last bit from run
 # to run, so parts baked separately would not match where they meet. The solved
 # physics travels through the cache, which is several times faster than artifacts.
@@ -46,6 +47,7 @@ jobs:
     timeout-minutes: 30
     outputs:
       parts: ${{ steps.plan.outputs.parts }}
+      limit: ${{ steps.plan.outputs.limit }}
       solved: ${{ steps.solved.outputs.cache-primary-key }}
     steps:
       - name: Install compiler and Python
@@ -79,6 +81,7 @@ jobs:
         run: |
           python3 film.py bake
           echo "parts=$(python3 deliver.py "$QUALITY" --plan)" >> "$GITHUB_OUTPUT"
+          echo "limit=$(python3 deliver.py "$QUALITY" --limit 2>/dev/null || echo 60)" >> "$GITHUB_OUTPUT"
       - name: Share solved physics
         if: steps.solved.outputs.cache-hit != 'true'
         uses: actions/cache/save@v6
@@ -126,9 +129,10 @@ jobs:
     name: render ${{ matrix.part }}
     runs-on: ubuntu-24.04
     container: debian:13-slim
-    timeout-minutes: 180
+    timeout-minutes: 90
+    continue-on-error: true             # what is missing afterwards is drawn again below
     strategy:
-      fail-fast: false                  # what is drawn is kept, and one part can be run again alone
+      fail-fast: false                  # what is drawn is kept
       matrix:
         part: ${{ fromJSON(needs.bake.outputs.parts) }}
     steps:
@@ -146,6 +150,7 @@ jobs:
           name: work-film
       - run: tar -xf film.tar && rm film.tar
       - name: Render
+        timeout-minutes: ${{ fromJSON(needs.bake.outputs.limit) }}
         env:
           PART: ${{ matrix.part }}
         run: |
@@ -156,11 +161,77 @@ jobs:
           name: part-${{ matrix.part }}
           path: build/parts/
           if-no-files-found: error
+          overwrite: true
+          compression-level: 0
+          retention-days: 1
+
+  missing:
+    needs: [bake, render]
+    if: ${{ !cancelled() && needs.bake.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    outputs:
+      parts: ${{ steps.look.outputs.parts }}
+    steps:
+      - name: See which parts are not there
+        id: look
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WANTED: ${{ needs.bake.outputs.parts }}
+        run: |
+          for page in 1 2; do
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?per_page=100&page=$page" --jq '.artifacts[].name'
+          done | sed -n 's/^part-//p' | jq -R . | jq -s . > there.json
+          parts=$(jq -c --slurpfile there there.json '. - $there[0]' <<< "$WANTED")
+          echo "To be drawn again: $parts"
+          echo "parts=$parts" >> "$GITHUB_OUTPUT"
+
+  again:
+    needs: [bake, missing]
+    if: ${{ !cancelled() && needs.missing.result == 'success' && needs.missing.outputs.parts != '[]' }}
+    name: again ${{ matrix.part }}
+    runs-on: ubuntu-24.04
+    container: debian:13-slim
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false                  # what is drawn is kept
+      matrix:
+        part: ${{ fromJSON(needs.missing.outputs.parts) }}
+    steps:
+      - name: Install FFmpeg
+        run: |
+          apt-get -o Acquire::Retries=3 update
+          apt-get -o Acquire::Retries=3 install -y --no-install-recommends ffmpeg libgomp1 python3 zstd
+      - uses: actions/cache/restore@v6
+        with:
+          path: build/cache
+          key: ${{ needs.bake.outputs.solved }}
+          fail-on-cache-miss: true
+      - uses: actions/download-artifact@v8
+        with:
+          name: work-film
+      - run: tar -xf film.tar && rm film.tar
+      - name: Render
+        timeout-minutes: 75
+        env:
+          PART: ${{ matrix.part }}
+        run: |
+          grep -m1 'model name' /proc/cpuinfo
+          python3 deliver.py "$QUALITY" --part "$PART"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: part-${{ matrix.part }}
+          path: build/parts/
+          if-no-files-found: error
+          overwrite: true
           compression-level: 0
           retention-days: 1
 
   package:
-    needs: [bake, test, render]
+    needs: [bake, test, missing, again]
+    if: ${{ !cancelled() && needs.test.result == 'success' && needs.missing.result == 'success' && (needs.again.result == 'success' || needs.again.result == 'skipped') }}
     runs-on: ubuntu-24.04
     container: debian:13-slim
     timeout-minutes: 90
@@ -317,6 +388,7 @@ jobs:
   # they are only in the way. After a failure they stay a day, for a re-run.
   tidy:
     needs: package
+    if: ${{ !cancelled() && needs.package.result == 'success' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:

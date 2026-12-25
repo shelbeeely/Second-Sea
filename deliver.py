@@ -44,9 +44,15 @@ MACHINES, WORTHWHILE = 18, 240          # machines at a time, and core-seconds t
 
 
 def most(quality):
-    """How many parts at most. Very large pictures get more: a slow machine once needed
-    over 90 minutes for one of 18. Beyond 30 a single frame of the bottle weighs too much to share evenly."""
-    return 30 if PRESETS[quality][1] > 3000 else MACHINES
+    """How many parts at most. The large pictures go out as many small parts that wait in one queue:
+    whichever machine is free takes the next, so a slow one holds up a few minutes and not the film."""
+    return 64 if PRESETS[quality][1] > 3000 else MACHINES
+
+
+def limit(quality):
+    """Minutes a part may take before it is given to another machine. Most take under fifteen in the
+    large sizes. One machine in a hundred or so is several times slower than the others."""
+    return 45 if PRESETS[quality][1] > 3000 else 60
 
 
 def costs():
@@ -59,20 +65,19 @@ def costs():
 
 
 def plan(quality):
-    """Contiguous parts of equal work, and the stills, which are drawn separately."""
-    parts = ["stills"]
-    if quality != "proofs":
-        cost = costs()
-        total = sum(cost)
-        work = total*(PRESETS[quality][1]/960)**2
-        count = max(1, min(most(quality), round(work/WORTHWHILE)))
-        edges, done = [0], 0
-        for i, c in enumerate(cost):
-            if len(edges) < count and done+c/2 >= total*len(edges)/count:
-                edges.append(i)
-            done += c
-        parts += [f"{a}-{b}" for a, b in zip(edges, edges[1:]+[film.FRAMES])]
-    return parts
+    """Contiguous parts of equal work. Only `proofs`, which has no film, draws stills."""
+    if quality == "proofs":
+        return ["stills"]
+    cost = costs()
+    total = sum(cost)
+    work = total*(PRESETS[quality][1]/960)**2
+    count = max(1, min(most(quality), round(work/WORTHWHILE)))
+    edges, done = [0], 0
+    for i, c in enumerate(cost):
+        if len(edges) < count and done+c/2 >= total*len(edges)/count:
+            edges.append(i)
+        done += c
+    return [f"{a}-{b}" for a, b in zip(edges, edges[1:]+[film.FRAMES])]
 
 
 def blender():
@@ -347,17 +352,6 @@ def assemble_pixel(folder, quality, joined=False):
     source.unlink()
     manifest = movie.with_suffix(".frames")
 
-    proofs = folder/"proofs"
-    if joined:
-        shutil.copytree(PARTS/"proofs", proofs)
-    else:
-        stills(proofs, width, internal, pixel_shape=True)
-    for index in SAMPLES:
-        rgb = subprocess.check_output(["ffmpeg", "-v", "error", "-i", proofs/f"{index:04d}.png",
-                                       "-pix_fmt", "rgb24", "-f", "rawvideo", "-"])
-        if frames is not None and hashlib.sha256(rgb).hexdigest() != frames[index]:
-            raise RuntimeError(f"Independent Pixel PNG {index} differs from its reference frame")
-
     inspect_film.build(manifest)
     for name in ("score.json", "score.wav", "surround.wav",
                  "phone-speakers.wav", "headphones.wav"):
@@ -422,16 +416,11 @@ def assemble(folder, quality, joined=False):
             for step in (*checked.values(), *heard):
                 step.result()
         manifest = movie.with_suffix(".frames")
-    proofs = folder/"proofs"
-    if joined:
-        shutil.copytree(PARTS/"proofs", proofs)
-    else:
-        stills(proofs, width, internal)
-    for index in SAMPLES:
-        rgb = subprocess.check_output(["ffmpeg", "-v", "error", "-i", proofs/f"{index:04d}.png",
-                                       "-pix_fmt", "rgb24", "-f", "rawvideo", "-"])
-        if frames is not None and hashlib.sha256(rgb).hexdigest() != frames[index]:
-            raise RuntimeError(f"Independent RGB render of frame {index} differs")
+    if quality == "proofs":
+        if joined:
+            shutil.copytree(PARTS/"proofs", folder/"proofs")
+        else:
+            stills(folder/"proofs", width, internal)
     inspect_film.build(manifest)
     for name in ("Frame-Inspector.html", "score.json", "score.wav", "surround.wav"):
         if (film.BUILD/name).exists():
@@ -440,7 +429,7 @@ def assemble(folder, quality, joined=False):
     baked = json.loads(PLAN.read_text()) if joined else {"revision": revision(), "blender": blender()}
     metadata = {"revision": baked["revision"],
                 "workflow_revision": os.getenv("GITHUB_SHA"), "preset": quality, "width": width,
-                "height": width*816//1920, "internal_width": internal, "samples": SAMPLES,
+                "height": width*816//1920, "internal_width": internal, "samples": SAMPLES if quality == "proofs" else (),
                 "films": [m.name for m in (*movies.values(), *homes) if m.exists()],
                 "frames_verified": len(frames or {}), "fps": film.FPS, "parts": machines,
                 "blender": baked["blender"],
@@ -451,11 +440,10 @@ def assemble(folder, quality, joined=False):
     (folder/"SHA256SUMS").write_text("".join(lines))
     if os.getenv("GITHUB_STEP_SUMMARY"):
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as out:
-            print(f"## The Second Sea · {quality}\n\n{width} × {width*816//1920} · "
-                  f"{len(SAMPLES)} independent PNGs · 48 kHz\n", file=out)
+            print(f"## The Second Sea · {quality}\n\n{width} × {width*816//1920}"
+                  + ("" if frames else f" · {len(SAMPLES)} stills")+"\n", file=out)
             if frames:
-                print(f"Verified {film.FRAMES:,} frames at 24 fps and both {film.FRAMES/film.FPS:g}-second streams. "
-                      f"All {len(SAMPLES)} PNGs matched their pre-encode frames.\n", file=out)
+                print(f"Verified {film.FRAMES:,} frames at 24 fps and both {film.FRAMES/film.FPS:g}-second streams.\n", file=out)
                 for m in sorted((*movies.values(), *homes)):
                     print(f"- {m.name} · {m.stat().st_size/1e6:.0f} MB · SHA-256 `{checksum(m)}`", file=out)
                 print(file=out)
@@ -466,9 +454,13 @@ def main():
     parser.add_argument("quality", choices=PRESETS, nargs="?", default="fast")
     step = parser.add_mutually_exclusive_group()
     step.add_argument("--plan", action="store_true", help="Print the parts to share out, as JSON")
+    step.add_argument("--limit", action="store_true", help="Print the minutes a part may take")
     step.add_argument("--part", metavar="FIRST-END", help="Render one part, or `stills`")
     step.add_argument("--join", action="store_true", help="Package the parts in build/parts")
     args = parser.parse_args()
+    if args.limit:
+        print(limit(args.quality))
+        return
     if args.plan:
         parts = plan(args.quality)
         PLAN.write_text(json.dumps({"revision": revision(), "blender": blender(), "parts": parts})+"\n")

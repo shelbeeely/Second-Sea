@@ -841,9 +841,9 @@ struct World {
     static constexpr float KNOCK=38.8f,KNOCKED=-TERRACE-104;
     static vector<Hull> afloat(float t){
         const float go=t-30;
-        return {{{-5200,SEA,-6400},.4f,BERG,900,330},{{5200,SEA,-7600},2.1f,BERG,900,330},{{-1450+5*go,SEA,-900},1.2f,TOOTH,240,120},
+        return {{{-5200,SEA,-6400},.4f,BERG,900,330},{{7000,SEA,-7600},2.1f,BERG,900,330},{{-1450+5*go,SEA,-900},1.2f,TOOTH,240,120},
             {{KNOCKED-15*max(0.f,KNOCK-t)-3.5f*(1-expf(-max(0.f,t-KNOCK)*.9f)),SEA,34},2.6f-.04f*fabsf(t-KNOCK),TOOTH,240,120},
-            {{-2650,SEA,-3300},.22f,PLATFORM,960,420},{{2300,SEA,-3900},-.35f,PLATFORM,960,420},
+            {{-2650,SEA,-3300},.22f,PLATFORM,960,420},{{3050,SEA,-3900},-.35f,PLATFORM,960,420},
             {{-74,SEA,-128},.10f,SENTRY,150,62},{{104,SEA,-150},-.12f,SENTRY,150,62},
             {{-1700+11*go,SEA,-1500},.12f,TRAWLER,300,150},{{1500-9*go,SEA,-2100},PI-.2f,TRAWLER,300,150}};
     }

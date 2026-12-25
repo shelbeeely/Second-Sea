@@ -248,12 +248,36 @@ class Edit(unittest.TestCase):
         self.assertEqual(deliver.plan("proofs"), ["stills"])
         for quality in ("fast", "master", "uhd", "all", "pixel24", "pixel60"):
             parts = deliver.plan(quality)
-            self.assertEqual(parts[0], "stills")
-            spans = [tuple(map(int, p.split("-"))) for p in parts[1:]]
+            self.assertNotIn("stills", parts)
+            spans = [tuple(map(int, p.split("-"))) for p in parts]
             self.assertLessEqual(len(spans), deliver.most(quality))
             self.assertEqual([a for a, _ in spans]+[film.FRAMES], [0]+[b for _, b in spans])
             work = [sum(cost[a:b]) for a, b in spans]
-            self.assertLess(max(work), 1.1*min(work))
+            if len(spans) <= deliver.MACHINES:
+                self.assertLess(max(work), 1.1*min(work))
+            else:                                            # many small ones in a queue: only the largest counts
+                self.assertLess(max(work), 1.25*sum(work)/len(work))
+
+    def test_large_pictures_wait_in_one_queue(self):
+        """Eighteen machines take the next part as they get free. One of them is seven times slower than
+        the rest, and what it does not finish in time is drawn again. Core-hours are those of the last full render."""
+        cost = deliver.costs()
+        for quality, hours in (("pixel24", 12.2), ("pixel60", 8.)):
+            work = [sum(cost[slice(*map(int, p.split("-")))])/sum(cost)*hours*60 for p in deliver.plan(quality)]
+            free, again = [0.]*deliver.MACHINES, []
+            for k, w in enumerate(work):
+                m = free.index(min(free))
+                took = 3+w*(7 if m == 5 else 1)
+                if took > deliver.limit(quality):
+                    again.append(w)
+                free[m] += min(took, deliver.limit(quality))
+            end = max(free)+max([3+1.5*w for w in again], default=0)
+            self.assertLess(end+30, 120, quality)            # with the bake before it and the packing after
+
+    def test_a_frame_alone_is_the_frame_of_the_film(self):
+        run = render_raw(range(1186, 1190), 2)
+        for k in (0, 2, 3):
+            self.assertTrue((render_raw([1186+k], 2)[0] == run[k]).all())
 
     def test_rgb_manifests(self):
         self.assertEqual(list(review.intervals([0, 1, 2, 10, 12, 13])), ["0–2", "10", "12–13"])
