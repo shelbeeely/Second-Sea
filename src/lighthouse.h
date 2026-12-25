@@ -36,7 +36,7 @@ void Plate::stage(){
     // the tower's own frame.
     auto aim=[&](V d){d=norm(d);return cam.right*d.x+V{0,d.y,0}+cam.fwd*d.z;};
     if(c.shot==6){
-        // The grey light of the storm comes from the left, that of the moon from the right.
+        // The grey light of the storm comes from the left, that of the sun from the right.
         const float g=c.gale;
         rig.dir=aim(mix(V{.66f,.42f,.10f},V{-.74f,.46f,-.12f},g));rig.key=mix(V{.40f,.55f,.66f}*(1.15f+2.6f*squall),V{.42f,.58f,.66f}*(.80f+2.2f*squall),g);
         rig.zenith=mix(V{.018f,.040f,.066f},V{.040f,.072f,.094f},g);rig.skyline=mix(V{.080f,.150f,.190f},V{.120f,.180f,.205f},g);

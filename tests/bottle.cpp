@@ -224,17 +224,17 @@ static void shines(){
         assert(light>.10f&&spread<2*r&&miss<1.6f*r);
     }
 }
-// There is no moon in the bottle and no whale. The clouds have closed over the one, and the haze
+// There is no sun in the bottle and no whale. The clouds have closed over the one, and the haze
 // over the other, before the walls come in: at the join and after it, no part of the sky or of
 // the water under where she hung is brighter than what lies beside it.
-static void moonless(){
+static void sunless(){
     for(int f:{LATE+1043,LATE+1052,LATE+1108,LATE+1144}){
         const Cut c(f,true);assert(c.cover==1);if(f>=LATE+1087)assert(c.whales[1].gone==1&&c.whales[0].gone==1);
-        Plate p(f,480,"build/cache",true);p.scene();const float x=p.c.moon.x;
+        Plate p(f,480,"build/cache",true);p.scene();const float x=p.c.sun.x;
         auto mean=[&](float a,float b,float top,float low){double s=0;int n=0;for(int j=max(0,int(top*p.s));j<int(low*p.s);j++)for(int i=int(a*p.s);i<min(p.w,int(b*p.s));i++){s+=luma(p.img[size_t(j)*p.w+i]);n++;}return float(s/n);};
         const float low=c.horizon-12,disc=mean(x-46,x+46,30,min(low,122.f)),sky=.5f*(mean(x-260,x-140,30,min(low,122.f))+mean(x+140,x+260,30,min(low,122.f)));
         const float path=mean(x-50,x+50,c.horizon+4,c.horizon+30),sea=.5f*(mean(x-260,x-180,c.horizon+4,c.horizon+30)+mean(x+180,x+260,c.horizon+4,c.horizon+30));
-        printf("Frame %d: where the moon was, the sky is %.2f and the water %.2f of what is beside them.\n",f,disc/sky,path/sea);
+        printf("Frame %d: where the sun was, the sky is %.2f and the water %.2f of what is beside them.\n",f,disc/sky,path/sea);
         assert(disc<1.35f*sky&&path<1.35f*sea);
     }
     for(int f=LATE+1044;f<COUNT;f++)assert(Cut(f).whales.empty());
@@ -297,7 +297,7 @@ int main(int argc,char** argv){
     setvbuf(stdout,nullptr,_IOLBF,0);
     world();town();sign();cloud.data=readData<V>("build/cache/sky.bin",Cloud::W*Cloud::H);
     const struct {const char* name;void (*run)();} all[]={{"glass",glass},{"fits",fits},{"whole",whole},{"joins",joins},{"pull",pull},{"travels",travels},
-        {"moonless",moonless},{"still",still},{"shines",shines},{"repeatable",repeatable},{"unbroken",unbroken}};
+        {"sunless",sunless},{"still",still},{"shines",shines},{"repeatable",repeatable},{"unbroken",unbroken}};
     for(const auto& q:all){bool on=argc<2;for(int i=1;i<argc;i++)on|=!strcmp(argv[i],q.name);if(on)q.run();}
     puts("The sea turns out to stand in a bottle.");
     return 0;

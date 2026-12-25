@@ -101,13 +101,13 @@ struct Cut {
     bool held=false;                                // the farewell still running, for the inside of the glass
     float t,u,local,late,close;                     // `late` leaves the ride out: the clock of the sign. `close` is that of the last seconds
     float skyX=0,skyY=0,horizon=560;
-    P lamp={2000,0},moon={-400,0};
+    P lamp={2000,0},sun={-400,0};
     float size=0,lens=1600,yaw=0,beam=0,turn=0,power=0,flash=0,answer=0,clear=0,rain=1;
     float radius=0;
     Pull pull;
     // Underwater state. `line` is the lens waterline in the split shot.
     float line=-1e4f,city=0,gate=0;
-    float cover=0;                                  // how far the clouds have drawn over the moon
+    float cover=0;                                  // how far the clouds have drawn over the sun
     float glow=-1;                                  // the light the city sends up, seen before the city is: `city` itself unless a shot says otherwise
     float berth=1;                                  // how bright the lock is: it goes down behind the bathysphere
     float neon=1,mark[2]={.07f,.07f};                 // the names in the city; the lamps on the depth plates
@@ -191,8 +191,8 @@ struct Cut {
             size=.565f+.10f*(1-k);lens=1500;yaw=-.20f+.03f*u;
             lamp={610-8*u,horizon-52*(size/.565f)-(316-52)*size};
             skyX=41*u;skyY=lift*.35f;
-            // The clouds close over the moon before the walls come in: there is none in the bottle.
-            moon={1460-30*u,76+lift*.55f};radius=28;cover=ss(61.5f,64.3f,t);
+            // The clouds close over the sun before the walls come in: there is none in the bottle.
+            sun={1460-30*u,76+lift*.55f};radius=28;cover=ss(61.5f,64.3f,t);
             power=.62f+flash*1.7f+.55f*bell((late-42)/.13f);turn=swung();beam=-.05f+.02f*cosf(5*u);
             gate=ss(39.2f,40.6f,t);
             // The city that stood in her eye a moment ago is alight down there from

@@ -11,16 +11,16 @@ void Plate::water(){
     if(level>=bottom)return;
     V top=air.at(960,20,400)*.75f;
     haze=air.at(960,level-14,90);
-    V moonDir;float moonlight=0;
-    if(c.radius>0){moonDir=cam.ray(c.moon.x,c.moon.y);moonlight=(1-c.cover)*(c.gale>0?1-c.cover:1);}      // not before the moon itself is out
+    V sunDir;float sunlight=0;
+    if(c.radius>0){sunDir=cam.ray(c.sun.x,c.sun.y);sunlight=(1-c.cover)*(c.gale>0?1-c.cover:1);}      // not before the sun itself is out
     Rig mirror=rig;mirror.haze=haze;
     int j0=max(0,int(level*s)),j1=min(h,int(bottom*s)+1);
-    const float facing=.22f+.78f*sq(clamp(cosf(c.turn)*.5f+.5f)),lit=.26f+.10f*rig.key.y+.35f*c.clear*moonlight;
+    const float facing=.22f+.78f*sq(clamp(cosf(c.turn)*.5f+.5f)),lit=.26f+.10f*rig.key.y+.35f*c.clear*sunlight;
     const V froth=(air.at(960,level*.6f,500)*1.15f+rig.key*.30f)*(.8f+.4f*lit);
     // Three samples a pixel: crests are grazing-angle edges and shimmer at one.
     const int spp=3;
     // The sea in the glass ends sooner than the open one. While the walls close,
-    // what lies beyond that edge goes off into haze, and the moon's path with it.
+    // what lies beyond that edge goes off into haze, and the sun's path with it.
     const float ebb=c.held?ss(43.8f,44.55f,c.pull.clock):0,edge=c.held?c.pull.brink():0;
     vector<V> far(w);
     for(int i=0;i<w;i++)far[i]=mix(air.at((i+.5f)*px,level-9,46),haze,.25f);
@@ -128,14 +128,14 @@ void Plate::water(){
         else{
             const float d2=dot(p,p);
             body+=through(p,n,norm(ray),p*(-1/sqrtf(d2)),V{1,.54f,.19f}*(c.power*facing*230000/(d2+130000)),side);
-            if(moonlight>0)body+=through(p,n,norm(ray),moonDir,V{.80f,.92f,1}*(.15f*moonlight),side);
+            if(sunlight>0)body+=through(p,n,norm(ray),sunDir,V{.80f,.92f,1}*(.15f*sunlight),side);
             if(strike.y>0)body+=through(p,n,norm(ray),strike,V{.62f,.80f,1}*(2.6f*squall),side);
         }
         if(c.day>0)body=mix(body,V{.010f,.058f,.060f}+V{.020f,.120f,.105f}*ss(-6,14,W.h),.62f*c.day);         // rough, green-blue
         // Close under the lens one looks into it, and there is a city down there.
         if(c.shot==6&&!c.held&&v>70)body+=V{.012f,.160f,.098f}*((1-c.gale)*c.city*ss(70,240,v)*(.45f+.55f*expf(-sq((x-1180)/760)))*(.75f+.7f*ss(-9,15,W.h)));
         V out=body*(1-fresnel)+sky*fresnel;
-        // Analytic glitter for the lamp and the moon.
+        // Analytic glitter for the lamp and the sun.
         auto glitter=[&](V to){
             V half=norm(to+eye);if(half.y<.05f)return 0.f;
             float sx=-half.x/half.y-W.x,sz=-half.z/half.y-W.z;
@@ -147,7 +147,7 @@ void Plate::water(){
         float grain=ss(.35f,1.6f,1.f+speck[0]+.7f*speck[1]);
         V lamp=p*-1;float d2=dot(lamp,lamp);const float d0=d2;
         out+=V{1,.54f,.19f}*(min(9.f,glitter(lamp/sqrtf(d2)))*c.power*facing*(.25f+1.5f*grain)*230000/(d2+130000));
-        if(moonlight>0)out+=mix(V{.80f,.92f,1},V{1.f,.93f,.80f},c.day)*(moonlight*min(12.f,glitter(moonDir))*.15f*(1-.62f*ss(39.3f,41.2f,c.late))*(.2f+1.6f*grain));
+        if(sunlight>0)out+=mix(V{.80f,.92f,1},V{1.f,.93f,.80f},c.day)*(sunlight*min(12.f,glitter(sunDir))*.15f*(1-.62f*ss(39.3f,41.2f,c.late))*(.2f+1.6f*grain));
         if(near){
         // Whitecaps on the steep, high faces and a lace of surf at the reef.
         float lace=swirl[0]+.55f*swirl[1];

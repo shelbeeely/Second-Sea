@@ -71,7 +71,7 @@ static void hang(){
         const Cut c(f+RIDE*FPS);const float y=G::lift(f/float(FPS)),top=c.horizon+(G::EYE-y-80)*G::K,foot=c.horizon+(G::EYE-y+74)*G::K;
         assert(top>60&&foot<c.horizon+4&&foot<c.line-40);          // in the sky, over the sea it came from
         assert(left>c.lamp.x+100*c.size+40&&right<WIDTH-96);       // clear of the tower and inside the safe area
-        assert(fabsf(c.moon.x-gap)<16&&c.moon.y+c.radius<top-6);   // the moon stands over the space between the words, touching neither
+        assert(fabsf(c.sun.x-gap)<16&&c.sun.y+c.radius<top-6);   // the sun stands over the space between the words, touching neither
     }
 }
 int main(){

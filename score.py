@@ -80,7 +80,7 @@ CHORDS = [
     (9, 36, (43, 50, 52, 59), .56),              # C, reaching up to the E
     (30, 38, (45, 52, 57), .36),                 # the wide sea: the fifth of the beginning
     (33, 34, (41, 50, 57), .36),                 # B flat major seventh
-    (36, 38, (45, 53, 57, 64), .54),             # the moon is out, and only the light is left
+    (36, 38, (45, 53, 57, 64), .54),             # the sun is out, and only the light is left
     (38.25, 34, (41, 50, 57, 62), .54),
     (39.75, 31, (43, 50, 58, 65), .52),
     (41.25, 38, (45, 50, 53), .15),              # off down the line. The bass goes down with it, half

@@ -370,8 +370,8 @@ struct Sign {
         V low={.0030f,.0066f,.0080f},high={.0006f,.0013f,.0018f},cloud={.0125f,.0225f,.0250f};
         V rim=V{.29f,.42f,.43f}*.34f,sea={.0025f,.013f,.015f};      // glow along the horizon behind; dark water below
         V fill={.075f,.085f,.082f},under={.018f,.036f,.038f};       // ambient from above and from below
-        V moonDir={0,0,-1},moon={};
-        P moonAt={};V edge={};                                      // where the moon stands beside the letters, and the rim it draws
+        V sunDir={0,0,-1},sun={};
+        P sunAt={};V edge={};                                      // where the sun stands beside the letters, and the rim it draws
         float warm=1;                                               // strength of the warm lights
         V pool={};                                                  // light thrown up by the moving water
         V sky(V d,float r)const{
@@ -389,7 +389,7 @@ struct Sign {
                 k=max(k,.05f);float e=.03f+r*b.soft;P q={abs(dot(d,b.a)/k)-b.half.x,abs(dot(d,b.b)/k)-b.half.y};
                 c+=b.ink*((&b==boxes+1?1:warm)*b.gain/(1+b.dull*r)*(1-ss(-e,e,q.x))*(1-ss(-e,e,q.y)));
             }
-            const float m=dot(d,moonDir);if(m>.9f)c+=moon*(expf((m-1)/(.0012f+.05f*r*r))/(1+30*r));
+            const float m=dot(d,sunDir);if(m>.9f)c+=sun*(expf((m-1)/(.0012f+.05f*r*r))/(1+30*r));
             // Broken cloud for the flat faces to look into.
             float b=vn({(d.x+d.y*.75f)*6.5f+3.1f,d.y*1.5f});b=mix(ss(.32f,.76f,b),.38f,ss(.06f,.62f,r));
             return c+V{1,.87f,.66f}*(ss(-.15f,.4f,d.z)*(.055f+1.55f*b)*ss(-.42f,.42f,d.y+.16f));
@@ -455,8 +455,8 @@ struct Sign {
         const V amb=mix(L.under,L.fill,n.y*.5f+.5f)+V{.06f,.05f,.036f}*max(n.z,0.f);
         const float lit=max(facing,0.f)*sh;
         V c=alb*(1-met)*(L.key*lit+amb*(ao*2.2f))+alb*L.key*(met*.13f*lit)+env*Fr*so;
-        {                                                           // the moon catches the edges turned toward it
-            const P to=L.moonAt-p.xy();const float far=len(to),face=max(0.f,(n.x*to.x+n.y*to.y)/(far+1));
+        {                                                           // the sun catches the edges turned toward it
+            const P to=L.sunAt-p.xy();const float far=len(to),face=max(0.f,(n.x*to.x+n.y*to.y)/(far+1));
             c+=(alb*.75f+V{.035f,.042f,.046f})*L.edge*(face*sqrtf(face)*(.35f+.65f*bell(far/380))*ao);
         }
         c+=alb*L.pool*(ripple(p)*(.35f+max(-n.y,0.f)*1.4f)*(wall?1.f:.55f)*.85f*ao);

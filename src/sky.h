@@ -30,7 +30,7 @@ void Plate::sky(){
         float scatter=bell((v-706)/476)*bell((a-268)/290);
         float rim=bell((v-1193)/690)*bell((a-495)/210);
         const float flash=now>0?squall*(all+near*bell((x-heart.x)/wide.x)*bell((y-heart.y)/wide.y)):squall*scatter;
-        float mx=(x-c.moon.x)/max(1.f,c.radius),my=(y-c.moon.y)/max(1.f,c.radius);
+        float mx=(x-c.sun.x)/max(1.f,c.radius),my=(y-c.sun.y)/max(1.f,c.radius);
         float mr=sqrtf(mx*mx+my*my);
         float skyLight=(.38f+1.35f*scatter+.56f*rim)*(1-.67f*weather);
         float veil=max(ss(1.05f,3.6f,mr),c.cover);
@@ -69,7 +69,7 @@ void Plate::sky(){
             // behind it. Through the gaps its light comes down slantwise, now in one place and now in another.
             const float l=luma(out);
             V grey=V{.93f,1.f,1.06f}*(l*1.30f+.030f+.045f*h)*(.80f+.55f*ss(.05f,.75f,vol.y)+.30f*rim);
-            const float dx=x-c.moon.x,dy=y-c.moon.y,far=len(P{dx,dy}),way=dx/max(40.f,dy+70);
+            const float dx=x-c.sun.x,dy=y-c.sun.y,far=len(P{dx,dy}),way=dx/max(40.f,dy+70);
             const float gap=ss(.02f,.46f,field.n(way*5.1f+c.t*.05f,c.t*.10f)+.6f*field.n(way*14.3f+4,c.t*.16f+7))*(.55f+.9f*clamp(.5f+f+g));
             const float down=ss(40,230,dy)*ss(1300,260,far)*ss(2.1f,.7f,abs(way));
             if(c.shot!=1){
@@ -95,7 +95,7 @@ void Plate::sky(){
         for(int i=0;i<3900;i++){
             float x=r(-50,2200)-c.skyX*.37f,y=r(-95,655)+sy*.38f;
             float z=r(),br=r(.12f,1.f);
-            float strength=ss(.38f,1,weather)*ss(band-90,band-510,y)*ss(2,4,len(P{x,y}-c.moon)/max(1.f,c.radius));
+            float strength=ss(.38f,1,weather)*ss(band-90,band-510,y)*ss(2,4,len(P{x,y}-c.sun)/max(1.f,c.radius));
             if(x<0||x>=WIDTH||y<0||y>HEIGHT||strength<.001f)continue;
             strength*=sq(ss(.35f,.95f,cloud.at(x+sx,y-sy).x));if(strength<.004f)continue;
             V col=mix(rgb(0x87ceff),rgb(0xffe4af),r())*(br*strength*(.7f+.3f*sinf(c.t*2+i)));

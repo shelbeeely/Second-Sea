@@ -38,11 +38,11 @@ class Picture(unittest.TestCase):
         step = [np.abs(b-a).mean() for n, a, b in zip(ids, frames, frames[1:]) if n != 439]
         self.assertLess(max(step), 8)
 
-    def test_the_moon_comes_out(self):
+    def test_the_sun_comes_out(self):
         wide, last = film.describe(400), film.describe(500)
         self.assertGreater(wide["rain"], .3)
         self.assertLess(last["rain"], .05)
-        x, y = (round(v/4) for v in last["moon_xy"])
+        x, y = (round(v/4) for v in last["sun_xy"])
         before, after = render_raw([400, 500], 2)[:, y-6:y+6, x-6:x+6].astype(float).mean(axis=(1, 2, 3))
         self.assertGreater(after, 2*before)
 

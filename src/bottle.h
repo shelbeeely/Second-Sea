@@ -66,11 +66,11 @@ struct Bottle {
     const float GL,WA;
     const Pyramid* live=nullptr;                           // the last frame's sea, still running
     // What is beyond the window: the real sea on a clear night, drawn once a
-    // process. The moon there stays behind the cloud, and only its path is seen.
+    // process. The sun there stays behind the cloud, and only its path is seen.
     struct Outside {Pyramid far;float level;};
     static const Outside& outside(const std::string& cache){
         static const Outside view=[&]{
-            Plate p(866,960,cache);const float moon=p.c.radius;p.rig.lamp=0;p.c.city=0;p.c.radius=0;p.sky();p.mirror();p.c.radius=moon;p.water();
+            Plate p(866,960,cache);const float sun=p.c.radius;p.rig.lamp=0;p.c.city=0;p.c.radius=0;p.sky();p.mirror();p.c.radius=sun;p.water();
             Outside o;o.level=p.c.horizon;o.far.build(p.img,p.w,p.h,p.s,8);return o;}();
         return view;
     }
@@ -108,7 +108,7 @@ struct Bottle {
         const float ring=.5f+.5f*sinf((q.z*1.15f+q.x*.05f+warp)*2.6f),fine=fbm3(V{q.x*.35f,q.y*3,q.z*5.5f},4);
         return mix(V{.050f,.018f,.0085f},V{.150f,.058f,.024f},clamp(.45f*ring+.35f+1.1f*fine));
     }
-    static constexpr float WEST=.042f;                        // how far round to the right the moon's path lies
+    static constexpr float WEST=.042f;                        // how far round to the right the sun's path lies
     // The window looks along the south shore of Long Island, close to Jones Beach
     // (40°35'N 73°30'W). `a` is to the right and `e` up, both by the direction
     // they are seen in: 1 is as far off as they are wide. The eye is 9 m above

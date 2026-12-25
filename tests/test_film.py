@@ -144,7 +144,11 @@ class Edit(unittest.TestCase):
         eye, first, town_, lock, whale, all_ = render_raw(ids, 4).astype(float)
         green = lambda f, box: f[box][..., 1].mean()-f[box][..., 2].mean()
         under, near = (slice(150, 200), slice(20, 460)), (slice(196, 204), slice(200, 340))
-        self.assertGreater(green(eye, (slice(145, 170), slice(180, 230))), 10)       # low in her eye
+        # The real city is mirrored in her eye: many small lights, green on the whole, where the iris above is amber.
+        city, iris = eye[102:124, 190:280], eye[40:75, 200:280]
+        self.assertGreater(city[..., 1].mean(), 1.02*city[..., 0].mean())
+        self.assertGreater(iris[..., 0].mean(), 1.2*iris[..., 1].mean())
+        self.assertGreater(green(eye, (slice(102, 124), slice(190, 280))), 10)
         self.assertGreater(green(first, near), green(first, (slice(166, 172), slice(200, 340)))+3)
         town = (slice(120, 200), slice(200, 470))
         lamps = [(f[town][..., 0] > 110).mean() for f in (town_, lock, all_)]
