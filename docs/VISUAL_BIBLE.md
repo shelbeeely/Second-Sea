@@ -30,6 +30,8 @@ On 2026-12-24 the owner decided three more: the glow of the city reaches the wha
 
 On 2026-12-25 the owner described the surface: a harsh, open sea in the North Atlantic under silver-grey cloud with fitful sunlight, wind that takes the tops off the waves, slabs of ice, icebergs that sometimes knock against the tower, platform ships a quarter of a mile off, sentry launches behind the lighthouse and trawlers. It is day there now, and the moon has made way for a winter sun. The lighthouse follows that of Alexandria: a square terrace, an eight-sided shaft, a round lantern. It has steps where launches tie up, mirrors that send sunlight down to the domes, and great air intakes. Everything in the film is to one scale, ten units to a metre.
 
+The same day the owner described its foot: a flight of steps out of the water, a massive round copper Securis door, chromium statues of men on both sides with elongated upraised arms that seem to hold up the tower, WELCOME TO RAPTURE in bold metal letters above the door, and armed launches and small boats tied up behind.
+
 The Fresnel optic and warm light rationing still apply unchanged. The motif is the whale's alone now.
 
 ## 1. Creative north star
