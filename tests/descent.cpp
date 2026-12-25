@@ -177,9 +177,15 @@ static void mapped(){
     // The second map: Point Prometheus is the northern end, and the vents of Hephaestus reach
     // further south than anything else that stands here.
     for(int i=0;i<R::PLACES;i++){const P p=R::at(R::Name(i));assert(p.y>=R::at(R::POINT_PROMETHEUS).y&&p.y+(i==R::HEPHAESTUS?0:R::PLACE[i].half)<=R::at(R::HEPHAESTUS).y+190);}
-    // On the brink: a few steps on, the ground is gone.
-    auto brink=[](P p,P way){return R::ground(p)>-60&&R::ground(p+way)<-400;};
-    assert(brink(futuristics,{260,0})&&brink(persephone,{300,0})&&brink(store,{0,260}));
+    // It lies on the floor of an old crater. Every place but the volcano stands on that floor, and
+    // whoever walks out of the middle, to the west, the north or the south, comes to the wall round it
+    // and never to a drop. Only in the east is the wall broken, and there the ground is gone.
+    for(int i=0;i<R::PLACES;i++)assert(i==R::HEPHAESTUS||fabsf(R::ground(R::at(R::Name(i))))<25);
+    auto far=[](float a){P r={-1e9f,1e9f};for(float q=0;q<2300;q+=10){const float g=R::ground(R::CRATER+P{cosf(a),sinf(a)}*q);r={max(r.x,g),min(r.y,g)};}return r;};
+    for(float a=1.2f;a<TAU-.35f;a+=.05f)assert(far(a).y>-130);
+    for(float a=2.8f;a<TAU-.35f;a+=.05f)assert(far(a).x>180);
+    for(float a:{0.f,.3f,.6f})assert(far(a).y<-900);
+    (void)persephone;(void)store;
     assert(R::ground(R::at(R::HEPHAESTUS))>.7f*R::CONE);
     assert(len(R::at(R::FARMERS_MARKET)-garden)<420&&len(R::RANGE-garden)<560&&len(R::at(R::WELCOME_CENTER)-R::at(R::NEPTUNES_BOUNTY))>220);
     int near=0;for(V w:Sights::WEED)for(P p:{garden,R::at(R::FARMERS_MARKET),R::RANGE})if(len(P{w.x,w.y}-p)<R::PLACE[R::ARCADIA].half+90){near++;break;}

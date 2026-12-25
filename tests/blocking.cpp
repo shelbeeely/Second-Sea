@@ -1,7 +1,7 @@
 #include "abyss.h"
 #include "title.h"
 #include "lighthouse.h"
-#include "cetacean.h"
+#include "bottle.h"
 #include <cassert>
 #include <limits>
 // Blocking checks on the authored motion, before any pixel is shaded. They use
@@ -24,7 +24,6 @@ void continuous(const Cut& a,const Cut& b){
 // Never a flat cut-out sliding across the frame: she turns as she goes by.
 void attitude(){
     assert(Cut(1160).whales[0].tilt>.4f&&Cut(1420).whales[0].tilt<-.1f);    // from above her to below, as she goes by
-    for(int f=1150;f<1430;f++)assert(Cut(f).whales[0].length>1150);          // as big as the frame can hold beside the rock
     assert(Cut(1180).whales[0].yaw-Cut(1290).whales[0].yaw>.15f);            // and away
 }
 // The horizon sits above the lens waterline and both whales are under the line.

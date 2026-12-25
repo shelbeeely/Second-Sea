@@ -85,7 +85,7 @@ struct Flask {
 struct Kept {
     // `PLAN` is the scale at which the city was cut to the shape of the glass. It stands there smaller
     // than that, by `SMALL`, with open water on either side.
-    static constexpr float SMALL=.70f,PLAN=1/262.f,CITY=PLAN*SMALL,GROUND=-2.60f*SMALL;
+    static constexpr float SMALL=.70f,PLAN=1/262.f,CITY=PLAN*SMALL,GROUND=-2.93f*SMALL;
     static constexpr P MIDDLE={-34,-440};
     static V place(P at){return{(at.x-MIDDLE.x)*CITY,GROUND,(at.y-MIDDLE.y)*CITY};}
     // A whole building, by its footprint, with a little to spare while the walls come in.

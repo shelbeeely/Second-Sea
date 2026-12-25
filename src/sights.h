@@ -251,7 +251,7 @@ struct Sights : Letters {
     }
     // Other bathyspheres go about the city, as free in the water as ours. This one crosses
     // low over the roofs in front of the great bell, from one stop to another.
-    static constexpr float FIRST=-120,LAST=1035;              // from one stop to the other
+    static constexpr float FIRST=-120,LAST=1014;              // from one stop to the other
     static constexpr float JOIN=FIRST+14+75*9.5f;            // where it is when the picture turns out to be a bottle
     static V lane(float x,float side=0,float up=0){const float a=PI*(x-FIRST)/(LAST-FIRST);return{x,222+up,-40-16*sinf(a)-side};}
     // Its two stops: a platform under a canopy. The first belongs to the Medical Pavilion,

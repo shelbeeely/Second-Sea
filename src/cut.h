@@ -25,7 +25,7 @@ constexpr float SEA=-368;            // mean sea level in the lighthouse's own f
 struct Pull {
     static constexpr float FROM=43.5f;              // the first frame, on the clock that leaves the ride out
     static constexpr float PACE=.5f;                // how fast the walls come in; the sea and the whales keep their own time
-    static constexpr float NEAR=8.5f,MID=16.5f,FAR=97; // from the lens to the middle of the bottle: at first, held close, and at the end
+    static constexpr float NEAR=8.5f,MID=13.5f,FAR=97; // from the lens to the middle of the bottle: at first, held close, and at the end
     static constexpr float CLOSE=49,LEAVE=51.2f,WHOLE=54.7f;                       // held close from and to; all of the bottle from then on
     // One scale for the lighthouse, the sign and the city, in every frame.
     // Each stands as far behind the glass as makes it the size that it had on the open sea, and
@@ -56,7 +56,7 @@ struct Pull {
         // and city fill the glass, and rests there to be read. The second lets go of all
         // that, and there is a bottle on a table by a window.
         const float s=clamp((late-FROM)/(CLOSE-FROM)),a=mix(smooth(s),1-powf(1-s,1.8f),ss(0,.9f,s)),q=clamp((late-LEAVE)/(WHOLE-LEAVE)),b=q*q*q*(q*(q*6-15)+10);
-        const float f=ss(FROM,46.4f,late);                                         // what little still has to settle does so before the lens
+        const float f=ss(FROM,46.f,late);                                          // what little still has to settle does so before the lens
         const float ez=NEAR*powf(MID/NEAR,a)*powf(FAR/MID,b);
         F=mix(mix(1500.f,1750.f,a),2040.f,b);const float less=ratio(1,Kept::SMALL,f);KT=KC=KS=Kept::PLAN*less;
         const V bell={1.671f,0,.2f},mid=(Kept::place(HEART)-bell*Kept::SMALL)*(1/(1-Kept::SMALL));       // so that the city ends up where it was cut to stand
@@ -212,7 +212,7 @@ struct Cut {
             const float q=t-48,by=ss(0,11.5f,q),stroke=1.458f*(t-52.5f)-PI/2,on=t-54.6f,down=ss(1.5f,8.5f,on);
             whales.push_back({{84*q+3*sinf(stroke),540-12*by-9*sinf(q*.42f+.3f)},206-6*by,-.05f+.05f*cosf(.62f*q),stroke,.55f,
                 -.14f+.28f*by,.34f-.52f*by,.44f-.62f*by,0,.10f,-440,ss(62.4f,65.2f,t)});
-            whales.push_back({{752+42*on+.7f*max(0.f,on)*on+1.6f*sq(max(0.f,on-6.4f))+4*sinf(p*2.7f),449+34*down+6*sinf(on*.5f)},92-3*down,.12f-.06f*ss(5,10.5f,on)+.02f*sinf(.8f*on),p*2.7f+.9f,.9f,
+            whales.push_back({{752+42*on+.7f*max(0.f,on)*on+1.6f*sq(max(0.f,on-6.4f))+1.4f*sinf(p*2.7f),449+34*down+6*sinf(on*.5f)},92-3*down,.12f-.06f*ss(5,10.5f,on)+.02f*sinf(.8f*on),p*2.7f+.9f,.9f,
                 .10f+.10f*sinf(on*.45f),.42f-.26f*down,.16f-.14f*down,0,.07f,-1010,ss(62.8f,65.6f,t)});
             if(held)recede();
             // Before that it was a storm. The lens stands higher and closer to the tower, with the open sea on

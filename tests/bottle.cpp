@@ -70,7 +70,7 @@ static void fits(){
         }
         printf("Frame %d: to the glass it is %.2f cm from the tower, %.2f from the rock and the station and %.2f from the houses; the tallest roof stands %.2f under the sea.\n",f,nearest,gate,house,-roof);
         assert(nearest>.4f&&top>-SEA*Kept::CITY&&top<CORKED-4&&gate>.01f&&house>.02f);
-        assert(roof<(now.pull.traced>.25f?-.25f:-.01f));
+        assert(roof<(now.pull.traced>.25f?-.25f*Kept::SMALL:-.01f));
     }
 }
 // All of the city is in it, and to be seen while the lens rests: the four names, the four
@@ -105,7 +105,7 @@ static void whole(){
         assert(i);const vector<V> at=front(*i->mesh,*i,NEON,[](const Mesh::Skin& s){return (s.id/64==0||s.id/64==Sights::IVORY)&&s.n[0].z>.8f;});       // the front of its letters
         assert(at.size()>40);name.push_back(check(Sights::SIGNS[k].text,at,.85f));
     }
-    for(int i=0;i<4;i++){assert((i?name[i].hi.x-name[i].lo.x:name[i].hi.y-name[i].lo.y)>50);for(int j=0;j<i;j++)assert(max(max(name[i].lo.x,name[j].lo.x)-min(name[i].hi.x,name[j].hi.x),max(name[i].lo.y,name[j].lo.y)-min(name[i].hi.y,name[j].hi.y))>0);}
+    for(int i=0;i<4;i++){assert((i?name[i].hi.x-name[i].lo.x:name[i].hi.y-name[i].lo.y)>50*Sights::SIZE);for(int j=0;j<i;j++)assert(max(max(name[i].lo.x,name[j].lo.x)-min(name[i].hi.x,name[j].hi.x),max(name[i].lo.y,name[j].lo.y)-min(name[i].hi.y,name[j].hi.y))>0);}
     // The words over the way in, in the frame of the coast.
     for(const Instance& i:B.coast.all)if(i.mesh==&sights().mouth)for(int k=0;k<Entrance::ARCHES;k++)
         check(Entrance::WORDS[k],front(*i.mesh,i,ARCH,[&](const Mesh::Skin& s){return s.id==uint32_t(k)&&s.n[0].z>.8f;}),.70f,true);
