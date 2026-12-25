@@ -20,7 +20,7 @@ Kept current with every push. `[x]` is done and tested, `[~]` is begun, `[ ]` is
 - [x] The real city mirrored in the whale's eye
 - [x] The sign sinks before the glass comes, so it is not drawn in the bottle
 - [x] The lighthouse straight out of open water on its shaft: square terrace, landing steps, sunlight mirrors, air intakes
-- [~] The foot of the lighthouse as the owner described it: steps out of the sea, round copper Securis door, two chromium men with raised arms who carry the lintel, WELCOME TO RAPTURE in metal, launches and a dinghy tied up behind. Built; to be shown, then `main`
+- [~] The foot of the lighthouse as the owner described it: steps out of the sea, round copper Securis door, two chromium men with raised arms who carry the lintel, WELCOME TO RAPTURE in metal, launches and a dinghy tied up behind. Built, all tests passed and a fast film sent on 2026-12-25 ([run 51714344039](https://github.com/shelbeeely/Second-Sea/actions/runs/51714344039)); waits for the owner's word, then `main`
 - [x] The North Atlantic in winter: silver overcast, slanting sun in place of the moon, spray, breakers, ice, icebergs (one knocks against the tower), platform ships, sentry launches, trawlers
 - [x] All checks run on the new geometry, and a fast film drawn with them: [run 51703823953](https://github.com/shelbeeely/Second-Sea/actions/runs/51703823953) of `9d3827a`, 1,512 frames, −16.0 LUFS, peak −1.6 dBFS
 - [x] The other documents brought up to date with all of this
