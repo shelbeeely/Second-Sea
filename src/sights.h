@@ -140,7 +140,7 @@ struct Sights : Letters {
     // stand there at `SIZE`: no sign is as wide as the house that carries it.
     struct Sign {const char* text;V at;float cap,r;bool down;};
     static constexpr Sign SIGNS[4]={
-        {"FINLEY",{-838,332,-262},29,2.6f,true},{"BELLA MIA'S",{724,345,-560},31,2.5f,false},
+        {"FINLEY",{-838,374,-262},29,2.6f,true},{"BELLA MIA'S",{724,345,-560},31,2.5f,false},
         {"SIR PRIZE",{812,250,-330},30,2.7f,false},{"FLEET HALL",{1026,392,-500},32,2.3f,false}};
     static constexpr float SIZE=.72f;
     enum Gas {OWN,CYAN,GOLD,RED,VIOLET,MINT,IVORY,PINK};           // solid.h has the colours
@@ -251,7 +251,7 @@ struct Sights : Letters {
     }
     // Other bathyspheres go about the city, as free in the water as ours. This one crosses
     // low over the roofs in front of the great bell, from one stop to another.
-    static constexpr float FIRST=-120,LAST=1014;              // from one stop to the other
+    static constexpr float FIRST=-120,LAST=960;              // from one stop to the other
     static constexpr float JOIN=FIRST+14+75*9.5f;            // where it is when the picture turns out to be a bottle
     static V lane(float x,float side=0,float up=0){const float a=PI*(x-FIRST)/(LAST-FIRST);return{x,222+up,-40-16*sinf(a)-side};}
     // Its two stops: a platform under a canopy. The first belongs to the Medical Pavilion,

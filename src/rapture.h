@@ -57,14 +57,15 @@ struct Rapture {
     struct Word {V at;float half;};
     static const vector<Word>& words(){static const vector<Word> all={{{-1016,142,at(ATLANTIC_EXPRESS).y+60},76},{{-800,222,at(MINERVAS_DEN).y+31},62},{{at(DEPARTMENT_STORE).x,264,at(DEPARTMENT_STORE).y+27},74},
         {{-440,300,at(HEPHAESTUS).y+53},100},{{at(NEPTUNES_BOUNTY).x+82,180,at(NEPTUNES_BOUNTY).y+34},84},{{745,178,at(FARMERS_MARKET).y+36},70},{{910,186,-170},60},{{398,250,-874},70},
-        {{1130,250,at(FONTAINE_FUTURISTICS).y+52},80},{{275,335,-2104},170},{{-838,230,-262},56},{{724,320,-560},150},{{812,200,-330},130},{{1026,340,-500},140},{{at(ARCADIA).x,146,at(ARCADIA).y+190},150},{{-1206,300,-440},50},{{-1030,300,-440},50}};return all;}
+        {{1130,250,at(FONTAINE_FUTURISTICS).y+52},80},{{275,335,-2104},170},{{-838,250,-262},50},{{724,320,-560},150},{{812,200,-330},130},{{1026,340,-500},140},{{at(ARCADIA).x,146,at(ARCADIA).y+190},150},{{-1206,300,-440},50},{{-1030,300,-440},50}};return all;}
     // Two bathyspheres go about among the houses far off (sights.h): the lanes stay free at their height, and
     // the one from stop to stop in front.
     static bool lane(P p,float half,float top){return (top>300&&((p.x>-960-half&&p.x<-440+half&&abs(p.y+620)<half+44)||(p.x>400-half&&p.x<960+half&&abs(p.y+716)<half+44)))||(top>140&&p.x>-160-half&&p.x<1080+half&&abs(p.y+48)<half+62);}
     static float cap(P p,float half){
         float high=1e9f;
-        for(const Word& w:words()){if(w.at.z>p.y+half)continue;const float f=(LENS.z-p.y)/(LENS.z-w.at.z);
-            if(abs(p.x-LENS.x-(w.at.x-LENS.x)*f)<half*1.2f+w.half*f+6)high=min(high,LENS.y+(w.at.y-LENS.y)*f-12);}
+        // From where the lens rests, and from where it goes as it draws back.
+        for(const V& eye:{LENS,V{132,788,2194},V{228,833,2680},V{307,859,3100}})for(const Word& w:words()){if(w.at.z>p.y+half)continue;const float f=(eye.z-p.y)/(eye.z-w.at.z);
+            if(abs(p.x-eye.x-(w.at.x-eye.x)*f)<half*1.2f+w.half*f+16)high=min(high,eye.y+(w.at.y-eye.y)*f-12);}
         return high;}
     // Ground that is spoken for, so that no other house is built on it.
     struct Site {P at;float half;};
