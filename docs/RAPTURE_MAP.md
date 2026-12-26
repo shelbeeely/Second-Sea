@@ -46,7 +46,7 @@ The lens looks north, so west is on the left and what is south is near. Every pl
 | Welcome Center | North of the middle, well away from Neptune's Bounty. The arches lead into its station |
 | Medical Pavilion | Next to the Welcome Center, a stop with a green cross |
 | Atlantic Express | At the far west edge |
-| Fontaine Futuristics | Headquarters on the eastern rim, above Persephone. Only part of the glow is visible here |
+| Fontaine Futuristics | Headquarters on the eastern rim, above Persephone. Bright curtains rise behind the skyline while the source stays below the cliff |
 | Persephone | [Prison suspended inside the cliff](#persephone-and-the-luminescent-biomass), below headquarters and over the trench |
 | Fontaine's Department Store | In the south-west, on the brink of the drop it was sunk into |
 | Minerva's Den | In the south-west, set apart |
@@ -62,7 +62,7 @@ With the platform known as *The Sinker* moored on the seabed, workers laying Rap
 
 Sinclair used that cavern to hide the **Persephone Penal Colony**. Its Correctional Facility hangs over the trench beneath Fontaine Futuristics Headquarters, close to Sinclair Solutions’ largest client. From the city, the cliff conceals the prison.
 
-Deep in the trench lies the **Luminescent Biomass**, the mysterious source of ADAM. Through Persephone’s windows, Subject Delta can see bands of light like the northern lights wrapping around the building. The glow illuminates the entire cavern. Only part of it reaches the view from Fontaine Futuristics Headquarters. Most Rapture residents never learn what lies below.
+Deep in the trench lies the **Luminescent Biomass**, the mysterious source of ADAM. Through Persephone’s windows, Subject Delta can see bands of light like the northern lights wrapping around the building. The glow illuminates the entire cavern. From Fontaine Futuristics Headquarters, only part of the display is visible, yet its light dominates the horizon on both sides of the towers ([skybox reference REF-22](ASSET_REGISTER.md)). Most Rapture residents never learn what lies below.
 
 ### Placement in the film
 

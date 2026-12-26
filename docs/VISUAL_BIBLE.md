@@ -114,7 +114,11 @@ Shot 07 must visibly communicate all of the following in a single continuous com
 
 ## 7. Palette and lighting
 
-**Persephone lighting target.** Let broad, uneven curtains of light rise from the [Luminescent Biomass](RAPTURE_MAP.md#persephone-and-the-luminescent-biomass). From the prison windows, the light should reveal the far cavern wall and silhouette the suspension structure. At Fontaine Futuristics, the cliff cuts off most of the view. During the bathysphere approach, keep the source behind rock and the skyline free of an aurora. Keep this light distinct from the hot lava channels feeding Hephaestus.
+**Persephone lighting target.** Let broad, uneven curtains of light rise from the [Luminescent Biomass](RAPTURE_MAP.md#persephone-and-the-luminescent-biomass). From the prison windows, the light should reveal the far cavern wall and silhouette the suspension structure. During the bathysphere approach, keep the source behind rock. Keep this light distinct from the hot lava channels feeding Hephaestus.
+
+**View from Fontaine Futuristics ([REF-22](ASSET_REGISTER.md)).** The brightest water sits low on both sides of the city. Start with a broad cyan and sea-green glow along the seabed. Within it, let narrow, nearly white folds rise into taller translucent blue veils. Vary their width and spacing. A few wisps reach above the rooftops and fade into deep navy water.
+
+Keep the central towers dark enough to pick out bridges, cables and isolated lit windows. Let the glow show through gaps between buildings and catch the edges of distant facades. At thumbnail size the towers should form one dark group between two bright flanks. This composition applies to the headquarters viewpoint. The reference does not establish the extent of the glow from other districts.
 
 | Element | Palette direction | Use |
 |---|---|---|

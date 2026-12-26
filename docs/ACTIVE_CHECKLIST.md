@@ -97,7 +97,7 @@ No typeface is on screen now: the title is the owner's logo, and the line under 
 ## 5. Trailer picture and sequence
 
 - [ ] Build the [Persephone cavern](RAPTURE_MAP.md#persephone-and-the-luminescent-biomass) beneath Fontaine Futuristics. Check in section that the prison hangs over open water with bedrock above it.
-- [ ] Compare views from the prison windows, headquarters and the city approach. The biomass should light the whole cavern, show only in part from headquarters and stay hidden from the main skyline.
+- [ ] Compare the prison, headquarters and approach views. Check full cavern illumination at Persephone. At Fontaine Futuristics, match [REF-22](ASSET_REGISTER.md) with bright cyan flanks, pale vertical folds and a readable dark skyline. Keep the source itself hidden on approach.
 
 
 - [x] Render representative proof frames for all eight shots at delivery aspect ratio.
