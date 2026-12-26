@@ -14,7 +14,8 @@ Kept current with every push. `[x]` is done and tested, `[~]` is begun, `[ ]` is
 **City director**
 
 - [x] Add [distance-based exterior detail](DIRECTOR.md#exterior-detail) to procedural stepped towers and exercise the [HOTEL approach](../shots/facade.json) in the production tests.
-- [ ] Compare window spacing, floor height and utility scale against moving reference footage.
+- [x] Match paired window proportions to the hotel pass and expose floor pitch in [the director shot](../shots/facade.json).
+- [ ] Verify absolute floor, walkway and utility dimensions against a known-size reference.
 
 - [x] Exercise the [bathysphere mount](../shots/bathysphere.json), track and follow overrides, scene reflections, whale picks and the [eye-to-lamp match](../shots/match.json) in [the production tests](../director/check_film.py).
 

@@ -6,9 +6,12 @@
 // Sampling uses integer hashes of pixel, sample and frame. There is no shared
 // mutable state, so a frame is identical on any worker and in any order.
 enum Mat : uint8_t {STONE,BRONZE,BRASS,IRON,PANE,BASALT,HULLRED,LENS,WINDOW,FLAME,DOOR,TUNNEL,PORTHOLE,PILOT,CAGE,
-    CITY,CONCRETE,BEACON,GLASSHOUSE,TUBE,SEABED,NEON,GAUGE,GLOW,SKIN,STATUE,BOARD,PLATE,ARCH,CLEARDOME,GARDEN,FACADE_GLASS};
+    CITY,CONCRETE,BEACON,GLASSHOUSE,TUBE,SEABED,NEON,GAUGE,GLOW,SKIN,STATUE,BOARD,PLATE,ARCH,CLEARDOME,GARDEN,FACADE_GLASS,DECO_WALL};
 
-inline P roomGrid(uint32_t id){
+// Screen proportions from the hotel pass. A floor pitch is a design
+// choice in film units. Zero preserves the original trailer grid.
+inline P roomGrid(uint32_t id,float pitch=0){
+    if(pitch>0)return {pitch*(.51f+.10f*rnd(hash32(id))),pitch};
     uint32_t k=hash32(id);
     return {3.4f+1.5f*rnd(k),6.2f+2.f*rnd(k+1)};
 }

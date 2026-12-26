@@ -43,7 +43,7 @@ struct Production {
     string mode;
     int first, returnFrames, reflectionSamples;
     bool composite;
-    float facadeScale;
+    float facadeScale, floorHeight;
     std::map<std::pair<string, std::array<float, 3>>, ::Mesh> geometry;
 
     explicit Production(const J &scene) {
@@ -51,6 +51,8 @@ struct Production {
         mode = p.value("mode", "layout");
         reflectionSamples = p.value("reflectionSamples", mode == "city" || mode == "match" ? 1 : 0);
         require(reflectionSamples >= 0 && reflectionSamples <= 8, "reflectionSamples must be 0..8");
+        floorHeight = p.value("floorHeightMetres", 3.2f);
+        require(floorHeight >= 2.4f && floorHeight <= 5.f, "floorHeightMetres must be 2.4..5");
         facadeScale = p.value("facadeScale", 1.f);
         require(facadeScale >= 0 && facadeScale <= 2, "facadeScale must be 0..2");
         first = p.value("start", 0);
@@ -148,7 +150,8 @@ struct Production {
             if (!composite)
                 plate.c.line = -100;
             auto extra = streets(plate, frame.world, frame.stream, frame.far);
-            detail.build(extra, view.eye, facadeScale);
+            plate.rig.floorPitch = floorHeight * 10;
+            detail.build(extra, view.eye, facadeScale, plate.rig.floorPitch);
             Pod pod;
             pod.place(plate, extra);
             if (req.at("op") == "pick") {

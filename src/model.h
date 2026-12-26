@@ -1050,7 +1050,7 @@ struct World {
     static void deco(Builder& b,P at,float w,float h,uint32_t id,int fine){
         const float step[][2]={{1,.40f},{.80f,.63f},{.62f,.82f},{.44f,.94f}};float y=0;
         auto walls=[&](float x,float z,float y0,float y1){
-            b.mat=CITY;const P c[]={{-x,z},{x,z},{x,-z},{-x,-z}};float u=0;
+            b.mat=DECO_WALL;const P c[]={{-x,z},{x,z},{x,-z},{-x,-z}};float u=0;
             for(int i=0;i<4;i++){const P p=c[i]+at,q=c[(i+1)%4]+at;const float l=len(q-p);if(i==2&&!fine){u+=l;continue;}
                 if(b.walls)b.walls->push_back({b.to({p.x,y0,p.y}),b.dir({(q.x-p.x)/l,0,(q.y-p.y)/l}),l,y1-y0,u,y0,b.id,i==0&&y0==0});
                 b.tri({p.x,y0,p.y},{q.x,y0,q.y},{q.x,y1,q.y},{u,y0},{u+l,y0},{u+l,y1});b.tri({p.x,y0,p.y},{q.x,y1,q.y},{p.x,y1,p.y},{u,y0},{u+l,y1},{u,y1});u+=l;}

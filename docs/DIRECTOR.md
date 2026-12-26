@@ -64,7 +64,11 @@ python3 film.py frame 1008 --shot shots/facade.json --width 960 -o build/hotel.p
 build/director shots/facade.json pick 480 204 2
 ```
 
-In production city mode, the director reads the setback dimensions and window grid from the original towers. It builds one additional ray-tracing mesh per frame for nearby details. The distance to each wall, row or bay determines its detail. This works in isolated and composite city shots. Imported assets and other building styles keep their existing geometry.
+In production city mode, the director uses the original tower setbacks. Set `production.floorHeightMetres` to a value from 2.4 to 5.0 to change the spacing of the window rows on stepped towers. The 3.2 m default gives 32 film units per row. This is an artistic estimate. The distant shader and the near geometry share the same grid, even when the extra geometry is disabled. The original trailer keeps its authored spacing.
+
+The hotel pass at 00:42 in the supplied descent clip shows paired lights separated by a narrow crossbar. At 900 × 506, one column around x = 335 has pairs approximately 19 pixels tall near y = 72, 191 and 310. Allowing for an intervening row gives an estimated 60-pixel pitch. The design uses 34% of the pitch for the opening and divides it at the midpoint. Perspective and unlit rooms limit the precision of that estimate. The walkway around 00:30 is closer to the lens than the hotel. The overhead 4K clip primarily shows the spacing of the skyline. Neither provides an absolute length reference.
+
+The director builds one additional ray-tracing mesh per frame for nearby details. The distance to each wall, row or bay determines its detail. This works in isolated and composite city shots. Imported assets and other building styles keep their existing geometry.
 
 | Approximate range at default scale | Detail introduced |
 |---|---|
@@ -76,7 +80,7 @@ In production city mode, the director reads the setback dimensions and window gr
 | 7.6 m | Raised brass relief on reinforcing plates |
 | 6.2 m | Rounded bronze trim and transoms |
 
-Set `production.facadeScale` between 0 and 2. The default is 1. A value of 2 doubles the ranges and increases memory and build time. Zero disables the extra mesh. These are design distances at ten film units per metre, pending scale checks against reference footage. Some parts switch discretely, so review moving shots for visible transitions. The windows reuse the existing room lights and approximate reflections without modeling indoor spaces.
+Set `production.facadeScale` between 0 and 2. The default is 1. A value of 2 doubles the ranges and increases memory and build time. Zero disables the extra mesh. These are design distances at ten film units per metre, pending a known-size reference. Some parts switch discretely, so review moving shots for visible transitions. The windows reuse the existing room lights and approximate reflections without modeling indoor spaces.
 
 Preview JSON reports generated counts under `facades`, including nearby geometry outside the frame. A pick on the new geometry returns `"subject":"facade"`. The words on the signs are procedural placeholders.
 

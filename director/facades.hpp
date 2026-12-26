@@ -8,7 +8,7 @@ namespace city {
 struct Facades {
     ::Mesh mesh;
     int windows = 0, ribs = 0, services = 0, ornaments = 0, signs = 0;
-    void build(Scene &scene, V eye, float scale) {
+    void build(Scene &scene, V eye, float scale, float pitch) {
         if (scale <= 0)
             return;
         mesh.facadeScale = scale;
@@ -25,16 +25,16 @@ struct Facades {
             float w = wall.width, h = wall.height;
             if (z < -5 || range(0, w, 0, h) > 240)
                 continue;
-            P grid = roomGrid(wall.id);
+            P grid = roomGrid(wall.id, pitch);
             float cw = grid.x, ch = grid.y;
             // Each address has a stable name. Mount the enamel backing
-            // beyond the existing concrete fins at the second belt course.
-            float belt = 13.5f * ch;
+            // beyond the existing concrete fins at the fourth row.
+            float belt = 3.5f * ch;
             if (wall.shop && w >= 32 && h > belt + 5 &&
-                range(.28f * w, .72f * w, belt - 4, belt + 4) < 240) {
+                range(.10f * w, .90f * w, belt - 4, belt + 4) < 240) {
                 const char *names[] = {"HOTEL", "ATLAS", "LUX", "ARCADE", "MUSE"};
                 const char *word = names[wall.id % 5];
-                float cap = min(ch * .65f, w * .47f / Letters::width(word, 1, .26f));
+                float cap = min(ch * .52f, w * .72f / Letters::width(word, 1, .26f));
                 float half = Letters::width(word, cap, .26f) * .5f + 1, mid = w * .5f,
                       front = .031f * w + .35f;
                 b.mat = IRON;
@@ -64,7 +64,7 @@ struct Facades {
                 }
                 // A utility bay at the edge of each setback. The fixed
                 // risers span the wall, fittings are added by floor.
-                bool utility = (i == i1 - 1 || (w > 60 && i == i0)) && w > 18;
+                bool utility = i1 - i0 >= 4 && i == i1 - 1;
                 if (utility && range(a, c, 0, h) < 135) {
                     b.mat = IRON;
                     b.box(a, c, 0, h, .01f, .28f);
@@ -96,18 +96,20 @@ struct Facades {
                     if (dist > 110)
                         continue;
                     b.id = 0;
-                    if (j % 8 == 5) {
+                    if (j % 8 == 3) {
                         b.mat = IRON;
-                        b.box(a, c, v + 1, v + ch - 1, 0, .54f);
+                        b.box(a, c, v + .19f * ch, v + .81f * ch, 0, .54f);
                         if (dist < 76) {
                             b.mat = BRASS;
                             for (int k = -2; k <= 2; k++) {
                                 float u = mid + k * cw * .15f;
-                                b.box(u - .18f, u + .18f, v + 1.35f, v + ch - 1.22f - abs(k) * .74f,
-                                      .52f, .85f, .15f);
+                                b.box(u - .04f * cw, u + .04f * cw, v + .25f * ch,
+                                      v + (.76f - abs(k) * .09f) * ch, .52f, .85f, .15f);
                             }
                             for (int s : {-1, 1})
-                                b.tube({{mid, v + 1, .99f}, {mid + s * .43f * cw, v + 3, .99f}}, .1f);
+                                b.tube({{mid, v + .21f * ch, .99f},
+                                        {mid + s * .43f * cw, v + .45f * ch, .99f}},
+                                       .1f);
                             ornaments++;
                         }
                         continue;
@@ -115,14 +117,14 @@ struct Facades {
                     // The window is set back from a projecting surround.
                     // Reuse unwrapped room UVs so the occupants' lights
                     // agree at both levels of detail.
-                    float l = a + .22f * cw, r = a + .83f * cw, lo = v + .2f * ch, hi = v + .89f * ch;
+                    float l = a + .345f * cw, r = a + .655f * cw, lo = v + .33f * ch, hi = v + .67f * ch;
                     float depth = .15f + .38f * ss(110, 65, dist);
                     b.mat = BRONZE;
                     b.box(l - .19f, l, lo, hi, 0, depth, .05f);
                     b.box(r, r + .19f, lo, hi, 0, depth, .05f);
                     b.box(l - .2f, r + .2f, lo - .24f, lo, 0, depth + .11f, .06f);
                     b.box(l - .2f, r + .2f, hi, hi + .18f, 0, depth, .05f);
-                    float split = lo + .69f * (hi - lo);
+                    float split = lo + .5f * (hi - lo);
                     b.mat = FACADE_GLASS;
                     b.id = wall.id;
                     auto pane = [&](float bottom, float top) {

@@ -88,7 +88,7 @@ with TemporaryDirectory() as folder:
     assert hit["subject"] == "mother" and (miss is None or miss["subject"] != "mother")
     print("Match cut, camera locks, reflections and whale picking passed")
 
-    # The HOTEL sign sits on the second string course of a stepped tower.
+    # The HOTEL sign sits on the fourth row of a stepped tower.
     facade = json.loads(Path("shots/facade.json").read_text())
     facade["render"].update(width=320, height=136)
     shot.write_text(json.dumps(facade))
@@ -105,3 +105,11 @@ with TemporaryDirectory() as folder:
     assert plain["facades"]["triangles"] == 0
     assert (root/"plain").read_bytes() != (root/"hotel").read_bytes()
     print("Facade distance, material geometry and picking passed", near["facades"])
+
+    # The procedural backing must respond to the same floor spacing even
+    # with the optional close mesh turned off.
+    facade["production"]["floorHeightMetres"] = 4.0
+    shot.write_text(json.dumps(facade))
+    taller, = session([dict(close, output=str(root/"taller"))])
+    assert taller["facades"]["triangles"] == 0
+    assert (root/"plain").read_bytes() != (root/"taller").read_bytes()

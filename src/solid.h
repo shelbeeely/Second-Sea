@@ -13,6 +13,7 @@ struct Rig {
     float arch[5]={.8f,.8f,.8f,.8f,1};                     // the entrance: the words on its four arches; its lamps
     V spot,beam,at;                                       // the searchlight: its colour, where it points, where it is
     int reflections=0;
+    float floorPitch=0;
     bool under=false;
     bool dry=false;                                       // no rain on the lamp glass
 };
@@ -183,6 +184,8 @@ struct Shader {
         return hue*(g.city*(.12f+.55f*heart(p))*pools*expf(-max(0.f,p.y)/27))+upper;
     }
     V surface(V p,V q,V d,V n,V flat,P uv,Mat m,uint32_t id,const Instance& I,float dist,int depth){
+        const bool stepped=(m==DECO_WALL||m==FACADE_GLASS)&&g.floorPitch>0;
+        if(m==DECO_WALL)m=CITY;
         V base,emit;float metal=0,gloss=0,power=24;
         float up=clamp(flat.y);
         switch(m){
@@ -305,19 +308,23 @@ struct Shader {
             base=V{.17f,.16f,.135f}*(1+.5f*fbm3(q*.4f,3));gloss=.12f;power=20;
             if(g.under)emit=V{1,.54f,.19f}*(g.gate*g.berth*.55f*(.7f+.6f*fbm3(q*.3f,2)));
             break;
-        case FACADE_GLASS:case CITY:{
+        case DECO_WALL:case FACADE_GLASS:case CITY:{
             // Rows of rooms round a pipe. About a third are lit, warmer toward
             // the heart; too far to resolve, they settle to their average.
             uint32_t k=hash32(id);
-            P grid=roomGrid(id);float cw=grid.x,ch=grid.y,near=heart(p);
+            P grid=roomGrid(id,stepped?g.floorPitch:0);float cw=grid.x,ch=grid.y,near=heart(p);
             float U=uv.x/cw,W=uv.y/ch;int i=int(floorf(U)),j=int(floorf(W));
             float fx=fract(U),fy=fract(W),edge=clamp(dist/2600);
             float glass=m==FACADE_GLASS?1.f:ss(.16f,.27f+edge,fx)*ss(.88f,.77f-edge*.4f,fx)*ss(.16f,.26f+edge,fy)*ss(.94f,.84f-edge*.4f,fy);
+            if(stepped&&m==CITY){
+                float blur=min(.15f,.014f+dist/12000);
+                glass=ss(.31f+blur,.31f-blur,abs(fx-.5f)*2)*ss(.34f+blur,.34f-blur,abs(fy-.5f)*2);
+            }
             uint32_t w=hash32(id*97+i*7919+j*104729);
             const float high=ss(330,600,p.y);        // the tall houses keep their lights on all the way up
             float quarter=.5f+.5f*field.n(i*.31f+id%64,j*.23f),share=(.10f+.54f*quarter)*(.56f+.66f*near+.55f*high);
             float on=rnd(w)<share?.30f+1.35f*sq(rnd(w+5)):0.f;
-            if(j%8==5){on=0;glass=0;}               // string courses
+            if(j%8==(stepped?3:5)){on=0;glass=0;}               // string courses
             V hue=mix(V{.06f,.95f,.50f},V{.40f,1,.70f},rnd(w+1));
             if(rnd(k+4)<.22f)hue=mix(hue,V{.25f,.85f,1},.6f);
             if(rnd(w+2)<.07f+.53f*powf(near,3))hue=mix(V{1,.72f,.32f},V{1,.50f,.17f},rnd(w+6));
@@ -326,7 +333,7 @@ struct Shader {
             emit=hue*(mix(on*glass*flick,share*.27f,far)*(1.75f+1.7f*near+2.6f*high)*g.city)+flood(p,flat);
             // Bring close panes down from skyline exposure to reveal the transom.
             if(m==FACADE_GLASS)emit*=mix(.16f,1.f,ss(30,110,dist/I.mesh->facadeScale));
-            base=V{.046f,.060f,.056f}*(1+.6f*fbm3(q*.05f,3))*(j%8==5?1.5f:1.f);
+            base=V{.046f,.060f,.056f}*(1+.6f*fbm3(q*.05f,3))*(j%8==(stepped?3:5)?1.5f:1.f);
             base*=1-.6f*glass;gloss=.08f*glass;power=40;
             break;}
         case BEACON:{
