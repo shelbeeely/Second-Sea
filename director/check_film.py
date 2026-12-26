@@ -87,3 +87,21 @@ with TemporaryDirectory() as folder:
     hit, miss = session([ray, dict(ray, camera=angle)])
     assert hit["subject"] == "mother" and (miss is None or miss["subject"] != "mother")
     print("Match cut, camera locks, reflections and whale picking passed")
+
+    # The HOTEL sign sits on the second string course of a stepped tower.
+    facade = json.loads(Path("shots/facade.json").read_text())
+    facade["render"].update(width=320, height=136)
+    shot.write_text(json.dumps(facade))
+    close = dict(first, time=2, output=str(root/"hotel"))
+    distant = dict(first, output=str(root/"far"),
+                   camera=dict(position=[735, 104, 2200], target=[735, 104, -1184], fov=45))
+    far, near, sign = session([distant, close, dict(ray, time=2)])
+    assert far["facades"]["triangles"] == 0
+    assert all(n > 0 for n in near["facades"].values()), near
+    assert sign and sign["subject"] == "facade", sign
+    facade["production"]["facadeScale"] = 0
+    shot.write_text(json.dumps(facade))
+    plain, = session([dict(close, output=str(root/"plain"))])
+    assert plain["facades"]["triangles"] == 0
+    assert (root/"plain").read_bytes() != (root/"hotel").read_bytes()
+    print("Facade distance, material geometry and picking passed", near["facades"])

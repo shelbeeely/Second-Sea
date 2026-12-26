@@ -6,6 +6,7 @@ The C++ director and the trailer executable share [the film pipeline](../src/pip
 |---|---|---|
 | [film.json](../shots/film.json) | Reframe the complete image with zoom, pan, roll and exposure | Original five shots, including their timed simulations, transitions, lighting, atmosphere and optical print |
 | [rapture.json](../shots/rapture.json) | Position, target, vertical field of view and roll of the 3D city | Original ray-traced skyline inside the descent, with authored foreground layers |
+| [facade.json](../shots/facade.json) | Approach the HOTEL sign and upper windows | Progressive exterior geometry on stepped Art Deco towers |
 | [bathysphere.json](../shots/bathysphere.json) | Ride just ahead of the hull | The animated dive through the city |
 | [whales.json](../shots/whales.json) | Move alongside the mother | Animated meshes in the production city |
 | [match.json](../shots/match.json) | Move around the eye and lamp | The opening through frame 359 |
@@ -53,6 +54,31 @@ python3 film.py frame 324 --width 640 --shot build/reframed.json -o build/strike
 The mother and calf swim in city coordinates. Their bodies, fins and tails deform before projection and participate in depth tests and ray picks. With the composite enabled, the camera returns to the authored lens over the last 24 frames before frame 1188 so the shot can continue into the bottle. Set `production.returnFrames` to change the duration or use zero to cut directly. The bottle uses its authored camera.
 
 Set `composite` to false for isolated underwater exploration and ray picking. This traces the production city and translated coast meshes together, with underwater haze, scattering, marine snow and optical print. Screen-space foreground effects are omitted in this view. `python3 director/freecam.py shots/rapture.json` drives the production camera at the shot's start frame. It can be slow on CPU. Reduce the JSON dimensions to 320 × 136 for scouting. Full-film framing uses the CLI instead of the viewer.
+
+## Exterior detail
+
+Use [facade.json](../shots/facade.json) to scout the HOTEL exterior. Render frame 1008 to see the sign, then 1056 for a tighter look at the windows.
+
+```sh
+python3 film.py frame 1008 --shot shots/facade.json --width 960 -o build/hotel.png
+build/director shots/facade.json pick 480 204 2
+```
+
+In production city mode, the director reads the setback dimensions and window grid from the original towers. It builds one additional ray-tracing mesh per frame for nearby details. The distance to each wall, row or bay determines its detail. This works in isolated and composite city shots. Imported assets and other building styles keep their existing geometry.
+
+| Approximate range at default scale | Detail introduced |
+|---|---|
+| 24 m | Individually illuminated tube letters and backing on qualifying front walls |
+| 18.5 m | Bronze ribs with rounded edges |
+| 13.5 m | Pipe and conduit runs in edge bays |
+| 11 m | Upper and lower glass panes recessed behind projecting frames |
+| 9 m | Pipe clamps, vent boxes and louvers |
+| 7.6 m | Raised brass relief on reinforcing plates |
+| 6.2 m | Rounded bronze trim and transoms |
+
+Set `production.facadeScale` between 0 and 2. The default is 1. A value of 2 doubles the ranges and increases memory and build time. Zero disables the extra mesh. These are design distances at ten film units per metre, pending scale checks against reference footage. Some parts switch discretely, so review moving shots for visible transitions. The windows reuse the existing room lights and approximate reflections without modeling indoor spaces.
+
+Preview JSON reports generated counts under `facades`, including nearby geometry outside the frame. A pick on the new geometry returns `"subject":"facade"`. The words on the signs are procedural placeholders.
 
 ## Camera locks
 

@@ -7,7 +7,15 @@
 // design pixel when Cut::size is 1. The lamp is the origin, +Y is up and +Z
 // faces the gateway side of the tower. Mean sea level is y = -368.
 
+// Retain the exact wall frame and unwrapped room grid for close director shots.
+struct FacadeWall {
+    V origin,right;
+    float width,height,u,v;
+    uint32_t id;
+    bool shop;
+};
 struct Builder {
+    vector<FacadeWall>* walls=nullptr;
     Mesh& m;
     Mat mat=STONE;
     uint32_t id=0;
@@ -220,6 +228,7 @@ struct Track {
 };
 inline const Track& track(){static const Track t;return t;}
 struct World {
+    vector<FacadeWall> facades;
     Mesh tower,rock,lens,pod,line,doorL,doorR,buoy,tongue,city,spire,heights,floe[4],launch,vessel[5];
     static constexpr float GATE_Z=132,GATE_HALF=33,GATE_SPRING=-318;
     static constexpr float GLOBE=12.2f,LENS_BALL=11.2f,FEET=-98;   // the lamp glass, the lens inside it, the guardian's plinth
@@ -1043,6 +1052,7 @@ struct World {
         auto walls=[&](float x,float z,float y0,float y1){
             b.mat=CITY;const P c[]={{-x,z},{x,z},{x,-z},{-x,-z}};float u=0;
             for(int i=0;i<4;i++){const P p=c[i]+at,q=c[(i+1)%4]+at;const float l=len(q-p);if(i==2&&!fine){u+=l;continue;}
+                if(b.walls)b.walls->push_back({b.to({p.x,y0,p.y}),b.dir({(q.x-p.x)/l,0,(q.y-p.y)/l}),l,y1-y0,u,y0,b.id,i==0&&y0==0});
                 b.tri({p.x,y0,p.y},{q.x,y0,q.y},{q.x,y1,q.y},{u,y0},{u+l,y0},{u+l,y1});b.tri({p.x,y0,p.y},{q.x,y1,q.y},{p.x,y1,p.y},{u,y0},{u+l,y1},{u,y1});u+=l;}
             b.mat=CONCRETE;b.box(at.x-x,at.x+x,y1-1,y1+3,at.y-z,at.y+z,.8f);};
         b.id=id;b.mat=CONCRETE;b.box(at.x-w*1.16f,at.x+w*1.16f,0,h*.035f+5,at.y-w*1.16f,at.y+w*1.16f,1.2f);
@@ -1107,7 +1117,7 @@ struct World {
     void metropolis(bool corked){
         auto fits=[&](P at,float half){return !corked||Kept::holds(at,half);};
         auto land=[&](P at){return Rapture::ground(at);};
-        Builder b(city);
+        Builder b(city);b.walls=&facades;
         for(const Block& k:plan()){
             if(!k.id||!fits(k.at,k.half*1.12f)||(corked&&k.at.y>-130&&k.height>200))continue;       // nothing tall before the names
             RNG r{k.id};V at={k.at.x,0,k.at.y};const float w=k.half;
@@ -1209,7 +1219,7 @@ struct World {
         }
         // One rank stands by itself: see SPIRE. The bottle has more of them along its back wall.
         Builder n(spire);rank(n,{},58,690,40961,40);
-        Builder a(heights);scrapers(a,corked);
+        Builder a(heights);a.walls=&facades;scrapers(a,corked);
     }
     // Only the shots that show the city pay for its million triangles.
     enum Part {COAST,TOWN,KEPT};

@@ -6,7 +6,12 @@
 // Sampling uses integer hashes of pixel, sample and frame. There is no shared
 // mutable state, so a frame is identical on any worker and in any order.
 enum Mat : uint8_t {STONE,BRONZE,BRASS,IRON,PANE,BASALT,HULLRED,LENS,WINDOW,FLAME,DOOR,TUNNEL,PORTHOLE,PILOT,CAGE,
-    CITY,CONCRETE,BEACON,GLASSHOUSE,TUBE,SEABED,NEON,GAUGE,GLOW,SKIN,STATUE,BOARD,PLATE,ARCH,CLEARDOME,GARDEN};
+    CITY,CONCRETE,BEACON,GLASSHOUSE,TUBE,SEABED,NEON,GAUGE,GLOW,SKIN,STATUE,BOARD,PLATE,ARCH,CLEARDOME,GARDEN,FACADE_GLASS};
+
+inline P roomGrid(uint32_t id){
+    uint32_t k=hash32(id);
+    return {3.4f+1.5f*rnd(k),6.2f+2.f*rnd(k+1)};
+}
 
 struct Hit {
     float t=1e30f,u=0,v=0;
@@ -24,6 +29,7 @@ struct Box3 {
 inline float axis(const V& p,int k){return k==0?p.x:k==1?p.y:p.z;}
 
 struct Mesh {
+    float facadeScale=0; // positive on nearby director geometry only
     struct Face {V a,e,f;};                 // corner and two edges
     struct Skin {V n[3];P uv[3];Mat mat;uint32_t id;};
     struct Node {V lo;int first;V hi;int count;};

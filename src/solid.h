@@ -305,14 +305,14 @@ struct Shader {
             base=V{.17f,.16f,.135f}*(1+.5f*fbm3(q*.4f,3));gloss=.12f;power=20;
             if(g.under)emit=V{1,.54f,.19f}*(g.gate*g.berth*.55f*(.7f+.6f*fbm3(q*.3f,2)));
             break;
-        case CITY:{
+        case FACADE_GLASS:case CITY:{
             // Rows of rooms round a pipe. About a third are lit, warmer toward
             // the heart; too far to resolve, they settle to their average.
             uint32_t k=hash32(id);
-            float cw=3.4f+1.5f*rnd(k),ch=6.2f+2.f*rnd(k+1),near=heart(p);
+            P grid=roomGrid(id);float cw=grid.x,ch=grid.y,near=heart(p);
             float U=uv.x/cw,W=uv.y/ch;int i=int(floorf(U)),j=int(floorf(W));
             float fx=fract(U),fy=fract(W),edge=clamp(dist/2600);
-            float glass=ss(.16f,.27f+edge,fx)*ss(.88f,.77f-edge*.4f,fx)*ss(.16f,.26f+edge,fy)*ss(.94f,.84f-edge*.4f,fy);
+            float glass=m==FACADE_GLASS?1.f:ss(.16f,.27f+edge,fx)*ss(.88f,.77f-edge*.4f,fx)*ss(.16f,.26f+edge,fy)*ss(.94f,.84f-edge*.4f,fy);
             uint32_t w=hash32(id*97+i*7919+j*104729);
             const float high=ss(330,600,p.y);        // the tall houses keep their lights on all the way up
             float quarter=.5f+.5f*field.n(i*.31f+id%64,j*.23f),share=(.10f+.54f*quarter)*(.56f+.66f*near+.55f*high);
@@ -324,6 +324,8 @@ struct Shader {
             if(rnd(k+8)<.07f&&rnd(w+7)<.6f)hue=V{.62f,.95f,1};            // some houses burn white
             float flick=rnd(w+3)<.02f?(.6f+.4f*sinf(g.seconds*9+rnd(w+4)*40)):1,far=ss(2000,3800,dist);
             emit=hue*(mix(on*glass*flick,share*.27f,far)*(1.75f+1.7f*near+2.6f*high)*g.city)+flood(p,flat);
+            // Bring close panes down from skyline exposure to reveal the transom.
+            if(m==FACADE_GLASS)emit*=mix(.16f,1.f,ss(30,110,dist/I.mesh->facadeScale));
             base=V{.046f,.060f,.056f}*(1+.6f*fbm3(q*.05f,3))*(j%8==5?1.5f:1.f);
             base*=1-.6f*glass;gloss=.08f*glass;power=40;
             break;}
@@ -409,6 +411,7 @@ struct Shader {
             static const V gas[]={{1,.50f,.09f},{1,.58f,.16f},{1,.24f,.62f},{.10f,1,.56f}},tube[]={{},{.06f,.92f,.50f},{1,.52f,.10f},{1,.10f,.035f},{1,.36f,.05f},{.52f,.40f,1},{1,.84f,.62f},{1,.66f,.22f}};
             const int ink=id/64;const float lone=!ink?3.4f:ink==6?1.75f:2.3f;
             emit=(ink?tube[ink%8]:gas[word])*(lone*on*(.72f+.28f*abs(dot(n,d))));base=V{.05f,.06f,.06f};gloss=.5f;power=70;
+            if(I.mesh->facadeScale>0)emit*=.62f*ss(240,175,dist/I.mesh->facadeScale);
             break;}
         case BOARD:{
             // The fronts the tubes stand on: glass lit from inside, or enamel that
@@ -554,6 +557,19 @@ struct Shader {
                 spec+=w*(.35f*powf(clamp(dot(mirror,l)),power*.6f)*(power+8)*.08f);
             }
         }
+        // A soft wash from the street and a cool rim from above. Test
+        // local shadowing so raised reliefs and pipe clamps read in silhouette.
+        if(I.mesh->facadeScale>0&&(m==BRONZE||m==BRASS||m==IRON)){
+            V l=norm(V{.48f,.81f,.35f});
+            float lit=clamp(dot(n,l));
+            V wash=V{.42f,.28f,.14f}*(g.city*(.3f+.7f*clamp(-n.y)));
+            color+=wash;
+            if(lit>0&&!scene.blocked(from,l,12)){
+                V blue=V{.31f,.64f,.74f}*g.city;
+                color+=blue*lit;
+                spec+=blue*(powf(clamp(dot(mirror,l)),power)*.8f);
+            }
+        }
         if(g.city>0&&(m==CITY||m==CONCRETE||m==SEABED||m==TUBE||m==PLATE||(m==BASALT&&g.lamp<=0&&g.key.x<=0))&&id!=1){
             // The bell is the brightest thing down here and models its neighbours.
             V to=V{World::HEART.x,170,World::HEART.y}-p;float l2=dot(to,to),c=clamp(.12f+.88f*dot(n,to)/sqrtf(l2));
@@ -597,7 +613,7 @@ struct Shader {
             result+=(f0+(white-f0)*(fres*.7f))*(e*mix(.35f,1.f,open));
             result+=spec*mix(V{.05f,.05f,.05f},base,metal)*1.6f;
         }else{
-            if(g.reflections&&m==CITY&&gloss>0){
+            if(g.reflections&&(m==CITY||m==FACADE_GLASS)&&gloss>0){
                 float weight=mix(.0035f,1.f,powf(1-facing,5))*clamp(gloss/.08f);
                 result=mix(result,reflected(from,mirror,flat,400,depth),weight);
             }else result+=env(mirror)*(fres*gloss*2.0f*mix(.3f,1.f,open));

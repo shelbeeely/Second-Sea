@@ -1,6 +1,7 @@
 #pragma once
 #include "render.hpp"
 #include "match.hpp"
+#include "facades.hpp"
 
 namespace city {
 // Compose after all authored layers have been drawn, before the optical print.
@@ -42,6 +43,7 @@ struct Production {
     string mode;
     int first, returnFrames, reflectionSamples;
     bool composite;
+    float facadeScale;
     std::map<std::pair<string, std::array<float, 3>>, ::Mesh> geometry;
 
     explicit Production(const J &scene) {
@@ -49,6 +51,8 @@ struct Production {
         mode = p.value("mode", "layout");
         reflectionSamples = p.value("reflectionSamples", mode == "city" || mode == "match" ? 1 : 0);
         require(reflectionSamples >= 0 && reflectionSamples <= 8, "reflectionSamples must be 0..8");
+        facadeScale = p.value("facadeScale", 1.f);
+        require(facadeScale >= 0 && facadeScale <= 2, "facadeScale must be 0..2");
         first = p.value("start", 0);
         returnFrames = p.value("returnFrames", 24);
         require(returnFrames >= 0 && returnFrames <= 828, "invalid returnFrames");
@@ -125,6 +129,7 @@ struct Production {
             cloud.data = readData<V>(cache + "/sky.bin", Cloud::W * Cloud::H);
         Plate plate(onClock(index), frame.w, cache);
         plate.rig.reflections = reflectionSamples;
+        Facades detail;
         if (mode == "match") {
             require(req.at("op") != "pick", "match has no city depth buffer");
             match(plate, lens(frame, plate.s));
@@ -143,6 +148,7 @@ struct Production {
             if (!composite)
                 plate.c.line = -100;
             auto extra = streets(plate, frame.world, frame.stream, frame.far);
+            detail.build(extra, view.eye, facadeScale);
             Pod pod;
             pod.place(plate, extra);
             if (req.at("op") == "pick") {
@@ -158,7 +164,9 @@ struct Production {
                         {"distance", hit.t},
                         {"instance", hit.inst},
                         {"triangle", hit.tri},
-                        {"subject", pod.name(extra.all[hit.inst].mesh)}};
+                        {"subject", extra.all[hit.inst].mesh == &detail.mesh
+                                        ? "facade"
+                                        : pod.name(extra.all[hit.inst].mesh)}};
             }
             if (composite)
                 plate.split(&extra);
@@ -172,6 +180,7 @@ struct Production {
         return {{"renderer", "production"},
                 {"mode", mode},
                 {"frame", index},
+                {"facades", detail.stats()},
                 {"shot", Cut::names[plate.c.shot]}};
     }
 };

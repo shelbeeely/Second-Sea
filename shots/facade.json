@@ -1,0 +1,10 @@
+{
+  "production": {"mode": "city", "start": 960, "composite": false, "facadeScale": 1, "reflectionSamples": 1},
+  "fps": 24,
+  "render": {"width": 960, "height": 408},
+  "keys": [
+    {"time": 0, "position": [720, 101, -1124], "target": [735, 104, -1184], "fov": 43},
+    {"time": 2, "position": [721, 99, -1156], "target": [735, 104, -1184], "fov": 45},
+    {"time": 4, "position": [728, 112, -1172], "target": [732, 114, -1184], "fov": 45}
+  ]
+}
