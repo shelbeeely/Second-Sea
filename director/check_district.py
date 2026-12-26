@@ -33,6 +33,14 @@ for i in range(bays+1):
     if (i%4 == 0 or i == bays) and abs(i-bays/2)>2:
         mid = x+i*step
         arcade.append([(mid-step-3,mid+step+3),(y-49,y-9),(z-3,z+3)])
+if district.get("reveal"):
+    center=(x+end)/2
+    for side in (-1,1):
+        for k in range(20):
+            t0, t1 = k/20, (k+1)/20
+            left, right = sorted(center+side*(52+88*t) for t in (t0,t1))
+            arcade.append([(left-4,right+4),(y-15-64*t1*t1,y-6),(z-13,z+13)])
+    clearance("Marquee", [[(-526,-365),(383,427),(-511,-350)]])
 clearance("Arcade", arcade)
 towers = []
 for t in district["towers"]:

@@ -235,6 +235,16 @@ void Plate::skyline(const Scene* directed){
         const V d=c.town.ray((i+.5f)*px,(j+.5f)*px);
         lamps[size_t(j)*w+i]=light/spp;pix(i,j)=light/spp+murk.along(c.town.eye,d,reach/spp,through,jitter);
         if(g.waterDepth>0){
+            // Integrate a vertical shaft of scattered light behind the gallery.
+            // Stop at the first opaque surface to keep the bridge in silhouette.
+            const V delta=V{-285,0,-300}-c.town.eye;
+            const float h2=max(.001f,d.x*d.x+d.z*d.z);
+            const float along=min(reach/spp,max(0.f,(delta.x*d.x+delta.z*d.z)/h2));
+            const float radial=sq(delta.x-along*d.x)+sq(delta.z-along*d.z);
+            const float height=c.town.eye.y+along*d.y;
+            const float shaft=expf(-radial/5200)*ss(0,110,along)*ss(680,290,along)
+                *ss(110,390,height)*g.waterDepth;
+            pix(i,j)+=V{.06f,.24f,.22f}*shaft;
             float haze=1-expf(-max(0.f,reach/spp-130)*.0007f*g.waterDepth);
             pix(i,j)+=mix(V{.009f,.064f,.085f},V{.029f,.18f,.185f},ss(900,650,c.town.eye.z))*(haze*day*ss(-.8f,.14f,d.y));
         }

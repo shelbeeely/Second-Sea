@@ -71,13 +71,67 @@ inline void buildArcade(Builder &b, V a, V end, bool gallery=false) {
         b.ball({x+.5f*step,10+rise,0},1.05f,8);
         b.id = 0;
     }
+    if (gallery && span>300) {
+        // Paired curved girders carry the central bays into the flanking towers.
+        // Keep the open center clear for the descent.
+        for (float side : {-1.f,1.f}) for (float z : {-8.f,8.f}) {
+            vector<V> rib;
+            for(int k=0;k<=20;k++){
+                const float t=k/20.f;
+                const float x=span*.5f+side*(52+88*t);
+                const float y=-11-64*t*t;
+                rib.push_back({x,y,z});
+                if(k%4==0 && k>0) {
+                    b.mat=IRON;
+                    b.tube({{x,y,z},{x,-10,z}},1.1f,1.1f,8);
+                }
+            }
+            b.mat=IRON;
+            b.tube(rib,2.5f,3.6f,10);
+            for(auto &v:rib)v.z+=z*.38f;
+            b.mat=BRONZE;
+            b.tube(rib,.62f,.62f,6);
+        }
+        // Quiet strip lights under the handrail leave the glass clear.
+        b.mat=GLOW;b.id=9;
+        for(int i=0;i<bays;i++)
+            b.tube({{i*step+4,-5,11.1f},{(i+1)*step-4,-5,11.1f}},.27f,.27f,6);
+        b.id=0;
+    }
     b.O = {};
     b.yaw(0);
+}
+
+// An oval projecting sign with separate glass tubes, fascia and steel outriggers.
+inline void theaterMarquee(Builder &b) {
+    b.O={-408,405,-391}; b.yaw(.78f);
+    b.mat=IRON;
+    for(float y:{-10.f,10.f})
+        b.tube({{0,y,-4},{0,y,-139}},2,2,8);
+    auto oval=[](float w,float h,float z){
+        vector<V> loop;
+        for(int i=0;i<=48;i++)loop.push_back({w*cosf(TAU*i/48),h*sinf(TAU*i/48),z});
+        return loop;
+    };
+    auto front=oval(53,20,0),back=oval(53,20,-6);
+    b.mat=BRONZE;
+    for(int i=0;i<48;i++){
+        b.tri({0,0,0},front[i],front[i+1]);
+        b.tri({0,0,-6},back[i+1],back[i]);
+        b.quad(front[i],back[i],back[i+1],front[i+1]);
+    }
+    b.mat=GLOW;b.id=9;
+    b.tube(front,1.1f,1.1f,8);
+    b.tube(oval(50,17,1),.55f,.55f,6);
+    Letters::write(b,"FORT FROLIC",{0,0,2},9.f,.8f,11,0,false,.19f);
+    for(float y:{-10.f,10.f})b.tube({{-25,y,1},{25,y,1}},.55f,.55f,6);
+    b.O={};b.yaw(0);b.id=0;b.mat=STONE;
 }
 
 // Reuse the city's stepped tower generator so distant floors share the same scale.
 inline void buildDistrict(Builder &b, const J &district) {
     if (district.value("reveal",false)) {
+        theaterMarquee(b);
         // A broken rock shoulder on the left of the descending vehicle.
         b.mat=BASALT;b.id=47100;
         b.net([](V p){
@@ -121,10 +175,12 @@ inline void buildDistrict(Builder &b, const J &district) {
         b.box(-174,-108,319,325,-315,-304,1);
         b.O={};
         b.mat=IRON;b.id=0;
-        for(int x : {-301,-265}){
+        for(int x : {-258,-250}){
             b.box(x-2,x+2,-70,305,-355,-349,.35f);
             b.tube({{float(x),242,-352},{float(x),303,-347}},1.3f,1.3f,6);
         }
+        // Cantilever the far end over the street to clear Fleet Hall below.
+        b.tube({{-258,272,-352},{-304,296,-352}},1.6f,1.6f,8);
         b.mat=STONE;
     }
     uint32_t id = 47120;

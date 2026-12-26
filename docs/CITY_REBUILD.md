@@ -13,7 +13,7 @@ The shot uses ten units per metre, Y up. Dimensions are art direction estimates 
 | `production.ride.signBaseY` | Shared foundation elevation in city units. At −70 the four trusses sit on bronze-trimmed concrete piers. Omit to retain the legacy legs. |
 | `production.ride.signYaw` | Four angles from −180 to 180 degrees in sign order. Positive yaw turns the face from +Z toward +X. Rails and legs rotate with it. Defaults to zero. |
 | `production.ride.signs` | City-space origins in Finley, Bella Mia’s, Sir Prize, Fleet Hall order. Lettering still comes from the procedural signs. |
-| `production.ride.district.towers` | Each entry gives the base, half-width and body height in film units. Eighteen stepped towers frame the crossing, signs and distant skyline. Crowns project above the body. |
+| `production.ride.district.towers` | Each entry gives the base, half-width and body height in film units. Twenty-one stepped towers frame the crossing, signs and distant skyline. Crowns project above the body. |
 | `district.reveal` | Adds the opening rock, raises the glazed roof by one metre, builds the theater parapet and walking figure, and supplies the dressed station when the OBJ is absent. |
 | `district.dockLight` | Pool of light below the posters, 0–20. This approximates reflected illumination using position in the lock and a tile pattern. |
 | `district.depth` | Extra extinction and blue-green scattered light beyond the foreground. Range 0–3. Zero leaves the original water model in place. |
@@ -33,13 +33,19 @@ The statue has two cool directional accents weighted by surface orientation and 
 
 Run `python3 director/check_lighting.py` with the same dependencies as the district test. It uses reference renders with station power forced on and off to check the 51–55 s timing at 34, 53 and 60.4 s. It also checks that changing the statue illumination affects the 22.7 s frame. It does not determine visual fidelity.
 
+## Walkway and theater sightlines
+
+Two flanking towers break up the long glazed span. Curved iron girders run from 5.2 m to 14 m on either side of the midpoint. Bronze strips follow the outside edges. The clearance check bounds each curve in 20 segments. A third stepped tower fills in the far skyline. The oval Fort Frolic sign uses an original bronze housing, glass lettering and two projecting arms. Its size and location are estimates.
+
+The look targets between 26 and 45 seconds steer the shared vehicle and its beam. The overhead film camera retains its own view. A blue-green light shaft behind the walkway uses the nearest visible depth to limit scattering. Review at 28 and 33 s for the glass and at 42 and 47 s for the theater signs. Compare the sloping deck edge with the footage before adjusting any path positions.
+
 ## District connections
 
-The 18 tower centers form a connected exterior network. The main 54.1 m walkway remains separately keyed to preserve the crossing in the capture. The 19 additional links span 738.0 m in plan between tower centers, including the portions inside tower shells. Thirteen have glazed roofs and six are dim service tubes. These distances describe the model. The footage does not establish exact tunnel lengths.
+The 21 tower centers form a connected exterior network. The main 54.1 m walkway remains separately keyed to preserve the crossing in the capture. The 22 additional links span 792.0 m in plan between tower centers, including the portions inside tower shells. Fifteen have glazed roofs and seven are dim service tubes. These distances describe the model. The footage does not establish exact tunnel lengths.
 
 Each entry in `district.links` uses zero-based `from` and `to` indices into `district.towers`. Keep the indices current if reordering towers. The common Y coordinate is `elevation` in film units. Both landings must be inside the stepped tower bodies. An optional `service: true` switches the crossing to a sagging utility tube. Leave it false for a level arcade. These spans end inside the shells. No traversable interior, pedestrian routing or air boundary is simulated.
 
-Eight towers use `liftPair: true` to add paired shafts with bronze collars to the upper setbacks. Near the district walls, the same distance thresholds as the original towers control recessed windows, trim, ribs, services and shop signs. Both camera modes use the same list of wall surfaces.
+Ten towers use `liftPair: true` to add paired shafts with bronze collars to the upper setbacks. Near the district walls, the same distance thresholds as the original towers control recessed windows, trim, ribs, services and shop signs. Both camera modes use the same list of wall surfaces.
 
 Run `python3 director/check_district.py` after changing the layout. It checks the network for disconnected towers and duplicate edges. For each vehicle sample it rotates the hull center into each link’s local axes, then measures distance to a box including the braces or service tube sag. The result covers the hull against these spans only. Crossings between spans and possible intersections with existing buildings still require a separate review.
 

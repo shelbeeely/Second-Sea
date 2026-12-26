@@ -1,5 +1,13 @@
 # Render Review Log and Acceptance Gates
 
+## Crossing and theater framing, 26 December 2026
+
+Compared the capture with the previous and revised passenger views at 26, 28, 31, 33, 35, 39, 42, 45, 47 and 51 seconds. Review the wide lens at 28, 33, 42 and 47 s separately. The comparison uses 480 × 204 engine frames with two samples per pixel and a 16:9 center crop. The motion check samples the 26–51 s interval at 4 fps. It cannot establish delivery-rate smoothness.
+
+- Towers now frame the central glazed bays. The original path positions, clock and field of view are retained. Eight revised targets change the passenger aim and the direction of the searchlight. The bridge still reads darker than the footage, especially under the deck at 35 s.
+- The first Fort Frolic marquee overlapped Bella Mia’s. Moving Bella Mia’s farther left separates them at 42 and 47 s. A cantilever shifts the walking figure’s supports to the right of the Fleet Hall lettering. The theater composition is still an approximation. Check the right-hand sign scale and walking figure timing in the next pass.
+- Across 1,735 hull positions the smallest sampled gaps are 1.47 m to the walkway assembly and 13.44 m to the marquee envelope. These checks exclude external fittings and do not certify clearance between frames.
+
 ## City reveal and docking pass, 26 December 2026
 
 Compared the capture with the previous and revised passenger frames at 1.8, 4.1, 10, 16, 22.7, 28, 33, 39, 42, 47, 51, 54, 57.4, 60.4, 65 and 68 seconds. The engine inspection uses a center crop of 400 × 170 previews. Compare the wide camera separately at 4.1, 33, 47 and 65 s. The first haze pass also affected that distant camera, so the upper-water scattering now tapers off beyond the descent corridor.

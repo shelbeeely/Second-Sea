@@ -27,12 +27,13 @@ See the [district settings, assumptions and repeatable review](CITY_REBUILD.md).
 - [x] Review sign bearings at 42 and 47 s and test all four sign envelopes against the ride.
 - [x] Seat four sign trusses on independent piers and verify their bounds at two elevations with [mounts.cpp](../tests/mounts.cpp).
 - [x] Clear both side captions at 68 s with the local entrance mesh.
+- [x] Frame the walkway with towers, add curved supports and check the Fort Frolic marquee against the hull path.
 - [~] Compare theater sign scale, lettering, mounting and sightlines with the capture. Repositioned four existing signs.
 - [~] Refine the entrance. Check collar depth, the illuminated inscription and docking artwork with and without local assets.
 - [~] Tune distance haze and searchlight output. Check the light in motion at delivery resolution.
 - [x] Delay station illumination until the approach. Verify the off, ramp and full states in [check_lighting.py](../director/check_lighting.py).
 - [~] Refine the statue lighting at 22.7 s. Side lighting and beam metering are in place. Check the narrower fill on the arms and compare the face with the reference at delivery resolution.
-- [x] Connect 18 arrival towers with 19 additional spans. Check connectivity and hull bounds in `director/check_district.py`.
+- [x] Connect 21 arrival towers with 22 additional spans. Check connectivity and hull bounds in `director/check_district.py`.
 - [x] Review the crossing, eastern towers and theater from [four repeatable freecam views](../shots/district-review.jsonl).
 - [~] Map the legacy tube network and tower footprints outside the arrival district.
 - [ ] Check span-to-span and span-to-building intersections and inspect the ends of each crossing. Check pier intersections with the streets and resolve the Fleet Hall and Neptune’s Bounty overlap from the low inspection view.
