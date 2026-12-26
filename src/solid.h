@@ -14,6 +14,7 @@ struct Rig {
     V spot,beam,at;                                       // the searchlight: its colour, where it points, where it is
     int reflections=0;
     float arrival=0;
+    float waterDepth=0,beamPower=1;
     float floorPitch=0;
     bool under=false;
     bool dry=false;                                       // no rain on the lamp glass
@@ -126,6 +127,15 @@ struct Shader {
             V p=o+d*h.t,q=I.in(p);
             P uv=s.uv[0]*w0+s.uv[1]*h.u+s.uv[2]*h.v;
             Mat m=s.mat;
+            if(m==ARCADE_GLASS&&pass<2){
+                const float grazing=1-clamp(abs(dot(flat,d)));
+                const float weight=mix(.0035f,1.f,powf(grazing,5));
+                glare+=tint*reflected(p+flat*.03f,d-flat*(2*dot(d,flat)),flat,600,depth)*weight;
+                tint=tint*V{.85f,.95f,.97f}*(1-weight);
+                past+=h.t;o=p+d*.03f;h=Hit{};
+                if(!scene.nearest(o,d,h))return glare+tint*env(d);
+                continue;
+            }
             if(m==PANE&&pass<2){
                 n=I.out(norm(q));if(dot(n,flat)<0)n=n*-1;      // a true ball: no facets in its highlight
                 float c1=abs(dot(n,d)),fr=.04f+.96f*powf(1-c1,5);
@@ -533,7 +543,7 @@ struct Shader {
             // Lamplight along the avenue.
             emit+=V{.62f,.42f,.17f}*(g.city*.30f*expf(-sq((q.x-World::HEART.x)/46))*ss(-330,-130,q.z)*(1-steep)*(.55f+.45f*bell((fract((q.z-World::HEART.y-258)/58+.5f)-.5f)*4)));
             break;}
-        case PANE:base=V{.02f,.03f,.03f};gloss=.5f;power=90;break;
+        case ARCADE_GLASS:case PANE:base=V{.02f,.03f,.03f};gloss=.5f;power=90;break;
         }
         if(dot(n,d)>0)n=norm(n-d*(1.02f*dot(n,d)));
         V eye=d*-1,from=p+flat*.03f,mirror=d-n*(2*dot(n,d));
@@ -615,7 +625,7 @@ struct Shader {
             const V to=g.at-p;const float l2=dot(to,to),r=sqrtf(l2);const V l=to/r;const float c=.12f+.88f*clamp(dot(n,l));
             const float on=dot(l*-1,g.beam),cone=.70f*ss(.950f,.985f,on)+.30f*ss(.35f,.98f,on)+.010f;
             if(l2<700*700&&dot(n,l)>0&&!scene.blocked(from,l,r-6)){
-                const V w=g.spot*(cone*c*150000/(l2+5200)*expf(-r/420));
+                const V w=g.spot*(g.beamPower*cone*c*150000/(l2+5200)*expf(-r/420));
                 color+=w;spec+=w*(powf(clamp(dot(mirror,l)),power)*(power+8)*.05f);
             }
         }

@@ -1,7 +1,7 @@
 # Active Production Checklist
 
 **Branch:** `main`  
-**Project state:** The 63-second trailer remains in V2 creative redevelopment. No final master is approved.
+**Project state:** The extended trailer is in city reconstruction. The original 63-second cut remains available. No final master is approved.
 
 **Rule:** Keep this checklist current in the same commit as meaningful production changes. A checked item needs a verifiable artifact or human approval; code existing by itself is not proof.
 
@@ -10,6 +10,20 @@ This is the live execution checklist. [Creative Direction V2](CREATIVE_DIRECTION
 ## 0. What is being worked on now
 
 Kept current with every push. `[x]` is done and tested, `[~]` is begun, `[ ]` is not begun. The work goes on in a cloud session, so every change is pushed at once, to the working branch first.
+
+### City reconstruction
+
+See the [district settings, assumptions and repeatable review](CITY_REBUILD.md).
+
+- [x] Build the first stepped tower group and glazed crossing along the shared route.
+- [x] Check the 1,735 sampled hull positions against the new arcade and towers with [check_district.py](../director/check_district.py).
+- [~] Compare theater sign scale, lettering, mounting and sightlines with the capture. Repositioned four existing signs.
+- [~] Refine the entrance. Check collar depth, the illuminated inscription and docking artwork with and without local assets.
+- [~] Tune distance haze and searchlight output. Check the light in motion at delivery resolution.
+- [ ] Correct early station visibility through the arcade and refine the statue lighting at 22.7 s.
+- [ ] Map the remaining tube connections, tower footprints and district elevations. Replace unsupported spans and check sightlines from freecam.
+- [ ] Extend clearance checks to sign supports, legacy streets, station rings and the hull fittings.
+- [ ] Review a continuous full-resolution pass for window shimmer, beam clipping, depth separation and the apparent size of the craft.
 
 **City director**
 

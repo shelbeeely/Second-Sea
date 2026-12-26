@@ -3,6 +3,7 @@
 #include "match.hpp"
 #include "facades.hpp"
 #include "entrance.hpp"
+#include "district.hpp"
 
 namespace city {
 // Compose after all authored layers have been drawn, before the optical print.
@@ -85,7 +86,12 @@ struct Production {
                 V a = vec(ends.at(0)), b = vec(ends.at(1));
                 require(length(a - b) > 1 && length(a - b) < 2000, "invalid walkway span");
                 Builder builder(bridge);
-                ::World::transit(builder, a, b, 803);
+                if (ride.contains("district")) {
+                    buildArcade(builder, a, b);
+                    buildDistrict(builder, ride.at("district"));
+                } else {
+                    ::World::transit(builder, a, b, 803);
+                }
                 bridge.build();
             }
             if (ride.contains("signs")) {
@@ -195,6 +201,13 @@ struct Production {
                     plate.entranceOverride = &station;
                     instance.mesh = &station;
                 }
+            }
+            if (ride.contains("district")) {
+                const auto &district = ride.at("district");
+                plate.rig.waterDepth = district.value("depth", 1.f);
+                plate.rig.beamPower = district.value("beamPower", 1.f);
+                require(plate.rig.waterDepth >= 0 && plate.rig.waterDepth <= 3 &&
+                        plate.rig.beamPower >= 0 && plate.rig.beamPower <= 4, "invalid district lighting");
             }
             plate.citySamples = samples;
             plate.rig.floorPitch = floorHeight * 10;

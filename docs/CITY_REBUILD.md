@@ -1,0 +1,40 @@
+# Rapture reconstruction
+
+The original trailer camera looks across the waterline. The bathysphere is a moving scale reference within that view. Keep the camera and the 4.8 m hull diameter fixed while comparing buildings. The [active checklist](ACTIVE_CHECKLIST.md) tracks work and review separately.
+
+## Arrival district, first pass
+
+The shot uses ten units per metre, Y up. Dimensions are art direction estimates from the supplied footage. They are not surveyed game coordinates. Edit [arrival.json](../shots/arrival.json) and regenerate the observer configuration with `python3 director/trailer.py`. Both lenses use the same geometry and vehicle clock.
+
+| Setting | Meaning |
+|---|---|
+| `production.ride.walkway` | Two level endpoints. The 54.1 m crossing has 17 bays, a barrel roof, reflective glazing, bronze rails, deck lights and an open central flight corridor. |
+| `production.ride.signs` | City-space origins in Finley, Bella Mia’s, Sir Prize, Fleet Hall order. Lettering still comes from the procedural signs. |
+| `production.ride.district.towers` | Each entry gives the base, half-width and body height in film units. Twelve stepped towers frame the crossing, signs and distant skyline. Crowns project above the body. |
+| `district.depth` | Extra extinction and blue-green scattered light beyond the foreground. Range 0–3. Zero leaves the original water model in place. |
+| `district.beamPower` | Multiplier for searchlight illumination, lens and visible cone from 0–4. The original cabin lamps retain their own output. |
+
+[District geometry](../director/district.hpp) is built once into the ride mesh. Both cameras add it to the skyline. The two layers of glazing use angle-dependent reflection and tinted transmission. This is an exterior approximation with no air simulation. Removing the district object restores the simple transit span and default lighting. The wider city still uses the older tubes.
+
+The [station](../src/entrance.h) adds three recessed seals, clamp heads, fluted jambs and a poster surround when the local entrance OBJ is active. See [asset setup](DIRECTOR.md#lighthouse-entrance). The public fallback retains procedural signage and simpler surroundings. Neither the asset nor the reference footage belongs in Git.
+
+## Reproduce the review
+
+From the repository root with the [director dependencies](DIRECTOR.md) installed, run
+
+```sh
+make director bake
+python3 director/trailer.py
+python3 director/check_district.py
+python3 director/check_arrival.py
+for time in 5 22.7 34 47 57 60.4 65; do
+  build/director build/trailer.json preview build/wide-$time.ppm $time
+  build/director shots/arrival.json preview build/port-$time.ppm $time
+done
+```
+
+Inspect the skyline at 5 s, statue at 22.7, crossing at 34, theater signs at 47, approach at 57, lettering at 60.4 and lock at 65. Compare the center 16:9 area of the onboard image with the trimmed capture. Use the whole cinema frame for the wide view.
+
+The clearance test samples each output frame, using a 2.4 m radius sphere and conservative axis-aligned bounds for the added towers, arcade and braces. It assumes the checked-in east-west crossing. It does not certify continuous clearance between frames, fittings outside the hull, legacy geometry, sign frames or station rings. A collision near 53.4 s in the first layout prompted moving the approach behind the bridge. The second pass keeps the shot times and changes the spatial keys at 54, 55.8 and 56 s.
+
+Keep the entrance legible in the passenger view. In the wide view, check that the moving light can be followed without washing out the windows or competing with the lighthouse. Review these judgments in motion before final approval.

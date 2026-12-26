@@ -88,6 +88,30 @@ struct Entrance : Landmarks {
         for(int e:{-1,1})b.slab(e>0?vector<P>{{4,50},{52,50},{61,56},{64,64},{4,64}}:vector<P>{{-4,50},{-4,64},{-64,64},{-61,56},{-52,50}},-12,-4);
         b.id=DISC;b.ball({0,57,-3},9.5f,20);{vector<V> p;for(int i=0;i<=28;i++)p.push_back({10.5f*sinf(TAU*i/28),57+10.5f*cosf(TAU*i/28),2});b.tube(p,1.4f,-1,7);}
         write(b,"R",{0,57,7},10,1.1f,DISC,0);if(!replaceFinal){write(b,"AD",{-30,57,-3},7.5f,.7f,CARVED+1,0);write(b,"IDEM",{32,57,-3},7.5f,.7f,CARVED+1,0);}
+        if(replaceFinal){
+            // Recessed concentric seals, with clamp heads outside the clear bore.
+            for(int depth : {-8,-21,-35}){
+                b.id=STEEL+3;
+                round_(H+.25f,0,TAU,float(depth),1.3f,72);
+                b.id=RELIEF;
+                for(int j=0;j<24;j++){
+                    const float a=j*TAU/24;
+                    b.ball({H*sinf(a),H*cosf(a),float(depth)+1},.88f,7);
+                }
+            }
+            // Fluted jambs and recessed poster surround at the far end of the lock.
+            for(int e : {-1,1}){
+                for(int j=0;j<3;j++){
+                    const float x=e*(21.f+1.5f*j);
+                    b.id=j==1?RELIEF:CARVED;
+                    b.box(x-.6f,x+.6f,-51,22-5*j,-167,-159+j,.2f);
+                }
+                b.id=RELIEF;
+                b.box(e*12.f-1,e*12.f+1,-44,9,-167,-163,.4f);
+            }
+            b.id=RELIEF;b.box(-13,13,-16,-14,-167,-163,.3f);
+            b.box(-13,13,-44,-42,-167,-163,.3f);
+        }
         // The station: walls that hold the light, a vault of glass over it, two red hangings and a poster
         // between them, two strings of lamps. The line leaves it to the right.
         b.id=CHAMBER;b.quad({-66,-60,-168},{150,-60,-168},{150,66,-168},{-66,66,-168});b.quad({-66,-60,-40},{-66,-60,-168},{-66,66,-168},{-66,66,-40});b.quad({-66,-60,-40},{150,-60,-40},{150,-60,-168},{-66,-60,-168});b.quad({-66,66,-168},{150,66,-168},{150,66,-40},{-66,66,-40});

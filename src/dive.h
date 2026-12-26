@@ -57,7 +57,7 @@ struct Dive {
     // Its searchlight, pale and a little blue, for what it falls on.
     V glow()const{return V{.62f,.88f,1.14f}*(lit?ss(40.0f,41,seconds):0);}
     // What its lamps and its wake add along a ray, up to where the ray ends.
-    V light(V o,V d,float far)const{
+    V light(V o,V d,float far,float beamPower=1)const{
         V sum;const float on=lit?ss(40.0f,41,seconds):0;if(on<=0)return sum;
         const V w=o-head;const float dw=dot(d,w),near=dot(w,w)-dw*dw;
         if(near>sq(420.f))return sum;
@@ -66,7 +66,7 @@ struct Dive {
             const V l=p-o;const float b=dot(l,d);if(b<=0||b>far+6)return;
             const float q=dot(l,l)-b*b;if(q<sq(130))sum+=ink*(core*expf(-q/(r*r))+halo*sq(1/(1+q/200))*ss(sq(130),0,q));};
         for(int k=0;k<2;k++)spot(lamp[k],V{1,.60f,.20f}*on,1.5f,1.9f,.040f);
-        spot(head,V{.74f,.94f,1}*on,1.9f,2.4f,.05f);
+        spot(head,V{.74f,.94f,1}*(on*beamPower),1.9f,2.4f,.05f);
         if(near<sq(170.f))for(int k=0;k<WAKE;k++)if(air[k]>0){
             const V l=bubble[k]-o;const float b=dot(l,d);if(b<=0||b>far)continue;
             const float q=(dot(l,l)-b*b)/sq(air[k]+.5f);if(q<6)sum+=V{.20f,.42f,.38f}*(.55f*expf(-q)*min(1.f,air[k]));}
@@ -74,7 +74,7 @@ struct Dive {
         const float b=dot(d,beam),bw=dot(beam,w),den=max(1e-4f,1-b*b),s=(b*bw-dw)/den,a=(bw-b*dw)/den;
         if(s>0&&a>-2){
             const V m=w+d*s-beam*a;const float r=2.4f+max(0.f,a)*.235f,e=sqrtf(dot(m,m))/r;
-            if(e<1.25f)sum+=V{.42f,.62f,.70f}*(on*.30f*ss(1.25f,.45f,e)*ss(-2,5,a)*expf(-max(0.f,a)/150)/(1+max(0.f,a)/90)*ss(-r,r,far-s)
+            if(e<1.25f)sum+=V{.42f,.62f,.70f}*(on*beamPower*.30f*ss(1.25f,.45f,e)*ss(-2,5,a)*expf(-max(0.f,a)/150)/(1+max(0.f,a)/90)*ss(-r,r,far-s)
                 *(1+.28f*field.f((o.x+d.x*s)*1.3f,(o.y+d.y*s)*1.3f-seconds*22)));
         }
         return sum;

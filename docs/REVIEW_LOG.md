@@ -1,5 +1,11 @@
 # Render Review Log and Acceptance Gates
 
+## Arrival district review, 26 December 2026
+
+The original split-water camera remains the trailer view. Reviewed seven 480 × 204 pairs with two city samples and one reflection sample against the local capture. The [district notes](CITY_REBUILD.md) give times and reproduction commands. The added towers break up the skyline. The crossing now shows a ribbed silhouette where the old tube glowed uniformly. The station remains visible through the crossing earlier than in the reference. The statue still needs better facial definition, and the docking poster remains a placeholder.
+
+The first diagonal brace intruded into the flight corridor. Removed center braces, adjusted the right landing and shifted the approach away from the bridge. The final onboard aim rises across the span at 33–35 s. The minimum sampled hull gaps are 1.47 m at 35.750 s for the arcade and 0.91 m at 23.208 s for the new tower bounds. Both cameras returned identical vehicle poses on all 1,735 frames. The splice and stereo checks passed before the final bridge aim adjustment. Review of the complete moving shot is open.
+
 ## One scale, a crater, and a winter sea — 25 December 2026
 
 | Asked for by the owner | Now |

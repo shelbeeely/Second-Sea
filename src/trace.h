@@ -6,7 +6,7 @@
 // Sampling uses integer hashes of pixel, sample and frame. There is no shared
 // mutable state, so a frame is identical on any worker and in any order.
 enum Mat : uint8_t {STONE,BRONZE,BRASS,IRON,PANE,BASALT,HULLRED,LENS,WINDOW,FLAME,DOOR,TUNNEL,PORTHOLE,PILOT,CAGE,
-    CITY,CONCRETE,BEACON,GLASSHOUSE,TUBE,SEABED,NEON,GAUGE,GLOW,SKIN,STATUE,BOARD,PLATE,ARCH,CLEARDOME,GARDEN,FACADE_GLASS,DECO_WALL};
+    CITY,CONCRETE,BEACON,GLASSHOUSE,TUBE,SEABED,NEON,GAUGE,GLOW,SKIN,STATUE,BOARD,PLATE,ARCH,CLEARDOME,GARDEN,FACADE_GLASS,DECO_WALL,ARCADE_GLASS};
 
 // Screen proportions from the hotel pass. A floor pitch is a design
 // choice in film units. Zero preserves the original trailer grid.

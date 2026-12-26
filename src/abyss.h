@@ -220,11 +220,20 @@ void Plate::skyline(const Scene* directed){
             V col;
             if(!animalHit||!animalHit(m,hit,d,col))col=sh.shade(c.town.eye,d,hit,1);
             col*=expf(-hit.t*murk.sigma*.85f);
+            // Long sightlines lose warm detail first. Keep the near glass clear.
+            if(g.waterDepth>0){
+                const float path=max(0.f,hit.t-110)*g.waterDepth;
+                col=col*V{expf(-path*.00068f),expf(-path*.00019f),expf(-path*.00008f)};
+            }
             float peak=max({col.x,col.y,col.z});col*=min(1.f,5/(peak+1e-5f));
             light+=col;reach+=hit.t;
         }
         const V d=c.town.ray((i+.5f)*px,(j+.5f)*px);
         lamps[size_t(j)*w+i]=light/spp;pix(i,j)=light/spp+murk.along(c.town.eye,d,reach/spp,through,jitter);
+        if(g.waterDepth>0){
+            float haze=1-expf(-max(0.f,reach/spp-130)*.0007f*g.waterDepth);
+            pix(i,j)+=V{.009f,.064f,.085f}*(haze*day*ss(-.65f,.2f,d.y));
+        }
     }
     // Forward scattering: each lamp blooms into the water around it.
     Pyramid soft;soft.build(lamps,w,h,s,8);

@@ -188,7 +188,7 @@ void Plate::drowned(){
     // Its lamps burn into the silt.
     {
         const P o=cam.project(dive.head);
-        box(o.x-300,o.y-150,o.x+300,o.y+330,[&](V& p,float x,float y){if(y>lap(x))p+=dive.light(cam.eye,cam.ray(x,y),stop[&p-img.data()]);});
+        box(o.x-300,o.y-150,o.x+300,o.y+330,[&](V& p,float x,float y){if(y>lap(x))p+=dive.light(cam.eye,cam.ray(x,y),stop[&p-img.data()],g.beamPower);});
     }
     if(sights().sinking(c.t)){                                   // the diver's lamp in the murk
         const Instance i=sights().sink(c.t);const P o=cam.project(i.at+i.y*(47*Sights::DIVER));const float on=ss(-1000,-760,i.at.y);
