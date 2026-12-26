@@ -71,7 +71,7 @@ To be filled in when the branches are together:
 Still open:
 
 - **The owner's verdict on all of it, in motion and with sound.**
-- Nobody here can see the TV or the phone, or hear their speakers. The test clips are for that. How to play them is in the [README](../README.md#versions-for-a-samsung-tv-and-a-pixel-10).
+- Nobody here can see the TV or the phone, or hear their speakers. The test clips are for that. How to play them is in the [README](DELIVERY.md#versions-for-a-samsung-tv-and-a-pixel-10).
 - Whether the TV plays FLAC from a file, and whether VLC on the phone keeps HDR. The clips show both.
 - The full versions wait until the owner asks for them.
 

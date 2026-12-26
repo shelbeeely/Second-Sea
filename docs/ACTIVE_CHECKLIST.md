@@ -25,7 +25,7 @@ Kept current with every push. `[x]` is done and tested, `[~]` is begun, `[ ]` is
 - [x] The North Atlantic in winter: silver overcast, slanting sun in place of the moon, spray, breakers, ice, icebergs (one knocks against the tower), platform ships, sentry launches, trawlers
 - [x] All checks run on the new geometry, and a fast film drawn with them: [run 51703823953](https://github.com/shelbeeely/Second-Sea/actions/runs/51703823953) of `9d3827a`, 1,512 frames, −16.0 LUFS, peak −1.6 dBFS
 - [x] The other documents brought up to date with all of this
-- [x] The owner has seen all of that in a fast film and said yes: `main` is `88640cd` since 2026-12-25
+- [x] The owner has seen all of that in a fast film and said yes: reviewed revision `88640cd` on 2026-12-25
 
 **Samsung 55" Crystal UHD and the soundbar: not finished**
 
@@ -87,7 +87,7 @@ Kept current with every push. `[x]` is done and tested, `[~]` is begun, `[ ]` is
 ## 4. Trailer logo and key art
 
 - [x] Choose the logo. The owner supplied it on 2026-12-22 ([OWNER-01](ASSET_REGISTER.md)).
-- [x] Build it into shot 05 from its own outlines and formulas (`src/sign.h`, `src/title.h`, `tests/sign.cpp`).
+- [x] Build it into shot 04 from its own outlines and formulas (`src/sign.h`, `src/title.h`, `tests/sign.cpp`).
 - [ ] Owner confirms where the image that the outlines were traced from came from.
 - [ ] Owner approves how the sign is staged.
 - [ ] Develop poster/key-art composition centred on the lighthouse and mother/calf.
@@ -133,7 +133,7 @@ No typeface is on screen now: the title is the owner's logo, and the line under 
 - [x] Rebuild the tower, guardian and globe after the owner's pictures of the game's lighthouse.
 - [x] Rebuild the whale to the species of the owner's reference model.
 - [x] End the film on the ocean, the lighthouse and the city in an upright bottle.
-- [x] Play out the bathysphere's way down in shot 05, from outside. It swims free: the track and the bridges are gone, at the owner's request.
+- [x] Play out the bathysphere's way down in shot 04, from outside. It swims free: the track and the bridges are gone, at the owner's request.
 - [x] Lay the city out after the owner's map, on a volcanic seamount ([plan](RAPTURE_MAP.md)).
 - [x] Begin the way down at the dock in the lighthouse and end it at the arches of the Bathysphere Station.
 - [x] Give the bottle the owner's proportions and the BIOSHOCK badge on its neck.
@@ -175,7 +175,7 @@ No typeface is on screen now: the title is the owner's logo, and the line under 
 - [x] Put stereo and 5.1 into every film, for the viewer to choose, tested.
 - [ ] Hear it on a Pixel phone with Pixel Buds 2a, and with Pro or Pro 2 and head tracking.
 - [ ] Render `all`, the eight files, when the owner asks for it.
-- [ ] Render the test clips, `tv-test` and `pixel-test`, and check every value in them ([presets](../README.md#versions-for-a-samsung-tv-and-a-pixel-10)).
+- [ ] Render the test clips, `tv-test` and `pixel-test`, and check every value in them ([presets](DELIVERY.md#versions-for-a-samsung-tv-and-a-pixel-10)).
 - [ ] Owner plays the TV clip on the Samsung with the soundbar: which tracks can be heard, at 24 and at 60 fps, and whether HDR10+ makes a difference.
 - [ ] Owner plays the Pixel clip in VLC: whether HDR stays HDR, the passage with and without speaker compensation, and the water at 120 fps.
 - [ ] Render `tv24`, `tv60` and `archive`, each only when the owner asks for it.
@@ -187,12 +187,12 @@ No typeface is on screen now: the title is the owner's logo, and the line under 
 - [ ] Watch and listen to the complete master; document final approval.
 - [ ] Archive the approved trailer, review materials, tool versions and checksums.
 
-## 9. Release gate — 63-second trailer
+## 10. Release gate — 63-second trailer
 
 - [x] The disclaimer is in the README, the video file, the download package and the inspector, and a test checks the wording.
 - [ ] Every page that shows the film carries the disclaimer, and monetization is off on each platform.
 - [ ] Typography is licensed, integrated, deterministic and approved.
-- [ ] All six shots pass human visual review.
+- [ ] All five shots pass human visual review.
 - [ ] Score and sound design pass A/B and listening review.
 - [ ] Automated technical verification passes on the exact release commit.
 - [ ] Final trailer master and delivery package are independently inspected.
@@ -200,7 +200,7 @@ No typeface is on screen now: the title is the owner's logo, and the line under 
 
 **Do not call the trailer complete until every release-gate item above is checked.** A successful CI run or render is technical evidence, not creative approval.
 
-## 10. Five-minute short release gate
+## 11. Five-minute short release gate
 
 - [ ] Story synopsis, character choices and ending are approved.
 - [ ] Timed beat sheet and animatic total approximately 5:00.

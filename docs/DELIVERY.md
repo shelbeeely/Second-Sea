@@ -1,0 +1,93 @@
+# Trailer delivery
+
+[Back to the project](../README.md) · [Render film](https://github.com/shelbeeely/Second-Sea/actions/workflows/render.yml) · [Workflow source](../.github/workflows/render.yml)
+
+## Choose a render
+
+Run the workflow with `current` for the selected branch or `original` for the 45-second cut. Pushes to `main` default to `fast`. A commit subject starting with `[pixel24]` or `[pixel60]` selects that preset instead. Pull requests run tests and render proofs. Changes confined to Markdown and `review/` skip automatic runs.
+
+| Quality | Output | Internal render |
+|---|---|---|
+| `proofs` | Twelve PNGs, and no film | 1280 × 544 |
+| `fast` | The whole film at 1280 × 544. The usual choice | 1280 × 544 |
+| `master` | The whole film at 1920 × 816 | 2560 × 1088 |
+| `uhd` | The whole film at 3840 × 1632 | 3840 × 1632 |
+| `all` | Eight files: the whole film in four sizes, each as an `.mp4` and for a home cinema | 3840 × 1632 |
+| `pixel24` | Pixel 10 HDR at 2424 × 1080, 24 fps | 4848 × 2160 |
+| `pixel60` | Same output size, interpolated from 24 to 60 fps | 3640 × 1623 |
+
+`all` draws every frame once, in 4K, and makes the other sizes from that:
+
+| Size | `.mp4`, plays everywhere | `.mkv`, for a home cinema |
+|---|---|---|
+| 4K · 3840 × 1632 | Stereo and 5.1, to be chosen in the player | Dolby Digital 5.1, DTS 5.0 and stereo, to be chosen in the player |
+| 1440p · 2560 × 1088 | The same two | The same three |
+| 1080p · 1920 × 816 | The same two | The same three |
+| 720p · 1280 × 544 | The same two | The same three |
+
+The two files of a size show the very same pictures. The 5.1 mix is a mix of its own, not stereo spread out: the sea is all round the listener until the bottle closes over it. DTS is in 5.0 because the free encoder spoils the subwoofer channel. The front speakers have that sound instead, and a receiver sends it on to the subwoofer. `theatre()` in [deliver.py](../deliver.py) has the details. DTS-HD, DTS:X and Dolby Atmos cannot be made with free tools.
+
+## Choosing the sound
+
+Each standard current-cut MP4 has two sound tracks, and whoever is watching picks one in the player's menu for audio:
+
+| Track | For |
+|---|---|
+| **Stereo** | Any speakers and headphones. It is the one that is on at first |
+| **5.1 Surround** | Spatial Audio on a phone, or six speakers |
+
+In VLC the menu is **Audio → Audio track**. A player without such a menu, like most web browsers, plays the stereo track. A website that takes an upload may keep only one of the two.
+
+## Spatial Audio on a Pixel phone
+
+The phone turns the 5.1 track into a room round the listener.
+
+| Earbuds | What the phone does with it |
+|---|---|
+| Pixel Buds 2a | Spatial Audio without head tracking, which Google calls stereo Spatial Audio |
+| Pixel Buds Pro, Pixel Buds Pro 2 | Spatial Audio, and with head tracking the sound stays with the screen when the head turns |
+
+Both need a Pixel 6, Pixel 6 Pro or newer. Switch it on under **Settings → Connected devices →** the earbuds **→ Spatial Audio**. **Head tracking** is a switch of its own there, and is off at first. [Google's page](https://support.google.com/googlepixelbuds/answer/12921041) has the details.
+
+Then choose **5.1 Surround** in the player. Apps built on Android's own player take that track by themselves while Spatial Audio is on. The app has to pass 5.1 on to the phone. Google names streaming apps such as YouTube for this and says nothing about files of one's own, so not every player may do it. None of this has been tried on a phone yet.
+
+## Versions for a Samsung TV and a Pixel 10
+
+Of these two device targets, Actions currently supports only the Pixel 10. They use static HDR10 metadata. Full-length validation and physical playback checks remain open. The table describes delivery targets. Native 60 fps rendering is still planned.
+
+| | Samsung TV | Pixel 10 |
+|---|---|---|
+| Picture | 3840 × 2160, of which the film fills 3840 × 1608 | 2424 × 1080. Drawn larger and scaled down: at 24 fps from 4848 × 2160, at 60 fps from 3640 × 1623 |
+| Shape | 2.39:1, 12 lines trimmed at the top and at the bottom | 2.2444:1. The camera sees a little more above and below, and nothing is cropped |
+| Frame rate | 24 and 60, 180° shutter | 24 or interpolated 60 fps |
+| Video | HEVC Main 10, HDR10, CRF 14–16, peak 50 Mbps | HEVC Main 10, HDR10, CRF 14–16, peak 45 Mbps |
+| Colour | P3 within BT.2020, PQ, 300 nits | P3 within BT.2020, PQ, 2,000 nits |
+| Sound tracks | Soundbar in FLAC 24/48, the same in AAC, Stereo, 5.1 in Dolby Digital | Compensated phone speakers in FLAC 24/48, headphones in FLAC 24/48, 5.1 AAC-LC 48 kHz for Android Spatial Audio |
+| File | `.mkv` | `.mp4` |
+
+The planned presets are `tv24`, `tv60`, `archive` (12-bit 4:4:4 PQ), `tv-test` and `pixel-test`. Use the playback notes below when testing on hardware.
+
+### Playing the TV file
+
+1. Copy the `.mkv` to a USB stick formatted as exFAT or NTFS, and put it into the TV.
+2. On the TV, choose the picture mode **Filmmaker** or **Movie**.
+3. Switch motion smoothing off, for 24 and for 60 fps. Samsung calls it **Auto Motion Plus** or **Picture Clarity**. Otherwise the TV invents pictures of its own, and the difference between the two rates is lost.
+4. Set the digital sound output to **PCM** for the Soundbar track, and switch off any 3D or surround mode on the bar. That track already holds its own.
+5. Pick the sound track in the player's menu. If the FLAC track is silent, take the AAC one.
+
+### Playing the Pixel file
+
+1. Open the `.mp4` in VLC, and hold the phone sideways, full screen.
+2. Switch **Smooth Display** on. For the brightest highlights switch adaptive brightness off and turn the brightness up.
+3. Pick the sound track: **Phone speakers**, **Headphones**, or **5.1** with Pixel Buds and [Spatial Audio](#spatial-audio-on-a-pixel-phone).
+4. If the picture looks flat and grey, the player has turned HDR into ordinary video. Try another player.
+
+These are settings to try. Nobody here has tested them on the devices. The names in the menus differ between Samsung's model years.
+
+## The original cut, local packages and checksums
+
+Choose `current` to render the selected branch, or `original` to render the [original cut](https://github.com/shelbeeely/Second-Sea/tree/original-cut) with the current packaging tools. The original is 45 seconds long, or 1,080 frames, and eight of the stills fall inside it. It has stereo sound only. Each movie must decode, contain every frame, pass timing checks and match the independent stills before upload. A run leaves one download, the film. `all` leaves its eight files, and `proofs` a ZIP of the stills. They expire after 30 days. Save a copy to keep a particular render.
+
+For a local package run `make test && python3 deliver.py fast`. Package contents vary by preset. It writes the video, the disclaimer, a contact sheet, a pre-encode hash for every frame, the source inspector, twelve separately rendered PNGs, the WAVs in stereo and 5.1, cue list, tool versions and checksums to `build/delivery/`. With `proofs` there is no video, contact sheet or list of hashes. Each success replaces the previous package. To spread a render over your own machines, see the notes at the top of [deliver.py](../deliver.py).
+
+To check a download, compare its `sha256sum` with the one in the run summary. To check a local package, run `sha256sum -c SHA256SUMS` inside `build/delivery/`.

@@ -65,7 +65,7 @@ Every film has both mixes, and the viewer chooses. The second is also what a Pix
 
 ## For one device
 
-Two more mixes are made from `build/surround.wav`, for the [versions for a Samsung TV and a Pixel 10](../README.md#versions-for-a-samsung-tv-and-a-pixel-10). Both are stereo, 24 bits, 48 kHz. [PRODUCTION.md](../PRODUCTION.md#two-screens) says what is done to them.
+Two more mixes are made from `build/surround.wav`, for the [versions for a Samsung TV and a Pixel 10](DELIVERY.md#versions-for-a-samsung-tv-and-a-pixel-10). Both are stereo, 24 bits, 48 kHz. [PRODUCTION.md](../PRODUCTION.md#two-screens) says what is done to them.
 
 - **Soundbar** (`soundbar.py`, `build/soundbar.wav`): for a bar 20 inches wide, about 8 feet away. Deep notes are heard through their harmonics, and the sound reaches beyond the ends of the bar.
 - **Phone speakers** (`phone.py`, `build/phone.wav`): bass through harmonics, a limiter for the cracks of thunder, a wider picture that still folds to mono, and gentle compensation for two unequal speakers.
