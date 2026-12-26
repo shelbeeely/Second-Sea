@@ -1,5 +1,11 @@
 # Render Review Log and Acceptance Gates
 
+## Theater supports and dock sightlines, 26 December 2026
+
+The old supports retained the leg lengths of the original skyline. Each new truss meets a stepped deck above the district foundation. The nearest of the four sign boxes is Finley, with 4.49 m of hull clearance across 1,735 samples. This uses tighter measured bounds than the previous review. The difference in reported gap does not measure a change in vehicle position.
+
+The two [support views](../shots/mount-review.jsonl) reveal overlapping Fleet Hall and Neptune’s Bounty lettering from below and a foreground truss in front of Fleet Hall from the Finley pier. Inspect those angles again before choosing exterior shots. At 47 s the passenger can still see Fleet Hall. At 68 s both SHAKE captions clear the jambs after shifting each panel, frame and print 0.5 m outward. These are 640 × 272 previews with the local mesh. Delivery-resolution motion and the dock floor remain open.
+
 ## Passenger framing and theater district, 26 December 2026
 
 At 47 s the full frame reveals the sides of the station. The opt-in rim preserves the center pixels and clears on the next session request. The passenger and film paths still agree at all 1,735 vehicle samples.

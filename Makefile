@@ -19,7 +19,7 @@ preview:
 	python3 film.py movie --width 960 -o build/preview.mp4
 
 # The parts do not depend on each other: `make -j4 test` runs them side by side.
-CHECKS = glow blocking lighthouse lanes sign descent bottle storm scatter
+CHECKS = mounts glow blocking lighthouse lanes sign descent bottle storm scatter
 .PHONY: unit $(CHECKS:%=check-%)
 test: unit $(CHECKS:%=check-%)
 

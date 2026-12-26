@@ -147,9 +147,9 @@ struct Sights : Letters {
     enum Enamel {OXBLOOD,ROSE,FAN,NAVY,STEEL,TEAL,SCARLET};
     static vector<P> arc(P o,float rx,float ry,float from,float to,int n){
         vector<P> p;for(int i=0;i<=n;i++){const float a=mix(from,to,float(i)/n);p.push_back({o.x+rx*sinf(a),o.y+ry*cosf(a)});}return p;}       // 0 is up, and round to the right
-    void neon(){
+    static void neon(Mesh* boards, const float* bases=nullptr){
         for(int k=0;k<4;k++){
-            const Sign& s=SIGNS[k];Builder b(word[k]);b.k=SIZE;const float ground=-s.at.y/SIZE;
+            const Sign& s=SIGNS[k];Builder b(boards[k]);b.k=SIZE;
             // A tube bent through these points; the lower the slot the sooner it lights.
             auto tube=[&](const vector<P>& p,Gas gas,int slot,float r,float z){
                 b.mat=NEON;b.id=gas*64+k*16+slot;
@@ -221,11 +221,38 @@ struct Sights : Letters {
                 low=-59;wide=w-26;
             }
             b.mat=NEON;write(b,s.text,{0,k==2?5.5f:0.f,2.2f},s.cap,s.r,uint32_t((k%2?IVORY*64:0)+k*16),1,s.down,.26f,k==2?11*sq(half/(half+15)):0);
+            // District signs stand on ribbed piers. Keep the original film trusses intact.
+            const float ground=bases?low-52:-s.at.y/SIZE;
+            if(bases){
+                const float base=bases[k]/SIZE;
+                b.mat=CONCRETE;b.id=0;
+                b.box(-wide-3,wide+3,ground-7,ground,-29,-6,1);
+                const int count=s.down?1:3;
+                for(int j=0;j<count;j++){
+                    const float x=count==1?0:(j-1)*wide*.77f;
+                    b.mat=CONCRETE;
+                    b.box(x-11,x+11,base,ground-6,-32,-9,1.5f);
+                    b.box(x-16,x+16,ground-16,ground-7,-34,-7,1);
+                    b.mat=BRONZE;
+                    for(int r=-1;r<=1;r++)
+                        b.box(x+6*r-1,x+6*r+1,base,ground-16,-10,-7,.4f);
+                    for(float y=ground-20;y>base+5;y-=54)
+                        b.box(x-12,x+12,y-2,y,-33,-6,.5f);
+                }
+                b.box(-wide-4,wide+4,ground-5,ground-3,-30,-5,.4f);
+            }
             // What holds it up: rails behind it and legs down to the roofs.
             b.mat=IRON;b.id=0;const V o={0,0,-16};
             for(float y:{low+6,low+30})b.tube({o+V{-wide,y,0},o+V{wide,y,0}},1.5f,1.5f,6);
+            if(bases){
+                // Tie the top rail to the back of the enamel without crossing the face.
+                for(int side:{-1,1}){
+                    const float x=side*.52f*wide,y=low+30;
+                    b.box(x-2,x+2,y-3,y+3,-17,k==3?-7.f:-4.f,.35f);
+                }
+            }
             const int legs=s.down?2:5;for(int i=0;i<legs;i++){const float x=mix(-wide*.94f,wide*.94f,float(i)/(legs-1));b.tube({o+V{x,low+30,0},o+V{x,ground,0}},1.5f,1.5f,6);
-                if(i+1<legs){const float z=mix(-wide*.94f,wide*.94f,float(i+1)/(legs-1));for(float y=low+6;y>ground+40;y-=58){b.tube({o+V{x,y,0},o+V{z,y-58,0}},.8f,.8f,5);b.tube({o+V{z,y,0},o+V{x,y-58,0}},.8f,.8f,5);}}}
+                if(i+1<legs){const float z=mix(-wide*.94f,wide*.94f,float(i+1)/(legs-1));for(float y=low+6;y>ground+40;y-=58){b.tube({o+V{x,y,0},o+V{z,bases?max(ground,y-58):y-58,0}},.8f,.8f,5);b.tube({o+V{z,y,0},o+V{x,bases?max(ground,y-58):y-58,0}},.8f,.8f,5);}}}
         }
     }
     // The air scrapers, their crowns just under the surface, and the northern end of the city.
@@ -307,7 +334,7 @@ struct Sights : Letters {
         Instance i;i.mesh=&world().pod;i.at=o;i.z=norm(z);i.x=norm(cross(V{0,1,0},i.z));i.y=cross(i.z,i.x);return i;
     }
     Sights(){
-        plates();crabs();suit();statue();stops();kelp();neon();
+        plates();crabs();suit();statue();stops();kelp();neon(word);
         {Builder b(quarter);Landmarks::all(b);}
         {Builder b(north);Landmarks::prometheus(b);}
         {Builder b(mouth);Entrance::build(b);}

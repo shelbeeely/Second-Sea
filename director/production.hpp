@@ -47,7 +47,7 @@ struct Production {
     bool composite;
     float facadeScale, floorHeight;
     J ride;
-    ::Mesh bridge, station;
+    ::Mesh bridge, station, mounted[4];
     vector<FacadeWall> districtWalls;
     int samples;
     bool riding() const { return !ride.is_null(); }
@@ -107,6 +107,15 @@ struct Production {
                 }
                 for (auto &v : ride.at("signs"))
                     (void)vec(v);
+                if (ride.contains("signBaseY")) {
+                    float bases[4];
+                    for (int k=0;k<4;k++) {
+                        bases[k]=ride.at("signBaseY").get<float>()-vec(ride.at("signs")[k]).y;
+                        require(bases[k] < -160 && bases[k] > -2000, "invalid sign foundation depth");
+                    }
+                    Sights::neon(mounted, bases);
+                    for (auto &board : mounted) board.build();
+                }
             }
         }
         require(!composite || mode == "city", "composite requires city mode");
@@ -185,6 +194,7 @@ struct Production {
         if (cloud.data.empty())
             cloud.data = readData<V>(cache + "/sky.bin", Cloud::W * Cloud::H);
         Plate plate(onClock(index), frame.w, cache);
+        plate.rig.dockArt = !station.face.empty();
         plate.rig.reflections = reflectionSamples;
         Facades detail;
         if (riding()) {
@@ -219,7 +229,6 @@ struct Production {
                         "invalid station timing or statue light");
                 plate.rig.stationPower = ss(start, end, req.value("time", 0.f));
                 plate.rig.sculptureLight = key;
-                plate.rig.dockArt = !station.face.empty();
                 plate.rig.waterDepth = district.value("depth", 1.f);
                 plate.rig.beamPower = district.value("beamPower", 1.f);
                 require(plate.rig.waterDepth >= 0 && plate.rig.waterDepth <= 3 &&
@@ -239,7 +248,7 @@ struct Production {
                     for (auto &i : s.all)
                         for (int k = 0; k < 4; k++)
                             if (i.mesh == &sights().word[k])
-                                i = ::Instance::turned(*i.mesh, vec(ride.at("signs").at(k)),
+                                i = ::Instance::turned(mounted[k].face.empty() ? *i.mesh : mounted[k], vec(ride.at("signs").at(k)),
                                     ride.contains("signYaw") ? ride.at("signYaw").at(k).get<float>()*PI/180 : 0.f);
                 if (observer) detail.build(s, plate.c.town.eye, facadeScale, plate.rig.floorPitch, districtWalls);
             };

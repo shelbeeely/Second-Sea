@@ -395,7 +395,7 @@ struct Shader {
                 if(u.y<-34)lit=V{.30f,.030f,.020f}*(1+.5f*wear);          // the red carpet
                 emit=lit*(open*(1-.4f*ss(.4f,1,abs(n.x))));base=V{.03f,.06f,.05f};}
             else if(g.dockArt && id<34){
-                const P xy={dot(to,Entrance::side())-(int(id)-32)*30.f,
+                const P xy={dot(to,Entrance::side())-(int(id)-32)*Entrance::AD_OFFSET,
                             dot(to,Entrance::top())+(id==32?29.f:27.f)};
                 emit=lockPrint(xy,id==32,wear)*(.68f*open);
             }
