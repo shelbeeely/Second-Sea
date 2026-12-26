@@ -29,7 +29,7 @@ struct Entrance : Landmarks {
     static void sloped(Builder& b){b.O=RIM;b.k=1;b.X=side();b.Z=ahead();b.Y=top();}
     static void plumb(Builder& b){b.O=RIM;b.k=1;b.X=side();b.Y={0,1,0};b.Z=cross(b.X,b.Y);}
     static void inward(Builder& b){b.O=RIM;b.k=1;b.X=side();b.Y=ahead();b.Z=cross(b.X,b.Y);}   // for what is turned about the line of sight
-    static void build(Builder& b,bool replaceFinal=false){
+    static void build(Builder& b,bool replaceFinal=false,bool proceduralLetters=false){
         b.mat=ARCH;
         auto round_=[&](float R,float a0,float a1,float z,float r,int n){vector<V> p;for(int i=0;i<=n;i++){const float a=mix(a0,a1,float(i)/n);p.push_back({R*sinf(a),R*cosf(a),z});}b.tube(p,r,-1,8);};
         sloped(b);
@@ -41,7 +41,7 @@ struct Entrance : Landmarks {
             b.id=STEEL+k;round_(high,-open,open,z-4,1.5f,64);round_(low,-open,open,z-4,1.5f,64);
             for(int e:{-1,1})b.tube({{low*sinf(e*wide),low*cosf(e*wide),z-4},{high*sinf(e*wide),high*cosf(e*wide),z-4}},1.9f,1.9f,7);
             for(int e:{-1,1})for(int i=0;i<=6;i++){const float a=e*mix(open,wide+.16f,i/6.f);b.tube({{low*sinf(a),low*cosf(a),z-4},{high*sinf(a),high*cosf(a),z-4}},1.5f,1.5f,6);}
-            if(replaceFinal&&k==ARCHES-1)continue;
+            if(replaceFinal&&!proceduralLetters&&k==ARCHES-1)continue;
             b.id=LETTER+k;round(b,WORDS[k],{0,0,z+1},{1,0,0},{0,1,0},R,cap,cap*.082f,0,gap);
         }
         // Great curved arms come down from the towers on either side and hold them, with a lamp here and there.
@@ -133,7 +133,8 @@ struct Entrance : Landmarks {
         plumb(b);b.id=STONE_;
         auto block=[&](float x0,float x1,float y0,float y1,float z0,float z1){b.id=STONE_;b.box(x0,x1,y0,y1,z0,z1,1.6f);};
         // Round the way in it is left open, and behind the front on the right, where the ball draws aside to its berth.
-        const float Q=LAMPS+7;block(-100,-Q,-300,186,-120,-22);block(Q,100,-300,-95,-120,-22);block(Q,100,75,186,-120,-22);block(Q,100,-95,75,-40,-22);block(-Q,Q,Q,186,-120,-22);block(-Q,Q,-300,-Q,-120,-22);
+        const float Q=LAMPS+7;block(-100,-Q,-300,186,-120,-22);block(Q,100,-300,-95,-120,-22);block(Q,100,75,186,-120,-22);block(Q,100,-95,75,-40,-22);block(-Q,Q,Q,186,-120,-22);// The horizontal plinth used to project through the sloping chamber floor.
+        block(-Q,Q,-300,replaceFinal?-98.f:-Q,-120,-22);
         block(-78,78,186,226,-120,-30);block(-52,52,226,256,-120,-38);block(-24,24,256,280,-116,-46);
         for(int e:{-1,1})for(int i=0;i<3;i++){const float x=e*(82.f+7*i);block(x-2.4f,x+2.4f,-300,204.f-16*i,-30,-15.f+2*i);}
         for(int e:{-1}){

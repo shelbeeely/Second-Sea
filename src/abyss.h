@@ -223,6 +223,10 @@ void Plate::skyline(const Scene* directed){
             // Long sightlines lose warm detail first. Keep the near glass clear.
             if(g.waterDepth>0){
                 const float path=max(0.f,hit.t-110)*g.waterDepth;
+                // Brighter upper water scatters the distant skyline behind the rock.
+                const float veil=ss(335,530,c.town.eye.y)*ss(110,450,c.town.eye.z)*ss(900,650,c.town.eye.z);
+                const float scatter=veil*(1-expf(-max(0.f,path-160)*.0036f));
+                col=mix(col,V{.065f,.29f,.32f}*(.65f+.35f*ss(-.35f,.10f,d.y)),scatter);
                 col=col*V{expf(-path*.00068f),expf(-path*.00019f),expf(-path*.00008f)};
             }
             float peak=max({col.x,col.y,col.z});col*=min(1.f,5/(peak+1e-5f));
@@ -232,7 +236,7 @@ void Plate::skyline(const Scene* directed){
         lamps[size_t(j)*w+i]=light/spp;pix(i,j)=light/spp+murk.along(c.town.eye,d,reach/spp,through,jitter);
         if(g.waterDepth>0){
             float haze=1-expf(-max(0.f,reach/spp-130)*.0007f*g.waterDepth);
-            pix(i,j)+=V{.009f,.064f,.085f}*(haze*day*ss(-.65f,.2f,d.y));
+            pix(i,j)+=mix(V{.009f,.064f,.085f},V{.029f,.18f,.185f},ss(900,650,c.town.eye.z))*(haze*day*ss(-.8f,.14f,d.y));
         }
     }
     // Forward scattering: each lamp blooms into the water around it.

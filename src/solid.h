@@ -17,7 +17,7 @@ struct Rig {
     float arrival=0;
     float stationPower=1, sculptureLight=0;
     bool dockArt=false;
-    float waterDepth=0,beamPower=1;
+    float waterDepth=0,beamPower=1,dockLight=0;
     float floorPitch=0;
     bool under=false;
     bool dry=false;                                       // no rain on the lamp glass
@@ -420,6 +420,14 @@ struct Shader {
                     emit+=V{.22f,.62f,1}*(g.arrival*1.8f*bell((g.seconds-57.46f)*11)*bell(dx/9)*bell(dy/11));
                 }
             }
+            if((id==30 || id==20 || id==16) && g.dockLight>0){
+                const float x=dot(to,Entrance::side()),y=dot(to,Entrance::top());
+                const float z=dot(to,Entrance::ahead());
+                // Reflected light breaks across the tile joints below the coffee panel.
+                const float pool=expf(-sq(x/16)-sq((y+46)/15)-sq((z+151)/60));
+                const float seam=ss(.01f,.06f,abs(fract((y+z)/7)-.5f));
+                emit+=V{.63f,1.f,.81f}*(pool*open*g.dockLight*(.6f+.4f*seam)*(.9f+.3f*wear));
+            }
             // Approach relay controls the lamps, never visibility of the mesh.
             emit*=g.stationPower;
             break;}
@@ -646,7 +654,8 @@ struct Shader {
             const V to=g.at-p;const float l2=dot(to,to),r=sqrtf(l2);const V l=to/r;const float c=.12f+.88f*clamp(dot(n,l));
             const float on=dot(l*-1,g.beam),cone=.70f*ss(.950f,.985f,on)+.30f*ss(.35f,.98f,on)+.010f;
             if(l2<700*700&&dot(n,l)>0&&!scene.blocked(from,l,r-6)){
-                const V w=g.spot*(g.beamPower*cone*c*150000/(l2+5200)*expf(-r/420));
+                const float meter=g.waterDepth>0 ? mix(.09f,1.f,ss(70,195,r)) : 1.f;
+                const V w=g.spot*(meter*g.beamPower*cone*c*150000/(l2+5200)*expf(-r/420));
                 color+=w;spec+=w*(powf(clamp(dot(mirror,l)),power)*(power+8)*.05f);
             }
         }

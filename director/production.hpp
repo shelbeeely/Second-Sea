@@ -44,7 +44,7 @@ struct Framing {
 struct Production {
     string mode;
     int first, returnFrames, reflectionSamples;
-    bool composite;
+    bool composite, importedLetters=false;
     float facadeScale, floorHeight;
     J ride;
     ::Mesh bridge, station, mounted[4];
@@ -78,17 +78,24 @@ struct Production {
             else
                 require(p.value("allowProceduralEntrance", false), "missing entrance OBJ " + path.string());
         }
+        importedLetters = !station.face.empty();
         if (riding()) {
             require(ride.is_object() && mode == "city" && !composite && !scene.contains("lock"),
                     "ride requires an isolated city camera");
             require(filmRide() || ride.value("view", "passenger") == "passenger", "unknown ride view");
+            if (!importedLetters && ride.contains("district") && ride.at("district").value("reveal",false)) {
+                // CI has no private OBJ. Keep the same lock and generate the lettering.
+                Builder lock(station);
+                Entrance::build(lock, true, true);
+                station.build();
+            }
             if (ride.contains("walkway")) {
                 auto ends = ride.at("walkway");
                 V a = vec(ends.at(0)), b = vec(ends.at(1));
                 require(length(a - b) > 1 && length(a - b) < 2000, "invalid walkway span");
                 Builder builder(bridge);
                 if (ride.contains("district")) {
-                    buildArcade(builder, a, b);
+                    buildArcade(builder, a, b, ride.at("district").value("reveal", false));
                     builder.walls = &districtWalls;
                     buildDistrict(builder, ride.at("district"));
                 } else {
@@ -229,6 +236,8 @@ struct Production {
                         "invalid station timing or statue light");
                 plate.rig.stationPower = ss(start, end, req.value("time", 0.f));
                 plate.rig.sculptureLight = key;
+                plate.rig.dockLight = district.value("dockLight",0.f);
+                require(plate.rig.dockLight>=0 && plate.rig.dockLight<=20,"invalid dock light");
                 plate.rig.waterDepth = district.value("depth", 1.f);
                 plate.rig.beamPower = district.value("beamPower", 1.f);
                 require(plate.rig.waterDepth >= 0 && plate.rig.waterDepth <= 3 &&
@@ -338,7 +347,7 @@ struct Production {
                 {"mode", mode},
                 {"frame", index},
                 {"facades", detail.stats()},
-                {"entrance", station.face.empty() ? "procedural" : "INTO_CITY"},
+                {"entrance", importedLetters ? "INTO_CITY" : "procedural"},
                 {"shot", Cut::names[plate.c.shot]}};
     }
 };

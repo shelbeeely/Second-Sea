@@ -3,7 +3,7 @@
 
 namespace city {
 // City coordinates, ten units per metre. The ride crosses under the middle bays.
-inline void buildArcade(Builder &b, V a, V end) {
+inline void buildArcade(Builder &b, V a, V end, bool gallery=false) {
     const float span = length(end - a);
     require(span > 120 && abs(a.y - end.y) < .01f, "arcade needs a level span over 12 m");
     b.O = a;
@@ -11,11 +11,13 @@ inline void buildArcade(Builder &b, V a, V end) {
     b.Z = cross(b.X, b.Y);
     const int bays = max(4, int(round(span / 32)));
     const float step = span / bays;
+    // Raise the spring line above the deck without lowering the underside.
+    const float rise = gallery ? 10.f : 0.f;
     b.mat = IRON;
     b.box(0, span, -10, -7, -12, 12);
     for (int e : {-1, 1}) {
         const float z = 10.f * e;
-        for (float y : {-12.f, -5.f, 4.f})
+        for (float y : {-12.f, -5.f, 4.f+rise})
             b.box(0, span, y-1, y+1, z-1, z+1);
         b.mat = BRASS;
         b.tube({{0,0,z},{span,0,z}}, .48f, .48f, 7);
@@ -28,11 +30,22 @@ inline void buildArcade(Builder &b, V a, V end) {
         vector<V> hoop{{x,-11,-10}};
         for (int j=0; j<=12; ++j) {
             float u = PI*j/12;
-            hoop.push_back({x,4+10*sinf(u),-10*cosf(u)});
+            hoop.push_back({x,4+rise+10*sinf(u),-10*cosf(u)});
         }
         hoop.push_back({x,-11,10});
         b.mat = IRON;
         b.tube(hoop,width,width,8);
+        if (gallery) {
+            for (float z : {-10.f,10.f}) {
+                b.mat=BRONZE;
+                for (float dir : {-1.f,1.f}) {
+                    if (x+dir*6<0 || x+dir*6>span) continue;
+                    b.tube({{x,7,z},{x+dir*2,12,z},{x+dir*6,14,z}},.9f,.7f,6);
+                }
+                b.box(x-1.6f,x+1.6f,-7,-2,z-1.5f,z+1.5f,.25f);
+            }
+            b.mat=IRON;
+        }
         if (pier) {
             b.box(x-3,x+3,-15,-9,-13,13);
             // Leave the flight corridor clear of all diagonal members.
@@ -50,12 +63,12 @@ inline void buildArcade(Builder &b, V a, V end) {
         }
         b.mat = BRONZE;
         for (float z : {-7.f,0.f,7.f}) {
-            float y = 4+sqrtf(100-z*z);
+            float y = 4+rise+sqrtf(100-z*z);
             b.tube({{x,y,z},{x+step,y,z}},.65f,.65f,6);
         }
         b.mat = GLOW;
         b.id = 9;
-        b.ball({x+.5f*step,10,0},1.05f,8);
+        b.ball({x+.5f*step,10+rise,0},1.05f,8);
         b.id = 0;
     }
     b.O = {};
@@ -64,6 +77,56 @@ inline void buildArcade(Builder &b, V a, V end) {
 
 // Reuse the city's stepped tower generator so distant floors share the same scale.
 inline void buildDistrict(Builder &b, const J &district) {
+    if (district.value("reveal",false)) {
+        // A broken rock shoulder on the left of the descending vehicle.
+        b.mat=BASALT;b.id=47100;
+        b.net([](V p){
+            V q=p-V{121,539,548};
+            float edge=max({abs(q.x)-98,abs(q.y)-107,abs(q.z)-80});
+            return edge+10*fbm3(p*.044f,4)+3*fbm3(p*.19f,3);
+        },{7,418,451},{235,660,642},4);
+        // The approach rises over the cornice. The wall hides the lock from below.
+        b.mat=CONCRETE;
+        b.box(-245,-94,-70,324,-316,-302,2);
+        b.mat=BRONZE;
+        b.box(-246,-93,321,325,-318,-301,.7f);
+        for(int x=-241;x<-99;x+=13)
+            b.box(x-1,x+1,0,322,-303,-300,.45f);
+        // Fluted right abutment above the parapet, clear of the central approach.
+        b.mat=CONCRETE;
+        b.box(-165,-94,324,483,-334,-305,1.5f);
+        b.mat=BRONZE;
+        for(int x=-160;x<-94;x+=11)
+            b.box(x-1,x+1,324,484,-307,-304,.35f);
+        // A projecting marquee with a walking figure in warm glass tubing.
+        b.mat=IRON;
+        b.O={-138,-26,-43};
+        b.box(-175,-107,324,437,-315,-304,1);
+        b.mat=NEON;b.id=6*64;
+        auto line=[&](vector<V> path){ b.tube(path,.94f,.94f,8); };
+        line({{-168,335,-302},{-144,375,-302},{-117,341,-302},{-124,337,-302},
+              {-145,361,-302},{-161,331,-302},{-168,335,-302}});
+        line({{-145,375,-302},{-138,403,-302},{-130,400,-302},{-136,365,-302}});
+        line({{-166,380,-302},{-155,400,-302},{-137,402,-302},{-121,387,-302},{-110,404,-302}});
+        vector<V> head;
+        for(int i=0;i<=24;i++)head.push_back({-132+8*cosf(TAU*i/24),416+8*sinf(TAU*i/24),-302});
+        line(head);
+        // Brim, cuff and jacket lapels.
+        line({{-145,421,-302},{-120,421,-302}});
+        line({{-140,422,-302},{-138,429,-302},{-126,429,-302},{-124,422,-302}});
+        line({{-150,400,-302},{-143,385,-302},{-136,402,-302}});
+        line({{-163,386,-302},{-158,383,-302}});
+        line({{-116,400,-302},{-110,396,-302}});
+        b.mat=IRON;
+        b.box(-174,-108,319,325,-315,-304,1);
+        b.O={};
+        b.mat=IRON;b.id=0;
+        for(int x : {-301,-265}){
+            b.box(x-2,x+2,-70,305,-355,-349,.35f);
+            b.tube({{float(x),242,-352},{float(x),303,-347}},1.3f,1.3f,6);
+        }
+        b.mat=STONE;
+    }
     uint32_t id = 47120;
     for (const auto &tower : district.at("towers")) {
         V base = vec(tower.at("base"));

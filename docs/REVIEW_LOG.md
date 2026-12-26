@@ -1,5 +1,14 @@
 # Render Review Log and Acceptance Gates
 
+## City reveal and docking pass, 26 December 2026
+
+Compared the capture with the previous and revised passenger frames at 1.8, 4.1, 10, 16, 22.7, 28, 33, 39, 42, 47, 51, 54, 57.4, 60.4, 65 and 68 seconds. The engine inspection uses a center crop of 400 × 170 previews. Compare the wide camera separately at 4.1, 33, 47 and 65 s. The first haze pass also affected that distant camera, so the upper-water scattering now tapers off beyond the descent corridor.
+
+- The foreground rock and six additional towers delay the skyline reveal. The opening still needs the overhead structure seen in the capture.
+- The glazed crossing has a taller roof and bronze knee braces. Finley moved toward the opening district. A walking figure now occupies the right of the theater view. The parapet hides part of the station until the vehicle rises. Some of the arch remains visible earlier than in the capture.
+- The old horizontal plinth intersected the sloping chamber floor. Lowering it exposes the light beneath the posters. The light is a shader approximation. Check its brightness and the size of the lamp ring in motion.
+- Sampled hull gaps to the new rock and theater bounds are 0.47 m and 0.66 m. These are hull-only checks at 24 fps. The path and both lenses are unchanged.
+
 ## Gameplay comparison and delivery, 26 December 2026
 
 Reviewed the 41 passenger keys and an additional 47 s still against the local 72.283 s capture. The review uses a 16:9 center crop, reduced sampling and the local entrance mesh. The gameplay includes the port while the passenger render leaves it off. Compare the center landmarks first.

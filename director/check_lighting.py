@@ -11,7 +11,7 @@ prod = config["production"]
 prod.update(citySamples=1, reflectionSamples=0)
 prod["intoCityObj"] = str((source.parent / prod["intoCityObj"]).resolve())
 lights = prod["ride"]["district"]
-times = [22.7, 34, 53, 60.4]
+times = [22.7, 34, 53, 60.4, 65]
 
 def render(folder, start, end, statue):
     lights.update(stationStart=start, stationFull=end, statueLight=statue)
@@ -38,4 +38,7 @@ with TemporaryDirectory() as tmp:
     assert normal[2] != off[2] and normal[2] != on[2], "missing ramp"
     assert normal[3] == on[3] != off[3], "station not fully lit"
     assert normal[0] != render(folder, 51, 55, 0)[0], "statue light had no effect"
-    print("Statue lighting and station off, ramp and fully lit comparisons passed")
+    lights["dockLight"] = 0
+    dim = render(folder, 51, 55, key)
+    assert dim[0] == normal[0] and sum(dim[4]) < sum(normal[4]), "dock pool"
+    print("Dock pool, statue lighting and station off, ramp and fully lit comparisons passed")

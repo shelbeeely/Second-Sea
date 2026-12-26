@@ -10,11 +10,13 @@
       "view": "passenger",
       "port": false,
       "walkway": [[-465, 376, -171], [76, 376, -171]],
-      "signs": [[-305, 417, -407], [-679, 461, -474], [-547, 348, -398], [-429, 249, -460]],
-      "signYaw": [22, 45, 44, 32],
+      "signs": [[93, 511, 387], [-679, 461, -474], [-547, 348, -398], [-429, 249, -460]],
+      "signYaw": [28, 45, 44, 8],
       "signBaseY": -70,
       "district": {
-        "depth": 0.72,
+        "depth": 0.95,
+        "reveal": true,
+        "dockLight": 10,
         "beamPower": 1.35,
         "statueLight": 5.6,
         "stationStart": 51,
@@ -31,7 +33,13 @@
           {"base": [-420, -70, -1040], "halfWidth": 74, "height": 823, "liftPair": true},
           {"base": [-820, -70, -1100], "halfWidth": 95, "height": 790},
           {"base": [-1110, -70, -920], "halfWidth": 70, "height": 768, "liftPair": true},
-          {"base": [460, -70, -1170], "halfWidth": 83, "height": 800}
+          {"base": [460, -70, -1170], "halfWidth": 83, "height": 800},
+          {"base": [64, -70, 341], "halfWidth": 46, "height": 680, "liftPair": true},
+          {"base": [315, -70, 205], "halfWidth": 31, "height": 640},
+          {"base": [-160, -70, 177], "halfWidth": 64, "height": 610},
+          {"base": [-365, -70, 85], "halfWidth": 54, "height": 728, "liftPair": true},
+          {"base": [-646, -70, -95], "halfWidth": 57, "height": 710},
+          {"base": [-27, -70, -370], "halfWidth": 51, "height": 670, "liftPair": true}
         ],
         "links": [
           {"from": 0, "to": 3, "elevation": 174, "service": false},
@@ -46,7 +54,13 @@
           {"from": 5, "to": 1, "elevation": 282, "service": false},
           {"from": 2, "to": 8, "elevation": 197, "service": false},
           {"from": 2, "to": 4, "elevation": 105, "service": true},
-          {"from": 3, "to": 5, "elevation": 186, "service": true}
+          {"from": 3, "to": 5, "elevation": 186, "service": true},
+          {"from": 12, "to": 14, "elevation": 338, "service": false},
+          {"from": 13, "to": 5, "elevation": 288, "service": true},
+          {"from": 14, "to": 15, "elevation": 391, "service": false},
+          {"from": 15, "to": 0, "elevation": 280, "service": true},
+          {"from": 16, "to": 4, "elevation": 449, "service": false},
+          {"from": 17, "to": 1, "elevation": 239, "service": false}
         ]
       },
       "portWidth": 1.53,

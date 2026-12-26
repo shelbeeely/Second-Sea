@@ -28,7 +28,7 @@ x,y,z = a
 end = b[0]
 bays = max(4, math.floor((end-x)/32+.5))
 step = (end-x)/bays
-arcade = [[(x-3,end+3),(y-15,y+16),(z-13,z+13)]]
+arcade = [[(x-3,end+3),(y-15,y+26),(z-13,z+13)]]
 for i in range(bays+1):
     if (i%4 == 0 or i == bays) and abs(i-bays/2)>2:
         mid = x+i*step
@@ -40,6 +40,11 @@ for t in district["towers"]:
     radius = 1.2*t["halfWidth"]
     towers.append([(x-radius,x+radius),(y,y+t["height"]+radius),(z-radius,z+radius)])
 clearance("Towers", towers)
+if district.get("reveal"):
+    clearance("Rock", [[(7,239),(418,664),(451,646)]])
+    clearance("Theater", [[(-246,-93),(-70,325),(-318,-300)],
+                          [(-166,-93),(324,485),(-335,-303)],
+                          [(-314,-244),(-70,412),(-359,-343)]])
 
 # Project the hull into each span's local coordinates. The bounding prisms
 # include the under-deck braces or the full sag of a service tube.

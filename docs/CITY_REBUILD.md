@@ -13,7 +13,9 @@ The shot uses ten units per metre, Y up. Dimensions are art direction estimates 
 | `production.ride.signBaseY` | Shared foundation elevation in city units. At −70 the four trusses sit on bronze-trimmed concrete piers. Omit to retain the legacy legs. |
 | `production.ride.signYaw` | Four angles from −180 to 180 degrees in sign order. Positive yaw turns the face from +Z toward +X. Rails and legs rotate with it. Defaults to zero. |
 | `production.ride.signs` | City-space origins in Finley, Bella Mia’s, Sir Prize, Fleet Hall order. Lettering still comes from the procedural signs. |
-| `production.ride.district.towers` | Each entry gives the base, half-width and body height in film units. Twelve stepped towers frame the crossing, signs and distant skyline. Crowns project above the body. |
+| `production.ride.district.towers` | Each entry gives the base, half-width and body height in film units. Eighteen stepped towers frame the crossing, signs and distant skyline. Crowns project above the body. |
+| `district.reveal` | Adds the opening rock, raises the glazed roof by one metre, builds the theater parapet and walking figure, and supplies the dressed station when the OBJ is absent. |
+| `district.dockLight` | Pool of light below the posters, 0–20. This approximates reflected illumination using position in the lock and a tile pattern. |
 | `district.depth` | Extra extinction and blue-green scattered light beyond the foreground. Range 0–3. Zero leaves the original water model in place. |
 | `district.stationStart`, `district.stationFull` | Ride seconds for the smooth increase in station emission. Default 51–55 s. The second time must be later. |
 | `district.statueLight` | Cool side-light strength, 0–8. Set to zero to restore the original bronze lighting and disable close-range metering. |
@@ -21,7 +23,7 @@ The shot uses ten units per metre, Y up. Dimensions are art direction estimates 
 
 [District geometry](../director/district.hpp) is built once into the ride mesh. Both cameras add it to the skyline. The two layers of glazing use angle-dependent reflection and tinted transmission. This is an exterior approximation with no air simulation. Removing the district object restores the simple transit span and default lighting. The wider city still uses the older tubes.
 
-The [station](../src/entrance.h) adds three recessed seals, clamp heads, fluted jambs and a poster surround when the local entrance OBJ is active. With the local mesh and district settings active, the center print depicts a steaming coffee cup and the flanking panels show shakers. The raised lettering and illustrations are original approximations. See [asset setup](DIRECTOR.md#lighthouse-entrance). The public fallback retains procedural signage and simpler surroundings. Neither the asset nor the reference footage belongs in Git.
+The [station](../src/entrance.h) adds three recessed seals, clamp heads, fluted jambs and a poster surround with either the local OBJ or the procedural ride fallback. In both versions, the center print depicts a steaming coffee cup and the flanking panels show shakers. The raised lettering and illustrations are original approximations. See [asset setup](DIRECTOR.md#lighthouse-entrance). The public fallback retains procedural signage and simpler surroundings. Neither the asset nor the reference footage belongs in Git.
 
 ## Lighting the approach
 
@@ -33,11 +35,11 @@ Run `python3 director/check_lighting.py` with the same dependencies as the distr
 
 ## District connections
 
-The 12 tower centers form a connected exterior network. The main 54.1 m walkway remains separately keyed to preserve the crossing in the capture. The 13 additional links span 532.3 m in plan between tower centers, including the portions inside tower shells. Nine have glazed roofs and four are dim service tubes. These distances describe the model. The footage does not establish exact tunnel lengths.
+The 18 tower centers form a connected exterior network. The main 54.1 m walkway remains separately keyed to preserve the crossing in the capture. The 19 additional links span 738.0 m in plan between tower centers, including the portions inside tower shells. Thirteen have glazed roofs and six are dim service tubes. These distances describe the model. The footage does not establish exact tunnel lengths.
 
 Each entry in `district.links` uses zero-based `from` and `to` indices into `district.towers`. Keep the indices current if reordering towers. The common Y coordinate is `elevation` in film units. Both landings must be inside the stepped tower bodies. An optional `service: true` switches the crossing to a sagging utility tube. Leave it false for a level arcade. These spans end inside the shells. No traversable interior, pedestrian routing or air boundary is simulated.
 
-Five towers use `liftPair: true` to add paired shafts with bronze collars to the upper setbacks. Near the district walls, the same distance thresholds as the original towers control recessed windows, trim, ribs, services and shop signs. Both camera modes use the same list of wall surfaces.
+Eight towers use `liftPair: true` to add paired shafts with bronze collars to the upper setbacks. Near the district walls, the same distance thresholds as the original towers control recessed windows, trim, ribs, services and shop signs. Both camera modes use the same list of wall surfaces.
 
 Run `python3 director/check_district.py` after changing the layout. It checks the network for disconnected towers and duplicate edges. For each vehicle sample it rotates the hull center into each link’s local axes, then measures distance to a box including the braces or service tube sag. The result covers the hull against these spans only. Crossings between spans and possible intersections with existing buildings still require a separate review.
 
@@ -59,6 +61,6 @@ done
 
 Inspect the skyline at 5 s, statue at 22.7, crossing at 34, theater signs at 47, approach at 57, lettering at 60.4 and lock at 65. Compare the center 16:9 area of the onboard image with the trimmed capture. Use the whole cinema frame for the wide view.
 
-The clearance test samples each output frame, using a 2.4 m radius sphere and conservative axis-aligned bounds for the added towers, arcade and braces. The primary arcade check assumes the checked-in east-west crossing. Additional links can run in any horizontal direction. The sign check transforms each hull center into the local frame of each sign and tests a rounded bounding box around each board, rail and foundation. Run `make check-mounts` to verify that the generated meshes fit those bounds at two elevations. Inspect the supports with `build/director shots/arrival.json session < shots/mount-review.jsonl`. It does not certify continuous clearance between frames, fittings outside the hull, legacy geometry, exact sign meshes or station rings. A collision near 53.4 s in the first layout prompted moving the approach behind the bridge. The second pass keeps the shot times and changes the spatial keys at 54, 55.8 and 56 s.
+The clearance test samples each output frame, using a 2.4 m radius sphere and conservative axis-aligned bounds for the added towers, arcade and braces. The rock and theater checks use world-space boxes enclosing their procedural geometry. The primary arcade check assumes the checked-in east-west crossing. Additional links can run in any horizontal direction. The sign check transforms each hull center into the local frame of each sign and tests a rounded bounding box around each board, rail and foundation. Run `make check-mounts` to verify that the generated meshes fit those bounds at two elevations. Inspect the supports with `build/director shots/arrival.json session < shots/mount-review.jsonl`. It does not certify continuous clearance between frames, fittings outside the hull, legacy geometry, exact sign meshes or station rings. A collision near 53.4 s in the first layout prompted moving the approach behind the bridge. The second pass keeps the shot times and changes the spatial keys at 54, 55.8 and 56 s.
 
 Keep the entrance legible in the passenger view. In the wide view, check that the moving light can be followed without washing out the windows or competing with the lighthouse. Review these judgments in motion before final approval.

@@ -18,7 +18,8 @@ Kept current with every push. `[x]` is done and tested, `[~]` is begun, `[ ]` is
 See the [district settings, assumptions and repeatable review](CITY_REBUILD.md).
 
 - [x] Compare 41 passenger keys with the supplied gameplay and log differences in [Review Log](REVIEW_LOG.md).
-- [ ] Match the opening rock reveal, skyline depth, bridge framing, theater sightlines and illuminated lock floor.
+- [x] Review the rock reveal, taller glazed bridge, theater parapet, walking figure and dock lighting against 16 footage timestamps and four wide views.
+- [~] Match the opening silhouette, theater lettering and lock framing. Check path continuity at the rock and parapet in motion, including hull fittings.
 - [ ] Verify both complete Actions movies and check the stretched sound against the ride.
 - [x] Build the first stepped tower group and glazed crossing along the shared route.
 - [x] Check the 1,735 sampled hull positions against the new arcade and towers with [check_district.py](../director/check_district.py).
@@ -31,7 +32,7 @@ See the [district settings, assumptions and repeatable review](CITY_REBUILD.md).
 - [~] Tune distance haze and searchlight output. Check the light in motion at delivery resolution.
 - [x] Delay station illumination until the approach. Verify the off, ramp and full states in [check_lighting.py](../director/check_lighting.py).
 - [~] Refine the statue lighting at 22.7 s. Side lighting and beam metering are in place. Check the narrower fill on the arms and compare the face with the reference at delivery resolution.
-- [x] Connect 12 arrival towers with 13 additional spans. Check connectivity and hull bounds in `director/check_district.py`.
+- [x] Connect 18 arrival towers with 19 additional spans. Check connectivity and hull bounds in `director/check_district.py`.
 - [x] Review the crossing, eastern towers and theater from [four repeatable freecam views](../shots/district-review.jsonl).
 - [~] Map the legacy tube network and tower footprints outside the arrival district.
 - [ ] Check span-to-span and span-to-building intersections and inspect the ends of each crossing. Check pier intersections with the streets and resolve the Fleet Hall and Neptune’s Bounty overlap from the low inspection view.
