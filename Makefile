@@ -39,3 +39,13 @@ sheet: movie
 .PHONY: inspector
 inspector: bake
 	python3 inspect_film.py
+
+# Optional city toolchain. The trailer build has no JSON dependency.
+JSON_INCLUDE ?= $(shell python3 -c 'import nlohmann_json; print(nlohmann_json.get_include())' 2>/dev/null)
+.PHONY: director test-director
+director: build/director
+build/director: director/main.cpp director/*.hpp src/core.h src/rapture.h
+	mkdir -p build
+	$(CXX) $(CXXFLAGS) -pthread -Isrc $(if $(JSON_INCLUDE),-I$(JSON_INCLUDE)) $< -o $@
+test-director: director
+	python3 director/check.py

@@ -11,6 +11,12 @@ This is the live execution checklist. [Creative Direction V2](CREATIVE_DIRECTION
 
 Kept current with every push. `[x]` is done and tested, `[~]` is begun, `[ ]` is not begun. The work goes on in a cloud session, so every change is pushed at once, to the working branch first.
 
+**City director**
+
+- [x] Native CLI, JSON shots, procedural exterior layout, shared meshes, hierarchical LOD, occlusion and streaming verified by `make test-director`. See the [director guide](DIRECTOR.md).
+- [ ] Check interactive navigation on a desktop display and review LOD switches on a representative flight.
+- [ ] Verify scale and orientation with local BioShock building exports. The automated fixture uses generated geometry.
+
 **Film**
 
 - [x] New order of scenes: whale, eye, lamp and lightning, storm sea, way down. On `main`

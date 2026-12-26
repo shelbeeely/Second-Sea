@@ -1,5 +1,7 @@
 # Roadmap
 
+The [native city director](DIRECTOR.md) provides CPU freecam, editable JSON shots, streaming and headless previews today. The real-time browser target below remains open.
+
 The table tracks renderer improvements. See the [production checklist](ACTIVE_CHECKLIST.md) for film tasks and [delivery guide](DELIVERY.md) for available exports.
 
 The film stays fully computed: no footage, no textures, no image generator. Every offline rendering improvement has to run on ordinary processors, because that is what renders the film. The browser backend may additionally use GPU acceleration. The everyday 720p render has to stay fast, so anything slow becomes an option for the large versions.

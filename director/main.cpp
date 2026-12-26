@@ -1,0 +1,214 @@
+#include "render.hpp"
+namespace city {
+struct Shot {
+    J scene;
+    World world;
+    Stream stream;
+    explicit Shot(fs::path file) : scene(read(file)), world(scene, file.parent_path()) {
+        auto &keys = scene.at("keys");
+        require(keys.is_array() && !keys.empty(), "empty keys");
+        double last = -1;
+        for (auto &k : keys) {
+            Camera camera(k);
+            string mode = k.value("ease", "smooth");
+            require(mode == "linear" || mode == "smooth" || mode == "hold", "unknown easing");
+            double t = k.at("time");
+            require(t >= 0 && t > last && t < 86400, "key times must increase");
+            last = t;
+        }
+        require(keys.front().at("time") == 0, "start at zero");
+        require(scene.at("fps").is_number_integer() && scene.at("fps") > 0 && scene.at("fps") <= 240,
+                "bad fps");
+    }
+    Camera sample(double time) {
+        auto &keys = scene.at("keys");
+        size_t i = 1;
+        while (i < keys.size() && keys[i].at("time").get<double>() < time)
+            i++;
+        if (i == keys.size())
+            return Camera(keys.back());
+        auto &a = keys[i - 1];
+        auto &b = keys[i];
+        double start = a.at("time"), end = b.at("time");
+        float t = clamp((time - start) / (end - start));
+        string ease = a.value("ease", "smooth");
+        require(ease == "linear" || ease == "smooth" || ease == "hold", "unknown easing");
+        if (ease == "smooth")
+            t = smooth(t);
+        if (ease == "hold" && t < 1)
+            t = 0;
+        Camera p(a), q(b);
+        return Camera(J{{"position", xyz(mix(p.eye, q.eye, t))},
+                        {"target", xyz(mix(p.target, q.target, t))},
+                        {"fov", mix(p.fov, q.fov, t)},
+                        {"roll", mix(p.roll, q.roll, t)}});
+    }
+    J inspect(int i) {
+        auto &o = world.objects.at(i);
+        auto b = o.bounds();
+        return {{"id", o.id},
+                {"position", xyz(o.base)},
+                {"center", xyz(b.center())},
+                {"bounds", {xyz(b.lo), xyz(b.hi)}},
+                {"asset", o.asset},
+                {"medium", o.medium},
+                {"low", o.low},
+                {"yaw", o.yaw * 180 / PI},
+                {"prototype", o.style}};
+    }
+    J execute(const J &req, bool live = false) {
+        string op = req.at("op");
+        Camera cam = req.contains("camera") ? Camera(req.at("camera")) : sample(req.value("time", 0.));
+        if (op == "sample")
+            return cam.json();
+        if (op == "list") {
+            J list = J::object();
+            for (auto &[id, p] : world.places)
+                list[id] = xyz(p);
+            return {
+                {"places", list}, {"cells", world.cells.size()}, {"instances", world.objects.size()}};
+        }
+        if (op == "near") {
+            J rows = J::array();
+            float radius = req.at("radius");
+            for (size_t i = 0; i < world.objects.size(); i++)
+                if (world.objects[i].bounds().distance(cam.eye) <= radius)
+                    rows.push_back(inspect(i));
+            return rows;
+        }
+        if (op == "inspect" || op == "compose") {
+            for (size_t i = 0; i < world.objects.size(); i++)
+                if (world.objects[i].id == req.at("id")) {
+                    auto &o = world.objects[i];
+                    if (op == "inspect") {
+                        J info = inspect(i);
+                        if (!o.asset.empty())
+                            stream.update({o.asset}, true);
+                        const Mesh &m = !o.asset.empty() ? stream.ready.at(o.asset)
+                                        : o.style == 6   ? world.link
+                                                         : world.towers[o.style][0];
+                        info["vertices"] = m.points.size();
+                        info["triangles"] = m.faces.size();
+                        return info;
+                    }
+                    cam.target = o.bounds().center();
+                    cam.eye = cam.target + vec(req.at("offset"));
+                    return Camera(cam.json()).json();
+                }
+            throw std::runtime_error("unknown id");
+        }
+        require(op == "preview" || op == "pick" || op == "live", "unknown operation");
+        Frame frame(world, stream, scene, cam);
+        if (op == "pick") {
+            frame.geometry(true);
+            int x = req.at("x"), y = req.at("y");
+            require(x >= 0 && x < frame.w && y >= 0 && y < frame.h, "outside image");
+            auto p = frame.pixels[y * frame.w + x];
+            if (!p.inv)
+                return nullptr;
+            J hit = p.id >= 0 ? inspect(p.id) : J{{"id", p.id == -2 ? "cluster" : "seabed"}};
+            hit["point"] = xyz(cam.eye + frame.ray(x, y) / p.inv);
+            hit["normal"] = xyz(p.normal);
+            return hit;
+        }
+        frame.render(!live);
+        if (live) {
+            frame.write(std::cout);
+            std::cout.flush();
+        } else {
+            std::ofstream out(req.at("output").get<string>(), std::ios::binary);
+            frame.write(out);
+        }
+        return frame.stats();
+    }
+};
+} // namespace city
+int main(int argc, char **argv) {
+    using namespace city;
+    try {
+        if (argc < 3 || string(argv[1]) == "--help") {
+            std::cout << "director SHOT.json list|inspect ID|near RADIUS [T]|compose ID DX DY DZ|sample "
+                         "T|pick X Y [T]|preview OUT.ppm [T]|sequence DIR|session|live\n";
+            return argc == 2 ? 0 : 1;
+        }
+        Shot shot(argv[1]);
+        string cmd = argv[2];
+        auto arg = [&](int i) {
+            require(i < argc, "missing argument");
+            return string(argv[i]);
+        };
+        auto num = [&](int i) {
+            auto n = J::parse(arg(i));
+            return n.get<double>();
+        };
+        if (cmd == "key") {
+            auto key = Camera(read(arg(4))).json();
+            double t = num(3);
+            require(t >= 0 && t < 86400, "invalid key time");
+            key["time"] = t;
+            auto &keys = shot.scene["keys"];
+            auto it = std::find_if(keys.begin(), keys.end(),
+                                   [&](const J &k) { return k.at("time").get<double>() >= t; });
+            if (it != keys.end() && it->at("time") == t) {
+                key["ease"] = it->value("ease", "smooth");
+                *it = key;
+            } else
+                keys.insert(it, key);
+            std::cout << shot.scene.dump(2) << std::endl;
+            return 0;
+        }
+        if (cmd == "session" || cmd == "live") {
+            string line;
+            while (std::getline(std::cin, line)) {
+                try {
+                    auto result = shot.execute(J::parse(line), cmd == "live");
+                    if (cmd == "session")
+                        std::cout << result.dump() << std::endl;
+                } catch (const std::exception &e) {
+                    if (cmd == "live")
+                        throw;
+                    std::cout << J{{"error", e.what()}}.dump() << std::endl;
+                }
+            }
+            return 0;
+        }
+        if (cmd == "sequence") {
+            fs::path dir = arg(3);
+            fs::create_directories(dir);
+            int rate = shot.scene.at("fps");
+            double end = shot.scene.at("keys").back().at("time");
+            int count = max(1, int(ceil(end * rate)));
+            for (int i = 0; i < count; i++) {
+                char name[40];
+                snprintf(name, sizeof(name), "%06d.ppm", i);
+                shot.execute(
+                    {{"op", "preview"}, {"output", (dir / name).string()}, {"time", double(i) / rate}});
+            }
+            std::cout << J{{"frames", count}, {"fps", rate}}.dump() << std::endl;
+            return 0;
+        }
+        J r = {{"op", cmd}};
+        if (cmd == "compose" || cmd == "inspect")
+            r["id"] = arg(3);
+        if (cmd == "compose")
+            r["offset"] = {num(4), num(5), num(6)};
+        if (cmd == "near")
+            r["radius"] = num(3);
+        if (cmd == "preview")
+            r["output"] = arg(3);
+        if (cmd == "sample")
+            r["time"] = num(3);
+        if (cmd == "pick") {
+            r["x"] = int(num(3));
+            r["y"] = int(num(4));
+            if (argc > 5)
+                r["time"] = num(5);
+        }
+        if ((cmd == "preview" || cmd == "near") && argc > 4)
+            r["time"] = num(4);
+        std::cout << shot.execute(r).dump() << std::endl;
+    } catch (const std::exception &e) {
+        std::cerr << J{{"error", e.what()}}.dump() << std::endl;
+        return 1;
+    }
+}
