@@ -114,6 +114,8 @@ Shot 07 must visibly communicate all of the following in a single continuous com
 
 ## 7. Palette and lighting
 
+**Persephone lighting target.** Let broad, uneven curtains of light rise from the [Luminescent Biomass](RAPTURE_MAP.md#persephone-and-the-luminescent-biomass). From the prison windows, the light should reveal the far cavern wall and silhouette the suspension structure. At Fontaine Futuristics, the cliff cuts off most of the view. During the bathysphere approach, keep the source behind rock and the skyline free of an aurora. Keep this light distinct from the hot lava channels feeding Hephaestus.
+
 | Element | Palette direction | Use |
 |---|---|---|
 | Atlantic night | deep navy, blue-black, slate | dominant environment |

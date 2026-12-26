@@ -1,6 +1,6 @@
 # Production status
 
-**No final master has been approved.** The [trailer](STORYBOARD.md) runs 63 seconds across five shots at 24 fps. The [narrative short](SHORT_FILM_BRIEF.md) is in story development.
+**No final master has been approved.** The [trailer](STORYBOARD.md) runs 63 seconds across five shots at 24 fps.
 
 ## Latest review
 

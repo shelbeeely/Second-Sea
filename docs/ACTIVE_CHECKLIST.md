@@ -1,10 +1,11 @@
 # Active Production Checklist
 
 **Branch:** `main`  
-**Project state:** The 63-second trailer remains in V2 creative redevelopment; a separate approximately five-minute narrative short is in story development. No final master is approved.  
+**Project state:** The 63-second trailer remains in V2 creative redevelopment. No final master is approved.
+
 **Rule:** Keep this checklist current in the same commit as meaningful production changes. A checked item needs a verifiable artifact or human approval; code existing by itself is not proof.
 
-This is the live execution checklist. [Creative Direction V2](CREATIVE_DIRECTION_V2.md) defines the target for the existing trailer; [Robotics Bible](ROBOTICS_BIBLE.md) and [Five-Minute Short Film Brief](SHORT_FILM_BRIEF.md) govern the wider setting and planned narrative short. [Logo Inspiration](LOGO_INSPIRATION.md) records the poster reference and design guardrails; [Production Status](PRODUCTION_STATUS.md) is the concise status summary; [Review Log](REVIEW_LOG.md) records evidence and decisions. What the renderer is to learn next is in the [Roadmap](ROADMAP.md), not here.
+This is the live execution checklist. [Creative Direction V2](CREATIVE_DIRECTION_V2.md) defines the target for the existing trailer. [Logo Inspiration](LOGO_INSPIRATION.md) records the poster reference and design guardrails; [Production Status](PRODUCTION_STATUS.md) is the concise status summary; [Review Log](REVIEW_LOG.md) records evidence and decisions. What the renderer is to learn next is in the [Roadmap](ROADMAP.md), not here.
 
 ## 0. What is being worked on now
 
@@ -54,37 +55,8 @@ Kept current with every push. `[x]` is done and tested, `[~]` is begun, `[ ]` is
 - [x] Preserve the previous master as a comparison baseline.
 - [ ] Complete a fresh end-to-end repository audit against the V2 brief.
 - [ ] Resolve every documentation/code mismatch found in that audit.
-- [x] Separate the existing 63-second trailer from the planned five-minute narrative short in project documentation.
-- [x] Establish the initial robotics bible and siphonophore-inspired biomechanical Big Daddy concept.
 
-## 2. Five-minute narrative short
-
-- [ ] Approve the one-paragraph synopsis.
-- [ ] Choose the human viewpoint character and settlement.
-- [ ] Choose the foreground robot cast (maximum three primary designs).
-- [ ] Lock the central conflict and emotional resolution.
-- [ ] Lock the role and reveal of MRI-BD-08-B PHYSALIA.
-- [ ] Produce a timed 5:00 beat sheet (approximately 7,200 frames at 24 fps).
-- [ ] Create storyboard and animatic for the five-minute short.
-- [ ] Define which trailer assets/environments can be reused and what must be built separately.
-- [ ] Create a separate render, audio, review and delivery plan for the short.
-
-## 3. Robotics worldbuilding and design
-
-- [x] Establish McClendon Robotics Industries as the independent pre-collapse robotics origin.
-- [x] Establish MAIA as genuinely conscious, adaptive and individually instantiated.
-- [x] Establish central manufacturing plus distributed workshops.
-- [x] Establish mechanical and biomechanical Big Daddy branches.
-- [x] Establish the initial siphonophore-inspired PHYSALIA concept.
-- [x] Establish family codes, model designations and initial catalog.
-- [ ] Define MAIA's discovery/origin and McClendon's fate.
-- [ ] Define pre-collapse production scale and which models reached mass production.
-- [ ] Design the mechanical Big Daddy silhouettes and shared chassis language.
-- [ ] Design the PHYSALIA colony/chassis interface and zooid visual language.
-- [ ] Decide the consciousness relationship between MAIA and the living colony.
-- [ ] Develop factory floor plan, workshop types and production history in visual form.
-
-## 4. Trailer logo and key art
+## 2. Trailer logo and key art
 
 - [x] Choose the logo. The owner supplied it on 2026-12-22 ([OWNER-01](ASSET_REGISTER.md)).
 - [x] Build it into shot 04 from its own outlines and formulas (`src/sign.h`, `src/title.h`, `tests/sign.cpp`).
@@ -93,7 +65,7 @@ Kept current with every push. `[x]` is done and tested, `[~]` is begun, `[ ]` is
 - [ ] Develop poster/key-art composition centred on the lighthouse and mother/calf.
 - [ ] Approve scalable logo variants (transparent, one-colour, stacked and small-size).
 
-## 5. Trailer typography
+## 3. Trailer typography
 
 No typeface is on screen now: the title is the owner's logo, and the line under it was removed at the owner's request. The finished items below describe the font it used.
 
@@ -105,7 +77,7 @@ No typeface is on screen now: the title is the owner's logo, and the line under 
 - [ ] Produce title proofs at delivery size and review spacing, hierarchy, legibility and safe areas.
 - [x] Verify required glyph coverage and that no system-font fallback occurs.
 
-## 6. Trailer score and sound design
+## 4. Trailer score and sound design
 
 - [x] Replace the legacy harmonic progression with the V2 composition prototype.
 - [x] Introduce the first muted-brass / tuned-metal and low-string / bowed-brass patches.
@@ -122,7 +94,11 @@ No typeface is on screen now: the title is the owner's logo, and the line under 
 - [ ] Listen on headphones and ordinary speakers; record review notes and revisions.
 - [ ] Approve the final mix only after the listening review.
 
-## 7. Trailer picture and sequence
+## 5. Trailer picture and sequence
+
+- [ ] Build the [Persephone cavern](RAPTURE_MAP.md#persephone-and-the-luminescent-biomass) beneath Fontaine Futuristics. Check in section that the prison hangs over open water with bedrock above it.
+- [ ] Compare views from the prison windows, headquarters and the city approach. The biomass should light the whole cavern, show only in part from headquarters and stay hidden from the main skyline.
+
 
 - [x] Render representative proof frames for all eight shots at delivery aspect ratio.
 - [ ] Review lighthouse silhouette, Fresnel lens, materials, weather and lighting.
@@ -150,7 +126,7 @@ No typeface is on screen now: the title is the owner's logo, and the line under 
 - [ ] Owner approves the tower, the whale and the ending.
 - [ ] Complete a full-sequence human review; record findings in the Review Log.
 
-## 8. Pixel 10 cinematic delivery
+## 6. Pixel 10 cinematic delivery
 
 - [x] Add a native 2424 × 1080 renderer canvas that expands vertical field rather than stretching or cropping.
 - [x] Add Pixel-specific 24 fps and 60 fps delivery presets and distributed render parts.
@@ -165,7 +141,7 @@ No typeface is on screen now: the title is the owner's logo, and the line under 
 - [ ] Decide whether HDR10+ dynamic metadata is worth adding after HDR10 playback is confirmed.
 - [ ] Render and review the separate 120 fps water experiment.
 
-## 9. Trailer technical verification and delivery
+## 7. Trailer technical verification and delivery
 
 - [ ] Run the complete automated test suite on the cut with the storm: `TODO(measure)`, the run. The cut before passed in [run 51478010905](https://github.com/shelbeeely/Second-Sea/actions/runs/51478010905).
 - [ ] Generate a fresh proof package and inspect its images, audio and cue data.
@@ -187,7 +163,7 @@ No typeface is on screen now: the title is the owner's logo, and the line under 
 - [ ] Watch and listen to the complete master; document final approval.
 - [ ] Archive the approved trailer, review materials, tool versions and checksums.
 
-## 10. Release gate — 63-second trailer
+## 8. Release gate — 63-second trailer
 
 - [x] The disclaimer is in the README, the video file, the download package and the inspector, and a test checks the wording.
 - [ ] Every page that shows the film carries the disclaimer, and monetization is off on each platform.
@@ -199,13 +175,3 @@ No typeface is on screen now: the title is the owner's logo, and the line under 
 - [ ] Review Log records creative and technical release approval.
 
 **Do not call the trailer complete until every release-gate item above is checked.** A successful CI run or render is technical evidence, not creative approval.
-
-## 11. Five-minute short release gate
-
-- [ ] Story synopsis, character choices and ending are approved.
-- [ ] Timed beat sheet and animatic total approximately 5:00.
-- [ ] Robotics designs and continuity are checked against the Robotics Bible.
-- [ ] Picture and sound receive separate human review.
-- [ ] Final five-minute master is independently inspected and archived.
-
-The trailer and narrative short are separate deliverables and require separate acceptance.

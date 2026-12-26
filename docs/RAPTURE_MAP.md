@@ -18,7 +18,7 @@ What the owner's description says, and where it is in the film:
 | The description | In the film |
 |---|---|
 | Solid rock, in and round the remains of an ancient volcanic cone | A crater with its rim all round, and the houses on the floor of it, on the platform *Olympian* |
-| Next to a deep abyss | One crevice in the rim, in the east, that goes down out of sight and glows |
+| Next to a deep abyss | The eastern crevice opens onto a deep ocean trench. The cavern conceals the source of its glow |
 | On channels of volcanic heat and lava, which drive the turbines | Fire in the cracks under the lighthouse, and channels of lava from the old crater to Hephaestus, over both brinks and to the north. The table `CHANNEL` in `src/rapture.h` says where they run, and nobody builds on them |
 | A lone lighthouse, which is also the city's air intake | Four great cowls on the terrace and bronze louvres under the crown. The air mains go down the shaft |
 | It holds the entrance shaft and the bathyspheres | The lock and the dock under the tower, as before |
@@ -46,8 +46,8 @@ The lens looks north, so west is on the left and what is south is near. Every pl
 | Welcome Center | North of the middle, well away from Neptune's Bounty. The arches lead into its station |
 | Medical Pavilion | Next to the Welcome Center, a stop with a green cross |
 | Atlantic Express | At the far west edge |
-| Fontaine Futuristics | At the far east edge, opposite Atlantic Express, over the glowing trench |
-| Persephone | On the same edge, over the same trench |
+| Fontaine Futuristics | Headquarters on the eastern rim, above Persephone. Only part of the glow is visible here |
+| Persephone | [Prison suspended inside the cliff](#persephone-and-the-luminescent-biomass), below headquarters and over the trench |
 | Fontaine's Department Store | In the south-west, on the brink of the drop it was sunk into |
 | Minerva's Den | In the south-west, set apart |
 | Point Prometheus | The northern end: a hall in steps, with a torch on it. No picture of the place was at hand. The torch is our own idea, for the one who stole the fire |
@@ -55,6 +55,20 @@ The lens looks north, so west is on the left and what is south is near. Every pl
 | Flight DF-0301 | Its tail lies between Adonis and the Welcome Center |
 
 Three things depart from the maps. Fontaine's **Department Store** stands on the southern brink as well, a little west of Hephaestus, though the vents reach further south. The **lighthouse** stands in the north-west, on the rim of the old crater, because the picture needs it behind the roofs. The **four names** in neon stand where they can be read: FINLEY in the west, BELLA MIA'S, SIR PRIZE and FLEET HALL in the east. No source was found for the districts of all four.
+
+## Persephone and the Luminescent Biomass
+
+With the platform known as *The Sinker* moored on the seabed, workers laying Rapture’s foundations uncovered an immense cavern in the bedrock. Augustus Sinclair bought the rights to the space. Further exploration revealed a passage through the cliff face overlooking a deep ocean trench on the outskirts of Rapture.
+
+Sinclair used that cavern to hide the **Persephone Penal Colony**. Its Correctional Facility hangs over the trench beneath Fontaine Futuristics Headquarters, close to Sinclair Solutions’ largest client. From the city, the cliff conceals the prison.
+
+Deep in the trench lies the **Luminescent Biomass**, the mysterious source of ADAM. Through Persephone’s windows, Subject Delta can see bands of light like the northern lights wrapping around the building. The glow illuminates the entire cavern. Only part of it reaches the view from Fontaine Futuristics Headquarters. Most Rapture residents never learn what lies below.
+
+### Placement in the film
+
+The lore above follows the supplied BioShock 2 notes. Placing the trench at the eastern break in the crater is a staging choice for this film. Keep the headquarters on the upper shelf and the prison below the rock ceiling, with open water beneath the cell blocks. The cliff opening faces the trench.
+
+The current [map coordinates](../src/rapture.h) and [landmark meshes](../src/landmarks.h) still place the two buildings side by side. The [production checklist](ACTIVE_CHECKLIST.md) tracks the change to a suspended prison and the lighting pass.
 
 ## How people get about
 
