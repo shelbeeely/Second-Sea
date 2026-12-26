@@ -28,6 +28,8 @@ See the [district settings, assumptions and repeatable review](CITY_REBUILD.md).
 - [x] Seat four sign trusses on independent piers and verify their bounds at two elevations with [mounts.cpp](../tests/mounts.cpp).
 - [x] Clear both side captions at 68 s with the local entrance mesh.
 - [x] Frame the walkway with towers, add curved supports and check the Bella Mia’s marquee against the hull path.
+- [x] Compare five approach frames from 36692.mp4 with the revised 28-bay walkway and check hull clearance.
+- [ ] Improve backlighting through the glass and align the marquee behind the crossing at 28–35 s.
 - [~] Compare theater sign scale, lettering, mounting and sightlines with the capture. The new capture identifies the oval as Bella Mia’s. Check the Collection sign and lower storefronts next.
 - [~] Refine the entrance. Check collar depth, the illuminated inscription and docking artwork with and without local assets.
 - [~] Tune distance haze and searchlight output. Check the light in motion at delivery resolution.

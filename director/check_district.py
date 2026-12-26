@@ -26,7 +26,7 @@ def clearance(label, boxes):
 
 x,y,z = a
 end = b[0]
-bays = max(4, math.floor((end-x)/32+.5))
+bays = max(4, math.floor((end-x)/(19 if district.get("reveal") else 32)+.5))
 step = (end-x)/bays
 arcade = [[(x-3,end+3),(y-15,y+26),(z-13,z+13)]]
 for i in range(bays+1):

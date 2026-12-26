@@ -9,7 +9,7 @@
     "ride": {
       "view": "passenger",
       "port": false,
-      "walkway": [[-465, 376, -171], [76, 376, -171]],
+      "walkway": [[-465, 365, -194], [76, 365, -194]],
       "signs": [[93, 511, 387], [-632, 443, -328], [-556, 342, -402], [-425, 257, -460]],
       "signYaw": [28, 72, 44, 8],
       "signBaseY": -70,
@@ -23,7 +23,7 @@
         "stationStart": 51,
         "stationFull": 55,
         "towers": [
-          {"base": [-484, -70, -171], "halfWidth": 49, "height": 630},
+          {"base": [-484, -70, -194], "halfWidth": 49, "height": 630},
           {"base": [95, -70, -186], "halfWidth": 46, "height": 575, "liftPair": true},
           {"base": [-570, -70, -620], "halfWidth": 34, "height": 635},
           {"base": [-485, -70, -506], "halfWidth": 54, "height": 527},
@@ -99,8 +99,8 @@
     {"time": 26, "sourceFrame": 840, "position": [-40, 359, -42], "target": [-192, 395, -319], "fov": 60, "exposure": 0.171, "shutter": 1, "roll": 0},
     {"time": 28, "sourceFrame": 850, "position": [-159, 360, -30], "target": [-197, 405, -327], "fov": 58, "exposure": 0.177, "shutter": 1, "roll": 0},
     {"time": 31, "sourceFrame": 862, "position": [-193, 355, -49], "target": [-204, 399, -310], "fov": 58, "exposure": 0.177, "shutter": 1, "roll": 0},
-    {"time": 33, "sourceFrame": 875, "position": [-204, 348, -76], "target": [-204, 391, -226], "fov": 62, "exposure": 0.166, "shutter": 1, "roll": 0},
-    {"time": 35, "sourceFrame": 883, "position": [-206, 331, -119], "target": [-221, 446, -280], "fov": 65, "exposure": 0.157, "shutter": 1, "roll": 0},
+    {"time": 33, "sourceFrame": 875, "position": [-204, 348, -76], "target": [-204, 369, -226], "fov": 62, "exposure": 0.166, "shutter": 1, "roll": 0},
+    {"time": 35, "sourceFrame": 883, "position": [-206, 331, -119], "target": [-221, 373, -280], "fov": 65, "exposure": 0.157, "shutter": 1, "roll": 0},
     {"time": 36.5, "sourceFrame": 890, "position": [-212, 318, -175], "target": [-236, 350, -320], "fov": 52, "exposure": 0.23, "shutter": 1, "roll": 0},
     {"time": 39, "sourceFrame": 899, "position": [-216, 315, -199], "target": [-313, 345, -314], "fov": 46, "exposure": 0.213, "shutter": 1, "roll": 0},
     {"time": 42, "sourceFrame": 907, "position": [-222, 314, -214], "target": [-318, 330, -316], "fov": 56, "exposure": 0.191, "shutter": 1, "roll": 0},

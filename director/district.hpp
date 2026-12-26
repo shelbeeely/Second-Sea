@@ -9,7 +9,7 @@ inline void buildArcade(Builder &b, V a, V end, bool gallery=false) {
     b.O = a;
     b.X = norm(end - a);
     b.Z = cross(b.X, b.Y);
-    const int bays = max(4, int(round(span / 32)));
+    const int bays = max(4, int(round(span / (gallery ? 19.f : 32.f))));
     const float step = span / bays;
     // Raise the spring line above the deck without lowering the underside.
     const float rise = gallery ? 10.f : 0.f;
