@@ -243,6 +243,8 @@ struct Production {
                 plate.rig.sculptureLight = key;
                 plate.rig.dockLight = district.value("dockLight",0.f);
                 require(plate.rig.dockLight>=0 && plate.rig.dockLight<=20,"invalid dock light");
+                plate.rig.galleryLight = district.value("galleryLight",1.f);
+                require(plate.rig.galleryLight>=0 && plate.rig.galleryLight<=8,"invalid gallery light");
                 plate.rig.waterDepth = district.value("depth", 1.f);
                 plate.rig.beamPower = district.value("beamPower", 1.f);
                 require(plate.rig.waterDepth >= 0 && plate.rig.waterDepth <= 3 &&

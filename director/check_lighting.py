@@ -38,6 +38,10 @@ with TemporaryDirectory() as tmp:
     assert normal[2] != off[2] and normal[2] != on[2], "missing ramp"
     assert normal[3] == on[3] != off[3], "station not fully lit"
     assert normal[0] != render(folder, 51, 55, 0)[0], "statue light had no effect"
+    gallery = lights["galleryLight"]
+    lights["galleryLight"] = 0
+    assert sum(render(folder, 51, 55, key)[1]) < sum(normal[1]), "gallery light had no effect"
+    lights["galleryLight"] = gallery
     lights["dockLight"] = 0
     dim = render(folder, 51, 55, key)
     assert dim[0] == normal[0] and sum(dim[4]) < sum(normal[4]), "dock pool"

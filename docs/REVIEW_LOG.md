@@ -534,3 +534,9 @@ Found afterwards: a fixed speck of froth right of the A, caused by a distance sh
 Compared ride seconds 26, 28, 31, 33 and 35 against capture seconds 296.3 through 305.3. The old crossing filled the frame too early and the camera looked steeply up under the deck. Moved the 54.1 m span 2.3 m farther along negative Z and 1.1 m lower, shifted the west landing tower to meet it, and increased the bay count from 17 to 28. Lowered the shared aim at 33 and 35 s while preserving vehicle positions and timestamps.
 
 The deck sits closer to the reference at 28 s and more ribs remain visible at 35 s. The glass still needs a brighter background and the sign cluster still sits too low. The sampled arcade clearance is 0.85 m at 36.583 s across 1,735 poses. This check covers the spherical hull at output frames. Review fittings and motion between frames before locking the approach.
+
+### Gallery backlight • 36692.mp4
+
+The first glass intersection cut off the light shaft even where the city was visible through both panes. The shaft now uses the distance to the next obstruction after transmission. The original first hit still controls surface attenuation and foreground masks. Shaft depth is averaged over pixel samples, so thin edges remain an approximation.
+
+Compared passenger previews at 26, 28, 31, 33 and 35 seconds with the previous build and the capture at ride time plus 270.3 seconds. At 33–35 seconds the arches now silhouette against brighter water. The central marquee is still too low and warm windows are sparse. Camera and vehicle keys are unchanged.

@@ -17,6 +17,7 @@ struct Rig {
     float arrival=0;
     float stationPower=1, sculptureLight=0;
     bool dockArt=false;
+    float galleryLight=1;
     float waterDepth=0,beamPower=1,dockLight=0;
     float floorPitch=0;
     bool under=false;
@@ -115,7 +116,7 @@ struct Shader {
         V d={h.at[1]-a,h.at[2]-a,h.at[3]-a};
         return norm(n-(d-n*dot(d,n))*(amount/e));
     }
-    V shade(V o,V d,Hit h,int depth=0){
+    V shade(V o,V d,Hit h,int depth=0,float *galleryReach=nullptr){
         V glare,tint={1,1,1};
         float past=0;
         for(int pass=0;pass<3;pass++){
@@ -136,7 +137,10 @@ struct Shader {
                 glare+=tint*reflected(p+flat*.03f,d-flat*(2*dot(d,flat)),flat,600,depth)*weight;
                 tint=tint*V{.85f,.95f,.97f}*(1-weight);
                 past+=h.t;o=p+d*.03f;h=Hit{};
-                if(!scene.nearest(o,d,h))return glare+tint*env(d);
+                const bool found=scene.nearest(o,d,h);
+                // Keep surface depth for reflections, but let backlight cross both panes.
+                if(galleryReach) *galleryReach=found ? past+h.t : 3600.f;
+                if(!found)return glare+tint*env(d);
                 continue;
             }
             if(m==PANE&&pass<2){

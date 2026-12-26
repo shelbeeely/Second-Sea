@@ -205,11 +205,11 @@ void Plate::skyline(const Scene* directed){
         if(j<surface[i])continue;
         V light;
         uint32_t cell=hash32(i*73856093u^j*19349663u);
-        float jitter=rnd(cell+c.frame*7717u),reach=0,through;
+        float jitter=rnd(cell+c.frame*7717u),reach=0,shaftReach=0,through;
         for(int k=0;k<spp;k++){
             float jx=fract(rnd(cell)+.7548777f*(k+1)),jy=fract(rnd(cell+7)+.5698403f*(k+1));
             V d=c.town.ray((i+jx)*px,(j+jy)*px);Hit hit;
-            if(!streets.nearest(c.town.eye,d,hit)){reach+=3600;continue;}
+            if(!streets.nearest(c.town.eye,d,hit)){reach+=3600;shaftReach+=3600;continue;}
             // The mountain is drawn after the city, as part of the coast. What stands well
             // south of it, Hephaestus most of all, is in front of it. She goes behind that
             // too, and behind every name in neon, so that they shine before her dark side.
@@ -218,7 +218,9 @@ void Plate::skyline(const Scene* directed){
             if(name||c.town.eye.z+d.z*hit.t>among)hid[size_t(j)*w+i]+=1.f/spp;
             Shader sh{streets,g,cell+k*977u,0};
             V col;
-            if(!animalHit||!animalHit(m,hit,d,col))col=sh.shade(c.town.eye,d,hit,1);
+            float opaque=hit.t;
+            if(!animalHit||!animalHit(m,hit,d,col))col=sh.shade(c.town.eye,d,hit,1,&opaque);
+            shaftReach+=opaque;
             col*=expf(-hit.t*murk.sigma*.85f);
             // Long sightlines lose warm detail first. Keep the near glass clear.
             if(g.waterDepth>0){
@@ -239,12 +241,12 @@ void Plate::skyline(const Scene* directed){
             // Stop at the first opaque surface to keep the bridge in silhouette.
             const V delta=V{-285,0,-300}-c.town.eye;
             const float h2=max(.001f,d.x*d.x+d.z*d.z);
-            const float along=min(reach/spp,max(0.f,(delta.x*d.x+delta.z*d.z)/h2));
+            const float along=min(shaftReach/spp,max(0.f,(delta.x*d.x+delta.z*d.z)/h2));
             const float radial=sq(delta.x-along*d.x)+sq(delta.z-along*d.z);
             const float height=c.town.eye.y+along*d.y;
             const float shaft=expf(-radial/5200)*ss(0,110,along)*ss(680,290,along)
                 *ss(110,390,height)*g.waterDepth;
-            pix(i,j)+=V{.06f,.24f,.22f}*shaft;
+            pix(i,j)+=V{.06f,.24f,.22f}*(shaft*g.galleryLight);
             float haze=1-expf(-max(0.f,reach/spp-130)*.0007f*g.waterDepth);
             pix(i,j)+=mix(V{.009f,.064f,.085f},V{.029f,.18f,.185f},ss(900,650,c.town.eye.z))*(haze*day*ss(-.8f,.14f,d.y));
         }

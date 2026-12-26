@@ -16,6 +16,7 @@
       "theater": true,
       "district": {
         "depth": 0.95,
+        "galleryLight": 4.5,
         "reveal": true,
         "dockLight": 10,
         "beamPower": 1.35,
