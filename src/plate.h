@@ -202,7 +202,7 @@ struct Plate : Canvas {
     void scene();                  // sky, sea and tower
     // What stands before her when she turns up: the city itself, all of it, for her eye.
     static const Pyramid& before(const std::string& cache);
-    void split();                  // the second sea: air above the line, city below it
+    void split(const Scene* directed=nullptr);                  // the second sea: air above the line, city below it
     void sky();
     void span(int k,P& top,P& foot)const;
     void channel(int k);          // see bolt.h
@@ -218,7 +218,8 @@ struct Plate : Canvas {
     void water();
     void rain();void spray();
     void abyss();
-    void skyline();
+    void addSkyline(Scene& streets)const;
+    void skyline(const Scene* directed=nullptr);
     void snow(int count,float light);
     void shoal(P at,float size,int count,uint32_t seed,V tint,float heading);
     void meniscus();

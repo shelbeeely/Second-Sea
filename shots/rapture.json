@@ -1,0 +1,49 @@
+{
+  "fps": 24,
+  "seed": 42,
+  "render": {
+    "width": 960,
+    "height": 408,
+    "distance": 1800,
+    "occlusion": true
+  },
+  "assets": [],
+  "keys": [
+    {
+      "time": 0,
+      "position": [
+        40,
+        735,
+        1750
+      ],
+      "target": [
+        80,
+        235,
+        -500
+      ],
+      "fov": 32,
+      "roll": 0,
+      "ease": "smooth"
+    },
+    {
+      "time": 5,
+      "position": [
+        170,
+        530,
+        790
+      ],
+      "target": [
+        320,
+        200,
+        -510
+      ],
+      "fov": 40,
+      "roll": 0
+    }
+  ],
+  "production": {
+    "mode": "city",
+    "start": 864,
+    "composite": true
+  }
+}

@@ -88,9 +88,10 @@ struct Pull {
 };
 struct View {
     V eye={},right={1,0,0},fwd={0,0,-1};
+    V up={0,1,0};
     float F=1600;P center={960,400};
-    V ray(float x,float y)const{return norm(right*((x-center.x)/F)+V{0,(center.y-y)/F,0}+fwd);}
-    V local(V d)const{return{dot(d,right),d.y,dot(d,fwd)};}
+    V ray(float x,float y)const{return norm(right*((x-center.x)/F)+up*((center.y-y)/F)+fwd);}
+    V local(V d)const{return{dot(d,right),dot(d,up),dot(d,fwd)};}
     P project(V p)const{V q=local(p-eye);q.z=max(q.z,1.f);return{center.x+F*q.x/q.z,center.y-F*q.y/q.z};}
 };
 struct Cut {

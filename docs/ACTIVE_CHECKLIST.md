@@ -13,6 +13,9 @@ Kept current with every push. `[x]` is done and tested, `[~]` is begun, `[ ]` is
 
 **City director**
 
+- [x] Use the production renderer for director shots. Compare neutral framing to all five trailer shots and exercise both 3D city views with `make test-director-film`.
+- [ ] Review the city camera against authored foreground layers over the full descent. Check alignment of the whales, lock and bathysphere.
+
 - [x] Native CLI, JSON shots, procedural exterior layout, shared meshes, hierarchical LOD, occlusion and streaming verified by `make test-director`. See the [director guide](DIRECTOR.md).
 - [ ] Check interactive navigation on a desktop display and review LOD switches on a representative flight.
 - [ ] Verify scale and orientation with local BioShock building exports. The automated fixture uses generated geometry.

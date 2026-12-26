@@ -1,6 +1,12 @@
-# City director
+# Second Sea director
 
-The director is a standalone C++17 CPU preview renderer for underwater exterior shots. It shares the trailer’s [district plan](../src/rapture.h) and math. It has its own meshes, lighting, camera and frame output. Editing [descent.json](../shots/descent.json) changes the director shot. The existing 63-second film still uses its original camera and renderer.
+The C++ director and the trailer executable share [the film pipeline](../src/pipeline.h). Choose the JSON by what you want to direct.
+
+| Shot | What the camera controls | What gets rendered |
+|---|---|---|
+| [film.json](../shots/film.json) | Reframe the complete image with zoom, pan, roll and exposure | Original five shots, including their timed simulations, transitions, lighting, atmosphere and optical print |
+| [rapture.json](../shots/rapture.json) | Position, target, vertical field of view and roll of the 3D city | Original ray-traced skyline inside the descent, with authored foreground layers |
+| [descent.json](../shots/descent.json) | Fast freecam, block placement and visibility diagnostics | Simplified rasterized layout with different geometry and shading |
 
 ## First render on Linux or WSL2
 
@@ -14,9 +20,38 @@ build/director shots/descent.json preview build/city.ppm 2.5
 ffmpeg -y -i build/city.ppm build/city.png
 ```
 
-If system headers are unavailable, install `nlohmann_json` in the active Python environment before building. The Makefile detects its include directory. After compilation the CLI reads local files without Python, a display, network access, Blender or MCP.
+If system headers are unavailable, install `nlohmann_json` in the active Python environment before building. The Makefile detects its include directory. The native CLI needs no display, network access or MCP. Layout works immediately. Production also needs the solver cache below.
 
-## Direct a shot from a terminal
+## Direct the original film
+
+Run `make bake` once after installing the [film dependencies](../README.md#build-on-linux-or-wsl2). The same Blender physics, sky cache and procedural score serve both executables. A shot JSON edit requires no compilation or physics regeneration. These examples use the production renderer.
+
+```sh
+make director bake
+build/director shots/film.json preview build/strike.ppm 13.5
+build/director shots/rapture.json preview build/city.ppm 2.5
+python3 film.py frame 924 --width 640 --shot shots/rapture.json -o build/city.png
+python3 film.py movie --start 864 --end 984 --width 960 --shot shots/rapture.json -o build/take.mp4
+make test-director-film
+```
+
+**Timing.** Production uses 24 fps and the cinema aspect ratio. Director times are seconds relative to `production.start`, an absolute film frame. The film CLI uses absolute frame numbers. For example, 2.5 seconds after 864 is frame 924. The movie end is exclusive. The film CLI sets the render width, resamples the image and trims the original stereo score to the same range. The director's own sequence command uses JSON dimensions and produces silent frames. Normal renders without `--shot` keep the original cut.
+
+**Full film.** Start with `film.json` for any frame from 0 through 1511. The neutral settings preserve the film image. Keys adjust the finished linear image before optical bloom, grading and grain. Zoom 1 is full frame. Positive panX moves the framing right and positive panY moves it down, measured as fractions of width and height. Increase zoom to keep the rotated crop inside the image. These are framing controls on the authored camera. For example, add a key without changing source code.
+
+```sh
+echo '{"zoom":1.2,"panX":0.03,"panY":0,"roll":1,"exposure":1.05}' > build/reframe.json
+build/director shots/film.json key 13.5 build/reframe.json > build/reframed.json
+python3 film.py frame 324 --width 640 --shot build/reframed.json -o build/strike.png
+```
+
+**3D city.** Use `production.mode` set to `city` within frames 360–1187. With `composite` true, the film's split shot uses the JSON camera for the skyline. The sea, bathysphere, whales, title and other foreground effects keep their authored choreography. The city only appears when revealed by the waterline. Large moves can break alignment with these layers. Check the composite before committing a move.
+
+Set `composite` to false for isolated underwater exploration and ray picking. This traces the production city and translated coast meshes together, with underwater haze, scattering, marine snow and optical print. Screen-space foreground effects are omitted in this view. `python3 director/freecam.py shots/rapture.json` drives the production camera at the shot's start frame. It can be slow on CPU. Reduce the JSON dimensions to 320 × 136 for scouting. Full-film framing uses the CLI instead of the viewer.
+
+In production, list and inspect report named map anchors. Compose uses a landmark's approximate layout center. Only isolated city mode has a single 3D ray for pick. Local OBJ additions use their full-detail geometry, with bronze shading, in both city views. The distance setting controls imported mesh residency. The film's existing landmarks share a baked mesh, so replacement, layout LOD controls, proxy room effects and near queries remain layout-only.
+
+## Scout a layout from a terminal
 
 Claude Code and Codex can run the same commands. All coordinates are world units, with Y up, east along +X and north along −Z. Positions use the stylized trailer map scale. Camera targets are absolute points. Output is JSON on stdout, with errors on stderr and a nonzero exit status.
 
@@ -50,7 +85,7 @@ REQUESTS
 
 Run `python3 director/freecam.py shots/descent.json`. Drag to look, use W/S to fly, A/D to strafe, Q/E to descend or climb, left Shift to accelerate, Z/X to roll and I/O to zoom. Enter saves a new camera JSON under `build/` for the key command. F5 reloads the shot from disk at its first key. Escape exits. Movement has no collision or surface restrictions. Lower width and height together for faster navigation.
 
-## Shot settings
+## Layout shot settings
 
 Edit the JSON directly. Each one-shot invocation rereads it. No rebuild is required.
 
@@ -110,4 +145,4 @@ A 256-unit XZ grid groups shared mesh instances. Cells are visited near to far. 
 
 At LOD 1, individual objects switch at 185 and 600 units from their bounds. Beyond 860 units from a cell, the procedural buildings collapse into a merged skyline. Imported meshes remain independent. Up to four asynchronous file reads run at once. Freecam draws proxies during loading. Offline frames wait for all requested meshes. Leaving the distance range evicts inactive meshes. Memory scales with the selected in-range geometry. There is no hard byte budget.
 
-The scene is a layout and lighting preview. Landmark towers are stand-ins. The detailed prison cavern, full trailer effects and production-quality shading remain separate work. Hard LOD switches can pop. The room effect samples a virtual wall behind the glass. There are no walkable rooms, flooding or air-water transitions.
+The layout scene is a lighting and placement preview. Landmark towers are stand-ins. The detailed prison cavern, full trailer effects and production-quality shading remain separate work. Hard LOD switches can pop. The room effect samples a virtual wall behind the glass. There are no walkable rooms, flooding or air-water transitions.

@@ -1,0 +1,166 @@
+#pragma once
+#include "render.hpp"
+#include "pipeline.h"
+
+namespace city {
+// Compose after all authored layers have been drawn, before the optical print.
+// Values are in fractions of the final image so master and proofs agree.
+struct Framing {
+    float zoom, x, y, exposure, roll;
+    explicit Framing(const J &k)
+        : zoom(k.value("zoom", 1.f)), x(k.value("panX", 0.f)), y(k.value("panY", 0.f)),
+          exposure(k.value("exposure", 1.f)), roll(k.value("roll", 0.f)) {
+        require(zoom >= 1 && zoom <= 16 && exposure > 0 && exposure <= 64 && abs(x) < .5f &&
+                    abs(y) < .5f && abs(roll) <= 3600,
+                "invalid film framing");
+    }
+    void apply(Plate &plate) const {
+        if (zoom == 1 && !x && !y && !roll) {
+            if (exposure != 1)
+                for (auto &p : plate.img)
+                    p *= exposure;
+            return;
+        }
+        float a = roll * PI / 180, c = cosf(a) / zoom, s = sinf(a) / zoom;
+        float w = plate.w, h = plate.h;
+        require(abs(x) * 2 + abs(c) + abs(s) * h / w <= 1.00001f &&
+                    abs(y) * 2 + abs(c) + abs(s) * w / h <= 1.00001f,
+                "framing leaves the plate, increase zoom or reduce pan/roll");
+        vector<V> result(plate.img.size());
+        for (int j = 0; j < plate.h; j++)
+            for (int i = 0; i < plate.w; i++) {
+                float u = i + .5f - w / 2, v = j + .5f - h / 2;
+                float px = (.5f + x) * w + c * u - s * v, py = (.5f + y) * h + s * u + c * v;
+                result[j * plate.w + i] =
+                    plate.sample(px * plate.px, py * plate.px - plate.oy) * exposure;
+            }
+        plate.img.swap(result);
+    }
+};
+
+struct Production {
+    string mode;
+    int first;
+    bool composite;
+    std::map<std::pair<string, std::array<float, 3>>, ::Mesh> geometry;
+
+    explicit Production(const J &scene) {
+        auto p = scene.value("production", J::object());
+        mode = p.value("mode", "layout");
+        first = p.value("start", 0);
+        composite = p.value("composite", false);
+        require(!composite || mode == "city", "composite requires city mode");
+        require(mode == "layout" || mode == "film" || mode == "city", "unknown production mode");
+        if (mode == "layout")
+            return;
+        require(scene.at("fps") == FPS && first >= 0 && first < FRAMES,
+                "production uses 24 fps and a valid start frame");
+        if (mode == "film")
+            require(scene.value("assets", J::array()).empty(), "use city mode for imported geometry");
+        else
+            for (auto &a : scene.value("assets", J::array()))
+                require(!a.value("replace", false),
+                        "film landmarks are baked into the city mesh, use additive assets");
+    }
+
+    // Reuse BVHs across identical placements. The movie has its own city and
+    // named landmarks, so only explicitly placed meshes cross from layout.
+    Scene streets(Plate &p, const World &world, Stream &stream, float far) {
+        Scene extra;
+        if (!composite)
+            for (auto i : p.set.all) {
+                i.at += Dive::CITY;
+                extra.all.push_back(i);
+            }
+        vector<string> wanted;
+        for (auto &o : world.objects)
+            if (!o.asset.empty() && o.bounds().distance(p.c.town.eye) <= far &&
+                std::find(wanted.begin(), wanted.end(), o.asset) == wanted.end())
+                wanted.push_back(o.asset);
+        stream.update(wanted, true);
+        for (auto it = geometry.begin(); it != geometry.end();)
+            if (!stream.ready.count(it->first.first))
+                it = geometry.erase(it);
+            else
+                ++it;
+        for (auto &o : world.objects) {
+            if (o.asset.empty() || !stream.ready.count(o.asset) ||
+                o.bounds().distance(p.c.town.eye) > far)
+                continue;
+            auto [it, build] = geometry.try_emplace(
+                std::make_pair(o.asset, std::array<float, 3>{o.scale.x, o.scale.y, o.scale.z}));
+            if (build) {
+                const auto &source = stream.ready.at(o.asset);
+                for (auto f : source.faces) {
+                    V a = source.points[f.a] * o.scale, b = source.points[f.b] * o.scale,
+                      c = source.points[f.c] * o.scale;
+                    V n = norm(cross(b - a, c - a));
+                    it->second.tri(a, b, c, n, n, n, BRONZE);
+                }
+                it->second.build();
+            }
+            auto i = ::Instance::turned(it->second, o.base, o.yaw);
+            extra.all.push_back(i);
+        }
+        return extra;
+    }
+
+    J draw(Frame &frame, int index, const Framing &crop, const J &req) {
+        require(index >= 0 && index < FRAMES, "outside the film timeline");
+        require(frame.w >= 160 && frame.w <= 7680 && frame.w % 8 == 0 &&
+                    frame.h == int(roundf(frame.w * float(HEIGHT) / WIDTH)),
+                "production needs cinema aspect, e.g. 320x136 or 960x408");
+        require(mode != "city" || (index >= 360 && index < 1188),
+                "city camera needs film frames 360..1187");
+        const string cache = "build/cache";
+        require(fs::exists(cache + "/solver.id") && fs::exists(cache + "/sky.bin"),
+                "run make bake first");
+        if (cloud.data.empty())
+            cloud.data = readData<V>(cache + "/sky.bin", Cloud::W * Cloud::H);
+        Plate plate(onClock(index), frame.w, cache);
+        if (mode == "film") {
+            require(req.at("op") != "pick", "film composites have no single depth buffer");
+            plate.draw();
+        } else {
+            // Film city coordinates. Move coast instances into the same space
+            // so foreground and skyline intersect the very same camera ray.
+            auto &view = plate.c.town;
+            view.eye = frame.cam.eye;
+            view.right = frame.right;
+            view.up = frame.up;
+            view.fwd = frame.forward;
+            view.F = frame.focal / plate.s;
+            view.center = {WIDTH * .5f, HEIGHT * .5f};
+            if (!composite)
+                plate.c.line = -100;
+            auto extra = streets(plate, frame.world, frame.stream, frame.far);
+            if (req.at("op") == "pick") {
+                require(!composite, "pick requires an isolated city camera");
+                int x = req.at("x"), y = req.at("y");
+                require(x >= 0 && x < frame.w && y >= 0 && y < frame.h, "outside image");
+                plate.addSkyline(extra);
+                V ray = view.ray((x + .5f) * plate.px, (y + .5f) * plate.px);
+                Hit hit;
+                if (!extra.nearest(view.eye, ray, hit))
+                    return nullptr;
+                return {{"point", xyz(view.eye + ray * hit.t)},
+                        {"distance", hit.t},
+                        {"instance", hit.inst},
+                        {"triangle", hit.tri}};
+            }
+            if (composite)
+                plate.split(&extra);
+            else {
+                plate.skyline(&extra);
+                plate.snow(800, .75f);
+            }
+        }
+        crop.apply(plate);
+        plate.print(frame.image.data());
+        return {{"renderer", "production"},
+                {"mode", mode},
+                {"frame", index},
+                {"shot", Cut::names[plate.c.shot]}};
+    }
+};
+} // namespace city

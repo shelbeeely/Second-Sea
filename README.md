@@ -10,7 +10,7 @@ This repository builds a **63-second BioShock fan trailer** (1,512 frames at 24 
 
 ## Explore the underwater city
 
-Build the [native city director](docs/DIRECTOR.md) with `make director`. Edit [the sample shot](shots/descent.json) to change the camera, timing, lighting and local mesh placements. Use `build/director shots/descent.json list` to locate districts or `python3 director/freecam.py` to fly through the city. This preview tool runs independently of the film build.
+The [AI director](docs/DIRECTOR.md) calls the film renderer directly. Build with `make director bake`, then try `python3 film.py frame 924 --shot shots/rapture.json --width 640`. Edit [film framing](shots/film.json) or [the city camera](shots/rapture.json) without rebuilding. [Layout mode](shots/descent.json) is a separate fast proxy for scouting.
 
 ## Render the trailer
 

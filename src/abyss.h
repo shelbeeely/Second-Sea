@@ -170,13 +170,18 @@ struct Murk {
     }
 };
 
-void Plate::skyline(){
-    if(c.shot<6||c.line>HEIGHT+90)return;
+void Plate::addSkyline(Scene& streets)const{
     const World& built=town();
-    Scene streets;
     streets.all.push_back(Instance::turned(built.city));
     streets.all.push_back(Instance::turned(built.spire,World::SPIRE));
     sights().far(streets.all,built);sights().put(streets.all,c.t);
+}
+
+void Plate::skyline(const Scene* directed){
+    if(c.shot<6||c.line>HEIGHT+90)return;
+    Scene streets;
+    if(directed)streets=*directed;
+    addSkyline(streets);
     Rig g=rig;g.under=true;g.lamp=0;g.gate=0;g.dir={0,1,0};g.key={};
     g.zenith=V{.004f,.020f,.030f};g.ground=V{.006f,.120f,.055f}*c.city;g.city=c.city;g.song=c.flash;g.neon=c.neon;
     // The bathysphere is drawn with the lighthouse, but its light falls on the city too.

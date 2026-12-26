@@ -1,15 +1,29 @@
-#include "render.hpp"
+#include "production.hpp"
 namespace city {
 struct Shot {
     J scene;
     World world;
     Stream stream;
-    explicit Shot(fs::path file) : scene(read(file)), world(scene, file.parent_path()) {
+    Production production;
+    explicit Shot(fs::path file)
+        : scene(read(file)), world(scene, file.parent_path()), production(scene) {
+        if (production.mode != "layout") {
+            auto &r = scene.at("render");
+            // Production uses the original light rig and geometry, not layout shading.
+            scene["lighting"] = {{"water", {0, 0, 0}}, {"density", 0}, {"exposure", 1}};
+            r["distance"] = r.value("distance", 4000.f);
+            r["lod"] = 1;
+            r["rooms"] = false;
+        }
         auto &keys = scene.at("keys");
         require(keys.is_array() && !keys.empty(), "empty keys");
         double last = -1;
         for (auto &k : keys) {
-            Camera camera(k);
+            if (production.mode == "film") {
+                Framing crop(k);
+            } else {
+                Camera camera(k);
+            }
             string mode = k.value("ease", "smooth");
             require(mode == "linear" || mode == "smooth" || mode == "hold", "unknown easing");
             double t = k.at("time");
@@ -20,7 +34,31 @@ struct Shot {
         require(scene.at("fps").is_number_integer() && scene.at("fps") > 0 && scene.at("fps") <= 240,
                 "bad fps");
     }
+    Framing framing(double time) {
+        const auto &keys = scene.at("keys");
+        for (size_t i = 1; i < keys.size(); i++) {
+            const auto &a = keys[i - 1];
+            const auto &b = keys[i];
+            double t0 = a.at("time"), t1 = b.at("time");
+            if (time > t1)
+                continue;
+            float t = clamp((time - t0) / (t1 - t0));
+            string ease = a.value("ease", "smooth");
+            if (ease == "smooth")
+                t = smooth(t);
+            if (ease == "hold" && t < 1)
+                t = 0;
+            Framing x(a), y(b);
+            for (auto f : {&Framing::zoom, &Framing::x, &Framing::y, &Framing::roll, &Framing::exposure})
+                x.*f = mix(x.*f, y.*f, t);
+            return x;
+        }
+        return Framing(keys.back());
+    }
     Camera sample(double time) {
+        if (production.mode == "film")
+            return Camera(J{{"position", {0, 0, 0}}, {"target", {0, 0, -1}}, {"fov", 45}});
+
         auto &keys = scene.at("keys");
         size_t i = 1;
         while (i < keys.size() && keys[i].at("time").get<double>() < time)
@@ -59,15 +97,36 @@ struct Shot {
     J execute(const J &req, bool live = false) {
         string op = req.at("op");
         Camera cam = req.contains("camera") ? Camera(req.at("camera")) : sample(req.value("time", 0.));
+        if (production.mode == "film") {
+            require(!req.contains("camera") && op != "live" && op != "compose" && op != "near",
+                    "use city mode for a 3D camera");
+            if (op == "sample") {
+                auto f = framing(req.value("time", 0.));
+                return {{"panX", f.x},
+                        {"panY", f.y},
+                        {"zoom", f.zoom},
+                        {"roll", f.roll},
+                        {"exposure", f.exposure}};
+            }
+        }
         if (op == "sample")
             return cam.json();
+        if (production.mode != "layout" && op == "inspect") {
+            auto name = req.at("id").get<string>();
+            require(world.places.count(name), "production inspect accepts named anchors only");
+            return {{"id", name}, {"anchor", xyz(world.places.at(name))}};
+        }
         if (op == "list") {
             J list = J::object();
             for (auto &[id, p] : world.places)
                 list[id] = xyz(p);
+            if (production.mode != "layout")
+                return {{"places", list}, {"mode", production.mode}};
             return {
                 {"places", list}, {"cells", world.cells.size()}, {"instances", world.objects.size()}};
         }
+        if (production.mode != "layout" && op == "near")
+            throw std::runtime_error("near queries layout bounds only, use city pick");
         if (op == "near") {
             J rows = J::array();
             float radius = req.at("radius");
@@ -97,9 +156,17 @@ struct Shot {
                 }
             throw std::runtime_error("unknown id");
         }
-        require(op == "preview" || op == "pick" || op == "live", "unknown operation");
+        require(op == "preview" || op == "pick" || op == "live" || op == "raw", "unknown operation");
         Frame frame(world, stream, scene, cam);
-        if (op == "pick") {
+        J stats;
+        if (production.mode != "layout") {
+            double t = req.value("time", 0.);
+            require(t >= 0 && t < FRAMES / double(FPS), "invalid film time");
+            stats = production.draw(frame, production.first + int(std::round(t * FPS)),
+                                    production.mode == "film" ? framing(t) : Framing(J::object()), req);
+            if (op == "pick")
+                return stats;
+        } else if (op == "pick") {
             frame.geometry(true);
             int x = req.at("x"), y = req.at("y");
             require(x >= 0 && x < frame.w && y >= 0 && y < frame.h, "outside image");
@@ -110,8 +177,15 @@ struct Shot {
             hit["point"] = xyz(cam.eye + frame.ray(x, y) / p.inv);
             hit["normal"] = xyz(p.normal);
             return hit;
+        } else {
+            frame.render(!live);
+            stats = frame.stats();
         }
-        frame.render(!live);
+        if (op == "raw") {
+            std::cout.write(reinterpret_cast<const char *>(frame.image.data()), frame.image.size());
+            require(bool(std::cout), "encoder closed");
+            return stats;
+        }
         if (live) {
             frame.write(std::cout);
             std::cout.flush();
@@ -119,7 +193,7 @@ struct Shot {
             std::ofstream out(req.at("output").get<string>(), std::ios::binary);
             frame.write(out);
         }
-        return frame.stats();
+        return stats;
     }
 };
 } // namespace city
@@ -141,8 +215,24 @@ int main(int argc, char **argv) {
             auto n = J::parse(arg(i));
             return n.get<double>();
         };
+        if (cmd == "raw") {
+            require(shot.production.mode != "layout", "choose film or city for production");
+            int first = std::stoi(arg(3)), end = std::stoi(arg(4)), w = std::stoi(arg(5));
+            require(first >= shot.production.first && first < end && end <= FRAMES && w >= 160 &&
+                        w <= 7680 && w % 8 == 0,
+                    "invalid frame range or width");
+            shot.scene["render"]["width"] = w;
+            shot.scene["render"]["height"] = int(roundf(w * float(HEIGHT) / WIDTH));
+            for (int f = first; f < end; f++)
+                shot.execute({{"op", "raw"}, {"time", (f - shot.production.first) / double(FPS)}});
+            return 0;
+        }
         if (cmd == "key") {
-            auto key = Camera(read(arg(4))).json();
+            auto key = read(arg(4));
+            if (shot.production.mode == "film") {
+                Framing crop(key);
+            } else
+                key = Camera(key).json();
             double t = num(3);
             require(t >= 0 && t < 86400, "invalid key time");
             key["time"] = t;

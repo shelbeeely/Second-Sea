@@ -1,0 +1,25 @@
+{
+  "production": {
+    "mode": "film",
+    "start": 0
+  },
+  "fps": 24,
+  "render": {
+    "width": 960,
+    "height": 408
+  },
+  "keys": [
+    {
+      "time": 0,
+      "zoom": 1,
+      "panX": 0,
+      "panY": 0,
+      "roll": 0,
+      "exposure": 1
+    },
+    {
+      "time": 63,
+      "zoom": 1
+    }
+  ]
+}

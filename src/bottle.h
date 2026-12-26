@@ -36,9 +36,9 @@ inline float fresnel(float c,float a,float b){
 void Plate::scene(){sky();mirror();shaft(false);water();lighthouse();}
 // The second sea, in depth order. The last shot draws it again, held, for as
 // long as it is what the glass has round it.
-void Plate::split(){
+void Plate::split(const Scene* directed){
     scene();birds();spray();shaft(true);glare();
-    skyline();behind.build(img,w,h,s,8);
+    skyline(directed);behind.build(img,w,h,s,8);
     for(int k=int(c.whales.size())-1;k>=0;k--)whale(c.whales[k]);   // behind the rock and the bathysphere, and the near one before the far one
     drowned();
     shoal({1500-60*(c.t-52),c.line+330},74,90,81,V{.03f,.20f,.13f},-1);

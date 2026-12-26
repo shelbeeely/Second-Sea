@@ -162,7 +162,7 @@ def width_arg(value):
     return w
 
 
-def render(first, end, width, internal, out, still=False, pixel=False):
+def render(first, end, width, internal, out, still=False, pixel=False, shot=None):
     """Write directly to the encoder. Never stage a sequence of input images."""
     out.parent.mkdir(parents=True, exist_ok=True)
     height = round(width * 1080 / 2424) if pixel else width * 816 // 1920
@@ -191,6 +191,8 @@ def render(first, end, width, internal, out, still=False, pixel=False):
                     str(out), "-map", "[checks]", "-c:v", "rawvideo", "-threads", "1",
                     "-f", "framehash", "-hash", "sha256", str(out.with_suffix(".frames"))]
     args = [str(RENDERER), str(CACHE), str(internal)] + (["--shape", "pixel"] if pixel else []) + [str(i) for i in range(first, end)]
+    if shot is not None:
+        args = ["build/director", str(shot), "raw", str(first), str(end), str(internal)]
     with sp.Popen(args, stdout=sp.PIPE) as renderer:
         try:
             run(*command, stdin=renderer.stdout)
@@ -209,6 +211,7 @@ def cli():
     inspect.add_argument("frame", type=checked_index)
     for mode in ("movie", "frame"):
         job = sub.add_parser(mode)
+        job.add_argument("--shot", type=Path, help="Use a production director JSON with absolute film frames")
         job.add_argument("--width", type=width_arg, default=1920, help="Output width")
         job.add_argument("--internal", type=width_arg, help="Supersampling width. Defaults to 2560 at 1920")
         job.add_argument("-o", "--output", type=Path)
@@ -236,8 +239,17 @@ def cli():
     out = args.output or BUILD / (f"frame-{first:04d}.png" if still else "The-Second-Sea.mp4")
     if out.suffix.lower() != (".png" if still else ".mp4"):
         parser.error("Use a .png for a frame or .mp4 for a movie")
+    if args.shot:
+        config = json.loads(args.shot.read_text())
+        production = config.get("production", {})
+        if args.shape != "cinema" or production.get("mode") not in ("film", "city"):
+            parser.error("--shot needs cinema framing and production mode film or city")
+        origin = production.get("start", 0)
+        if first < origin or (production["mode"] == "city" and not 360 <= first < end <= 1188):
+            parser.error("choose frames within the production shot (city supports 360 through 1187)")
+        run("make", "-s", "director")
     bake()
-    render(first, end, args.width, scale, out, still, args.shape == "pixel")
+    render(first, end, args.width, scale, out, still, args.shape == "pixel", args.shot)
 
 
 if __name__ == "__main__":
