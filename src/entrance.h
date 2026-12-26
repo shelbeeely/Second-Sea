@@ -116,6 +116,17 @@ struct Entrance : Landmarks {
         // between them, two strings of lamps. The line leaves it to the right.
         b.id=CHAMBER;b.quad({-66,-60,-168},{150,-60,-168},{150,66,-168},{-66,66,-168});b.quad({-66,-60,-40},{-66,-60,-168},{-66,66,-168},{-66,66,-40});b.quad({-66,-60,-40},{150,-60,-40},{150,-60,-168},{-66,-60,-168});b.quad({-66,66,-168},{150,66,-168},{150,66,-40},{-66,66,-40});
         for(int k=-1;k<=1;k++){const float w=k?6.5f:10.f,h=k?15.f:12.f,x=k*30.f,y=k?-27.f:-29.f,z=-166;b.id=POSTER+k+1;b.quad({x-w,y-h,z},{x+w,y-h,z},{x+w,y+h,z},{x-w,y+h,z});}
+        if(replaceFinal){
+            write(b,"DEEP ROAST",{0,-37,-165.6f},1.52f,.105f,35,0);
+            for(int e:{-1,1}){
+                write(b,"SHAKE",{e*30.f,-39,-165.6f},1.48f,.1f,35,0);
+                b.id=RELIEF;
+                for(int side:{-1,1}){
+                    float x=e*30.f+side*6.8f;
+                    b.box(x-.28f,x+.28f,-42.7f,-11.3f,-167,-165,.12f);
+                }
+            }
+        }
         b.id=STRING;for(int e:{-1,1})for(int i=0;i<13;i++)b.ball({e*18.5f,-44.f+2.9f*i,-163},1.2f,7);
         // The front of the Welcome Center, plumb, in three steps.
         plumb(b);b.id=STONE_;

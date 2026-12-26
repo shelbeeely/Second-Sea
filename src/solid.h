@@ -3,6 +3,7 @@
 #include "model.h"
 #include "cut.h"
 #include "entrance.h"
+#include "placard.h"
 // Materials and light transport for traced geometry. One key light with a
 // shadow ray, a sky dome with ambient occlusion, the lamp itself and, under
 // water, light falling from the surface and rising from the city.
@@ -15,6 +16,7 @@ struct Rig {
     int reflections=0;
     float arrival=0;
     float stationPower=1, sculptureLight=0;
+    bool dockArt=false;
     float waterDepth=0,beamPower=1;
     float floorPitch=0;
     bool under=false;
@@ -392,11 +394,17 @@ struct Shader {
                 lit=mix(lit,mix(V{.12f,1.02f,.60f},V{.95f,1.05f,.28f},ss(.15f,.5f,wear+.25f*sinf(a*3)))*(1-.88f*rib),vault);
                 if(u.y<-34)lit=V{.30f,.030f,.020f}*(1+.5f*wear);          // the red carpet
                 emit=lit*(open*(1-.4f*ss(.4f,1,abs(n.x))));base=V{.03f,.06f,.05f};}
+            else if(g.dockArt && id<34){
+                const P xy={dot(to,Entrance::side())-(int(id)-32)*30.f,
+                            dot(to,Entrance::top())+(id==32?29.f:27.f)};
+                emit=lockPrint(xy,id==32,wear)*(.68f*open);
+            }
             else if(id<34){                                      // a poster: a sun, a sea and a strip where words would be
                 const P u={dot(to,Entrance::side())-(int(id)-32)*30.f,dot(to,Entrance::top())+(id==32?29.f:27.f)};const float sun=ss(4.6f,3.8f,len(u-P{0,4})),ray=ss(0,.35f,sinf(atan2f(u.x,u.y-4)*12))*ss(9,5,len(u-P{0,4}));
                 if(id!=32){emit=V{.62f,.050f,.030f}*(open*(.55f+.45f*abs(sinf(u.x*.9f)))*(.7f+.6f*ss(-20,16,u.y)));break;}       // a red hanging
                 V ink=mix(V{.10f,.86f,.44f},V{.72f,1,.40f},max(sun,.6f*ray));if(u.y<-4)ink=V{.05f,.36f,.27f}*(1+.5f*sinf(u.y*2.2f+sinf(u.x*.6f)));if(abs(u.y+9.5f)<1.3f)ink=V{.75f,.95f,.55f};
                 emit=ink*(1.15f*open);}
+            else if(id==35)emit=V{.92f,.71f,.36f}*(open*.95f);
             else if(id<40)emit=V{.86f,1,.34f}*(2.6f*open);
             else if(id==40)emit=V{.93f,1,.56f}*(4.6f*open);         // pale yellow with a breath of green
             else emit=V{1,.70f,.32f}*(1.1f+1.6f*open);
@@ -510,7 +518,8 @@ struct Shader {
                 base=V{.115f,.16f,.17f}*(1+.2f*age);
                 const float left=clamp(dot(n,norm(V{-.87f,-.42f,.32f})));
                 const float right=clamp(dot(n,norm(V{.92f,-.32f,.21f})));
-                emit+=(V{.34f,.79f,1.f}*sq(left)+V{.22f,.48f,.69f}*sq(right))
+                const float focus=ss(32,11,abs(p.x-World::COLOSSUS.x))*ss(41,15,abs(p.y-352));
+                emit+=(V{.45f,.78f,.86f}*sq(left)+V{.27f,.49f,.56f}*sq(right))*(.35f+.65f*focus)
                     *(g.sculptureLight*g.city*ss(245,325,p.y));
             }
             gloss=.3f;power=22;n=bump(n,q,.4f,id?.02f:.08f);

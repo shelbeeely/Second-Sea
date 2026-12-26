@@ -9,6 +9,8 @@ The shot uses ten units per metre, Y up. Dimensions are art direction estimates 
 | Setting | Meaning |
 |---|---|
 | `production.ride.walkway` | Two level endpoints. The 54.1 m crossing has 17 bays, a barrel roof, reflective glazing, bronze rails, deck lights and an open central flight corridor. |
+| `production.ride.port` | Optional passenger rim, off by default. See [preview overrides](DIRECTOR.md#passenger-viewport). |
+| `production.ride.signYaw` | Four angles from −180 to 180 degrees in sign order. Positive yaw turns the face from +Z toward +X. Rails and legs rotate with it. Defaults to zero. |
 | `production.ride.signs` | City-space origins in Finley, Bella Mia’s, Sir Prize, Fleet Hall order. Lettering still comes from the procedural signs. |
 | `production.ride.district.towers` | Each entry gives the base, half-width and body height in film units. Twelve stepped towers frame the crossing, signs and distant skyline. Crowns project above the body. |
 | `district.depth` | Extra extinction and blue-green scattered light beyond the foreground. Range 0–3. Zero leaves the original water model in place. |
@@ -18,7 +20,7 @@ The shot uses ten units per metre, Y up. Dimensions are art direction estimates 
 
 [District geometry](../director/district.hpp) is built once into the ride mesh. Both cameras add it to the skyline. The two layers of glazing use angle-dependent reflection and tinted transmission. This is an exterior approximation with no air simulation. Removing the district object restores the simple transit span and default lighting. The wider city still uses the older tubes.
 
-The [station](../src/entrance.h) adds three recessed seals, clamp heads, fluted jambs and a poster surround when the local entrance OBJ is active. See [asset setup](DIRECTOR.md#lighthouse-entrance). The public fallback retains procedural signage and simpler surroundings. Neither the asset nor the reference footage belongs in Git.
+The [station](../src/entrance.h) adds three recessed seals, clamp heads, fluted jambs and a poster surround when the local entrance OBJ is active. With the local mesh and district settings active, the center print depicts a steaming coffee cup and the flanking panels show shakers. The raised lettering and illustrations are original approximations. See [asset setup](DIRECTOR.md#lighthouse-entrance). The public fallback retains procedural signage and simpler surroundings. Neither the asset nor the reference footage belongs in Git.
 
 ## Lighting the approach
 
@@ -56,6 +58,6 @@ done
 
 Inspect the skyline at 5 s, statue at 22.7, crossing at 34, theater signs at 47, approach at 57, lettering at 60.4 and lock at 65. Compare the center 16:9 area of the onboard image with the trimmed capture. Use the whole cinema frame for the wide view.
 
-The clearance test samples each output frame, using a 2.4 m radius sphere and conservative axis-aligned bounds for the added towers, arcade and braces. The primary arcade check assumes the checked-in east-west crossing. Additional links can run in any horizontal direction. It does not certify continuous clearance between frames, fittings outside the hull, legacy geometry, sign frames or station rings. A collision near 53.4 s in the first layout prompted moving the approach behind the bridge. The second pass keeps the shot times and changes the spatial keys at 54, 55.8 and 56 s.
+The clearance test samples each output frame, using a 2.4 m radius sphere and conservative axis-aligned bounds for the added towers, arcade and braces. The primary arcade check assumes the checked-in east-west crossing. Additional links can run in any horizontal direction. The sign check transforms each hull center into the local frame of each sign and tests an estimated box around the board and legs. It does not certify continuous clearance between frames, fittings outside the hull, legacy geometry, exact sign meshes or station rings. A collision near 53.4 s in the first layout prompted moving the approach behind the bridge. The second pass keeps the shot times and changes the spatial keys at 54, 55.8 and 56 s.
 
 Keep the entrance legible in the passenger view. In the wide view, check that the moving light can be followed without washing out the windows or competing with the lighthouse. Review these judgments in motion before final approval.

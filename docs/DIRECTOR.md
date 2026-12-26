@@ -97,6 +97,17 @@ python3 director/compare_arrival.py /path/to/Rapture_trimmed.mp4 --width 240 --m
 
 The comparison temporarily disables exterior cuts to preserve the original passenger angle. Open `build/arrival-review/review.jpg` for stills or `build/arrival-review/motion.mp4` for a silent 4 fps timing check. Each pair shows the capture on the left and a center crop of the wider engine frame on the right. The individual PPM files retain the entire cinema frame. The final reference samples 50 ms before the endpoint to avoid seeking past the last picture. Use `--full` to keep the production reflection, sampling and façade settings. Check `render.log` for the mesh selected for each frame. Keep the capture and review outputs local.
 
+### Passenger viewport
+
+The passenger camera shows the full frame by default. Set `production.ride.port` to `true` in [arrival.json](../shots/arrival.json) to restore the circular rim. Set it to `false` or omit it for an unobstructed view. The shutter, lens, exposure and vehicle motion stay independent of this mask. Exterior shots ignore it.
+
+For a temporary comparison, run `build/director shots/arrival.json session` and send one request per line. A request override lasts one frame. Run `python3 director/check_port.py` after building and baking to check both edges and the center.
+
+```jsonl
+{"op":"preview","time":47,"port":true,"output":"build/rim.ppm"}
+{"op":"preview","time":47,"port":false,"output":"build/full.ppm"}
+```
+
 Tune `production.ride.tint` as three linear RGB multipliers and `portWidth` as the horizontal multiplier in the viewport mask. Larger values narrow the opening. Both settings apply only to the ride. The camera keys, landmarks and color balance are visual estimates. Compare the skyline against the port, the walkway against the horizon, and the lamp circle against the final inscription before tuning the lens.
 
 ## Lighthouse entrance

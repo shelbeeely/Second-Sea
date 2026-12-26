@@ -75,3 +75,18 @@ while pending:
 assert len(seen) == len(nodes), "unreachable district tower"
 print(f"{len(seen)} connected towers, {len(district['links'])} links, minimum hull gap "
       f"{closest/10:.2f} m at {at/config['fps']:.3f} s on {pair}")
+
+# Local envelopes include the rear truss and the original Sights::neon leg lengths.
+bounds = [(40, 140, 374), (165, 85, 345), (135, 105, 250), (170, 90, 392)]
+for name, origin, yaw, (width, top, legs) in zip(
+        ("Finley", "Bella Mia's", "Sir Prize", "Fleet Hall"),
+        ride["signs"], ride.get("signYaw", [0]*4), bounds):
+    c, s = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
+    def sign_gap(point):
+        x, y, z = (v-o for v, o in zip(point, origin))
+        u, w = c*x-s*z, s*x+c*z
+        return math.hypot(max(0, abs(u)-width), max(0, y-top, -legs-5-y),
+                          max(0, -20-w, w-12))-hull
+    gap = min(map(sign_gap, points))
+    print(f"{name} sign envelope gap {gap/10:.2f} m")
+    assert gap > 0, name

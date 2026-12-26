@@ -17,16 +17,18 @@ See the [district settings, assumptions and repeatable review](CITY_REBUILD.md).
 
 - [x] Build the first stepped tower group and glazed crossing along the shared route.
 - [x] Check the 1,735 sampled hull positions against the new arcade and towers with [check_district.py](../director/check_district.py).
+- [x] Default to full passenger framing and verify a temporary circular rim with [check_port.py](../director/check_port.py).
+- [x] Review sign bearings at 42 and 47 s and test all four sign envelopes against the ride.
 - [~] Compare theater sign scale, lettering, mounting and sightlines with the capture. Repositioned four existing signs.
 - [~] Refine the entrance. Check collar depth, the illuminated inscription and docking artwork with and without local assets.
 - [~] Tune distance haze and searchlight output. Check the light in motion at delivery resolution.
 - [x] Delay station illumination until the approach. Verify the off, ramp and full states in [check_lighting.py](../director/check_lighting.py).
-- [~] Refine the statue lighting at 22.7 s. Side lighting and beam metering are in place. Reduce remaining blue spill on the arms and compare the face with the reference at delivery resolution.
+- [~] Refine the statue lighting at 22.7 s. Side lighting and beam metering are in place. Check the narrower fill on the arms and compare the face with the reference at delivery resolution.
 - [x] Connect 12 arrival towers with 13 additional spans. Check connectivity and hull bounds in `director/check_district.py`.
 - [x] Review the crossing, eastern towers and theater from [four repeatable freecam views](../shots/district-review.jsonl).
 - [~] Map the legacy tube network and tower footprints outside the arrival district.
-- [ ] Check span-to-span and span-to-building intersections and inspect the ends of each crossing. Review theater sign overlap from the side.
-- [ ] Extend clearance checks to sign supports, legacy streets, station rings and the hull fittings.
+- [ ] Check span-to-span and span-to-building intersections and inspect the ends of each crossing. Verify roof attachment under the rotated signs.
+- [ ] Extend clearance checks to exact sign support meshes, legacy streets, station rings and the hull fittings.
 - [ ] Review a continuous full-resolution pass for window shimmer, beam clipping, depth separation and the apparent size of the craft.
 
 **City director**

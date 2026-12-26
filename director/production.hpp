@@ -99,6 +99,12 @@ struct Production {
             if (ride.contains("signs")) {
                 require(ride.at("signs").is_array() && ride.at("signs").size() == 4,
                         "expected four signs");
+                if (ride.contains("signYaw")) {
+                    const auto &angles = ride.at("signYaw");
+                    require(angles.is_array() && angles.size()==4, "expected four sign bearings");
+                    for (auto &angle : angles)
+                        require(angle.is_number() && abs(angle.get<float>())<=180, "invalid sign bearing");
+                }
                 for (auto &v : ride.at("signs"))
                     (void)vec(v);
             }
@@ -213,6 +219,7 @@ struct Production {
                         "invalid station timing or statue light");
                 plate.rig.stationPower = ss(start, end, req.value("time", 0.f));
                 plate.rig.sculptureLight = key;
+                plate.rig.dockArt = !station.face.empty();
                 plate.rig.waterDepth = district.value("depth", 1.f);
                 plate.rig.beamPower = district.value("beamPower", 1.f);
                 require(plate.rig.waterDepth >= 0 && plate.rig.waterDepth <= 3 &&
@@ -232,7 +239,8 @@ struct Production {
                     for (auto &i : s.all)
                         for (int k = 0; k < 4; k++)
                             if (i.mesh == &sights().word[k])
-                                i.at = vec(ride.at("signs").at(k));
+                                i = ::Instance::turned(*i.mesh, vec(ride.at("signs").at(k)),
+                                    ride.contains("signYaw") ? ride.at("signYaw").at(k).get<float>()*PI/180 : 0.f);
                 if (observer) detail.build(s, plate.c.town.eye, facadeScale, plate.rig.floorPitch, districtWalls);
             };
         }
@@ -302,7 +310,7 @@ struct Production {
             }
         }
         if (riding() && !observer) {
-            bool port = !vehicle && ride.value("port", true);
+            const bool port = !vehicle && req.value("port", ride.value("port", false));
             const float portWidth = ride.value("portWidth", 1.16f);
             V tint = ride.contains("tint") ? vec(ride.at("tint")) : V{1,1,1};
             for (int y = 0; y < plate.h; y++)

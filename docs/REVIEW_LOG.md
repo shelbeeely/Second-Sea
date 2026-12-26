@@ -1,5 +1,11 @@
 # Render Review Log and Acceptance Gates
 
+## Passenger framing and theater district, 26 December 2026
+
+At 47 s the full frame reveals the sides of the station. The opt-in rim preserves the center pixels and clears on the next session request. The passenger and film paths still agree at all 1,735 vehicle samples.
+
+The first rotation hid the end of Sir Prize behind a tower. Moving the board forward exposed the last letter from the passenger and side cameras. The smallest sampled sign envelope gap is 3.67 m at Finley. Check roof mounts separately. The 640 × 272 review shows less blue on the arms at 22.7 s. At 65–68 s the cup and side prints are visible, but the uprights obscure part of each side caption on the close approach. Compare the dock floor and poster composition against the capture again before approval.
+
 ## Statue and station lighting, 26 December 2026
 
 Compared the previous and revised passenger frames against the local capture at 22.7, 34, 47, 57 and 60.4 seconds. The earlier milky wash obscured the relief around the eyes and nose. The revised statue reads more clearly, with stronger blue highlights on the arms than in the reference. The lamp circle and lettering no longer shine through the gallery at 34 seconds or compete with the signs at 47 seconds. They return for the station approach. The geometry, camera positions and timing of the vehicle remain unchanged.
