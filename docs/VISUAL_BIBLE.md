@@ -120,6 +120,10 @@ Shot 07 must visibly communicate all of the following in a single continuous com
 
 Keep the central towers dark enough to pick out bridges, cables and isolated lit windows. Let the glow show through gaps between buildings and catch the edges of distant facades. At thumbnail size the towers should form one dark group between two bright flanks. This composition applies to the headquarters viewpoint. The reference does not establish the extent of the glow from other districts.
 
+**Rapture from above ([REF-23](ASSET_REGISTER.md), 5.7–6.4 s).** Look down at an angle that shows both the roofs and the long faces of the towers. Dark foreground structures frame a dense cluster of staggered silhouettes. Fish cross close to the lens. Leave open water between them so the viewer can follow the diagonal glass passage into the city.
+
+The brightest turquoise light fills the gaps low between buildings. Narrow white beams fan upward through the haze. Keep the upper water dark green and let distant towers lose contrast. A single amber-lit crown right of centre draws the eye among scattered yellow-green windows. The clip does not identify the source of the diffuse light. Reserve the tall paired curtains of REF-22 for the Fontaine view.
+
 | Element | Palette direction | Use |
 |---|---|---|
 | Atlantic night | deep navy, blue-black, slate | dominant environment |

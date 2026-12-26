@@ -98,6 +98,7 @@ No typeface is on screen now: the title is the owner's logo, and the line under 
 
 - [ ] Build the [Persephone cavern](RAPTURE_MAP.md#persephone-and-the-luminescent-biomass) beneath Fontaine Futuristics. Check in section that the prison hangs over open water with bedrock above it.
 - [ ] Compare the prison, headquarters and approach views. Check full cavern illumination at Persephone. At Fontaine Futuristics, match [REF-22](ASSET_REGISTER.md) with bright cyan flanks, pale vertical folds and a readable dark skyline. Keep the source itself hidden on approach.
+- [ ] Review the high-angle city reveal against [REF-23](ASSET_REGISTER.md) at 5.7–6.4 s. At thumbnail size, check for separate dark foreground silhouettes, luminous gaps between towers and a warm focal point.
 
 
 - [x] Render representative proof frames for all eight shots at delivery aspect ratio.
