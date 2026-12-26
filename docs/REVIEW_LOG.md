@@ -1,5 +1,11 @@
 # Render Review Log and Acceptance Gates
 
+## Statue and station lighting, 26 December 2026
+
+Compared the previous and revised passenger frames against the local capture at 22.7, 34, 47, 57 and 60.4 seconds. The earlier milky wash obscured the relief around the eyes and nose. The revised statue reads more clearly, with stronger blue highlights on the arms than in the reference. The lamp circle and lettering no longer shine through the gallery at 34 seconds or compete with the signs at 47 seconds. They return for the station approach. The geometry, camera positions and timing of the vehicle remain unchanged.
+
+The [lighting controls](CITY_REBUILD.md#lighting-the-approach) are in the shared district JSON. A short onboard motion study samples 21–25 s and 50–58 s at 8 fps. This is a timing review. Full-resolution motion approval remains open.
+
 ## Arrival network, 26 December 2026
 
 Reviewed seven synced pairs at 480 × 204, the 47-second wide view at 960 × 408, and freecam angles at 640 × 272. The camera and vehicle keys are unchanged. The new crossings read most clearly beside the glass gallery and between the eastern towers. The main view keeps the city above and behind the craft. At 34 seconds the entrance is still visible through the arcade earlier than in the capture. Some oblique theater views overlap the signs. These are open items in the [checklist](ACTIVE_CHECKLIST.md).

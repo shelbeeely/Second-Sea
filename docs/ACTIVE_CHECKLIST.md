@@ -20,7 +20,8 @@ See the [district settings, assumptions and repeatable review](CITY_REBUILD.md).
 - [~] Compare theater sign scale, lettering, mounting and sightlines with the capture. Repositioned four existing signs.
 - [~] Refine the entrance. Check collar depth, the illuminated inscription and docking artwork with and without local assets.
 - [~] Tune distance haze and searchlight output. Check the light in motion at delivery resolution.
-- [ ] Correct early station visibility through the arcade and refine the statue lighting at 22.7 s.
+- [x] Delay station illumination until the approach. Verify the off, ramp and full states in [check_lighting.py](../director/check_lighting.py).
+- [~] Refine the statue lighting at 22.7 s. Side lighting and beam metering are in place. Reduce remaining blue spill on the arms and compare the face with the reference at delivery resolution.
 - [x] Connect 12 arrival towers with 13 additional spans. Check connectivity and hull bounds in `director/check_district.py`.
 - [x] Review the crossing, eastern towers and theater from [four repeatable freecam views](../shots/district-review.jsonl).
 - [~] Map the legacy tube network and tower footprints outside the arrival district.

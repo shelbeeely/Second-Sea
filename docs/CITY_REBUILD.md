@@ -12,11 +12,21 @@ The shot uses ten units per metre, Y up. Dimensions are art direction estimates 
 | `production.ride.signs` | City-space origins in Finley, Bella Mia’s, Sir Prize, Fleet Hall order. Lettering still comes from the procedural signs. |
 | `production.ride.district.towers` | Each entry gives the base, half-width and body height in film units. Twelve stepped towers frame the crossing, signs and distant skyline. Crowns project above the body. |
 | `district.depth` | Extra extinction and blue-green scattered light beyond the foreground. Range 0–3. Zero leaves the original water model in place. |
+| `district.stationStart`, `district.stationFull` | Ride seconds for the smooth increase in station emission. Default 51–55 s. The second time must be later. |
+| `district.statueLight` | Cool side-light strength, 0–8. Set to zero to restore the original bronze lighting and disable close-range metering. |
 | `district.beamPower` | Multiplier for searchlight illumination, lens and visible cone from 0–4. The original cabin lamps retain their own output. |
 
 [District geometry](../director/district.hpp) is built once into the ride mesh. Both cameras add it to the skyline. The two layers of glazing use angle-dependent reflection and tinted transmission. This is an exterior approximation with no air simulation. Removing the district object restores the simple transit span and default lighting. The wider city still uses the older tubes.
 
 The [station](../src/entrance.h) adds three recessed seals, clamp heads, fluted jambs and a poster surround when the local entrance OBJ is active. See [asset setup](DIRECTOR.md#lighthouse-entrance). The public fallback retains procedural signage and simpler surroundings. Neither the asset nor the reference footage belongs in Git.
+
+## Lighting the approach
+
+Use the same time in both lenses. The station lighting multiplier follows the ride clock before the original per-arch and lamp cues are applied to the image. In the extended edit the transition begins at frame 1836 and finishes at 1932. Geometry stays in the scene, so external lights can still reveal silhouettes. The timing applies to both local and fallback ARCH materials.
+
+The statue has two cool directional accents weighted by surface orientation and height. Searchlight power falls by up to 85 percent as the beam centers on the face at close range. The halo pass reduces scattering when the camera is near the statue. This affects nearby background highlights as well. The onboard exposure at 22.7 s is 0.26. Camera positions and the vehicle route are independent of these settings.
+
+Run `python3 director/check_lighting.py` with the same dependencies as the district test. It uses reference renders with station power forced on and off to check the 51–55 s timing at 34, 53 and 60.4 s. It also checks that changing the statue illumination affects the 22.7 s frame. It does not determine visual fidelity.
 
 ## District connections
 

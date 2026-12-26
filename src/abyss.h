@@ -237,11 +237,17 @@ void Plate::skyline(const Scene* directed){
     }
     // Forward scattering: each lamp blooms into the water around it.
     Pyramid soft;soft.build(lamps,w,h,s,8);
+    // Keep short-range highlights from filling in shadow detail.
+    float scatter = 1-.7f*g.arrival;
+    if(g.sculptureLight>0){
+        const V delta=c.town.eye-World::COLOSSUS-V{0,352,0};
+        scatter*=1-.78f*ss(380,160,sqrtf(dot(delta,delta)))*clamp(g.sculptureLight);
+    }
     for(int j=first;j<h;j++)for(int i=0;i<w;i++){
         if(j<surface[i])continue;
         float x=(i+.5f)*px,y=(j+.5f)*px;
         V halo=soft.tap(3,x,y)*.26f+soft.tap(4,x,y)*.28f+soft.tap(5,x,y)*.30f+soft.tap(6,x,y)*.34f+soft.tap(7,x,y)*.28f;
-        pix(i,j)+=halo*(1-.7f*g.arrival);
+        pix(i,j)+=halo*scatter;
     }
     // Last light from the surface.
     const P source={c.lamp.x+140,c.line-760};const float y0=c.line;

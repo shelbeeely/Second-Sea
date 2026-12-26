@@ -206,10 +206,21 @@ struct Production {
             }
             if (ride.contains("district")) {
                 const auto &district = ride.at("district");
+                const float start = district.value("stationStart", 51.f);
+                const float end = district.value("stationFull", 55.f);
+                const float key = district.value("statueLight", 1.f);
+                require(start >= 0 && end > start && key >= 0 && key <= 8,
+                        "invalid station timing or statue light");
+                plate.rig.stationPower = ss(start, end, req.value("time", 0.f));
+                plate.rig.sculptureLight = key;
                 plate.rig.waterDepth = district.value("depth", 1.f);
                 plate.rig.beamPower = district.value("beamPower", 1.f);
                 require(plate.rig.waterDepth >= 0 && plate.rig.waterDepth <= 3 &&
                         plate.rig.beamPower >= 0 && plate.rig.beamPower <= 4, "invalid district lighting");
+                // Meter the searchlight against the face as it crosses the beam.
+                V face = Dive::STATUE - d.head;
+                float onFace = ss(.80f, .98f, dot(face, d.beam) / max(.001f, length(face))) * ss(340, 200, length(face));
+                plate.rig.beamPower *= 1 - .85f * onFace * clamp(key);
             }
             plate.citySamples = samples;
             plate.rig.floorPitch = floorHeight * 10;

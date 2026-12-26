@@ -14,6 +14,7 @@ struct Rig {
     V spot,beam,at;                                       // the searchlight: its colour, where it points, where it is
     int reflections=0;
     float arrival=0;
+    float stationPower=1, sculptureLight=0;
     float waterDepth=0,beamPower=1;
     float floorPitch=0;
     bool under=false;
@@ -411,6 +412,8 @@ struct Shader {
                     emit+=V{.22f,.62f,1}*(g.arrival*1.8f*bell((g.seconds-57.46f)*11)*bell(dx/9)*bell(dy/11));
                 }
             }
+            // Approach relay controls the lamps, never visibility of the mesh.
+            emit*=g.stationPower;
             break;}
         case CLEARDOME:emit=V{.05f,.30f,.28f}*g.city;break;         // seen through too many panes to matter
         case GARDEN:{
@@ -501,6 +504,15 @@ struct Shader {
             const float rake=clamp(dot(n,up_)),side=clamp(dot(n,fill)),gold=clamp(dot(n,lamp/sqrtf(r2)));
             emit=base*(V{1,.86f,.56f}*(6.5f*rake*sqrtf(rake)*expf(-max(0.f,p.y-World::PLINTH)/260))+V{.22f,.60f,.56f}*(1.5f*side*side)
                 +V{1,.52f,.17f}*((id?8.f:15.f)*gold/(1+r2/2600)))*(shown*(id?1.25f:1-.55f*ss(.1f,-.35f,drip)));
+            if(id && g.sculptureLight>0){
+                // Cool grazing lamps on either side of the plinth pick out relief.
+                emit*=.14f;
+                base=V{.115f,.16f,.17f}*(1+.2f*age);
+                const float left=clamp(dot(n,norm(V{-.87f,-.42f,.32f})));
+                const float right=clamp(dot(n,norm(V{.92f,-.32f,.21f})));
+                emit+=(V{.34f,.79f,1.f}*sq(left)+V{.22f,.48f,.69f}*sq(right))
+                    *(g.sculptureLight*g.city*ss(245,325,p.y));
+            }
             gloss=.3f;power=22;n=bump(n,q,.4f,id?.02f:.08f);
             break;}
         case PLATE:                                             // the skin of the airliner, dull after years
