@@ -1,5 +1,11 @@
 # Render Review Log and Acceptance Gates
 
+## Arrival network, 26 December 2026
+
+Reviewed seven synced pairs at 480 × 204, the 47-second wide view at 960 × 408, and freecam angles at 640 × 272. The camera and vehicle keys are unchanged. The new crossings read most clearly beside the glass gallery and between the eastern towers. The main view keeps the city above and behind the craft. At 34 seconds the entrance is still visible through the arcade earlier than in the capture. Some oblique theater views overlap the signs. These are open items in the [checklist](ACTIVE_CHECKLIST.md).
+
+The [network test](../director/check_district.py) reached all twelve towers, with 8.23 m minimum sampled clearance to the 13 additional spans at 23.667 s on link 5–1. The primary arcade and tower groups still have 1.47 m and 0.91 m minimum clearance respectively. Use the [review commands](CITY_REBUILD.md#reproduce-the-review) for subsequent passes.
+
 ## Arrival district review, 26 December 2026
 
 The original split-water camera remains the trailer view. Reviewed seven 480 × 204 pairs with two city samples and one reflection sample against the local capture. The [district notes](CITY_REBUILD.md) give times and reproduction commands. The added towers break up the skyline. The crossing now shows a ribbed silhouette where the old tube glowed uniformly. The station remains visible through the crossing earlier than in the reference. The statue still needs better facial definition, and the docking poster remains a placeholder.

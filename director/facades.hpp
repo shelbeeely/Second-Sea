@@ -8,12 +8,14 @@ namespace city {
 struct Facades {
     ::Mesh mesh;
     int windows = 0, ribs = 0, services = 0, ornaments = 0, signs = 0;
-    void build(Scene &scene, V eye, float scale, float pitch) {
+    void build(Scene &scene, V eye, float scale, float pitch, const vector<FacadeWall> &added = {}) {
         if (scale <= 0)
             return;
         mesh.facadeScale = scale;
         Builder b(mesh);
-        for (const auto &wall : town().facades) {
+        const auto &original = town().facades;
+        for (size_t i=0; i<original.size()+added.size(); ++i) {
+            const auto &wall = i < original.size() ? original[i] : added[i-original.size()];
             b.O = wall.origin;
             b.X = wall.right;
             b.Z = cross(b.X, b.Y);

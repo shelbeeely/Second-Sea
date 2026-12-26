@@ -2,7 +2,7 @@
 
 The original trailer camera looks across the waterline. The bathysphere is a moving scale reference within that view. Keep the camera and the 4.8 m hull diameter fixed while comparing buildings. The [active checklist](ACTIVE_CHECKLIST.md) tracks work and review separately.
 
-## Arrival district, first pass
+## Arrival district
 
 The shot uses ten units per metre, Y up. Dimensions are art direction estimates from the supplied footage. They are not surveyed game coordinates. Edit [arrival.json](../shots/arrival.json) and regenerate the observer configuration with `python3 director/trailer.py`. Both lenses use the same geometry and vehicle clock.
 
@@ -18,6 +18,16 @@ The shot uses ten units per metre, Y up. Dimensions are art direction estimates 
 
 The [station](../src/entrance.h) adds three recessed seals, clamp heads, fluted jambs and a poster surround when the local entrance OBJ is active. See [asset setup](DIRECTOR.md#lighthouse-entrance). The public fallback retains procedural signage and simpler surroundings. Neither the asset nor the reference footage belongs in Git.
 
+## District connections
+
+The 12 tower centers form a connected exterior network. The main 54.1 m walkway remains separately keyed to preserve the crossing in the capture. The 13 additional links span 532.3 m in plan between tower centers, including the portions inside tower shells. Nine have glazed roofs and four are dim service tubes. These distances describe the model. The footage does not establish exact tunnel lengths.
+
+Each entry in `district.links` uses zero-based `from` and `to` indices into `district.towers`. Keep the indices current if reordering towers. The common Y coordinate is `elevation` in film units. Both landings must be inside the stepped tower bodies. An optional `service: true` switches the crossing to a sagging utility tube. Leave it false for a level arcade. These spans end inside the shells. No traversable interior, pedestrian routing or air boundary is simulated.
+
+Five towers use `liftPair: true` to add paired shafts with bronze collars to the upper setbacks. Near the district walls, the same distance thresholds as the original towers control recessed windows, trim, ribs, services and shop signs. Both camera modes use the same list of wall surfaces.
+
+Run `python3 director/check_district.py` after changing the layout. It checks the network for disconnected towers and duplicate edges. For each vehicle sample it rotates the hull center into each link’s local axes, then measures distance to a box including the braces or service tube sag. The result covers the hull against these spans only. Crossings between spans and possible intersections with existing buildings still require a separate review.
+
 ## Reproduce the review
 
 From the repository root with the [director dependencies](DIRECTOR.md) installed, run
@@ -27,6 +37,7 @@ make director bake
 python3 director/trailer.py
 python3 director/check_district.py
 python3 director/check_arrival.py
+build/director shots/arrival.json session < shots/district-review.jsonl
 for time in 5 22.7 34 47 57 60.4 65; do
   build/director build/trailer.json preview build/wide-$time.ppm $time
   build/director shots/arrival.json preview build/port-$time.ppm $time
@@ -35,6 +46,6 @@ done
 
 Inspect the skyline at 5 s, statue at 22.7, crossing at 34, theater signs at 47, approach at 57, lettering at 60.4 and lock at 65. Compare the center 16:9 area of the onboard image with the trimmed capture. Use the whole cinema frame for the wide view.
 
-The clearance test samples each output frame, using a 2.4 m radius sphere and conservative axis-aligned bounds for the added towers, arcade and braces. It assumes the checked-in east-west crossing. It does not certify continuous clearance between frames, fittings outside the hull, legacy geometry, sign frames or station rings. A collision near 53.4 s in the first layout prompted moving the approach behind the bridge. The second pass keeps the shot times and changes the spatial keys at 54, 55.8 and 56 s.
+The clearance test samples each output frame, using a 2.4 m radius sphere and conservative axis-aligned bounds for the added towers, arcade and braces. The primary arcade check assumes the checked-in east-west crossing. Additional links can run in any horizontal direction. It does not certify continuous clearance between frames, fittings outside the hull, legacy geometry, sign frames or station rings. A collision near 53.4 s in the first layout prompted moving the approach behind the bridge. The second pass keeps the shot times and changes the spatial keys at 54, 55.8 and 56 s.
 
 Keep the entrance legible in the passenger view. In the wide view, check that the moving light can be followed without washing out the windows or competing with the lighthouse. Review these judgments in motion before final approval.

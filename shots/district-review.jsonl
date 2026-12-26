@@ -1,0 +1,4 @@
+{"op":"preview","time":28,"camera":{"position":[-225,411,-110],"target":[-418,377,-170],"fov":57},"output":"build/arcade.ppm"}
+{"op":"preview","time":28,"camera":{"position":[-368,247,-321],"target":[-485,177,-339],"fov":57},"output":"build/low-crossing.ppm"}
+{"op":"preview","time":42,"camera":{"position":[338,472,-710],"target":[169,282,-340],"fov":57},"output":"build/east-spans.ppm"}
+{"op":"preview","time":42,"camera":{"position":[-350,485,-115],"target":[-522,244,-482],"fov":57},"output":"build/theater-signs.ppm"}

@@ -40,3 +40,38 @@ for t in district["towers"]:
     radius = 1.2*t["halfWidth"]
     towers.append([(x-radius,x+radius),(y,y+t["height"]+radius),(z-radius,z+radius)])
 clearance("Towers", towers)
+
+# Project the hull into each span's local coordinates. The bounding prisms
+# include the under-deck braces or the full sag of a service tube.
+nodes = district["towers"]
+neighbors = [set() for _ in nodes]
+closest = math.inf
+for link in district["links"]:
+    i, j = link["from"], link["to"]
+    assert 0 <= i < len(nodes) and 0 <= j < len(nodes) and i != j
+    assert j not in neighbors[i], "duplicate connection"
+    neighbors[i].add(j)
+    neighbors[j].add(i)
+    ax, _, az = nodes[i]["base"]
+    bx, _, bz = nodes[j]["base"]
+    span = math.hypot(bx-ax, bz-az)
+    ux, uz = (bx-ax)/span, (bz-az)/span
+    y = link["elevation"]
+    low = -span*.035-10 if link["service"] else -49
+    for frame, (px, py, pz) in enumerate(points):
+        along = (px-ax)*ux + (pz-az)*uz
+        across = (px-ax)*uz - (pz-az)*ux
+        gap = math.hypot(max(0, -4-along, along-span-4),
+                         max(0, low+y-py, py-y-18), max(0, abs(across)-14)) - hull
+        if gap < closest:
+            closest, pair, at = gap, (i, j), frame
+assert closest > 0, (pair, at, closest)
+seen = {0}
+pending = [0]
+while pending:
+    new = neighbors[pending.pop()] - seen
+    pending.extend(new)
+    seen.update(new)
+assert len(seen) == len(nodes), "unreachable district tower"
+print(f"{len(seen)} connected towers, {len(district['links'])} links, minimum hull gap "
+      f"{closest/10:.2f} m at {at/config['fps']:.3f} s on {pair}")

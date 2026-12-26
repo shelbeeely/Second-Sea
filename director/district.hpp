@@ -72,8 +72,46 @@ inline void buildDistrict(Builder &b, const J &district) {
                 "invalid district tower dimensions");
         b.O = {0,base.y,0};
         ::World::deco(b,{base.x,base.z},width,height,id,1);
+        // Paired lift shafts rise above the stepped parapet.
+        if (tower.value("liftPair", false)) {
+            for (int side : {-1,1}) {
+                V foot{base.x + side*width*.36f, height*.77f, base.z};
+                float radius = width*.135f;
+                ::World::pipe(b, foot, radius, height*.215f, id+8+side, 16, false);
+                b.mat = BRASS;
+                for (float level : {.83f,.89f,.95f}) {
+                    vector<V> collar;
+                    for (int j=0; j<=16; ++j)
+                        collar.push_back({foot.x+radius*cosf(TAU*j/16), height*level,
+                                          foot.z+radius*sinf(TAU*j/16)});
+                    b.tube(collar,.65f,.65f,6);
+                }
+            }
+        }
         id += 17;
     }
     b.O = {};
+    const auto &towers = district.at("towers");
+    if (!district.contains("links")) return;
+    const auto &links = district.at("links");
+    require(links.is_array(), "district links must be an array");
+    for (const auto &link : links) {
+        float y = link.at("elevation");
+        auto landing = [&](const char *key) {
+            const auto &i = link.at(key);
+            require(i.is_number_unsigned() && i.get<size_t>() < towers.size(), "invalid tower index");
+            const auto &tower = towers.at(i.get<size_t>());
+            V base = vec(tower.at("base"));
+            require(y >= base.y + 50 && y + 18 < base.y + .94f*tower.at("height").get<float>(),
+                    "landing outside tower body");
+            return V{base.x, y, base.z};
+        };
+        V start = landing("from"), end = landing("to");
+        require(length(end-start)>120 && length(end-start)<2000, "invalid link length");
+        if (link.value("service",false))
+            ::World::transit(b,start,end,804);
+        else
+            buildArcade(b,start,end);
+    }
 }
 } // namespace city

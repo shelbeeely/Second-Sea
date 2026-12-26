@@ -48,6 +48,7 @@ struct Production {
     float facadeScale, floorHeight;
     J ride;
     ::Mesh bridge, station;
+    vector<FacadeWall> districtWalls;
     int samples;
     bool riding() const { return !ride.is_null(); }
     bool filmRide() const { return riding() && ride.value("view", "passenger") == "film"; }
@@ -88,6 +89,7 @@ struct Production {
                 Builder builder(bridge);
                 if (ride.contains("district")) {
                     buildArcade(builder, a, b);
+                    builder.walls = &districtWalls;
                     buildDistrict(builder, ride.at("district"));
                 } else {
                     ::World::transit(builder, a, b, 803);
@@ -220,7 +222,7 @@ struct Production {
                         for (int k = 0; k < 4; k++)
                             if (i.mesh == &sights().word[k])
                                 i.at = vec(ride.at("signs").at(k));
-                if (observer) detail.build(s, plate.c.town.eye, facadeScale, plate.rig.floorPitch);
+                if (observer) detail.build(s, plate.c.town.eye, facadeScale, plate.rig.floorPitch, districtWalls);
             };
         }
         if (observer) {
@@ -261,7 +263,7 @@ struct Production {
                 extra.all.push_back(hull);
             }
             plate.rig.floorPitch = floorHeight * 10;
-            detail.build(extra, view.eye, facadeScale, plate.rig.floorPitch);
+            detail.build(extra, view.eye, facadeScale, plate.rig.floorPitch, districtWalls);
             Pod pod;
             pod.place(plate, extra);
             if (req.at("op") == "pick") {
