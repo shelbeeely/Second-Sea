@@ -12,6 +12,7 @@ The shot uses ten units per metre, Y up. Dimensions are art direction estimates 
 | `production.ride.port` | Optional passenger rim, off by default. See [preview overrides](DIRECTOR.md#passenger-viewport). |
 | `production.ride.signBaseY` | Shared foundation elevation in city units. At −70 the four trusses sit on bronze-trimmed concrete piers. Omit to retain the legacy legs. |
 | `production.ride.signYaw` | Four angles from −180 to 180 degrees in sign order. Positive yaw turns the face from +Z toward +X. Rails and legs rotate with it. Defaults to zero. |
+| `production.ride.theater` | With mounted signs, replace the fan at slot two with the Bella Mia’s oval and attach the Pharaoh’s Fortune panel to Fleet Hall. Both share the host’s position and bearing. |
 | `production.ride.signs` | City-space origins in Finley, Bella Mia’s, Sir Prize, Fleet Hall order. Lettering still comes from the procedural signs. |
 | `production.ride.district.towers` | Each entry gives the base, half-width and body height in film units. Twenty-one stepped towers frame the crossing, signs and distant skyline. Crowns project above the body. |
 | `district.reveal` | Adds the opening rock, raises the glazed roof by one metre, builds the theater parapet and walking figure, and supplies the dressed station when the OBJ is absent. |
@@ -35,7 +36,7 @@ Run `python3 director/check_lighting.py` with the same dependencies as the distr
 
 ## Walkway and theater sightlines
 
-Two flanking towers break up the long glazed span. Curved iron girders run from 5.2 m to 14 m on either side of the midpoint. Bronze strips follow the outside edges. The clearance check bounds each curve in 20 segments. A third stepped tower fills in the far skyline. The oval Fort Frolic sign uses an original bronze housing, glass lettering and two projecting arms. Its size and location are estimates.
+Two flanking towers break up the long glazed span. Curved iron girders run from 5.2 m to 14 m on either side of the midpoint. Bronze strips follow the outside edges. The clearance check bounds each curve in 20 segments. A third stepped tower fills in the far skyline. The oval Bella Mia’s sign uses a bronze housing, a backlit face, raised dark letters and a center post. The new full capture supersedes the previous Fort Frolic label. Its size and location are estimates.
 
 The look targets between 26 and 45 seconds steer the shared vehicle and its beam. The overhead film camera retains its own view. A blue-green light shaft behind the walkway uses the nearest visible depth to limit scattering. Review at 28 and 33 s for the glass and at 42 and 47 s for the theater signs. Compare the sloping deck edge with the footage before adjusting any path positions.
 
@@ -65,7 +66,7 @@ for time in 5 22.7 34 47 57 60.4 65; do
 done
 ```
 
-Inspect the skyline at 5 s, statue at 22.7, crossing at 34, theater signs at 47, approach at 57, lettering at 60.4 and lock at 65. Compare the center 16:9 area of the onboard image with the trimmed capture. Use the whole cinema frame for the wide view.
+Inspect the skyline at 5 s, statue at 22.7, crossing at 34, theater signs at 47, approach at 57, lettering at 60.4 and lock at 65. Compare the center 16:9 area of the onboard image with the [full capture at its ride offset](DIRECTOR.md#check-the-ride-against-the-capture). Use the whole cinema frame for the wide view.
 
 The clearance test samples each output frame, using a 2.4 m radius sphere and conservative axis-aligned bounds for the added towers, arcade and braces. The rock and theater checks use world-space boxes enclosing their procedural geometry. The primary arcade check assumes the checked-in east-west crossing. Additional links can run in any horizontal direction. The sign check transforms each hull center into the local frame of each sign and tests a rounded bounding box around each board, rail and foundation. Run `make check-mounts` to verify that the generated meshes fit those bounds at two elevations. Inspect the supports with `build/director shots/arrival.json session < shots/mount-review.jsonl`. It does not certify continuous clearance between frames, fittings outside the hull, legacy geometry, exact sign meshes or station rings. A collision near 53.4 s in the first layout prompted moving the approach behind the bridge. The second pass keeps the shot times and changes the spatial keys at 54, 55.8 and 56 s.
 

@@ -40,7 +40,7 @@ if district.get("reveal"):
             t0, t1 = k/20, (k+1)/20
             left, right = sorted(center+side*(52+88*t) for t in (t0,t1))
             arcade.append([(left-4,right+4),(y-15-64*t1*t1,y-6),(z-13,z+13)])
-    clearance("Marquee", [[(-526,-365),(383,427),(-511,-350)]])
+
 clearance("Arcade", arcade)
 towers = []
 for t in district["towers"]:
@@ -91,16 +91,20 @@ print(f"{len(seen)} connected towers, {len(district['links'])} links, minimum hu
 
 # Rounded out from Sights::neon mesh bounds. Keep legacy leg depths for unmounted shots.
 bounds = [(35, 131, 374), (106, 63, 345), (86, 97, 250), (128, 75, 392)]
+if ride.get("theater"):
+    bounds[1] = (55, 46, 345)
 for name, origin, yaw, (width, top, legs) in zip(
         ("Finley", "Bella Mia's", "Sir Prize", "Fleet Hall"),
         ride["signs"], ride.get("signYaw", [0]*4), bounds):
     c, s = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
     bottom = ride.get("signBaseY", origin[1]-legs-5) - origin[1]
+    rear = -36 if ride.get("theater") and name == "Bella Mia's" else -25
+    left = -210 if ride.get("theater") and name == "Fleet Hall" else -width
     def sign_gap(point):
         x, y, z = (v-o for v, o in zip(point, origin))
         u, w = c*x-s*z, s*x+c*z
-        return math.hypot(max(0, abs(u)-width), max(0, y-top, bottom-y),
-                          max(0, -25-w, w-4))-hull
+        return math.hypot(max(0, left-u, u-width), max(0, y-top, bottom-y),
+                          max(0, rear-w, w-4))-hull
     gap = min(map(sign_gap, points))
     print(f"{name} sign envelope gap {gap/10:.2f} m")
     assert gap > 0, name

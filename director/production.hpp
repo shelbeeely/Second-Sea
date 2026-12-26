@@ -120,7 +120,12 @@ struct Production {
                         bases[k]=ride.at("signBaseY").get<float>()-vec(ride.at("signs")[k]).y;
                         require(bases[k] < -160 && bases[k] > -2000, "invalid sign foundation depth");
                     }
-                    Sights::neon(mounted, bases);
+                    const bool theater = ride.value("theater", false);
+                    Sights::neon(mounted, bases, theater);
+                    if (theater) {
+                        Builder oval(mounted[1]);
+                        theaterMarquee(oval, bases[1]);
+                    }
                     for (auto &board : mounted) board.build();
                 }
             }

@@ -147,8 +147,9 @@ struct Sights : Letters {
     enum Enamel {OXBLOOD,ROSE,FAN,NAVY,STEEL,TEAL,SCARLET};
     static vector<P> arc(P o,float rx,float ry,float from,float to,int n){
         vector<P> p;for(int i=0;i<=n;i++){const float a=mix(from,to,float(i)/n);p.push_back({o.x+rx*sinf(a),o.y+ry*cosf(a)});}return p;}       // 0 is up, and round to the right
-    static void neon(Mesh* boards, const float* bases=nullptr){
+    static void neon(Mesh* boards, const float* bases=nullptr, bool theater=false){
         for(int k=0;k<4;k++){
+            if(theater && k==1)continue; // The director builds the illuminated oval.
             const Sign& s=SIGNS[k];Builder b(boards[k]);b.k=SIZE;
             // A tube bent through these points; the lower the slot the sooner it lights.
             auto tube=[&](const vector<P>& p,Gas gas,int slot,float r,float z){
@@ -218,6 +219,19 @@ struct Sights : Letters {
                 for(int i=0;i<3;i++){const float x=w+30-19*i,yy=-37-8.f*i;tube({{-x,yy},{x,yy}},CYAN,9+i,1.6f,-3.5f);for(int e:{-1,1}){b.ball({e*x,yy,-3.5f},2.8f,8);}}
                 for(int e:{-1,1})for(int i=0;i<3;i++)tube({{e*(w+6),12.f-9*i},{e*(w+34-8*i),12.f-9*i}},i==1?GOLD:RED,12,1.4f,-3);
                 b.mat=BOARD;b.id=k*16+SCARLET;const uint32_t red=b.id;b.Z={0,0,.35f};write(b,s.text,{0,0,-2},s.cap,5.6f,red,0);b.Z={0,0,1};
+                if(theater){
+                    // The smaller red panel hangs beside the auditorium sign.
+                    b.mat=IRON;b.id=0;
+                    b.box(-w-134,-w-20,-54,4,-14,-6,1);
+                    b.box(-w-120,-w+16,-37,-32,-18,-13,.5f);
+                    b.mat=BOARD;b.id=OXBLOOD;
+                    b.box(-w-128,-w-26,-49,-1,-7,-4,.6f);
+                    b.mat=GLOW;
+                    write(b,"PHARAOH'S",{-w-77,-15,-2},10,.95f,11,0,false,.16f);
+                    write(b,"FORTUNE",{-w-77,-34,-2},11,.95f,11,0,false,.16f);
+                    b.id=9;
+                    for(float y:{-46.f,-4.f})b.tube({{-w-128,y,-2},{-w-26,y,-2}},.95f,.95f,8);
+                }
                 low=-59;wide=w-26;
             }
             b.mat=NEON;write(b,s.text,{0,k==2?5.5f:0.f,2.2f},s.cap,s.r,uint32_t((k%2?IVORY*64:0)+k*16),1,s.down,.26f,k==2?11*sq(half/(half+15)):0);

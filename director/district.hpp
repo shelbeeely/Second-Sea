@@ -103,27 +103,37 @@ inline void buildArcade(Builder &b, V a, V end, bool gallery=false) {
 }
 
 // An oval projecting sign with separate glass tubes, fascia and steel outriggers.
-inline void theaterMarquee(Builder &b) {
-    b.O={-408,405,-391}; b.yaw(.78f);
+inline void theaterMarquee(Builder &b, float foundation) {
+    // Local frame of the second mounted sign in the ride configuration.
     b.mat=IRON;
     for(float y:{-10.f,10.f})
-        b.tube({{0,y,-4},{0,y,-139}},2,2,8);
+        b.tube({{0,y,-4},{0,y,-32}},2,2,8);
+    b.box(-3,3,foundation,45,-35,-29,.5f);
+    b.tube({{0,-38,-32},{0,-10,-5}},1.6f,1.6f,8);
     auto oval=[](float w,float h,float z){
         vector<V> loop;
         for(int i=0;i<=48;i++)loop.push_back({w*cosf(TAU*i/48),h*sinf(TAU*i/48),z});
         return loop;
     };
-    auto front=oval(53,20,0),back=oval(53,20,-6);
+    auto front=oval(53,24,0),back=oval(53,24,-6);
     b.mat=BRONZE;
     for(int i=0;i<48;i++){
+        b.mat=GLOW;b.id=9;
         b.tri({0,0,0},front[i],front[i+1]);
+        b.mat=BRONZE;b.id=0;
         b.tri({0,0,-6},back[i+1],back[i]);
         b.quad(front[i],back[i],back[i+1],front[i+1]);
     }
     b.mat=GLOW;b.id=9;
     b.tube(front,1.1f,1.1f,8);
     b.tube(oval(50,17,1),.55f,.55f,6);
-    Letters::write(b,"FORT FROLIC",{0,0,2},9.f,.8f,11,0,false,.19f);
+    b.mat=IRON;
+    Letters::write(b,"BELLA MIA'S",{0,1,2},9.8f,1.05f,0,0,false,.19f);
+    b.mat=GLOW;b.id=11;
+    for(float side:{-1.f,1.f})for(int j=0;j<3;j++){
+        const float x=30-6*j,y=side*(22+4*j);
+        b.tube({{-x,y,0},{x,y,0}},1.f,1.f,7);
+    }
     for(float y:{-10.f,10.f})b.tube({{-25,y,1},{25,y,1}},.55f,.55f,6);
     b.O={};b.yaw(0);b.id=0;b.mat=STONE;
 }
@@ -131,7 +141,7 @@ inline void theaterMarquee(Builder &b) {
 // Reuse the city's stepped tower generator so distant floors share the same scale.
 inline void buildDistrict(Builder &b, const J &district) {
     if (district.value("reveal",false)) {
-        theaterMarquee(b);
+
         // A broken rock shoulder on the left of the descending vehicle.
         b.mat=BASALT;b.id=47100;
         b.net([](V p){

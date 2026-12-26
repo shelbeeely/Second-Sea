@@ -13,7 +13,7 @@ Kept current with every push. `[x]` is done and tested, `[~]` is begun, `[ ]` is
 
 ### City reconstruction
 
-**Gameplay review for every visual pass** — Run `python3 director/compare_arrival.py /path/to/Rapture_trimmed.mp4 --width 320` with the local assets. Inspect the affected timestamps against the capture, log remaining differences and review the corresponding wide shot. Use `--motion` for timing changes. Keep the footage and comparison images local.
+**Gameplay review for every visual pass** — Run `python3 director/compare_arrival.py /path/to/36692.mp4 --width 320` with the local assets. Inspect the affected timestamps against the capture, log remaining differences and review the corresponding wide shot. Use `--motion` for timing changes. Keep the footage and comparison images local.
 
 See the [district settings, assumptions and repeatable review](CITY_REBUILD.md).
 
@@ -27,8 +27,8 @@ See the [district settings, assumptions and repeatable review](CITY_REBUILD.md).
 - [x] Review sign bearings at 42 and 47 s and test all four sign envelopes against the ride.
 - [x] Seat four sign trusses on independent piers and verify their bounds at two elevations with [mounts.cpp](../tests/mounts.cpp).
 - [x] Clear both side captions at 68 s with the local entrance mesh.
-- [x] Frame the walkway with towers, add curved supports and check the Fort Frolic marquee against the hull path.
-- [~] Compare theater sign scale, lettering, mounting and sightlines with the capture. Repositioned four existing signs.
+- [x] Frame the walkway with towers, add curved supports and check the Bella Mia’s marquee against the hull path.
+- [~] Compare theater sign scale, lettering, mounting and sightlines with the capture. The new capture identifies the oval as Bella Mia’s. Check the Collection sign and lower storefronts next.
 - [~] Refine the entrance. Check collar depth, the illuminated inscription and docking artwork with and without local assets.
 - [~] Tune distance haze and searchlight output. Check the light in motion at delivery resolution.
 - [x] Delay station illumination until the approach. Verify the off, ramp and full states in [check_lighting.py](../director/check_lighting.py).

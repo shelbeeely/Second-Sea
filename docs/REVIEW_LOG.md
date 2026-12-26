@@ -1,5 +1,13 @@
 # Render Review Log and Acceptance Gates
 
+## Replacement gameplay reference, 26 December 2026
+
+Use the full 1440p, 60 fps recording `36692.mp4` for subsequent comparisons. The earlier trimmed capture is historical. The estimated offset is 270.3 s, aligned on the opening shutter, the statue at 293 s and closing door near 341 s. The [comparison command](DIRECTOR.md#check-the-ride-against-the-capture) applies this offset to the recording only.
+
+The gold oval reads Bella Mia’s. The new mounted sign replaces both the speculative Fort Frolic label and the duplicate fan sign. A smaller Pharaoh’s Fortune panel sits on the left of Fleet Hall. At 42 and 47 ride seconds the first support blocked part of Sir Prize. Moving the oval left and revising the bearings brought the names back into view. The left edge of the smaller panel remains hard to read. The large Collection board on the right of the capture at 315 s and the lower storefronts are still missing.
+
+Inspect ten passenger samples from ride 26–51 s and the corresponding wide camera at 28, 33, 42 and 47 s. The camera and vehicle keys are unchanged. The smallest Fleet Hall assembly gap is 7.74 m across 1,735 samples, including the extension on the left.
+
 ## Crossing and theater framing, 26 December 2026
 
 Compared the capture with the previous and revised passenger views at 26, 28, 31, 33, 35, 39, 42, 45, 47 and 51 seconds. Review the wide lens at 28, 33, 42 and 47 s separately. The comparison uses 480 × 204 engine frames with two samples per pixel and a 16:9 center crop. The motion check samples the 26–51 s interval at 4 fps. It cannot establish delivery-rate smoothness.

@@ -88,14 +88,14 @@ The director's `sample` result includes the shared `vehicle` pose and active `vi
 
 ### Check the ride against the capture
 
-Run from the repository root after building the director and baking the film. Supply the 72-second clip trimmed to the ride. The comparison requires FFmpeg and ImageMagick with DejaVu Sans.
+Run from the repository root after building the director and baking the film. Use the full 2560 × 1440, 60 fps capture `36692.mp4`. Ride zero is approximately 04:30.300 in this recording. The statue at ride 22.7 s corresponds to 04:53.000. Check the closing shutter near 05:40.900. This alignment is a visual estimate. The tool recognizes the filename. For a renamed copy, supply `--offset 270.3`. Other files default to zero for clips already trimmed to the ride. The comparison requires FFmpeg and ImageMagick with DejaVu Sans.
 
 ```sh
-python3 director/compare_arrival.py /path/to/Rapture_trimmed.mp4 --width 320
-python3 director/compare_arrival.py /path/to/Rapture_trimmed.mp4 --width 240 --motion
+python3 director/compare_arrival.py /path/to/36692.mp4 --width 320
+python3 director/compare_arrival.py /path/to/36692.mp4 --width 240 --motion
 ```
 
-The comparison temporarily disables exterior cuts to preserve the original passenger angle. Open `build/arrival-review/review.jpg` for stills or `build/arrival-review/motion.mp4` for a silent 4 fps timing check. Each pair shows the capture on the left and a center crop of the wider engine frame on the right. The individual PPM files retain the entire cinema frame. The final reference samples 50 ms before the endpoint to avoid seeking past the last picture. Use `--full` to keep the production reflection, sampling and façade settings. Check `render.log` for the mesh selected for each frame. Keep the capture and review outputs local.
+The comparison temporarily disables exterior cuts to preserve the original passenger angle. Open `build/arrival-review/review.jpg` for stills or `build/arrival-review/motion.mp4` for a silent 4 fps timing check. Each pair shows the capture on the left and a center crop of the wider engine frame on the right. The individual PPM files retain the entire cinema frame. Stills show both clocks. Seeks stop at least 50 ms before the end of the source file. Use `--full` to keep the production reflection, sampling and façade settings. Check `render.log` for the mesh selected for each frame. Keep the capture and review outputs local.
 
 ### Passenger viewport
 
