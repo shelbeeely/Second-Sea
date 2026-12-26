@@ -54,8 +54,9 @@ test-director: director
 test-director-film: director bake
 	python3 director/check_film.py
 
-# Extended trailer with the director's exterior and passenger cuts.
+# The original film camera observes the gameplay-timed vehicle.
 TRAILER_WIDTH ?= 1920
 .PHONY: trailer
 trailer: director
-	python3 film.py movie --shot shots/arrival.json --width $(TRAILER_WIDTH) -o build/Second-Sea-Trailer.mp4
+	python3 director/trailer.py
+	python3 film.py movie --shot build/trailer.json --width $(TRAILER_WIDTH) -o build/Second-Sea-Trailer.mp4

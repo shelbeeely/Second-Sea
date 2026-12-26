@@ -177,6 +177,7 @@ struct Plate : Canvas {
     std::function<bool(const Mesh*,const Hit&,V,V&)> animalHit;
 
     Mesh limb;                    // the arm that reaches for the bathysphere, built for its frame
+    const Mesh* entranceOverride=nullptr;
     Scene set;                    // lighthouse, optic, reef, buoy
     Rig rig;
     Dive dive;                    // the bathysphere, on its way

@@ -7,7 +7,7 @@ The C++ director and the trailer executable share [the film pipeline](../src/pip
 | [film.json](../shots/film.json) | Reframe the complete image with zoom, pan, roll and exposure | Original five shots, including their timed simulations, transitions, lighting, atmosphere and optical print |
 | [rapture.json](../shots/rapture.json) | Position, target, vertical field of view and roll of the 3D city | Original ray-traced skyline inside the descent, with authored foreground layers |
 | [facade.json](../shots/facade.json) | Approach the HOTEL sign and upper windows | Progressive exterior geometry on stepped Art Deco towers |
-| [arrival.json](../shots/arrival.json) | Keyed bathysphere POV with a separate playback clock | Extended trailer with the original opening and bottle ending |
+| [arrival.json](../shots/arrival.json) | Keyed bathysphere POV with a separate playback clock | Passenger reference for the animated bathysphere |
 | [bathysphere.json](../shots/bathysphere.json) | Ride just ahead of the hull | The animated dive through the city |
 | [whales.json](../shots/whales.json) | Move alongside the mother | Animated meshes in the production city |
 | [match.json](../shots/match.json) | Move around the eye and lamp | The opening through frame 359 |
@@ -63,41 +63,26 @@ Set `composite` to false for isolated underwater exploration and ray picking. Th
 | Extended frames | Content |
 |---|---|
 | 0–611 | Original opening and storm |
-| 612–2346 | New port view and station approach |
+| 612–2346 | Original wide view of the animated bathysphere |
 | 2347–2670 | Original bottle ending from frame 1188 |
 
 ```sh
 make director bake
-build/director shots/arrival.json sample 36
-python3 film.py frame 1476 --shot shots/arrival.json --width 640 -o build/bridge.png
-python3 film.py movie --shot shots/arrival.json --start 612 --end 2347 --width 640 -o build/ride.mp4
-python3 film.py movie --shot shots/arrival.json --width 960 -o build/extended.mp4
+python3 director/trailer.py
+build/director build/trailer.json preview build/wide.ppm 36
+build/director shots/arrival.json preview build/passenger.ppm 36
+python3 film.py movie --shot shots/arrival.json --start 612 --end 2347 --width 640 -o build/passenger.mp4
+make trailer TRAILER_WIDTH=640
 python3 director/check_arrival.py
 ```
 
-The director uses seconds from the start of the ride. The film CLI uses extended frame numbers with an exclusive end. For example, 36 seconds corresponds to frame 1476. The director's `sequence` command exports just the silent ride. Its `raw` command includes the opening and ending when requested.
+### One route, two views
 
-The shot follows the shutter reveal over the first 3.2 seconds, quick sweep at 14–19 seconds, statue at 22–24 seconds, walkway at 36 seconds, sign pass at 39–53 seconds and gate at 64 seconds. These are estimates from frame inspection and optical flow. The camera is a separate animated POV with its own searchlight, walkway and sign placements. It does not follow the original vehicle spline. Distances, banking, field of view and the port silhouette are approximations in Second Sea's city. No reference frames or audio are used in the render.
+Edit `shots/arrival.json` to change the bathysphere path. Every key uses seconds from the start of the ride. Position, target and roll drive the craft, lamps and passenger camera. The passenger lens also uses the keyed field of view, exposure and shutter. The hull is hidden from the passenger lens. Both views use the same walkway, sign placements and entrance asset.
 
-Each key's `time` controls the lens and its `sourceFrame` selects the original simulation frame. Source frames must be nondecreasing within 360–1187. The camera, exposure, shutter opening (0–1) and source clock use monotone cubic interpolation. The simulation itself is sampled at the nearest baked frame. The shot ends at the final key. Set `production.ride.port` to false to omit the curved vignette. For scouting, use `citySamples` of 1, `reflectionSamples` of 0 and `facadeScale` of 0. The checked-in shot uses five city samples, one reflection sample and normal geometry.
+`make trailer` regenerates `build/trailer.json` with `production.ride.view` set to `film`. The original film renderer keeps its own lens, split waterline, whale animation, atmosphere and transition to the bottle. It samples the original simulation at the nearest keyed `sourceFrame`. The longer edit can therefore repeat simulation frames while the vehicle moves at 24 fps. The score is time-stretched in stereo. Individual effects may drift relative to the nonlinear source clock.
 
-FFmpeg stretches the stereo descent by a constant factor with pitch-preserving tempo filters. The opening and ending keep their original tempo with short fades at the splices. Audio follows the edit duration, so individual effects may drift against nonlinear camera keys. The existing surround export remains on the original timeline.
-
-### Exterior camera cuts
-
-`make trailer` renders the full edit. Times below are seconds from the beginning of the ride, 25.5 seconds into the trailer. Edit `production.ride.exteriors` in [arrival.json](../shots/arrival.json). Each interval starts inclusively and ends exclusively. Intervals must be sorted and cannot overlap.
-
-| Ride time | Exterior shot |
-| --- | --- |
-| 4.1–13 | Look down past the bathysphere toward the skyline |
-| 15–21 | Swing alongside the craft near the beacon |
-| 26–35 | Climb above the glass walkway |
-| 39–48 | Follow the descent past the neon signs |
-| 54–58.8 | Approach the entrance from behind and above |
-
-The underlying camera keys drive the craft throughout. During each exterior shot the keyed position becomes the hull center. The lens moves between `from` and `to` offsets with smooth acceleration and deceleration. Both offsets and `aim` use world axes relative to the craft, so a turn leaves the horizon steady. The exterior lens uses its own `fov` and omits the window mask. Gaps restore the passenger view. Set `exteriors` to an empty array for an uninterrupted ride.
-
-Use `build/director shots/arrival.json sample 44` to inspect both poses. A session camera override observes the same vehicle from an arbitrary position. These camera moves have no automatic collision avoidance. Inspect the path again after moving geometry.
+The director's `sample` result includes the shared `vehicle` pose and active `view`. The film camera reports the lighthouse lens in city coordinates and its off-axis center. Use the passenger configuration for ray picking. Optional `exteriors` intervals are scouting tools only. The trailer ignores them. The route, lens angles and scale are estimates from the supplied gameplay. No captured frames enter the renderer.
 
 ### Check the ride against the capture
 

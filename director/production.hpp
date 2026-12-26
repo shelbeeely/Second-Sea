@@ -49,6 +49,7 @@ struct Production {
     ::Mesh bridge, station;
     int samples;
     bool riding() const { return !ride.is_null(); }
+    bool filmRide() const { return riding() && ride.value("view", "passenger") == "film"; }
     std::map<std::pair<string, std::array<float, 3>>, ::Mesh> geometry;
 
     explicit Production(const J &scene, const fs::path &root) {
@@ -78,6 +79,7 @@ struct Production {
         if (riding()) {
             require(ride.is_object() && mode == "city" && !composite && !scene.contains("lock"),
                     "ride requires an isolated city camera");
+            require(filmRide() || ride.value("view", "passenger") == "passenger", "unknown ride view");
             if (ride.contains("walkway")) {
                 auto ends = ride.at("walkway");
                 V a = vec(ends.at(0)), b = vec(ends.at(1));
@@ -155,7 +157,7 @@ struct Production {
     }
 
     J draw(Frame &frame, int index, const Framing &crop, const J &req, float exposure = 1,
-           float shutter = 1, const Camera *vehicle = nullptr) {
+           float shutter = 1, const Camera *vehicle = nullptr, bool observer = false) {
         require(index >= 0 && index < FRAMES, "outside the film timeline");
         require(frame.w >= 160 && frame.w <= 7680 && frame.w % 8 == 0 &&
                     frame.h == int(roundf(frame.w * float(HEIGHT) / WIDTH)),
@@ -171,7 +173,47 @@ struct Production {
         Plate plate(onClock(index), frame.w, cache);
         plate.rig.reflections = reflectionSamples;
         Facades detail;
-        if (mode == "match") {
+        if (riding()) {
+            // Both lenses sample the very same pose. The film set uses lighthouse coordinates.
+            auto &d = plate.dive;
+            const Camera &pose = vehicle ? *vehicle : frame.cam;
+            V old = d.at;
+            d.at = pose.eye - Dive::CITY;
+            d.z = norm(pose.target - pose.eye);
+            V right = norm(cross(abs(d.z.y) > .99999f ? V{0,0,1} : V{0,1,0}, d.z));
+            float roll = pose.roll * PI / 180;
+            d.x = right * cosf(roll) - cross(d.z, right) * sinf(roll);
+            d.y = cross(d.z, d.x);
+            d.beam = d.z;
+            auto hull = d.stand(::world().pod);
+            d.head = d.at + hull.out(::World::SEEK);
+            for (int i = 0; i < 2; ++i) d.lamp[i] = d.at + hull.out(::World::LAMP[i]);
+            for (auto &bubble : d.bubble) bubble += d.at - old;
+            for (auto &instance : plate.set.all) {
+                if (instance.mesh == &::world().pod) instance = hull;
+                if (!station.face.empty() && instance.mesh == &sights().mouth) {
+                    plate.entranceOverride = &station;
+                    instance.mesh = &station;
+                }
+            }
+            plate.citySamples = samples;
+            plate.rig.floorPitch = floorHeight * 10;
+            if (!observer) plate.c.neon = 1;
+            plate.dressCity = [&](Scene &s) {
+                if (!bridge.face.empty())
+                    s.all.push_back(::Instance::turned(bridge));
+                if (ride.contains("signs"))
+                    for (auto &i : s.all)
+                        for (int k = 0; k < 4; k++)
+                            if (i.mesh == &sights().word[k])
+                                i.at = vec(ride.at("signs").at(k));
+                if (observer) detail.build(s, plate.c.town.eye, facadeScale, plate.rig.floorPitch);
+            };
+        }
+        if (observer) {
+            require(req.at("op") != "pick", "pick from the passenger or an explicit city camera");
+            plate.draw();
+        } else if (mode == "match") {
             require(req.at("op") != "pick", "match has no city depth buffer");
             match(plate, lens(frame, plate.s));
         } else if (mode == "film" ||
@@ -200,33 +242,10 @@ struct Production {
                     plate.rig.arch[4] = mix(1.f, .35f + .65f * ss(370, 290, reach), plate.rig.arrival);
                 }
             }
-            if (riding()) {
-                // The exterior lens moves independently of the keyed craft and its light.
-                plate.dive.head = view.eye - Dive::CITY - view.up * 12;
-                plate.dive.beam = view.fwd;
-                if (vehicle) {
-                    auto &d = plate.dive;
-                    d.at = vehicle->eye - Dive::CITY;
-                    d.z = norm(vehicle->target - vehicle->eye);
-                    d.x = norm(cross(V{0,1,0}, d.z));
-                    d.y = cross(d.z, d.x);
-                    d.beam = d.z;
-                    auto hull = d.stand(::world().pod);
-                    d.head = d.at + hull.out(::World::SEEK);
-                    for (int i = 0; i < 2; ++i) d.lamp[i] = d.at + hull.out(::World::LAMP[i]);
-                    hull.at = vehicle->eye;
-                    extra.all.push_back(hull);
-                }
-                plate.c.neon = 1;
-                plate.dressCity = [this](Scene &s) {
-                    if (!bridge.face.empty())
-                        s.all.push_back(::Instance::turned(bridge));
-                    if (ride.contains("signs"))
-                        for (auto &i : s.all)
-                            for (int k = 0; k < 4; k++)
-                                if (i.mesh == &sights().word[k])
-                                    i.at = vec(ride.at("signs").at(k));
-                };
+            if (riding() && vehicle) {
+                auto hull = plate.dive.stand(::world().pod);
+                hull.at += Dive::CITY;
+                extra.all.push_back(hull);
             }
             plate.rig.floorPitch = floorHeight * 10;
             detail.build(extra, view.eye, facadeScale, plate.rig.floorPitch);
@@ -256,7 +275,7 @@ struct Production {
                 plate.snow(800, .75f);
             }
         }
-        if (riding()) {
+        if (riding() && !observer) {
             bool port = !vehicle && ride.value("port", true);
             const float portWidth = ride.value("portWidth", 1.16f);
             V tint = ride.contains("tint") ? vec(ride.at("tint")) : V{1,1,1};

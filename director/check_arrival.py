@@ -41,17 +41,17 @@ sound = sp.check_output(["ffmpeg", "-v", "error", "-i", "build/score.wav",
 assert len(sound) == 4 * 2000 * 2 * 2
 print("Arrival camera, native splices and stereo sample count passed")
 
-# A cut may move the observer but never substitute a different vehicle track.
-cuts = config["production"]["ride"]["exteriors"]
-for i, pose in enumerate(poses):
-    t = i / 24
-    cut = next((c for c in cuts if c["start"] <= t < c["end"]), None)
-    assert pose["exterior"] == bool(cut)
-    eye = pose["vehicle"]["position"]
-    if cut:
-        assert pose["fov"] == cut["fov"]
-        for a, b, delta in zip(pose["target"], eye, cut["aim"]):
-            assert abs(a - b - delta) < .001
-    else:
-        assert pose["position"] == eye
-print("Exterior cuts and return to the passenger camera passed")
+from trailer import trailer
+observer = trailer()
+observed = sp.check_output(["build/director", observer, "session"], text=True, input=reqs)
+views = [json.loads(line) for line in observed.splitlines()]
+assert len(views) == len(poses)
+for port, wide in zip(poses, views):
+    assert port["view"] == "passenger" and wide["view"] == "film"
+    assert port["vehicle"] == wide["vehicle"]
+    assert port["position"] == port["vehicle"]["position"]
+    assert port["target"] == port["vehicle"]["target"]
+    assert wide["position"] != port["position"]
+    assert wide["sourceFrame"] == port["sourceFrame"]
+assert sp.check_output(["build/director", observer, "raw", "924", "925", "160"]) != raw(924,925)
+print("Original film camera and passenger POV share all 1735 vehicle poses")

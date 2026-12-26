@@ -216,7 +216,8 @@ struct Shot {
         string op = req.at("op");
         Camera cam = req.contains("camera") ? Camera(req.at("camera")) : sample(req.value("time", 0.));
         const Camera vehicle = production.riding() ? sample(req.value("time", 0.)) : cam;
-        const bool outside = production.riding() &&
+        const bool observer = production.filmRide() && !req.contains("camera");
+        const bool outside = !observer && production.riding() &&
             (req.contains("camera") || exterior(cam, req.value("time", 0.)));
         J lock =
             req.value("lock", req.contains("camera") ? J(nullptr) : scene.value("lock", J(nullptr)));
@@ -238,6 +239,16 @@ struct Shot {
         if (op == "sample" && production.riding()) {
             double t = req.value("time", 0.);
             J info = cam.json();
+            info["view"] = observer ? "film" : outside ? "exterior" : "passenger";
+            if (observer) {
+                Cut cut(onClock(int(std::round(curve(t, "sourceFrame", 0)))));
+                auto lens = cut.view();
+                info["position"] = xyz(lens.eye + Dive::CITY);
+                info["target"] = xyz(lens.eye + Dive::CITY + lens.fwd * 100);
+                info["roll"] = 0;
+                info["fov"] = 360 * atan(.5 * HEIGHT / lens.F) / PI;
+                info["center"] = {lens.center.x, lens.center.y};
+            }
             info["exterior"] = outside;
             info["vehicle"] = vehicle.json();
             info["sourceFrame"] = curve(t, "sourceFrame", 0);
@@ -300,7 +311,7 @@ struct Shot {
             if (production.riding()) {
                 stats = production.draw(frame, int(std::round(curve(t, "sourceFrame", 0))),
                                         Framing(J::object()), req, curve(t, "exposure", 1),
-                                        curve(t, "shutter", 1), outside ? &vehicle : nullptr);
+                                        curve(t, "shutter", 1), outside || observer ? &vehicle : nullptr, observer);
             } else {
                 require(t >= 0 && t < FRAMES / double(FPS), "invalid film time");
                 stats =
