@@ -391,7 +391,10 @@ struct Shader {
             else emit=V{1,.70f,.32f}*(1.1f+1.6f*open);
             if(g.arrival>0){
                 if(id==16||id==20||id==22)emit+=V{.043f,.105f,.082f}*g.arrival;
-                if(id>=30&&id<40)emit*=1+g.arrival*1.7f;
+                if(id==13)emit+=V{.29f,.48f,.52f}*g.arrival;
+                if(id==16)emit*=1-.88f*g.arrival;
+                if(id==30)emit*=1-.85f*g.arrival;
+                if(id>=31&&id<40)emit*=1+g.arrival*1.7f;
                 if(id==40)emit=mix(emit,V{.16f,.39f,.20f}*(.5f+.5f*wear),g.arrival*ss(57.65f,57.9f,g.seconds));
                 if(id==14||id==3){
                     float dx=dot(to,Entrance::side())-34,dy=dot(to,Entrance::top())-54;

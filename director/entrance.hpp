@@ -13,7 +13,7 @@ inline void buildEntrance(::Mesh &station, const fs::path &path) {
     Entrance::sloped(b);
     constexpr int k = Entrance::ARCHES - 1;
     constexpr float scale = Entrance::ROUND[k] / 436.f;
-    constexpr float front = Entrance::AHEAD[k] + 1;
+    constexpr float front = Entrance::EXPORT_DEPTH + 1;
     b.mat = ARCH;
     b.id = Entrance::LETTER + k;
     for (auto &v : letters.points) {

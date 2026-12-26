@@ -16,6 +16,7 @@ struct Entrance : Landmarks {
     // How far before the rim each stands; the radius its letters stand on; their height.
     // They close in like a funnel, or the near ones would hide the far ones.
     static constexpr float AHEAD[ARCHES]={242,184.5f,127,69.5f},ROUND[ARCHES]={119,101,83,65},CAP[ARCHES]={13.4f,13.5f,13.6f,13.7f};      // no wider than the front of the hall behind them
+    static constexpr float EXPORT_DEPTH=46; // final sign plane relative to the lamp drum
     static constexpr float EDGE=.66f;                       // half the height of the plate they stand on, by theirs
     static constexpr float HOLE=36,LAMPS=53;                // the radius of the way in, and of the ring of lamps
     static constexpr int BULBS=11;
@@ -32,7 +33,7 @@ struct Entrance : Landmarks {
         auto round_=[&](float R,float a0,float a1,float z,float r,int n){vector<V> p;for(int i=0;i<=n;i++){const float a=mix(a0,a1,float(i)/n);p.push_back({R*sinf(a),R*cosf(a),z});}b.tube(p,r,-1,8);};
         sloped(b);
         for(int k=0;k<ARCHES;k++){
-            const float R=ROUND[k],cap=CAP[k],z=AHEAD[k],low=R-EDGE*cap,high=R+EDGE*cap,gap=.30f,wide=replaceFinal&&k==3?.815f:width(WORDS[k],cap,gap)/R*.5f+.13f,open=2.42f;
+            const float R=ROUND[k],cap=CAP[k],z=(replaceFinal&&k==3?EXPORT_DEPTH:AHEAD[k]),low=R-EDGE*cap,high=R+EDGE*cap,gap=.30f,wide=replaceFinal&&k==3?.815f:width(WORDS[k],cap,gap)/R*.5f+.13f,open=2.42f;
             // The plate the letters stand on, and the open hoops under it.
             b.id=DARK;const int n=40;for(int i=0;i<n;i++){const float p=mix(-wide,wide,float(i)/n),q=mix(-wide,wide,float(i+1)/n);auto at=[&](float r,float a,float d){return V{r*sinf(a),r*cosf(a),z+d};};
                 b.quad(at(low,p,-3),at(low,q,-3),at(high,q,-3),at(high,p,-3));b.quad(at(low,q,-7),at(low,p,-7),at(high,p,-7),at(high,q,-7));b.quad(at(high,p,-3),at(high,q,-3),at(high,q,-7),at(high,p,-7));b.quad(at(low,q,-3),at(low,p,-3),at(low,p,-7),at(low,q,-7));}
@@ -44,7 +45,7 @@ struct Entrance : Landmarks {
         }
         // Great curved arms come down from the towers on either side and hold them, with a lamp here and there.
         for(int e:{-1,1})for(int k=0;k<ARCHES;k++){
-            const float R=ROUND[k]-EDGE*CAP[k],z=AHEAD[k]-4,far=R+15-2.5f*k,r=4.f-.7f*k;const V knee={e*far,4,z};
+            const float R=ROUND[k]-EDGE*CAP[k],z=(replaceFinal&&k==3?EXPORT_DEPTH:AHEAD[k])-4,far=R+15-2.5f*k,r=4.f-.7f*k;const V knee={e*far,4,z};
             const V a={e*(104.f-9*k),262.f-16*k,-26},c={e*(124.f-12*k+.14f*z),238.f-20*k,z*.62f},d={e*(far+30.f-8*k),104.f-12*k,z+6};vector<V> p;
             for(int i=0;i<=20;i++){const float u=i/20.f,v=1-u;p.push_back(a*(v*v*v)+c*(3*v*v*u)+d*(3*v*u*u)+knee*(u*u*u));}
             b.id=DARK;b.tube(p,r,r*.82f,9);b.ball(knee,r*1.9f,12);b.tube({knee,{e*R,-2,z}},r*.72f,r*.6f,8);
@@ -57,6 +58,24 @@ struct Entrance : Landmarks {
         sloped(b);b.id=CARVED+1;const float cap=6.6f,on=H+9;
         round(b,"RAPTVRE",{0,0,6.5f},{1,0,0},{0,1,0},on,cap,1.0f,-1.02f,.34f);round(b,"TRANSIT",{0,0,6.5f},{1,0,0},{0,1,0},on,cap,1.0f,1.02f,.34f);round(b,"AVTHORITY",{0,0,6.5f},{1,0,0},{0,1,0},on,cap,1.0f,PI,.30f,true);
         for(int i=0;i<BULBS;i++){const float a=PI+.50f*(i-BULBS/2);const V o={LAMPS*sinf(a),LAMPS*cosf(a),-3};b.id=DARK;b.ball(o+V{0,0,-3},4.2f,10);b.id=LAMP;b.ball(o+V{0,0,replaceFinal?7.f:1.5f},replaceFinal?3.9f:3.3f,12);}
+        if(replaceFinal){
+            // Stepped station frontage fills the view behind the lettering.
+            for(int e:{-1,1}){
+                auto wing=[&](float l,float r,float bottom,float top,float front,uint32_t id){
+                    b.id=id;b.box(min(e*l,e*r),max(e*l,e*r),bottom,top,-82,front,1);
+                };
+                wing(74,380,-340,320,-42,CARVED);
+                wing(77,128,-320,290,-25,STONE_);
+                wing(130,246,-330,310,-32,CARVED);
+                for(int j=0;j<18;j++){
+                    float x=80+10*j;
+                    wing(x,x+4,-292,278,j<5?-19:-27,GRILLE);
+                }
+                wing(76,345,-14,-6,-12,DARK);
+                wing(123,134,-312,300,-15,STONE_);
+            }
+            b.id=CARVED;b.box(-76,76,-340,-103,-82,-32,1);
+        }
         // It is set in a gate of the same stone: two posts, a sill with the name of the hall, and over
         // it a winged bar of brass with the seal between its two words, a panel in relief and three finials.
         auto gate=[&](float x0,float x1,float y0,float y1,float z1,uint32_t id=CARVED){b.id=id;b.box(x0,x1,y0,y1,-34,z1,1.2f);};

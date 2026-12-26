@@ -77,11 +77,24 @@ python3 director/check_arrival.py
 
 The director uses seconds from the start of the ride. The film CLI uses extended frame numbers with an exclusive end. For example, 36 seconds corresponds to frame 1476. The director's `sequence` command exports just the silent ride. Its `raw` command includes the opening and ending when requested.
 
-The shot follows the shutter reveal at 4 seconds, quick sweep at 14–19 seconds, statue at 22–24 seconds, walkway at 36 seconds, sign pass at 39–53 seconds and gate at 64 seconds. These are estimates from frame inspection and optical flow. The camera is a separate animated POV with its own searchlight, walkway and sign placements. It does not follow the original vehicle spline. Distances, banking, field of view and the port silhouette are approximations in Second Sea's city. No reference frames or audio are used in the render.
+The shot follows the shutter reveal over the first 3.2 seconds, quick sweep at 14–19 seconds, statue at 22–24 seconds, walkway at 36 seconds, sign pass at 39–53 seconds and gate at 64 seconds. These are estimates from frame inspection and optical flow. The camera is a separate animated POV with its own searchlight, walkway and sign placements. It does not follow the original vehicle spline. Distances, banking, field of view and the port silhouette are approximations in Second Sea's city. No reference frames or audio are used in the render.
 
 Each key's `time` controls the lens and its `sourceFrame` selects the original simulation frame. Source frames must be nondecreasing within 360–1187. The camera, exposure, shutter opening (0–1) and source clock use monotone cubic interpolation. The simulation itself is sampled at the nearest baked frame. The shot ends at the final key. Set `production.ride.port` to false to omit the curved vignette. For scouting, use `citySamples` of 1, `reflectionSamples` of 0 and `facadeScale` of 0. The checked-in shot uses five city samples, one reflection sample and normal geometry.
 
 FFmpeg stretches the stereo descent by a constant factor with pitch-preserving tempo filters. The opening and ending keep their original tempo with short fades at the splices. Audio follows the edit duration, so individual effects may drift against nonlinear camera keys. The existing surround export remains on the original timeline.
+
+### Check the ride against the capture
+
+Run from the repository root after building the director and baking the film. Supply the 72-second clip trimmed to the ride. The comparison requires FFmpeg and ImageMagick with DejaVu Sans.
+
+```sh
+python3 director/compare_arrival.py /path/to/Rapture_trimmed.mp4 --width 320
+python3 director/compare_arrival.py /path/to/Rapture_trimmed.mp4 --width 240 --motion
+```
+
+Open `build/arrival-review/review.jpg` for stills or `build/arrival-review/motion.mp4` for a silent 4 fps timing check. Each pair shows the capture on the left and a center crop of the wider engine frame on the right. The individual PPM files retain the entire cinema frame. The final reference samples 50 ms before the endpoint to avoid seeking past the last picture. Use `--full` to keep the production reflection, sampling and façade settings. Check `render.log` for the mesh selected for each frame. Keep the capture and review outputs local.
+
+Tune `production.ride.tint` as three linear RGB multipliers and `portWidth` as the horizontal multiplier in the viewport mask. Larger values narrow the opening. Both settings apply only to the ride. The camera keys, landmarks and color balance are visual estimates. Compare the skyline against the port, the walkway against the horizon, and the lamp circle against the final inscription before tuning the lens.
 
 ## Lighthouse entrance
 

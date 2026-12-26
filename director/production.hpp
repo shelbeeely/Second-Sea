@@ -196,7 +196,7 @@ struct Production {
                 plate.rig.arrival = ss(530, 440, length(toPort)) * ss(.60f, .90f, -dot(view.fwd, Entrance::ahead()));
                 if (plate.rig.arrival) {
                     for (int k = 0; k < 4; ++k)
-                        plate.rig.arch[k] = mix(.8f, ss(205, 130, reach - Entrance::AHEAD[k]), plate.rig.arrival);
+                        plate.rig.arch[k] = mix(.8f, ss(205, 130, reach - (k == Entrance::ARCHES - 1 ? Entrance::EXPORT_DEPTH : Entrance::AHEAD[k])), plate.rig.arrival);
                     plate.rig.arch[4] = mix(1.f, .35f + .65f * ss(370, 290, reach), plate.rig.arrival);
                 }
             }
@@ -245,13 +245,15 @@ struct Production {
         }
         if (riding()) {
             bool port = ride.value("port", true);
+            const float portWidth = ride.value("portWidth", 1.16f);
+            V tint = ride.contains("tint") ? vec(ride.at("tint")) : V{1,1,1};
             for (int y = 0; y < plate.h; y++)
                 for (int x = 0; x < plate.w; x++) {
                     float u = 2 * (x + .5f) / plate.w - 1, v = 2 * (y + .5f) / plate.h - 1;
-                    float radius = sqrtf(sq(u * 1.16f) + sq(v * .74f));
+                    float radius = sqrtf(sq(u * portWidth) + sq(v * .74f));
                     float rim =
                         port ? ss(1.03f, .98f, radius) * (.65f + .35f * ss(.985f, .85f, radius)) : 1;
-                    plate.img[y * plate.w + x] *=
+                    plate.img[y * plate.w + x] = plate.img[y * plate.w + x] * tint *
                         exposure * rim * ss(1.05f - shutter * 2.1f - .05f, 1.05f - shutter * 2.1f + .05f, v);
                 }
         }
