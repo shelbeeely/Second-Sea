@@ -540,3 +540,9 @@ The deck sits closer to the reference at 28 s and more ribs remain visible at 35
 The first glass intersection cut off the light shaft even where the city was visible through both panes. The shaft now uses the distance to the next obstruction after transmission. The original first hit still controls surface attenuation and foreground masks. Shaft depth is averaged over pixel samples, so thin edges remain an approximation.
 
 Compared passenger previews at 26, 28, 31, 33 and 35 seconds with the previous build and the capture at ride time plus 270.3 seconds. At 33–35 seconds the arches now silhouette against brighter water. The central marquee is still too low and warm windows are sparse. Camera and vehicle keys are unchanged.
+
+### Hotel frontage • 36692.mp4
+
+At capture 301.3 s the vertical HOTEL lettering rises above the oval amid narrow warm windows. Added a projecting sign on two brackets, 36 paired window bays on the east abutment and a warmer mix of lit rooms on upper theater towers. Occupancy uses a fixed seed so the same windows remain lit across both views. Only the clearly legible HOTEL portion is modeled.
+
+Compared 28, 31, 33, 35, 39, 42, 45 and 47 ride seconds. The first trial stacked the oval directly above Sir Prize. Moved the mast farther left to separate them. The amber windows now show through the crossing, but the oval remains outside the early passenger framing. Revisit the street alignment and turn together before locking the shot. The gameplay footage also shows a large red and blue sign where the walking figure currently dominates.

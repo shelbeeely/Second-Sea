@@ -92,7 +92,7 @@ print(f"{len(seen)} connected towers, {len(district['links'])} links, minimum hu
 # Rounded out from Sights::neon mesh bounds. Keep legacy leg depths for unmounted shots.
 bounds = [(35, 131, 374), (106, 63, 345), (86, 97, 250), (128, 75, 392)]
 if ride.get("theater"):
-    bounds[1] = (55, 46, 345)
+    bounds[1] = (55, 137, 345)
 for name, origin, yaw, (width, top, legs) in zip(
         ("Finley", "Bella Mia's", "Sir Prize", "Fleet Hall"),
         ride["signs"], ride.get("signYaw", [0]*4), bounds):

@@ -30,7 +30,8 @@ See the [district settings, assumptions and repeatable review](CITY_REBUILD.md).
 - [x] Frame the walkway with towers, add curved supports and check the Bella Mia’s marquee against the hull path.
 - [x] Compare five approach frames from 36692.mp4 with the revised 28-bay walkway and check hull clearance.
 - [x] Trace gallery backlight through the glazing and compare the approach at 26, 28, 31, 33 and 35 s.
-- [ ] Align the marquee behind the crossing at 28–35 s and add warm upper windows.
+- [x] Add individually lit theater windows and a vertical HOTEL blade above Bella Mia’s.
+- [ ] Align Bella Mia’s behind the crossing at 28–35 s while preserving the 39–47 s sightline.
 - [~] Compare theater sign scale, lettering, mounting and sightlines with the capture. The new capture identifies the oval as Bella Mia’s. Check the Collection sign and lower storefronts next.
 - [~] Refine the entrance. Check collar depth, the illuminated inscription and docking artwork with and without local assets.
 - [~] Tune distance haze and searchlight output. Check the light in motion at delivery resolution.

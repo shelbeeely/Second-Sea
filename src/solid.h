@@ -347,6 +347,12 @@ struct Shader {
             if(rnd(k+4)<.22f)hue=mix(hue,V{.25f,.85f,1},.6f);
             if(rnd(w+2)<.07f+.53f*powf(near,3))hue=mix(V{1,.72f,.32f},V{1,.50f,.17f},rnd(w+6));
             if(rnd(k+8)<.07f&&rnd(w+7)<.6f)hue=V{.62f,.95f,1};            // some houses burn white
+            // Amber rooms in the upper theater district, stable across camera cuts.
+            if(g.waterDepth>0 && stepped && p.z<-140 && p.z>-740 && p.x>-740 && p.x<110 &&
+               rnd(w+11)<.65f*ss(320,440,p.y)){
+                hue=mix(V{1,.55f,.16f},V{1,.85f,.42f},rnd(w+12));
+                on*=2.2f;
+            }
             float flick=rnd(w+3)<.02f?(.6f+.4f*sinf(g.seconds*9+rnd(w+4)*40)):1,far=ss(2000,3800,dist);
             emit=hue*(mix(on*glass*flick,share*.27f,far)*(1.75f+1.7f*near+2.6f*high)*g.city)+flood(p,flat);
             // Bring close panes down from skyline exposure to reveal the transom.

@@ -110,6 +110,14 @@ inline void theaterMarquee(Builder &b, float foundation) {
         b.tube({{0,y,-4},{0,y,-32}},2,2,8);
     b.box(-3,3,foundation,45,-35,-29,.5f);
     b.tube({{0,-38,-32},{0,-10,-5}},1.6f,1.6f,8);
+    // Vertical hotel blade, bracketed to the same mast as the oval.
+    b.box(-3,3,44,134,-35,-29,.5f);
+    for(float y:{48.f,123.f})b.tube({{0,y,-32},{-24,y,-9}},1.6f,1.6f,8);
+    b.box(-34,-14,30,136,-12,-6,.7f);
+    b.mat=BRASS;
+    for(float x:{-33.f,-15.f})b.box(x-1,x+1,30,136,-7,-5,.4f);
+    b.mat=GLOW;
+    Letters::write(b,"HOTEL",{-24,83,-4},14,1.1f,14,0,true);
     auto oval=[](float w,float h,float z){
         vector<V> loop;
         for(int i=0;i<=48;i++)loop.push_back({w*cosf(TAU*i/48),h*sinf(TAU*i/48),z});
@@ -162,6 +170,19 @@ inline void buildDistrict(Builder &b, const J &district) {
         b.mat=BRONZE;
         for(int x=-160;x<-94;x+=11)
             b.box(x-1,x+1,324,484,-307,-304,.35f);
+        // Recessed light wells between the bronze flutes of the east abutment.
+        for(int col=0;col<6;col++)for(int row=0;row<6;row++){
+            const float x=-154.5f+11*col,y=340.f+24*row;
+            b.mat=IRON;
+            b.box(x-4,x+4,y-9,y+9,-306,-304,.3f);
+            const uint32_t seed=hash32(311+row*17+col);
+            if(rnd(seed)<.53f){
+                b.mat=GLOW;b.id=rnd(seed+1)<.6f ? 14 : 9;
+                for(float dx:{-1.5f,1.5f})
+                    b.box(x+dx-1,x+dx+1,y-7,y+7,-304.2f,-303.6f);
+            }
+        }
+        b.id=0;
         // A projecting marquee with a walking figure in warm glass tubing.
         b.mat=IRON;
         b.O={-138,-26,-43};
