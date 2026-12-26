@@ -1,7 +1,7 @@
 # Active Production Checklist
 
 **Branch:** `main`  
-**Project state:** The extended trailer is in city reconstruction. The original 63-second cut remains available. No final master is approved.
+**Project state:** The extended trailer is in city reconstruction. Actions offers the extended wide trailer and the passenger descent. The 63-second edit remains available locally. No final master is approved.
 
 **Rule:** Keep this checklist current in the same commit as meaningful production changes. A checked item needs a verifiable artifact or human approval; code existing by itself is not proof.
 
@@ -13,8 +13,13 @@ Kept current with every push. `[x]` is done and tested, `[~]` is begun, `[ ]` is
 
 ### City reconstruction
 
+**Gameplay review for every visual pass** — Run `python3 director/compare_arrival.py /path/to/Rapture_trimmed.mp4 --width 320` with the local assets. Inspect the affected timestamps against the capture, log remaining differences and review the corresponding wide shot. Use `--motion` for timing changes. Keep the footage and comparison images local.
+
 See the [district settings, assumptions and repeatable review](CITY_REBUILD.md).
 
+- [x] Compare 41 passenger keys with the supplied gameplay and log differences in [Review Log](REVIEW_LOG.md).
+- [ ] Match the opening rock reveal, skyline depth, bridge framing, theater sightlines and illuminated lock floor.
+- [ ] Verify both complete Actions movies and check the stretched sound against the ride.
 - [x] Build the first stepped tower group and glazed crossing along the shared route.
 - [x] Check the 1,735 sampled hull positions against the new arcade and towers with [check_district.py](../director/check_district.py).
 - [x] Default to full passenger framing and verify a temporary circular rim with [check_port.py](../director/check_port.py).

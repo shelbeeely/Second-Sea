@@ -39,9 +39,9 @@ def master(signal):
     return signal
 
 
-def render():
-    stereo = load(BUILD / "score.wav", 2)
-    six = load(BUILD / "surround.wav", 6)
+def render(audio=BUILD):
+    stereo = load(audio / "score.wav", 2)
+    six = load(audio / "surround.wav", 6)
     if stereo.shape[1] != six.shape[1]:
         raise RuntimeError("Stereo and 5.1 score lengths differ")
 

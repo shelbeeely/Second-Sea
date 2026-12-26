@@ -4,7 +4,15 @@
 
 ## Choose a render
 
-Run the workflow with `current` for the selected branch or `original` for the 45-second cut. Pushes to `main` default to `fast`. A commit subject starting with `[pixel24]` or `[pixel60]` selects that preset instead. Pull requests run tests and render proofs. Changes confined to Markdown and `review/` skip automatic runs.
+Choose the camera and edit independently of the quality preset.
+
+| Cut | View | Runtime at 24 fps |
+|---|---|---|
+| `extended` (default) | Wide film camera, lighthouse opening, complete descent and bottle ending | 111.29 s · 2,671 frames |
+| `bathysphere` | Passenger view of the descent alone, full viewport by default | 72.29 s · 1,735 frames |
+
+Both use [the arrival route](../shots/arrival.json). Passenger frame zero corresponds to frame 612 in the trailer. Both mixes use the same time-stretched ride section. The archive remains on `original-cut`. The standard 63-second edit remains available locally. CI uses the procedural entrance when the private OBJ is absent. See [gameplay comparison](DIRECTOR.md#passenger-viewport) for the local review process.
+Pushes to `main` default to `fast`. A commit subject starting with `[pixel24]` or `[pixel60]` selects that preset instead. Pull requests run tests and render proofs. Changes confined to Markdown and `review/` skip automatic runs.
 
 | Quality | Output | Internal render |
 |---|---|---|
@@ -13,8 +21,8 @@ Run the workflow with `current` for the selected branch or `original` for the 45
 | `master` | The whole film at 1920 × 816 | 2560 × 1088 |
 | `uhd` | The whole film at 3840 × 1632 | 3840 × 1632 |
 | `all` | Eight files: the whole film in four sizes, each as an `.mp4` and for a home cinema | 3840 × 1632 |
-| `pixel24` | Pixel 10 HDR at 2424 × 1080, 24 fps | 4848 × 2160 |
-| `pixel60` | Same output size, interpolated from 24 to 60 fps | 3640 × 1623 |
+| `pixel24` | Pixel 10 HDR at 2424 × 1080, 24 fps | 4848 × 2060 |
+| `pixel60` | Same output size, interpolated from 24 to 60 fps | 3640 × 1547 |
 
 `all` draws every frame once, in 4K, and makes the other sizes from that:
 
@@ -29,7 +37,7 @@ The two files of a size show the very same pictures. The 5.1 mix is a mix of its
 
 ## Choosing the sound
 
-Each standard current-cut MP4 has two sound tracks, and whoever is watching picks one in the player's menu for audio:
+Each standard MP4 has two sound tracks, and whoever is watching picks one in the player's menu for audio:
 
 | Track | For |
 |---|---|
@@ -57,8 +65,8 @@ Of these two device targets, Actions currently supports only the Pixel 10. They 
 
 | | Samsung TV | Pixel 10 |
 |---|---|---|
-| Picture | 3840 × 2160, of which the film fills 3840 × 1608 | 2424 × 1080. Drawn larger and scaled down: at 24 fps from 4848 × 2160, at 60 fps from 3640 × 1623 |
-| Shape | 2.39:1, 12 lines trimmed at the top and at the bottom | 2.2444:1. The camera sees a little more above and below, and nothing is cropped |
+| Picture | 3840 × 2160, of which the film fills 3840 × 1608 | 2424 × 1080. Drawn larger and scaled down: at 24 fps from 4848 × 2060, at 60 fps from 3640 × 1547 |
+| Shape | 2.39:1, 12 lines trimmed at the top and at the bottom | 2.2444:1. The director frame is center-cropped horizontally before resizing |
 | Frame rate | 24 and 60, 180° shutter | 24 or interpolated 60 fps |
 | Video | HEVC Main 10, HDR10, CRF 14–16, peak 50 Mbps | HEVC Main 10, HDR10, CRF 14–16, peak 45 Mbps |
 | Colour | P3 within BT.2020, PQ, 300 nits | P3 within BT.2020, PQ, 2,000 nits |
@@ -84,10 +92,10 @@ The planned presets are `tv24`, `tv60`, `archive` (12-bit 4:4:4 PQ), `tv-test` a
 
 These are settings to try. Nobody here has tested them on the devices. The names in the menus differ between Samsung's model years.
 
-## The original cut, local packages and checksums
+## Local packages and checksums
 
-Choose `current` to render the selected branch, or `original` to render the [original cut](https://github.com/shelbeeely/Second-Sea/tree/original-cut) with the current packaging tools. The original is 45 seconds long, or 1,080 frames, and eight of the stills fall inside it. It has stereo sound only. Each movie must decode, contain every frame, pass timing checks and match the independent stills before upload. A run leaves one download, the film. `all` leaves its eight files, and `proofs` a ZIP of the stills. They expire after 30 days. Save a copy to keep a particular render.
+The workflow keeps movie artifacts or a proof ZIP for 30 days. For local director movies, follow [the director commands](DIRECTOR.md). The legacy source inspector and cue list use the 63-second clock and are excluded from director packages.
 
-For a local package run `make test && python3 deliver.py fast`. Package contents vary by preset. It writes the video, the disclaimer, a contact sheet, a pre-encode hash for every frame, the source inspector, twelve separately rendered PNGs, the WAVs in stereo and 5.1, cue list, tool versions and checksums to `build/delivery/`. With `proofs` there is no video, contact sheet or list of hashes. Each success replaces the previous package. To spread a render over your own machines, see the notes at the top of [deliver.py](../deliver.py).
+For a legacy local package run `make test && python3 deliver.py fast`. Package contents vary by preset. It writes the video, the disclaimer, a contact sheet, a pre-encode hash for every frame, the source inspector, twelve separately rendered PNGs, the WAVs in stereo and 5.1, cue list, tool versions and checksums to `build/delivery/`. With `proofs` there is no video, contact sheet or list of hashes. Each success replaces the previous package. To spread a render over your own machines, see the notes at the top of [deliver.py](../deliver.py).
 
 To check a download, compare its `sha256sum` with the one in the run summary. To check a local package, run `sha256sum -c SHA256SUMS` inside `build/delivery/`.

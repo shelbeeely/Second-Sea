@@ -201,7 +201,7 @@ def score_graph(first, end, edit=None):
     return prefix + f"atrim=start_sample={first*2000}:end_sample={end*2000},asetpts=PTS-STARTPTS[a]"
 
 
-def render(first, end, width, internal, out, still=False, pixel=False, shot=None, edit=None):
+def render(first, end, width, internal, out, still=False, pixel=False, shot=None, edit=None, score=None):
     """Write directly to the encoder. Never stage a sequence of input images."""
     out.parent.mkdir(parents=True, exist_ok=True)
     height = round(width * 1080 / 2424) if pixel else width * 816 // 1920
@@ -220,7 +220,7 @@ def render(first, end, width, internal, out, still=False, pixel=False, shot=None
         graph = (f"[0:v]{resize},split=2[scene][checks];"
                  "[scene]scale=in_range=pc:out_range=tv:out_color_matrix=bt709,format=yuv420p[film];"
                  + score_graph(first, end, edit))
-        command += ["-i", str(BUILD/"score.wav"), "-filter_complex_threads", "2",
+        command += ["-i", str(score or BUILD/"score.wav"), "-filter_complex_threads", "2",
                     "-filter_complex", graph, "-map", "[film]", "-map", "[a]",
                     "-c:v", "libx264", "-threads", "5", "-crf", "16", "-preset", "medium",
                     "-maxrate", f"{rate:.1f}M", "-bufsize", f"{rate*11/7:.1f}M", "-colorspace", "bt709",

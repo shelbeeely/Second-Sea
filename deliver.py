@@ -26,6 +26,11 @@ import tempfile
 import film
 import inspect_film
 import review
+from director.delivery import Cut
+
+CUT = Cut(os.environ["SECOND_SEA_CUT"]) if "SECOND_SEA_CUT" in os.environ else None
+FRAMES = CUT.frames if CUT else film.FRAMES
+AUDIO = CUT.audio if CUT else film.BUILD
 
 PRESETS = {"proofs": (1280, 1280), "fast": (1280, 1280),
            "master": (1920, 2560), "uhd": (3840, 3840), "all": (3840, 3840),
@@ -35,7 +40,11 @@ PRESETS = {"proofs": (1280, 1280), "fast": (1280, 1280),
 def dimensions(width, pixel_shape=False):
     return (width, round(width*1080/2424)) if pixel_shape else (width, width*816//1920)
 SIZES = {3840: "4K", 2560: "1440p", 1920: "1080p", 1280: "720p"}        # the films of `all`
-SAMPLES = tuple(n for n in (62, 163, 243, 291, 327, 401, 730, 924, 1030, 1174, 1340, 1478) if n < film.FRAMES)
+SAMPLES = tuple(n for n in (62, 163, 243, 291, 327, 401, 730, 924, 1030, 1174, 1340, 1478) if n < FRAMES)
+if CUT:
+    SAMPLES = tuple(round(t*film.FPS) for t in (3.2, 10, 16, 22.7, 28, 35, 42, 47, 54, 58.8, 63, 68))
+    if not CUT.offset:
+        SAMPLES = (62, 243, 401) + tuple(CUT.edit[0]+i for i in SAMPLES[1:9]) + (FRAMES-120,)
 BASS = 1.58
 TRACKS = ("Stereo", "5.1 Surround")       # as the menu for sound shows them
 PARTS = film.BUILD/"parts"
@@ -57,7 +66,7 @@ def limit(quality):
 
 def costs():
     """Relative cost of every frame, from the points measured in film.py."""
-    points = getattr(film, "COST", ((0, 1), (film.FRAMES-1, 1)))
+    points = getattr(film, "COST", ((0, 1), (FRAMES-1, 1)))
     out = []
     for (a, x), (b, y) in zip(points, points[1:]):
         out += [x+(y-x)*(i-a)/(b-a) for i in range(a, b)]
@@ -69,6 +78,10 @@ def plan(quality):
     if quality == "proofs":
         return ["stills"]
     cost = costs()
+    if CUT:
+        start, length = CUT.edit
+        ride = [max(cost[start:1188])] * length
+        cost = ride if CUT.offset else cost[:start] + ride + cost[1188:]
     total = sum(cost)
     work = total*(PRESETS[quality][1]/960)**2
     count = max(1, min(most(quality), round(work/WORTHWHILE)))
@@ -77,7 +90,7 @@ def plan(quality):
         if len(edges) < count and done+c/2 >= total*len(edges)/count:
             edges.append(i)
         done += c
-    return [f"{a}-{b}" for a, b in zip(edges, edges[1:]+[film.FRAMES])]
+    return [f"{a}-{b}" for a, b in zip(edges, edges[1:]+[FRAMES])]
 
 
 def blender():
@@ -94,10 +107,13 @@ def revision():
 def stills(folder, width, internal, pixel_shape=False):
     """Sample frames, each from its own process, so none can lean on its neighbours."""
     folder.mkdir(parents=True, exist_ok=True)
-    with ThreadPoolExecutor(max_workers=min(film.JOBS, len(SAMPLES))) as pool:
-        list(pool.map(lambda i: film.render(i, i+1, width, internal, folder/f"{i:04d}.png",
-                                             still=True, pixel=pixel_shape),
-                      SAMPLES))
+    def draw(index):
+        first = index + (CUT.offset if CUT else 0)
+        film.render(first, first+1, width, internal, folder/f"{index:04d}.png",
+                    still=True, pixel=pixel_shape, shot=CUT.shot if CUT else None)
+
+    with ThreadPoolExecutor(max_workers=1 if CUT else min(film.JOBS, len(SAMPLES))) as pool:
+        list(pool.map(draw, SAMPLES))
 
 
 def part(quality, name):
@@ -107,7 +123,7 @@ def part(quality, name):
         stills(PARTS/"proofs", width, internal, pixel_shape)
         return
     first, end = map(int, name.split("-"))
-    if not 0 <= first < end <= film.FRAMES:
+    if not 0 <= first < end <= FRAMES:
         raise SystemExit("Choose a part inside the film, such as 0-91")
     PARTS.mkdir(parents=True, exist_ok=True)
     out = PARTS/f"{first:04d}.mkv"
@@ -117,9 +133,15 @@ def part(quality, name):
     internal_height = dimensions(internal, pixel_shape)[1]
     output_height = dimensions(width, pixel_shape)[1]
     render = [film.RENDERER, film.CACHE, internal] + (["--shape", "pixel"] if pixel_shape else []) + list(range(first, end))
+    crop = ""
+    if CUT:
+        render = CUT.raw(first, end, internal)
+        internal_height = round(internal * 816 / 1920)
+        if pixel_shape:
+            crop = f"crop={round(internal_height*2424/1080)}:{internal_height},"
     encode = ["ffmpeg", "-nostdin", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24",
               "-s", f"{internal}x{internal_height}", "-framerate", film.FPS, "-i", "pipe:0",
-              "-filter_complex", f"[0:v]scale={width}:{output_height}:flags=lanczos+accurate_rnd,"
+              "-filter_complex", f"[0:v]{crop}scale={width}:{output_height}:flags=lanczos+accurate_rnd,"
               "format=rgb24,split=2[scene][checks]",
               "-map", "[scene]", "-c:v", "utvideo", "-pix_fmt", "gbrp", out,
               "-map", "[checks]", "-c:v", "rawvideo", "-f", "framehash", "-hash", "sha256",
@@ -145,7 +167,7 @@ def join(movies, pixel_shape=False):
             break
         hashes += film.frame_hashes(piece.with_suffix(".frames")).values()
         pieces.append(f"file '{piece.name}'\n")
-    if len(hashes) != film.FRAMES:
+    if len(hashes) != FRAMES:
         raise RuntimeError(f"No part starts at frame {len(hashes)}")
     order, reel = PARTS/"order.txt", PARTS/"reel"
     order.write_text("".join(pieces))
@@ -156,7 +178,7 @@ def join(movies, pixel_shape=False):
     renderer, film.RENDERER = film.RENDERER, reel
     try:
         for width, movie in movies.items():
-            film.render(0, film.FRAMES, width, max(movies), movie, pixel=pixel_shape)
+            film.render(0, FRAMES, width, max(movies), movie, pixel=pixel_shape, score=AUDIO/"score.wav")
     finally:
         film.RENDERER = renderer
     if list(film.frame_hashes(movies[max(movies)].with_suffix(".frames")).values()) != hashes:
@@ -182,7 +204,7 @@ def theatre(movie):
     bass = f"pan=5.0(side)|c0=c0+{BASS}*c3|c1=c1+{BASS}*c3|c2=c2|c3=c4|c4=c5"
     tracks = ("Dolby Digital 5.1", "DTS 5.0", "Stereo")
     names = [v for i, name in enumerate(tracks) for v in (f"-metadata:s:a:{i}", f"title={name}", f"-metadata:s:a:{i}", "language=eng")]
-    film.run("ffmpeg", "-nostdin", "-v", "error", "-y", "-i", movie, "-i", film.BUILD/"surround.wav",
+    film.run("ffmpeg", "-nostdin", "-v", "error", "-y", "-i", movie, "-i", AUDIO/"surround.wav",
              "-filter_complex", f"[1:a]asplit=2[a][b];[a]{six}[dolby];[b]{bass}[dts]", "-map", "0:v:0", "-map", "[dolby]", "-map", "[dts]", "-map", "0:a:0",
              "-c:v", "copy", "-c:a:0", "ac3", "-b:a:0", "640k", "-c:a:1", "dca", "-strict", "-2", "-b:a:1", "1509k", "-c:a:2", "copy",
              *names, "-disposition:a:0", "default", "-disposition:a:1", "0", "-disposition:a:2", "0", "-map_metadata", "0", out)
@@ -206,7 +228,7 @@ def choice(movie):
     out = movie.with_stem(movie.stem+"-both")
     six = "pan=5.1|" + "|".join(f"c{i}=c{i}" for i in range(6))     # speakers behind, not beside: AAC has a number for that
     names = [v for i, name in enumerate(TRACKS) for key in ("title", "handler_name") for v in (f"-metadata:s:a:{i}", f"{key}={name}")]
-    film.run("ffmpeg", "-nostdin", "-v", "error", "-y", "-i", movie, "-i", film.BUILD/"surround.wav",
+    film.run("ffmpeg", "-nostdin", "-v", "error", "-y", "-i", movie, "-i", AUDIO/"surround.wav",
              "-filter_complex", f"[1:a]{six}[room]", "-map", "0:v:0", "-map", "0:a:0", "-map", "[room]",
              "-c:v", "copy", "-c:a:0", "copy", "-c:a:1", "aac", "-b:a:1", "512k", "-movflags", "+faststart",
              *names, "-disposition:a:0", "default", "-disposition:a:1", "0", "-map_metadata", "0", out)
@@ -271,7 +293,7 @@ def validate_choice(movie):
         raise RuntimeError("Players would choose between the tracks by language")
     if abs(float(room["duration"])-float(video["duration"])) > .001:
         raise RuntimeError("Picture and surround differ in length")
-    clear = fidelity(sound(movie, 1), sound(film.BUILD/"surround.wav"))
+    clear = fidelity(sound(movie, 1), sound(AUDIO/"surround.wav"))
     if clear < 24:
         raise RuntimeError(f"The surround track is only {clear:.1f} dB from its source")
     return clear
@@ -285,7 +307,7 @@ def validate_theatre(movie):
     found, info = tracks(home)
     if found != [("ac3", 6, 48000, "5.1(side)"), ("dts", 5, 48000, "5.0(side)"), ("aac", 2, 48000, "stereo")]:
         raise RuntimeError(f"Unexpected sound tracks: {found}")
-    source, report = sound(film.BUILD/"surround.wav").copy(), []
+    source, report = sound(AUDIO/"surround.wav").copy(), []
     for track, least in ((0, 25), (1, 45)):
         if track == 1:                                       # as `theatre` says
             source[:, :2] += BASS*source[:, 3:4]
@@ -306,11 +328,11 @@ def validate(movie, width, pixel_shape=False):
     info = json.loads(subprocess.check_output(
         ["ffprobe", "-v", "error", "-show_streams", "-of", "json", movie]))
     video, audio = info["streams"][:2]
-    expected = (width, dimensions(width, pixel_shape)[1], "24/1", film.FRAMES, "h264", "yuv420p", "aac", 48000, 2)
+    expected = (width, dimensions(width, pixel_shape)[1], "24/1", FRAMES, "h264", "yuv420p", "aac", 48000, 2)
     actual = (video["width"], video["height"], video["avg_frame_rate"], int(video["nb_frames"]),
               video["codec_name"], video["pix_fmt"], audio["codec_name"], int(audio["sample_rate"]),
               audio["channels"])
-    if expected != actual or any(abs(float(s["duration"])-film.FRAMES/film.FPS) > .001 for s in (video, audio)):
+    if expected != actual or any(abs(float(s["duration"])-FRAMES/film.FPS) > .001 for s in (video, audio)):
         raise RuntimeError(f"Unexpected movie streams: {actual}")
     # Every frame lands on its own 24th of a second, joins included.
     stamps = subprocess.check_output(["ffprobe", "-v", "error", "-select_streams", "v", "-show_entries",
@@ -319,9 +341,14 @@ def validate(movie, width, pixel_shape=False):
            for i, t in enumerate(sorted(stamps, key=lambda t: float(t.strip(","))))):
         raise RuntimeError("Frames are early, late or unevenly spaced")
     hashes = film.frame_hashes(movie.with_suffix(".frames"))
-    if list(hashes) != list(range(film.FRAMES)) or len(set(hashes.values())) < film.FRAMES-14:
+    # The wide ride reuses source simulation frames. The camera can still move on each tick.
+    repeats = 14
+    if CUT:
+        start, length = CUT.edit
+        repeats += 48 if CUT.offset else max(0, length - (1188-start))
+    if list(hashes) != list(range(FRAMES)) or len(set(hashes.values())) < FRAMES-repeats:
         raise RuntimeError("Missing frame sequence or too many duplicate frames")
-    if hashes[0] != hashes[film.FRAMES-1]:
+    if not (CUT and CUT.offset) and hashes[0] != hashes[FRAMES-1]:
         raise RuntimeError("The black endpoints differ")
     return hashes
 
@@ -339,28 +366,32 @@ def assemble_pixel(folder, quality, joined=False):
     if joined:
         machines = join({width: source}, pixel_shape=True)
     else:
-        film.render(0, film.FRAMES, width, internal, source, pixel=True)
+        film.render(0, FRAMES, width, internal, source, pixel=True)
         machines = 1
 
     frames = validate(source, width, pixel_shape=True)
-    review.sheet(source, folder/"Contact-Sheet.png")
-    phone.render()
+    review.sheet(source, folder/"Contact-Sheet.png", FRAMES)
+    phone.render(AUDIO)
     pixel.encode(source, movie, film.BUILD/"phone-speakers.wav",
-                 film.BUILD/"headphones.wav", film.BUILD/"surround.wav", rate)
-    report = pixel.validate(movie, rate)
+                 film.BUILD/"headphones.wav", AUDIO/"surround.wav", rate)
+    report = pixel.validate(movie, rate, FRAMES)
     shutil.copyfile(source.with_suffix(".frames"), movie.with_suffix(".frames"))
     source.unlink()
     manifest = movie.with_suffix(".frames")
 
-    inspect_film.build(manifest)
+    if not CUT:
+        inspect_film.build(manifest)
     for name in ("score.json", "score.wav", "surround.wav",
                  "phone-speakers.wav", "headphones.wav"):
-        if (film.BUILD/name).exists():
-            shutil.copyfile(film.BUILD/name, folder/name)
+        if CUT and name in ("score.json", "Frame-Inspector.html"):
+            continue
+        source = (AUDIO if name in ("score.wav", "surround.wav") else film.BUILD) / name
+        if source.exists():
+            shutil.copyfile(source, folder/name)
     shutil.copyfile("DISCLAIMER.md", folder/"DISCLAIMER.md")
     (folder/"Pixel-Validation.json").write_text(json.dumps(report, indent=2)+"\n")
     baked = json.loads(PLAN.read_text()) if joined else {"revision": revision(), "blender": blender()}
-    metadata = {"revision": baked["revision"], "workflow_revision": os.getenv("GITHUB_SHA"),
+    metadata = {"cut": CUT.name if CUT else "legacy", "revision": baked["revision"], "workflow_revision": os.getenv("GITHUB_SHA"),
                 "preset": quality, "width": width, "height": dimensions(width, True)[1],
                 "internal_width": internal, "fps": rate, "source_fps": film.FPS,
                 "frames_verified": len(frames), "parts": machines,
@@ -375,7 +406,7 @@ def assemble_pixel(folder, quality, joined=False):
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as out:
             print(f"## The Second Sea · Pixel 10 · {rate} fps\n\n"
                   f"{width} × {dimensions(width, True)[1]} · HDR10 PQ · HEVC Main 10\n\n"
-                  f"Verified {report['frames']:,} frames, three audio tracks and 63 seconds.\n",
+                  f"Verified {report['frames']:,} frames, three audio tracks and {FRAMES/film.FPS:.3f} seconds.\n",
                   file=out)
             print(f"- {movie.name} · {movie.stat().st_size/1e6:.0f} MB · SHA-256 "
                   f"`{checksum(movie)}`", file=out)
@@ -394,21 +425,21 @@ def assemble(folder, quality, joined=False):
         movies = {w: folder/f"The-Second-Sea-{name}.mp4" for w, name in SIZES.items()}
         if not joined:                                       # every size is made from the same lossless pictures
             shutil.rmtree(PARTS, ignore_errors=True)
-            part(quality, f"0-{film.FRAMES}")
+            part(quality, f"0-{FRAMES}")
     movie = movies[width]
     if quality != "proofs":
         if joined or quality == "all":
             machines = join(movies)
         else:
-            film.render(0, film.FRAMES, width, internal, movie)
+            film.render(0, FRAMES, width, internal, movie)
         # The original cut has no sound for six speakers.
-        if (film.BUILD/"surround.wav").exists():
+        if (AUDIO/"surround.wav").exists():
             surround = True
             for m in movies.values():
                 choice(m)
             homes = [theatre(m) for m in movies.values()] if quality == "all" else []
         with ThreadPoolExecutor(max_workers=3) as pool:
-            sheet = pool.submit(review.sheet, movies[min(movies)], folder/"Contact-Sheet.png")
+            sheet = pool.submit(review.sheet, movies[min(movies)], folder/"Contact-Sheet.png", FRAMES)
             checked = {w: pool.submit(validate, m, w) for w, m in movies.items()}
             heard = [pool.submit(check, m) for check, made in ((validate_choice, surround), (validate_theatre, homes))
                       if made for m in movies.values()]
@@ -421,13 +452,17 @@ def assemble(folder, quality, joined=False):
             shutil.copytree(PARTS/"proofs", folder/"proofs")
         else:
             stills(folder/"proofs", width, internal)
-    inspect_film.build(manifest)
+    if not CUT:
+        inspect_film.build(manifest)
     for name in ("Frame-Inspector.html", "score.json", "score.wav", "surround.wav"):
-        if (film.BUILD/name).exists():
-            shutil.copyfile(film.BUILD/name, folder/name)
+        if CUT and name in ("score.json", "Frame-Inspector.html"):
+            continue
+        source = (AUDIO if name in ("score.wav", "surround.wav") else film.BUILD) / name
+        if source.exists():
+            shutil.copyfile(source, folder/name)
     shutil.copyfile("DISCLAIMER.md", folder/"DISCLAIMER.md")
     baked = json.loads(PLAN.read_text()) if joined else {"revision": revision(), "blender": blender()}
-    metadata = {"revision": baked["revision"],
+    metadata = {"cut": CUT.name if CUT else "legacy", "revision": baked["revision"],
                 "workflow_revision": os.getenv("GITHUB_SHA"), "preset": quality, "width": width,
                 "height": width*816//1920, "internal_width": internal, "samples": SAMPLES if quality == "proofs" else (),
                 "films": [m.name for m in (*movies.values(), *homes) if m.exists()],
@@ -443,7 +478,7 @@ def assemble(folder, quality, joined=False):
             print(f"## The Second Sea · {quality}\n\n{width} × {width*816//1920}"
                   + ("" if frames else f" · {len(SAMPLES)} stills")+"\n", file=out)
             if frames:
-                print(f"Verified {film.FRAMES:,} frames at 24 fps and both {film.FRAMES/film.FPS:g}-second streams.\n", file=out)
+                print(f"Verified {FRAMES:,} frames at 24 fps and both {FRAMES/film.FPS:g}-second streams.\n", file=out)
                 for m in sorted((*movies.values(), *homes)):
                     print(f"- {m.name} · {m.stat().st_size/1e6:.0f} MB · SHA-256 `{checksum(m)}`", file=out)
                 print(file=out)
@@ -471,6 +506,16 @@ def main():
         return
     if not args.join:
         film.bake()
+        if CUT and args.quality != "proofs":
+            film.run("make", "director")
+            PARTS.mkdir(exist_ok=True)
+            if any(PARTS.iterdir()):
+                raise SystemExit("Move existing build/parts before a one-machine director render")
+            part(args.quality, f"0-{FRAMES}")
+            PLAN.write_text(json.dumps({"revision": revision(), "blender": blender()}))
+            args.join = True
+    if CUT and args.quality != "proofs":
+        CUT.conform()
     output = film.BUILD/"delivery"
     # A failed run never mixes new files into a successful earlier package.
     with tempfile.TemporaryDirectory(dir=film.BUILD) as temp:

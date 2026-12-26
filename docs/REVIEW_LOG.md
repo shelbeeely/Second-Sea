@@ -1,5 +1,19 @@
 # Render Review Log and Acceptance Gates
 
+## Gameplay comparison and delivery, 26 December 2026
+
+Reviewed the 41 passenger keys and an additional 47 s still against the local 72.283 s capture. The review uses a 16:9 center crop, reduced sampling and the local entrance mesh. The gameplay includes the port while the passenger render leaves it off. Compare the center landmarks first.
+
+| Ride time | Remaining differences |
+|---|---|
+| 1.8–16 s | The rock face and near buildings should hide the city until the reveal. The current skyline is too distant and dark. |
+| 22.7–35 s | The statue arrives on cue. The bridge needs a larger glazed opening and more depth behind it. |
+| 39–51 s | The station appears behind the signs too soon. At 47 s Fleet Hall is near the right height but too frontal. Finley occupies the area of the walking figure. |
+| 54–63 s | The letters and lamps need more contrast. Match ring diameter and speed through the threshold. |
+| 65–69 s | The bright patch on the floor beneath the central advertisement is missing. |
+
+The workflow now selects the wide trailer or the passenger interval of the same ride. Local checks covered all preset plans and the exact stereo and 5.1 sample counts for each cut. Full-length encode and playback remain open.
+
 ## Theater supports and dock sightlines, 26 December 2026
 
 The old supports retained the leg lengths of the original skyline. Each new truss meets a stepped deck above the district foundation. The nearest of the four sign boxes is Finley, with 4.49 m of hull clearance across 1,735 samples. This uses tighter measured bounds than the previous review. The difference in reported gap does not measure a change in vehicle position.

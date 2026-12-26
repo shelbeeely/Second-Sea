@@ -1,5 +1,5 @@
 name: Render film
-run-name: The Second Sea · ${{ inputs.cut || 'current' }} · ${{ inputs.quality || (github.event_name == 'pull_request' && 'proofs' || startsWith(github.event.head_commit.message, '[pixel24]') && 'pixel24' || startsWith(github.event.head_commit.message, '[pixel60]') && 'pixel60' || 'fast') }}
+run-name: The Second Sea · ${{ inputs.cut || 'extended' }} · ${{ inputs.quality || (github.event_name == 'pull_request' && 'proofs' || startsWith(github.event.head_commit.message, '[pixel24]') && 'pixel24' || startsWith(github.event.head_commit.message, '[pixel60]') && 'pixel60' || 'fast') }}
 on:
   push:
     branches: [main]
@@ -9,10 +9,10 @@ on:
   workflow_dispatch:
     inputs:
       cut:
-        description: Film version
+        description: Extended wide trailer or bathysphere passenger descent
         type: choice
-        options: [current, original]
-        default: current
+        options: [extended, bathysphere]
+        default: extended
         required: true
       quality:
         description: fast is 720p, master 1080p, uhd 4K; Pixel presets make native HDR phone editions
@@ -25,12 +25,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: second-sea-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}-${{ inputs.cut || 'current' }}-${{ inputs.quality || 'auto' }}
+  group: second-sea-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}-${{ inputs.cut || 'extended' }}-${{ inputs.quality || 'auto' }}
   cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
 
 env:
   DEBIAN_FRONTEND: noninteractive
-  CUT: ${{ inputs.cut || 'current' }}
+  SECOND_SEA_CUT: ${{ inputs.cut || 'extended' }}
   QUALITY: ${{ inputs.quality || (github.event_name == 'pull_request' && 'proofs' || startsWith(github.event.head_commit.message, '[pixel24]') && 'pixel24' || startsWith(github.event.head_commit.message, '[pixel60]') && 'pixel60' || 'fast') }}
   PYTHONUNBUFFERED: '1'
 
@@ -54,19 +54,10 @@ jobs:
         run: |
           apt-get -o Acquire::Retries=3 update
           apt-get -o Acquire::Retries=3 install -y --no-install-recommends \
-            ca-certificates git zstd build-essential python3 python3-numpy python3-scipy
+            ca-certificates git zstd nlohmann-json3-dev build-essential python3 python3-numpy python3-scipy
       - uses: actions/checkout@v6
         with:
-          ref: ${{ env.CUT == 'original' && 'original-cut' || '' }}
           persist-credentials: false
-      - name: Fetch the current packaging tools for the original
-        if: env.CUT == 'original'
-        uses: actions/checkout@v6
-        with:
-          path: current
-          persist-credentials: false
-      - if: env.CUT == 'original'
-        run: mv current/deliver.py current/inspect_film.py current/DISCLAIMER.md . && rm -r current
       - name: Reuse solved physics
         id: solved
         uses: actions/cache/restore@v6
@@ -74,12 +65,15 @@ jobs:
           path: build/cache
           key: solved-debian13-${{ hashFiles('physics.py', 'buoy.py', 'splash.py') }}
       - name: Install Blender and Bullet runtime
-        if: steps.solved.outputs.cache-hit != 'true' || env.CUT == 'original'
+        if: steps.solved.outputs.cache-hit != 'true'
         run: apt-get -o Acquire::Retries=3 install -y --no-install-recommends blender
       - name: Bake simulations, clouds and soundtrack
         id: plan
         run: |
           python3 film.py bake
+          make director ARCH=
+          python3 director/trailer.py
+          python3 -m director.check_delivery
           echo "parts=$(python3 deliver.py "$QUALITY" --plan)" >> "$GITHUB_OUTPUT"
           echo "limit=$(python3 deliver.py "$QUALITY" --limit 2>/dev/null || echo 60)" >> "$GITHUB_OUTPUT"
       - name: Share solved physics
@@ -109,10 +103,9 @@ jobs:
     steps:
       - name: Install compiler, FFmpeg and Python
         run: |
-          if [ "$CUT" = original ]; then blender=blender; fi
           apt-get -o Acquire::Retries=3 update
           apt-get -o Acquire::Retries=3 install -y --no-install-recommends \
-            build-essential ffmpeg python3 python3-numpy python3-scipy zstd $blender
+            build-essential ffmpeg python3 python3-numpy python3-scipy zstd
       - uses: actions/cache/restore@v6
         with:
           path: build/cache
@@ -303,7 +296,7 @@ jobs:
           if-no-files-found: error
           retention-days: 30
       - name: Save 4K for a home cinema
-        if: env.QUALITY == 'all' && env.CUT != 'original'
+        if: env.QUALITY == 'all'
         uses: actions/upload-artifact@v7
         with:
           path: build/delivery/The-Second-Sea-4K.mkv
@@ -321,7 +314,7 @@ jobs:
           if-no-files-found: error
           retention-days: 30
       - name: Save 1440p for a home cinema
-        if: env.QUALITY == 'all' && env.CUT != 'original'
+        if: env.QUALITY == 'all'
         uses: actions/upload-artifact@v7
         with:
           path: build/delivery/The-Second-Sea-1440p.mkv
@@ -339,7 +332,7 @@ jobs:
           if-no-files-found: error
           retention-days: 30
       - name: Save 1080p for a home cinema
-        if: env.QUALITY == 'all' && env.CUT != 'original'
+        if: env.QUALITY == 'all'
         uses: actions/upload-artifact@v7
         with:
           path: build/delivery/The-Second-Sea-1080p.mkv
@@ -357,7 +350,7 @@ jobs:
           if-no-files-found: error
           retention-days: 30
       - name: Save 720p for a home cinema
-        if: env.QUALITY == 'all' && env.CUT != 'original'
+        if: env.QUALITY == 'all'
         uses: actions/upload-artifact@v7
         with:
           path: build/delivery/The-Second-Sea-720p.mkv

@@ -14,7 +14,6 @@ import film
 DISCLAIMER = film.DISCLAIMER
 CREDIT = film.CREDIT
 WIDTH, HEIGHT = 2424, 1080
-DURATION = film.FRAMES / film.FPS
 MASTER_DISPLAY = (
     "G(13250,34500)B(7500,3000)R(34000,16000)"
     "WP(15635,16450)L(20000000,1)"
@@ -91,14 +90,14 @@ def probe(path):
     return json.loads(raw)
 
 
-def validate(path, rate=24):
+def validate(path, rate=24, source_frames=film.FRAMES):
     # Decode every stream, not merely the first/default audio track.
     run("ffmpeg", "-nostdin", "-v", "error", "-xerror", "-i", path,
         "-map", "0:v:0", "-map", "0:a", "-f", "null", "-")
     info = probe(path)
     video = next(s for s in info["streams"] if s["codec_type"] == "video")
     audio = [s for s in info["streams"] if s["codec_type"] == "audio"]
-    expected_frames = film.FRAMES * rate // film.FPS
+    expected_frames = source_frames * rate // film.FPS
     actual = (
         int(video["width"]), int(video["height"]), video["avg_frame_rate"],
         int(video.get("nb_read_frames", video.get("nb_frames", 0))),
@@ -125,8 +124,8 @@ def validate(path, rate=24):
         raise RuntimeError("The surround track must be AAC-LC in a 5.1 layout")
     if [s.get("disposition", {}).get("default", 0) for s in audio] != [1, 0, 0]:
         raise RuntimeError("Phone speakers must be the default audio track")
-    if any(abs(float(s["duration"]) - DURATION) > .03 for s in [video, *audio]):
-        raise RuntimeError("Pixel picture and audio do not share the 63-second duration")
+    if any(abs(float(s["duration"]) - source_frames/film.FPS) > .03 for s in [video, *audio]):
+        raise RuntimeError("Pixel picture and audio do not share the selected duration")
     side = video.get("side_data_list", [])
     mastering = next((s for s in side if "Mastering display metadata" in s.get("side_data_type", "")), None)
     if mastering is None:
@@ -139,5 +138,5 @@ def validate(path, rate=24):
     return {
         "width": WIDTH, "height": HEIGHT, "fps": rate, "frames": expected_frames,
         "video": "HEVC Main 10 / HDR10 PQ", "audio": audio_shape,
-        "mastering_peak_nits": 2000, "duration_seconds": DURATION,
+        "mastering_peak_nits": 2000, "duration_seconds": source_frames/film.FPS,
     }
