@@ -17,7 +17,7 @@ struct Shot {
         }
         auto &keys = scene.at("keys");
         require(keys.is_array() && !keys.empty(), "empty keys");
-        double last = -1;
+        double last = -1, prevFrame = -1;
         for (auto &k : keys) {
             if (production.mode == "film") {
                 Framing crop(k);
@@ -28,6 +28,15 @@ struct Shot {
             require(mode == "linear" || mode == "smooth" || mode == "hold", "unknown easing");
             double t = k.at("time");
             require(t >= 0 && t > last && t < 86400, "key times must increase");
+            if (production.riding()) {
+                double f = k.at("sourceFrame");
+                require(f >= 360 && f <= 1187 && f >= prevFrame,
+                        "ride sourceFrame must advance in 360..1187");
+                prevFrame = f;
+                float shutter = k.value("shutter", 1.f), exposure = k.value("exposure", 1.f);
+                require(shutter >= 0 && shutter <= 1 && exposure >= 0 && exposure <= 10,
+                        "invalid ride optics");
+            }
             last = t;
         }
         require(keys.front().at("time") == 0, "start at zero");
@@ -55,7 +64,43 @@ struct Shot {
         }
         return Framing(keys.back());
     }
+    // Monotone cubic Hermite segments preserve speed through ordinary
+    // keys and stop at reversals without overshooting the source clock.
+    double curve(double time, const char *field, double fallback, int axis = -1) const {
+        const auto &keys = scene.at("keys");
+        auto t = [&](int i) { return keys[i].at("time").get<double>(); };
+        auto v = [&](int i) {
+            return axis < 0 ? keys[i].value(field, fallback) : keys[i].at(field).at(axis).get<double>();
+        };
+        int last = int(keys.size()) - 1;
+        require(time >= 0 && time <= t(last), "outside ride duration");
+        int i = 0;
+        while (i < last && time > t(i + 1))
+            i++;
+        if (i == last)
+            return v(i);
+        auto rate = [&](int j) { return (v(j + 1) - v(j)) / (t(j + 1) - t(j)); };
+        auto slope = [&](int j) {
+            if (j == 0 || j == last)
+                return 0.;
+            double a = rate(j - 1), b = rate(j);
+            return a * b <= 0 ? 0. : 2 * a * b / (a + b);
+        };
+        double h = t(i + 1) - t(i), u = (time - t(i)) / h;
+        return v(i) + (v(i + 1) - v(i)) * u * u * (3 - 2 * u) +
+               h * u * (1 - u) * ((1 - u) * slope(i) - u * slope(i + 1));
+    }
     Camera sample(double time) {
+        if (production.riding()) {
+            auto vectorAt = [&](const char *name) {
+                return J::array(
+                    {curve(time, name, 0, 0), curve(time, name, 0, 1), curve(time, name, 0, 2)});
+            };
+            return Camera(J{{"position", vectorAt("position")},
+                            {"target", vectorAt("target")},
+                            {"fov", curve(time, "fov", 60)},
+                            {"roll", curve(time, "roll", 0)}});
+        }
         if (production.mode == "film")
             return Camera(J{{"position", {0, 0, 0}}, {"target", {0, 0, -1}}, {"fov", 45}});
 
@@ -142,6 +187,7 @@ struct Shot {
         Camera cam = req.contains("camera") ? Camera(req.at("camera")) : sample(req.value("time", 0.));
         J lock =
             req.value("lock", req.contains("camera") ? J(nullptr) : scene.value("lock", J(nullptr)));
+        require(!production.riding() || lock.is_null(), "ride already controls the camera");
         if (!lock.is_null())
             cam = mount(cam, lock, req.value("time", 0.));
         if (production.mode == "film") {
@@ -155,6 +201,14 @@ struct Shot {
                         {"roll", f.roll},
                         {"exposure", f.exposure}};
             }
+        }
+        if (op == "sample" && production.riding()) {
+            double t = req.value("time", 0.);
+            J info = cam.json();
+            info["sourceFrame"] = curve(t, "sourceFrame", 0);
+            info["exposure"] = curve(t, "exposure", 1);
+            info["shutter"] = curve(t, "shutter", 1);
+            return info;
         }
         if (op == "sample")
             return cam.json();
@@ -208,9 +262,16 @@ struct Shot {
         J stats;
         if (production.mode != "layout") {
             double t = req.value("time", 0.);
-            require(t >= 0 && t < FRAMES / double(FPS), "invalid film time");
-            stats = production.draw(frame, production.first + int(std::round(t * FPS)),
+            if (production.riding()) {
+                stats = production.draw(frame, int(std::round(curve(t, "sourceFrame", 0))),
+                                        Framing(J::object()), req, curve(t, "exposure", 1),
+                                        curve(t, "shutter", 1));
+            } else {
+                require(t >= 0 && t < FRAMES / double(FPS), "invalid film time");
+                stats =
+                    production.draw(frame, production.first + int(std::round(t * FPS)),
                                     production.mode == "film" ? framing(t) : Framing(J::object()), req);
+            }
             if (op == "pick")
                 return stats;
         } else if (op == "pick") {
@@ -265,19 +326,43 @@ int main(int argc, char **argv) {
         if (cmd == "raw") {
             require(shot.production.mode != "layout", "choose film or city for production");
             int first = std::stoi(arg(3)), end = std::stoi(arg(4)), w = std::stoi(arg(5));
-            require(first >= shot.production.first && first < end && end <= FRAMES && w >= 160 &&
+            const auto &prod = shot.production;
+            const int begin = prod.first;
+            const int rideEnd =
+                prod.riding()
+                    ? begin + int(ceil(shot.scene.at("keys").back().at("time").get<double>() * FPS))
+                    : 0;
+            const int limit = prod.riding() ? rideEnd + FRAMES - 1188 : FRAMES;
+            require(first >= (prod.riding() ? 0 : begin) && first < end && end <= limit && w >= 160 &&
                         w <= 7680 && w % 8 == 0,
                     "invalid frame range or width");
             shot.scene["render"]["width"] = w;
-            shot.scene["render"]["height"] = int(roundf(w * float(HEIGHT) / WIDTH));
-            for (int f = first; f < end; f++)
-                shot.execute({{"op", "raw"}, {"time", (f - shot.production.first) / double(FPS)}});
+            int h = int(roundf(w * float(HEIGHT) / WIDTH));
+            shot.scene["render"]["height"] = h;
+            if (prod.riding() && (first < begin || end > rideEnd) && cloud.data.empty())
+                cloud.data = readData<V>("build/cache/sky.bin", Cloud::W * Cloud::H);
+            for (int f = first; f < end; f++) {
+                if (prod.riding() && (f < begin || f >= rideEnd)) {
+                    Plate plate(onClock(f < begin ? f : 1188 + f - rideEnd), w, "build/cache");
+                    plate.draw();
+                    vector<unsigned char> pixels(w * h * 3);
+                    plate.print(pixels.data());
+                    std::cout.write(reinterpret_cast<const char *>(pixels.data()), pixels.size());
+                } else
+                    shot.execute({{"op", "raw"}, {"time", (f - begin) / double(FPS)}});
+            }
             return 0;
         }
         if (cmd == "key") {
             auto key = read(arg(4));
             if (shot.production.mode == "film") {
                 Framing crop(key);
+            } else if (shot.production.riding()) {
+                Camera camera(key);
+                double at = num(3);
+                for (auto field : {"sourceFrame", "shutter", "exposure"})
+                    if (!key.contains(field))
+                        key[field] = shot.curve(at, field, 1);
             } else
                 key = Camera(key).json();
             double t = num(3);

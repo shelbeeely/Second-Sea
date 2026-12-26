@@ -172,6 +172,8 @@ struct Plate : Canvas {
     Pyramid behind;               // the sea and the city with nothing in front, for the rock to fade into
     View cam;
     // Directed animals participate in the same nearest-hit test as the streets.
+    int citySamples=5;
+    std::function<void(Scene&)> dressCity;
     std::function<bool(const Mesh*,const Hit&,V,V&)> animalHit;
 
     Mesh limb;                    // the arm that reaches for the bathysphere, built for its frame

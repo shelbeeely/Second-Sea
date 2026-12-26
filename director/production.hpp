@@ -44,6 +44,10 @@ struct Production {
     int first, returnFrames, reflectionSamples;
     bool composite;
     float facadeScale, floorHeight;
+    J ride;
+    ::Mesh bridge;
+    int samples;
+    bool riding() const { return !ride.is_null(); }
     std::map<std::pair<string, std::array<float, 3>>, ::Mesh> geometry;
 
     explicit Production(const J &scene) {
@@ -55,10 +59,31 @@ struct Production {
         require(floorHeight >= 2.4f && floorHeight <= 5.f, "floorHeightMetres must be 2.4..5");
         facadeScale = p.value("facadeScale", 1.f);
         require(facadeScale >= 0 && facadeScale <= 2, "facadeScale must be 0..2");
+        samples = p.value("citySamples", 5);
+        require(samples >= 1 && samples <= 16, "citySamples must be 1..16");
+        ride = p.value("ride", J(nullptr));
         first = p.value("start", 0);
         returnFrames = p.value("returnFrames", 24);
         require(returnFrames >= 0 && returnFrames <= 828, "invalid returnFrames");
         composite = p.value("composite", false);
+        if (riding()) {
+            require(ride.is_object() && mode == "city" && !composite && !scene.contains("lock"),
+                    "ride requires an isolated city camera");
+            if (ride.contains("walkway")) {
+                auto ends = ride.at("walkway");
+                V a = vec(ends.at(0)), b = vec(ends.at(1));
+                require(length(a - b) > 1 && length(a - b) < 2000, "invalid walkway span");
+                Builder builder(bridge);
+                ::World::transit(builder, a, b, 803);
+                bridge.build();
+            }
+            if (ride.contains("signs")) {
+                require(ride.at("signs").is_array() && ride.at("signs").size() == 4,
+                        "expected four signs");
+                for (auto &v : ride.at("signs"))
+                    (void)vec(v);
+            }
+        }
         require(!composite || mode == "city", "composite requires city mode");
         require(mode == "layout" || mode == "film" || mode == "city" || mode == "match",
                 "unknown production mode");
@@ -80,6 +105,8 @@ struct Production {
         Scene extra;
         if (!composite)
             for (auto i : p.set.all) {
+                if (riding() && i.mesh == &::world().pod)
+                    continue;
                 i.at += Dive::CITY;
                 extra.all.push_back(i);
             }
@@ -116,7 +143,8 @@ struct Production {
         return extra;
     }
 
-    J draw(Frame &frame, int index, const Framing &crop, const J &req) {
+    J draw(Frame &frame, int index, const Framing &crop, const J &req, float exposure = 1,
+           float shutter = 1) {
         require(index >= 0 && index < FRAMES, "outside the film timeline");
         require(frame.w >= 160 && frame.w <= 7680 && frame.w % 8 == 0 &&
                     frame.h == int(roundf(frame.w * float(HEIGHT) / WIDTH)),
@@ -150,6 +178,22 @@ struct Production {
             if (!composite)
                 plate.c.line = -100;
             auto extra = streets(plate, frame.world, frame.stream, frame.far);
+            plate.citySamples = samples;
+            if (riding()) {
+                // The keyed lens is the forward port of a separate take.
+                plate.dive.head = view.eye - Dive::CITY - view.up * 12;
+                plate.dive.beam = view.fwd;
+                plate.c.neon = 1;
+                plate.dressCity = [this](Scene &s) {
+                    if (!bridge.face.empty())
+                        s.all.push_back(::Instance::turned(bridge));
+                    if (ride.contains("signs"))
+                        for (auto &i : s.all)
+                            for (int k = 0; k < 4; k++)
+                                if (i.mesh == &sights().word[k])
+                                    i.at = vec(ride.at("signs").at(k));
+                };
+            }
             plate.rig.floorPitch = floorHeight * 10;
             detail.build(extra, view.eye, facadeScale, plate.rig.floorPitch);
             Pod pod;
@@ -177,6 +221,18 @@ struct Production {
                 plate.skyline(&extra);
                 plate.snow(800, .75f);
             }
+        }
+        if (riding()) {
+            bool port = ride.value("port", true);
+            for (int y = 0; y < plate.h; y++)
+                for (int x = 0; x < plate.w; x++) {
+                    float u = 2 * (x + .5f) / plate.w - 1, v = 2 * (y + .5f) / plate.h - 1;
+                    float radius = sqrtf(sq(u * 1.16f) + sq(v * .74f));
+                    float rim =
+                        port ? ss(1.03f, .98f, radius) * (.65f + .35f * ss(.985f, .85f, radius)) : 1;
+                    plate.img[y * plate.w + x] *=
+                        exposure * rim * ss(1.05f - shutter * 2.1f - .05f, 1.05f - shutter * 2.1f + .05f, v);
+                }
         }
         crop.apply(plate);
         plate.print(frame.image.data());

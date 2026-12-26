@@ -8,6 +8,8 @@ A whale sings three notes. A lighthouse answers with three flashes. A bathyspher
 
 This repository builds a **63-second BioShock fan trailer** (1,512 frames at 24 fps).
 
+The optional [extended arrival](docs/DIRECTOR.md#extended-arrival) replaces the 24-second descent with a 72.29-second bathysphere POV. Run `python3 film.py movie --shot shots/arrival.json --width 640 -o build/arrival.mp4` for the full 1:51 cut with stereo sound.
+
 ## Explore the underwater city
 
 The [AI director](docs/DIRECTOR.md) calls the film renderer directly. Build with `make director bake`, then try `python3 film.py frame 924 --shot shots/rapture.json --width 640`. Edit [film framing](shots/film.json) or [the city camera](shots/rapture.json) without rebuilding. [Layout mode](shots/descent.json) is a separate fast proxy for scouting.

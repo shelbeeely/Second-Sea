@@ -2,6 +2,7 @@
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 import hashlib
+import math
 import json
 import os
 from pathlib import Path
@@ -162,7 +163,45 @@ def width_arg(value):
     return w
 
 
-def render(first, end, width, internal, out, still=False, pixel=False, shot=None):
+def ride_edit(config):
+    prod = config.get("production", {})
+    if "ride" not in prod:
+        return None
+    start = prod.get("start", 0)
+    length = math.ceil(config["keys"][-1]["time"] * FPS)
+    if not 360 <= start < 1188 or length < 1 or prod.get("mode") != "city":
+        raise ValueError("Invalid ride edit")
+    return start, length
+
+
+def score_graph(first, end, edit=None):
+    """Conform the score once before trimming so partial exports stay in sync."""
+    prefix = "[1:a]"
+    if edit:
+        start, length = edit
+        tempo = (1188 - start) / length
+        filters = []
+        while tempo < .5:
+            filters.append("atempo=0.5")
+            tempo *= 2
+        while tempo > 2:
+            filters.append("atempo=2")
+            tempo /= 2
+        filters.append(f"atempo={tempo:.12f}")
+        a, b, n = start * 2000, 1188 * 2000, length * 2000
+        fade = min(480, n // 2)
+        prefix = (
+            "[1:a]asplit=3[open][ride][tail];"
+            f"[open]atrim=end_sample={a},afade=t=out:ss={a-fade}:ns={fade}[pre];"
+            f"[ride]atrim=start_sample={a}:end_sample={b},asetpts=PTS-STARTPTS,"
+            f"{','.join(filters)},apad=whole_len={n},atrim=end_sample={n},asetpts=N/SR/TB,"
+            f"afade=t=in:ns={fade},afade=t=out:ss={n-fade}:ns={fade}[mid];"
+            f"[tail]atrim=start_sample={b},asetpts=PTS-STARTPTS,afade=t=in:ns={fade}[post];"
+            "[pre][mid][post]concat=n=3:v=0:a=1[extended];[extended]")
+    return prefix + f"atrim=start_sample={first*2000}:end_sample={end*2000},asetpts=PTS-STARTPTS[a]"
+
+
+def render(first, end, width, internal, out, still=False, pixel=False, shot=None, edit=None):
     """Write directly to the encoder. Never stage a sequence of input images."""
     out.parent.mkdir(parents=True, exist_ok=True)
     height = round(width * 1080 / 2424) if pixel else width * 816 // 1920
@@ -180,7 +219,7 @@ def render(first, end, width, internal, out, still=False, pixel=False, shot=None
         rate = 14*(width/1920)**1.7
         graph = (f"[0:v]{resize},split=2[scene][checks];"
                  "[scene]scale=in_range=pc:out_range=tv:out_color_matrix=bt709,format=yuv420p[film];"
-                 f"[1:a]atrim=start_sample={first*2000}:end_sample={end*2000},asetpts=PTS-STARTPTS[a]")
+                 + score_graph(first, end, edit))
         command += ["-i", str(BUILD/"score.wav"), "-filter_complex_threads", "2",
                     "-filter_complex", graph, "-map", "[film]", "-map", "[a]",
                     "-c:v", "libx264", "-threads", "5", "-crf", "16", "-preset", "medium",
@@ -218,10 +257,10 @@ def cli():
         job.add_argument("--shape", choices=("cinema", "pixel"), default="cinema",
                          help="Use the native 2424:1080 Pixel 10 frame instead of the cinema frame")
         if mode == "frame":
-            job.add_argument("frame", type=checked_index)
+            job.add_argument("frame", type=int)
         else:
-            job.add_argument("--start", type=checked_index, default=0, help="First included frame")
-            job.add_argument("--end", type=int, default=FRAMES, help="First excluded frame")
+            job.add_argument("--start", type=int, default=0, help="First included frame")
+            job.add_argument("--end", type=int, help="First excluded frame")
     args = parser.parse_args()
     if args.command == "inspect":
         run("make", "-s", RENDERER, stdout=sp.DEVNULL)
@@ -233,25 +272,27 @@ def cli():
         return
     scale = args.internal or (2560 if args.width == 1920 else args.width)
     still = args.command == "frame"
-    first, end = (args.frame, args.frame+1) if still else (args.start, args.end)
-    if not first < end <= FRAMES:
-        parser.error(f"Choose an end after the first frame, up to {FRAMES}")
+    config = json.loads(args.shot.read_text()) if args.shot else {}
+    edit = ride_edit(config)
+    limit = sum(edit) + FRAMES - 1188 if edit else FRAMES
+    first, end = (args.frame, args.frame+1) if still else (args.start, limit if args.end is None else args.end)
+    if not 0 <= first < end <= limit:
+        parser.error(f"Choose a valid frame range up to {limit} exclusive")
     out = args.output or BUILD / (f"frame-{first:04d}.png" if still else "The-Second-Sea.mp4")
     if out.suffix.lower() != (".png" if still else ".mp4"):
         parser.error("Use a .png for a frame or .mp4 for a movie")
     if args.shot:
-        config = json.loads(args.shot.read_text())
         production = config.get("production", {})
         if args.shape != "cinema" or production.get("mode") not in ("film", "city", "match"):
             parser.error("--shot needs cinema framing and production mode film, match or city")
         origin = production.get("start", 0)
         if production["mode"] == "match" and end > 360:
             parser.error("match supports frames 0 through 359")
-        if first < origin or (production["mode"] == "city" and (first < 360 or (end > 1188 and not production.get("composite")))):
+        if not edit and (first < origin or (production["mode"] == "city" and (first < 360 or (end > 1188 and not production.get("composite"))))):
             parser.error("choose valid production frames (isolated city supports 360 through 1187)")
         run("make", "-s", "director")
     bake()
-    render(first, end, args.width, scale, out, still, args.shape == "pixel", args.shot)
+    render(first, end, args.width, scale, out, still, args.shape == "pixel", args.shot, edit)
 
 
 if __name__ == "__main__":

@@ -7,6 +7,7 @@ The C++ director and the trailer executable share [the film pipeline](../src/pip
 | [film.json](../shots/film.json) | Reframe the complete image with zoom, pan, roll and exposure | Original five shots, including their timed simulations, transitions, lighting, atmosphere and optical print |
 | [rapture.json](../shots/rapture.json) | Position, target, vertical field of view and roll of the 3D city | Original ray-traced skyline inside the descent, with authored foreground layers |
 | [facade.json](../shots/facade.json) | Approach the HOTEL sign and upper windows | Progressive exterior geometry on stepped Art Deco towers |
+| [arrival.json](../shots/arrival.json) | Keyed bathysphere POV with a separate playback clock | Extended trailer with the original opening and bottle ending |
 | [bathysphere.json](../shots/bathysphere.json) | Ride just ahead of the hull | The animated dive through the city |
 | [whales.json](../shots/whales.json) | Move alongside the mother | Animated meshes in the production city |
 | [match.json](../shots/match.json) | Move around the eye and lamp | The opening through frame 359 |
@@ -54,6 +55,33 @@ python3 film.py frame 324 --width 640 --shot build/reframed.json -o build/strike
 The mother and calf swim in city coordinates. Their bodies, fins and tails deform before projection and participate in depth tests and ray picks. With the composite enabled, the camera returns to the authored lens over the last 24 frames before frame 1188 so the shot can continue into the bottle. Set `production.returnFrames` to change the duration or use zero to cut directly. The bottle uses its authored camera.
 
 Set `composite` to false for isolated underwater exploration and ray picking. This traces the production city and translated coast meshes together, with underwater haze, scattering, marine snow and optical print. Screen-space foreground effects are omitted in this view. `python3 director/freecam.py shots/rapture.json` drives the production camera at the shot's start frame. It can be slow on CPU. Reduce the JSON dimensions to 320 × 136 for scouting. Full-film framing uses the CLI instead of the viewer.
+
+## Extended arrival
+
+[The arrival shot](../shots/arrival.json) follows the timing of the supplied 72.283-second descent. The 24 fps edit rounds the ride up to 1,735 frames. The first 612 frames and the last 324 frames play at their original speed. The complete cut is 2,671 frames (111.292 seconds). The standard movie command without a shot still exports 1,512 frames.
+
+| Extended frames | Content |
+|---|---|
+| 0–611 | Original opening and storm |
+| 612–2346 | New port view and station approach |
+| 2347–2670 | Original bottle ending from frame 1188 |
+
+```sh
+make director bake
+build/director shots/arrival.json sample 36
+python3 film.py frame 1476 --shot shots/arrival.json --width 640 -o build/bridge.png
+python3 film.py movie --shot shots/arrival.json --start 612 --end 2347 --width 640 -o build/ride.mp4
+python3 film.py movie --shot shots/arrival.json --width 960 -o build/extended.mp4
+python3 director/check_arrival.py
+```
+
+The director uses seconds from the start of the ride. The film CLI uses extended frame numbers with an exclusive end. For example, 36 seconds corresponds to frame 1476. The director's `sequence` command exports just the silent ride. Its `raw` command includes the opening and ending when requested.
+
+The shot follows the shutter reveal at 4 seconds, quick sweep at 14–19 seconds, statue at 22–24 seconds, walkway at 36 seconds, sign pass at 39–53 seconds and gate at 64 seconds. These are estimates from frame inspection and optical flow. The camera is a separate animated POV with its own searchlight, walkway and sign placements. It does not follow the original vehicle spline. Distances, banking, field of view and the port silhouette are approximations in Second Sea's city. No reference frames or audio are used in the render.
+
+Each key's `time` controls the lens and its `sourceFrame` selects the original simulation frame. Source frames must be nondecreasing within 360–1187. The camera, exposure, shutter opening (0–1) and source clock use monotone cubic interpolation. The simulation itself is sampled at the nearest baked frame. The shot ends at the final key. Set `production.ride.port` to false to omit the curved vignette. For scouting, use `citySamples` of 1, `reflectionSamples` of 0 and `facadeScale` of 0. The checked-in shot uses five city samples, one reflection sample and normal geometry.
+
+FFmpeg stretches the stereo descent by a constant factor with pitch-preserving tempo filters. The opening and ending keep their original tempo with short fades at the splices. Audio follows the edit duration, so individual effects may drift against nonlinear camera keys. The existing surround export remains on the original timeline.
 
 ## Exterior detail
 

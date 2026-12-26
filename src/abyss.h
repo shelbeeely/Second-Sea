@@ -175,6 +175,7 @@ void Plate::addSkyline(Scene& streets)const{
     streets.all.push_back(Instance::turned(built.city));
     streets.all.push_back(Instance::turned(built.spire,World::SPIRE));
     sights().far(streets.all,built);sights().put(streets.all,c.t);
+    if(dressCity)dressCity(streets);
 }
 
 void Plate::skyline(const Scene* directed){
@@ -185,7 +186,7 @@ void Plate::skyline(const Scene* directed){
     Rig g=rig;g.under=true;g.lamp=0;g.gate=0;g.dir={0,1,0};g.key={};
     g.zenith=V{.004f,.020f,.030f};g.ground=V{.006f,.120f,.055f}*c.city;g.city=c.city;g.song=c.flash;g.neon=c.neon;
     // The bathysphere is drawn with the lighthouse, but its light falls on the city too.
-    if(c.shot==6){const Dive d(c.t);g.spot=d.glow()*3.4f;g.beam=d.beam;g.at=d.head+Dive::CITY;}
+    if(c.shot==6){const Dive& d=dive;g.spot=d.glow()*3.4f;g.beam=d.beam;g.at=d.head+Dive::CITY;}
     const float lift=1.45f;                // the wide needs more light to read
     g.city*=lift;
     // While the walls come in, the lens draws back much further than one could see in this water.
@@ -195,7 +196,7 @@ void Plate::skyline(const Scene* directed){
     murk.day=day;murk.lights();
     fore.assign(img.size(),0);hid.assign(img.size(),0);
     const float among=c.whales.size()>1?c.whales[1].among:0;
-    const int spp=5;
+    const int spp=citySamples;
     int first=max(0,int((c.line-(c.held?90:24))*s));
     vector<int> surface(w,0);
     for(int i=0;i<w;i++)surface[i]=max(0,int(lap((i+.5f)*px)*s)-1);

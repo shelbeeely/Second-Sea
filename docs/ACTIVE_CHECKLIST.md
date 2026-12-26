@@ -13,6 +13,9 @@ Kept current with every push. `[x]` is done and tested, `[~]` is begun, `[ ]` is
 
 **City director**
 
+- [x] Add a separate [extended arrival edit](DIRECTOR.md#extended-arrival) and check frame boundaries and stereo sample counts in [check_arrival.py](../director/check_arrival.py).
+- [ ] Review the extended cut at delivery resolution and retime individual sound cues.
+
 - [x] Add [distance-based exterior detail](DIRECTOR.md#exterior-detail) to procedural stepped towers and exercise the [HOTEL approach](../shots/facade.json) in the production tests.
 - [x] Match paired window proportions to the hotel pass and expose floor pitch in [the director shot](../shots/facade.json).
 - [ ] Verify absolute floor, walkway and utility dimensions against a known-size reference.
