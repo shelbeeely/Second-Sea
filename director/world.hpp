@@ -109,7 +109,7 @@ Mesh tower(int style, int lod) {
     return m;
 }
 // OBJ positions and polygon fans. Normalize to the declared instance bounds.
-Mesh loadObj(fs::path path) {
+Mesh readObj(fs::path path, bool normalize) {
     std::ifstream in(path);
     require(bool(in), "cannot stream " + path.string());
     Mesh m;
@@ -141,6 +141,7 @@ Mesh loadObj(fs::path path) {
         }
     }
     require(!m.faces.empty(), "empty OBJ " + path.string());
+    if (!normalize) return m;
     V s = b.size();
     for (auto &p : m.points) {
         p = p - b.lo;
@@ -148,6 +149,7 @@ Mesh loadObj(fs::path path) {
     }
     return m;
 }
+Mesh loadObj(fs::path path) { return readObj(path, true); }
 struct Instance {
     string id;
     V base, scale;

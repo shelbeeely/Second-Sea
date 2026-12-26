@@ -1,0 +1,57 @@
+{
+  "production": {
+    "mode": "city",
+    "start": 1040,
+    "intoCityObj": "../local-assets/into_the_cit.obj",
+    "allowProceduralEntrance": true
+  },
+  "fps": 24,
+  "render": {
+    "width": 800,
+    "height": 340
+  },
+  "keys": [
+    {
+      "time": 0,
+      "position": [
+        -228.034,
+        388.42,
+        -166.229
+      ],
+      "target": [
+        -184.111,
+        348.449,
+        -584.771
+      ],
+      "fov": 48
+    },
+    {
+      "time": 2,
+      "position": [
+        -206.591,
+        344.954,
+        -370.559
+      ],
+      "target": [
+        -184.003,
+        353.341,
+        -585.8
+      ],
+      "fov": 26
+    },
+    {
+      "time": 4,
+      "position": [
+        -195.372,
+        345.723,
+        -477.459
+      ],
+      "target": [
+        -183.916,
+        357.254,
+        -586.623
+      ],
+      "fov": 23
+    }
+  ]
+}

@@ -83,6 +83,20 @@ Each key's `time` controls the lens and its `sourceFrame` selects the original s
 
 FFmpeg stretches the stereo descent by a constant factor with pitch-preserving tempo filters. The opening and ending keep their original tempo with short fades at the splices. Audio follows the edit duration, so individual effects may drift against nonlinear camera keys. The existing surround export remains on the original timeline.
 
+## Lighthouse entrance
+
+The [station inspection](../shots/entrance.json) and [extended ride](../shots/arrival.json) resolve `production.intoCityObj` relative to the JSON file. Keep the original 3ds Max export at `local-assets/into_the_cit.obj`. The repository excludes local assets. Preview metadata reports `INTO_CITY` when the replacement is active. If the file is missing, `allowProceduralEntrance` enables the original sign. Set it to false to require the mesh. A malformed or incompatible file fails validation.
+
+The supplied 408-vertex mesh contains **INTO THE CIT**. The adapter faces the beveled surface toward the camera, fits its curved baseline to the final ring, and adds a matching extruded Y. It uses the renderer's station shader. The three earlier inscriptions and the station structure remain procedural. The adapter is specific to this coordinate system. It leaves ordinary OBJ import and the original trailer alone.
+
+The reference view around 60.4 seconds places the arch above the transit seal with the lamps brighter than the inscription. The extended shot widens its lens as it approaches, and the local station dims the last sign with a brief blue glint on its right. The comparison uses the height of the frame because the render is wider than the reference. Frame 2062 is the closest frame in the extended cut.
+
+```sh
+build/director shots/entrance.json preview build/lettering.ppm 4
+build/director shots/arrival.json preview build/approach.ppm 60.4
+python3 film.py frame 2062 --shot shots/arrival.json --width 960 -o build/approach.png
+```
+
 ## Exterior detail
 
 Use [facade.json](../shots/facade.json) to scout the HOTEL exterior. Render frame 1008 to see the sign, then 1056 for a tighter look at the windows.

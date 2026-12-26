@@ -13,6 +13,7 @@ struct Rig {
     float arch[5]={.8f,.8f,.8f,.8f,1};                     // the entrance: the words on its four arches; its lamps
     V spot,beam,at;                                       // the searchlight: its colour, where it points, where it is
     int reflections=0;
+    float arrival=0;
     float floorPitch=0;
     bool under=false;
     bool dry=false;                                       // no rain on the lamp glass
@@ -346,7 +347,14 @@ struct Shader {
             // lamps are thrown on the stone round them, and forward along the steel.
             const V to=q-Entrance::RIM;const float far=sqrtf(dot(to,to)),open=g.arch[4],wear=fbm3(q*.35f,3);
             const V thrown=V{.62f,.80f,.34f}*(open*.55f*expf(-far/46))+V{.05f,.30f,.21f}*(open*.42f*expf(-far/150));
-            if(id<4){base=V{.20f,.19f,.15f};emit=V{1,.90f,.56f}*(2.7f*g.arch[id])+V{.020f,.030f,.026f};}
+            if(g.arrival&&id==3){
+                // The last brass letters lose power as the port approaches.
+                float x=dot(to,Entrance::side()),y=dot(to,Entrance::top());
+                float spark=bell((g.seconds-57.46f)*11)*bell((x-34)/7)*bell((y-54)/8);
+                base={.12f,.16f,.13f};
+                emit=V{.40f,.55f,.38f}*(.15f+.52f*g.arch[3])+V{.35f,.80f,1}*(12*spark);
+            }
+            else if(id<4){base=V{.20f,.19f,.15f};emit=V{1,.90f,.56f}*(2.7f*g.arch[id])+V{.020f,.030f,.026f};}
             else if(id<14){base=V{.085f,.10f,.10f}*(1+.5f*wear);metal=.5f;gloss=.6f;power=30;emit=V{.42f,.72f,.60f}*(.20f*g.arch[id-10]*(.4f+.6f*abs(dot(n,d))))+thrown*.35f;}
             else if(id==14){base=V{.022f,.026f,.026f};gloss=.25f;emit=thrown*.18f;}
             else if(id==15){base=V{.16f,.175f,.165f}*(1+.7f*wear);emit=thrown*((.07f+.42f*abs(n.z))*(1+.8f*wear));gloss=.12f;}
@@ -381,6 +389,15 @@ struct Shader {
             else if(id<40)emit=V{.86f,1,.34f}*(2.6f*open);
             else if(id==40)emit=V{.93f,1,.56f}*(4.6f*open);         // pale yellow with a breath of green
             else emit=V{1,.70f,.32f}*(1.1f+1.6f*open);
+            if(g.arrival>0){
+                if(id==16||id==20||id==22)emit+=V{.043f,.105f,.082f}*g.arrival;
+                if(id>=30&&id<40)emit*=1+g.arrival*1.7f;
+                if(id==40)emit=mix(emit,V{.16f,.39f,.20f}*(.5f+.5f*wear),g.arrival*ss(57.65f,57.9f,g.seconds));
+                if(id==14||id==3){
+                    float dx=dot(to,Entrance::side())-34,dy=dot(to,Entrance::top())-54;
+                    emit+=V{.22f,.62f,1}*(g.arrival*1.8f*bell((g.seconds-57.46f)*11)*bell(dx/9)*bell(dy/11));
+                }
+            }
             break;}
         case CLEARDOME:emit=V{.05f,.30f,.28f}*g.city;break;         // seen through too many panes to matter
         case GARDEN:{

@@ -27,18 +27,19 @@ struct Entrance : Landmarks {
     static void sloped(Builder& b){b.O=RIM;b.k=1;b.X=side();b.Z=ahead();b.Y=top();}
     static void plumb(Builder& b){b.O=RIM;b.k=1;b.X=side();b.Y={0,1,0};b.Z=cross(b.X,b.Y);}
     static void inward(Builder& b){b.O=RIM;b.k=1;b.X=side();b.Y=ahead();b.Z=cross(b.X,b.Y);}   // for what is turned about the line of sight
-    static void build(Builder& b){
+    static void build(Builder& b,bool replaceFinal=false){
         b.mat=ARCH;
         auto round_=[&](float R,float a0,float a1,float z,float r,int n){vector<V> p;for(int i=0;i<=n;i++){const float a=mix(a0,a1,float(i)/n);p.push_back({R*sinf(a),R*cosf(a),z});}b.tube(p,r,-1,8);};
         sloped(b);
         for(int k=0;k<ARCHES;k++){
-            const float R=ROUND[k],cap=CAP[k],z=AHEAD[k],low=R-EDGE*cap,high=R+EDGE*cap,gap=.30f,wide=width(WORDS[k],cap,gap)/R*.5f+.13f,open=2.42f;
+            const float R=ROUND[k],cap=CAP[k],z=AHEAD[k],low=R-EDGE*cap,high=R+EDGE*cap,gap=.30f,wide=replaceFinal&&k==3?.815f:width(WORDS[k],cap,gap)/R*.5f+.13f,open=2.42f;
             // The plate the letters stand on, and the open hoops under it.
             b.id=DARK;const int n=40;for(int i=0;i<n;i++){const float p=mix(-wide,wide,float(i)/n),q=mix(-wide,wide,float(i+1)/n);auto at=[&](float r,float a,float d){return V{r*sinf(a),r*cosf(a),z+d};};
                 b.quad(at(low,p,-3),at(low,q,-3),at(high,q,-3),at(high,p,-3));b.quad(at(low,q,-7),at(low,p,-7),at(high,p,-7),at(high,q,-7));b.quad(at(high,p,-3),at(high,q,-3),at(high,q,-7),at(high,p,-7));b.quad(at(low,q,-3),at(low,p,-3),at(low,p,-7),at(low,q,-7));}
             b.id=STEEL+k;round_(high,-open,open,z-4,1.5f,64);round_(low,-open,open,z-4,1.5f,64);
             for(int e:{-1,1})b.tube({{low*sinf(e*wide),low*cosf(e*wide),z-4},{high*sinf(e*wide),high*cosf(e*wide),z-4}},1.9f,1.9f,7);
             for(int e:{-1,1})for(int i=0;i<=6;i++){const float a=e*mix(open,wide+.16f,i/6.f);b.tube({{low*sinf(a),low*cosf(a),z-4},{high*sinf(a),high*cosf(a),z-4}},1.5f,1.5f,6);}
+            if(replaceFinal&&k==ARCHES-1)continue;
             b.id=LETTER+k;round(b,WORDS[k],{0,0,z+1},{1,0,0},{0,1,0},R,cap,cap*.082f,0,gap);
         }
         // Great curved arms come down from the towers on either side and hold them, with a lamp here and there.
@@ -55,19 +56,19 @@ struct Entrance : Landmarks {
         b.id=DARK;b.lathe({{H+.5f,-44},{H+.5f,-30}},48);
         sloped(b);b.id=CARVED+1;const float cap=6.6f,on=H+9;
         round(b,"RAPTVRE",{0,0,6.5f},{1,0,0},{0,1,0},on,cap,1.0f,-1.02f,.34f);round(b,"TRANSIT",{0,0,6.5f},{1,0,0},{0,1,0},on,cap,1.0f,1.02f,.34f);round(b,"AVTHORITY",{0,0,6.5f},{1,0,0},{0,1,0},on,cap,1.0f,PI,.30f,true);
-        for(int i=0;i<BULBS;i++){const float a=PI+.50f*(i-BULBS/2);const V o={LAMPS*sinf(a),LAMPS*cosf(a),-3};b.id=DARK;b.ball(o+V{0,0,-3},4.2f,10);b.id=LAMP;b.ball(o+V{0,0,1.5f},3.3f,12);}
+        for(int i=0;i<BULBS;i++){const float a=PI+.50f*(i-BULBS/2);const V o={LAMPS*sinf(a),LAMPS*cosf(a),-3};b.id=DARK;b.ball(o+V{0,0,-3},4.2f,10);b.id=LAMP;b.ball(o+V{0,0,replaceFinal?7.f:1.5f},replaceFinal?3.9f:3.3f,12);}
         // It is set in a gate of the same stone: two posts, a sill with the name of the hall, and over
         // it a winged bar of brass with the seal between its two words, a panel in relief and three finials.
         auto gate=[&](float x0,float x1,float y0,float y1,float z1,uint32_t id=CARVED){b.id=id;b.box(x0,x1,y0,y1,-34,z1,1.2f);};
         for(int e:{-1,1}){gate(min(e*50.f,e*76.f),max(e*50.f,e*76.f),-104,122,-16);gate(min(e*58.f,e*74.f),max(e*58.f,e*74.f),-100,-46,-11);gate(min(e*57.f,e*75.f),max(e*57.f,e*75.f),-46,-41,-9);
             gate(min(e*58.f,e*72.f),max(e*58.f,e*72.f),122,146,-18);gate(min(e*61.f,e*69.f),max(e*61.f,e*69.f),146,160,-20);}
         gate(-50,50,-104,-52,-16);gate(-49,49,-95,-77,-12,DARK);gate(-50,50,66,76,-14);gate(-50,50,114,122,-14);gate(-14,14,122,152,-14);gate(-10,10,152,170,-17);gate(-5,5,170,182,-20);
-        b.id=CARVED+1;write(b,"TORRANCE HALL",{0,-86,-10},9.4f,.8f,CARVED+1,0,false,.20f);
+        if(!replaceFinal){b.id=CARVED+1;write(b,"TORRANCE HALL",{0,-86,-10},9.4f,.8f,CARVED+1,0,false,.20f);}
         b.id=RELIEF;b.box(-50,50,76,114,-30,-22,.3f);
         for(int i=-9;i<=9;i++){const float x=i*5.1f,h=8+22*rnd(hash32(i*37u+411));b.box(x-2.1f,x+2.1f,77,77+h,-24,-18-3*rnd(hash32(i*31u+7)),.4f);}
         for(int e:{-1,1})b.slab(e>0?vector<P>{{4,50},{52,50},{61,56},{64,64},{4,64}}:vector<P>{{-4,50},{-4,64},{-64,64},{-61,56},{-52,50}},-12,-4);
         b.id=DISC;b.ball({0,57,-3},9.5f,20);{vector<V> p;for(int i=0;i<=28;i++)p.push_back({10.5f*sinf(TAU*i/28),57+10.5f*cosf(TAU*i/28),2});b.tube(p,1.4f,-1,7);}
-        write(b,"R",{0,57,7},10,1.1f,DISC,0);write(b,"AD",{-30,57,-3},7.5f,.7f,CARVED+1,0);write(b,"IDEM",{32,57,-3},7.5f,.7f,CARVED+1,0);
+        write(b,"R",{0,57,7},10,1.1f,DISC,0);if(!replaceFinal){write(b,"AD",{-30,57,-3},7.5f,.7f,CARVED+1,0);write(b,"IDEM",{32,57,-3},7.5f,.7f,CARVED+1,0);}
         // The station: walls that hold the light, a vault of glass over it, two red hangings and a poster
         // between them, two strings of lamps. The line leaves it to the right.
         b.id=CHAMBER;b.quad({-66,-60,-168},{150,-60,-168},{150,66,-168},{-66,66,-168});b.quad({-66,-60,-40},{-66,-60,-168},{-66,66,-168},{-66,66,-40});b.quad({-66,-60,-40},{150,-60,-40},{150,-60,-168},{-66,-60,-168});b.quad({-66,66,-168},{150,66,-168},{150,66,-40},{-66,66,-40});
@@ -97,7 +98,7 @@ struct Entrance : Landmarks {
         // And on its west side another, higher up, from a landing on the rock. The bathysphere passes below it.
         gallery(b,{120,-781,246},RIM+side()*-161+V{0,100,0}+b.Z*-76,4729,1.25f);plumb(b);
         // The name the place goes by, like the others in the city.
-        b.mat=GLOW;write(b,"WELCOME",{0,-121,-14},15.5f,1.35f,8,0,false,.20f);write(b,"PAVILION",{0,-142,-14},15.5f,1.35f,8,0,false,.20f);b.mat=ARCH;
+        if(!replaceFinal){b.mat=GLOW;write(b,"WELCOME",{0,-121,-14},15.5f,1.35f,8,0,false,.20f);write(b,"PAVILION",{0,-142,-14},15.5f,1.35f,8,0,false,.20f);b.mat=ARCH;}
         // Over it a blind arch, and the seal of the line.
         vector<V> hood;for(int i=0;i<=24;i++){const float a=mix(-PI/2,PI/2,i/24.f);hood.push_back({54*sinf(a),88+42*cosf(a),-19});}b.id=STONE_;b.tube(hood,4.2f,-1,8);
         vector<V> inner;for(int i=0;i<=24;i++){const float a=mix(-PI/2,PI/2,i/24.f);inner.push_back({44*sinf(a),88+33*cosf(a),-20});}b.tube(inner,2.6f,-1,8);

@@ -6,7 +6,7 @@ struct Shot {
     Stream stream;
     Production production;
     explicit Shot(fs::path file)
-        : scene(read(file)), world(scene, file.parent_path()), production(scene) {
+        : scene(read(file)), world(scene, file.parent_path()), production(scene, file.parent_path()) {
         if (production.mode != "layout") {
             auto &r = scene.at("render");
             // Production uses the original light rig and geometry, not layout shading.

@@ -13,6 +13,8 @@ Kept current with every push. `[x]` is done and tested, `[~]` is begun, `[ ]` is
 
 **City director**
 
+- [x] Fit the local [Lighthouse entrance lettering](DIRECTOR.md#lighthouse-entrance) to the final ring and exercise its procedural fallback in `make test-director-film`.
+
 - [x] Add a separate [extended arrival edit](DIRECTOR.md#extended-arrival) and check frame boundaries and stereo sample counts in [check_arrival.py](../director/check_arrival.py).
 - [ ] Review the extended cut at delivery resolution and retime individual sound cues.
 

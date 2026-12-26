@@ -2,6 +2,7 @@
 #include "render.hpp"
 #include "match.hpp"
 #include "facades.hpp"
+#include "entrance.hpp"
 
 namespace city {
 // Compose after all authored layers have been drawn, before the optical print.
@@ -45,12 +46,12 @@ struct Production {
     bool composite;
     float facadeScale, floorHeight;
     J ride;
-    ::Mesh bridge;
+    ::Mesh bridge, station;
     int samples;
     bool riding() const { return !ride.is_null(); }
     std::map<std::pair<string, std::array<float, 3>>, ::Mesh> geometry;
 
-    explicit Production(const J &scene) {
+    explicit Production(const J &scene, const fs::path &root) {
         auto p = scene.value("production", J::object());
         mode = p.value("mode", "layout");
         reflectionSamples = p.value("reflectionSamples", mode == "city" || mode == "match" ? 1 : 0);
@@ -66,6 +67,14 @@ struct Production {
         returnFrames = p.value("returnFrames", 24);
         require(returnFrames >= 0 && returnFrames <= 828, "invalid returnFrames");
         composite = p.value("composite", false);
+        if (p.contains("intoCityObj")) {
+            require(mode == "city" && !composite, "entrance lettering requires isolated city mode");
+            auto path = root / p.at("intoCityObj").get<string>();
+            if (fs::exists(path))
+                buildEntrance(station, path);
+            else
+                require(p.value("allowProceduralEntrance", false), "missing entrance OBJ " + path.string());
+        }
         if (riding()) {
             require(ride.is_object() && mode == "city" && !composite && !scene.contains("lock"),
                     "ride requires an isolated city camera");
@@ -107,6 +116,8 @@ struct Production {
             for (auto i : p.set.all) {
                 if (riding() && i.mesh == &::world().pod)
                     continue;
+                if (!station.face.empty() && i.mesh == &sights().mouth)
+                    i.mesh = &station;
                 i.at += Dive::CITY;
                 extra.all.push_back(i);
             }
@@ -179,6 +190,16 @@ struct Production {
                 plate.c.line = -100;
             auto extra = streets(plate, frame.world, frame.stream, frame.far);
             plate.citySamples = samples;
+            if (!station.face.empty()) {
+                const V toPort = view.eye - Dive::CITY - Entrance::RIM;
+                float reach = dot(toPort, Entrance::ahead());
+                plate.rig.arrival = ss(530, 440, length(toPort)) * ss(.60f, .90f, -dot(view.fwd, Entrance::ahead()));
+                if (plate.rig.arrival) {
+                    for (int k = 0; k < 4; ++k)
+                        plate.rig.arch[k] = mix(.8f, ss(205, 130, reach - Entrance::AHEAD[k]), plate.rig.arrival);
+                    plate.rig.arch[4] = mix(1.f, .35f + .65f * ss(370, 290, reach), plate.rig.arrival);
+                }
+            }
             if (riding()) {
                 // The keyed lens is the forward port of a separate take.
                 plate.dive.head = view.eye - Dive::CITY - view.up * 12;
@@ -207,13 +228,13 @@ struct Production {
                 Hit hit;
                 if (!extra.nearest(view.eye, ray, hit))
                     return nullptr;
+                const auto *mesh = extra.all[hit.inst].mesh;
+                string subject = mesh == &station ? "entrance" : (mesh == &detail.mesh ? "facade" : pod.name(mesh));
                 return {{"point", xyz(view.eye + ray * hit.t)},
                         {"distance", hit.t},
                         {"instance", hit.inst},
                         {"triangle", hit.tri},
-                        {"subject", extra.all[hit.inst].mesh == &detail.mesh
-                                        ? "facade"
-                                        : pod.name(extra.all[hit.inst].mesh)}};
+                        {"subject", subject}};
             }
             if (composite)
                 plate.split(&extra);
@@ -240,6 +261,7 @@ struct Production {
                 {"mode", mode},
                 {"frame", index},
                 {"facades", detail.stats()},
+                {"entrance", station.face.empty() ? "procedural" : "INTO_CITY"},
                 {"shot", Cut::names[plate.c.shot]}};
     }
 };

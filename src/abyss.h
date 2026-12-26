@@ -186,7 +186,7 @@ void Plate::skyline(const Scene* directed){
     Rig g=rig;g.under=true;g.lamp=0;g.gate=0;g.dir={0,1,0};g.key={};
     g.zenith=V{.004f,.020f,.030f};g.ground=V{.006f,.120f,.055f}*c.city;g.city=c.city;g.song=c.flash;g.neon=c.neon;
     // The bathysphere is drawn with the lighthouse, but its light falls on the city too.
-    if(c.shot==6){const Dive& d=dive;g.spot=d.glow()*3.4f;g.beam=d.beam;g.at=d.head+Dive::CITY;}
+    if(c.shot==6){const Dive& d=dive;g.spot=d.glow()*(3.4f*(1-g.arrival));g.beam=d.beam;g.at=d.head+Dive::CITY;}
     const float lift=1.45f;                // the wide needs more light to read
     g.city*=lift;
     // While the walls come in, the lens draws back much further than one could see in this water.
@@ -232,7 +232,7 @@ void Plate::skyline(const Scene* directed){
         if(j<surface[i])continue;
         float x=(i+.5f)*px,y=(j+.5f)*px;
         V halo=soft.tap(3,x,y)*.26f+soft.tap(4,x,y)*.28f+soft.tap(5,x,y)*.30f+soft.tap(6,x,y)*.34f+soft.tap(7,x,y)*.28f;
-        pix(i,j)+=halo;
+        pix(i,j)+=halo*(1-.7f*g.arrival);
     }
     // Last light from the surface.
     const P source={c.lamp.x+140,c.line-760};const float y0=c.line;

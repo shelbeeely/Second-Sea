@@ -113,3 +113,22 @@ with TemporaryDirectory() as folder:
     taller, = session([dict(close, output=str(root/"taller"))])
     assert taller["facades"]["triangles"] == 0
     assert (root/"plain").read_bytes() != (root/"taller").read_bytes()
+
+    entrance = json.loads(Path("shots/entrance.json").read_text())
+    entrance["render"].update(width=320, height=136)
+    obj = Path("local-assets/into_the_cit.obj").resolve()
+    entrance["production"]["intoCityObj"] = "missing.obj"
+    shot.write_text(json.dumps(entrance))
+    base, = session([dict(first, time=4, output=str(root/"fallback"))])
+    assert base["entrance"] == "procedural"
+    entrance["production"]["allowProceduralEntrance"] = False
+    shot.write_text(json.dumps(entrance))
+    missing = sp.run(["build/director", shot, "sample", "0"], capture_output=True)
+    assert missing.returncode and b"missing entrance OBJ" in missing.stderr
+    if obj.exists():
+        entrance["production"]["intoCityObj"] = str(obj)
+        shot.write_text(json.dumps(entrance))
+        actual, = session([dict(first, time=4, output=str(root/"imported"))])
+        assert actual["entrance"] == "INTO_CITY"
+        assert (root/"imported").read_bytes() != (root/"fallback").read_bytes()
+        print("Local entrance lettering passed")
