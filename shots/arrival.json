@@ -7,6 +7,13 @@
     "allowProceduralEntrance": true,
     "reflectionSamples": 1,
     "ride": {
+      "exteriors": [
+        {"name": "Over the skyline", "start": 4.1, "end": 13, "from": [155, 340, 255], "to": [215, 135, 145], "aim": [-15, -10, -24], "fov": 55},
+        {"name": "Passing the beacon", "start": 15, "end": 21, "from": [12, 90, 136], "to": [-89, 32, 65], "aim": [9, -4, -4], "fov": 47},
+        {"name": "Across the walkway", "start": 26, "end": 35, "from": [188, 167, 115], "to": [58, 245, 68], "aim": [-15, -8, -15], "fov": 53},
+        {"name": "Above the signs", "start": 39, "end": 48, "from": [130, 210, 70], "to": [195, 70, 42], "aim": [-22, 4, -14], "fov": 51},
+        {"name": "Station approach", "start": 54, "end": 58.8, "from": [-150, 185, 110], "to": [-58, 108, 145], "aim": [0, -8, -24], "fov": 56}
+      ],
       "port": true,
       "walkway": [
         [

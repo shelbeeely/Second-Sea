@@ -83,6 +83,22 @@ Each key's `time` controls the lens and its `sourceFrame` selects the original s
 
 FFmpeg stretches the stereo descent by a constant factor with pitch-preserving tempo filters. The opening and ending keep their original tempo with short fades at the splices. Audio follows the edit duration, so individual effects may drift against nonlinear camera keys. The existing surround export remains on the original timeline.
 
+### Exterior camera cuts
+
+`make trailer` renders the full edit. Times below are seconds from the beginning of the ride, 25.5 seconds into the trailer. Edit `production.ride.exteriors` in [arrival.json](../shots/arrival.json). Each interval starts inclusively and ends exclusively. Intervals must be sorted and cannot overlap.
+
+| Ride time | Exterior shot |
+| --- | --- |
+| 4.1–13 | Look down past the bathysphere toward the skyline |
+| 15–21 | Swing alongside the craft near the beacon |
+| 26–35 | Climb above the glass walkway |
+| 39–48 | Follow the descent past the neon signs |
+| 54–58.8 | Approach the entrance from behind and above |
+
+The underlying camera keys drive the craft throughout. During each exterior shot the keyed position becomes the hull center. The lens moves between `from` and `to` offsets with smooth acceleration and deceleration. Both offsets and `aim` use world axes relative to the craft, so a turn leaves the horizon steady. The exterior lens uses its own `fov` and omits the window mask. Gaps restore the passenger view. Set `exteriors` to an empty array for an uninterrupted ride.
+
+Use `build/director shots/arrival.json sample 44` to inspect both poses. A session camera override observes the same vehicle from an arbitrary position. These camera moves have no automatic collision avoidance. Inspect the path again after moving geometry.
+
 ### Check the ride against the capture
 
 Run from the repository root after building the director and baking the film. Supply the 72-second clip trimmed to the ride. The comparison requires FFmpeg and ImageMagick with DejaVu Sans.
@@ -92,7 +108,7 @@ python3 director/compare_arrival.py /path/to/Rapture_trimmed.mp4 --width 320
 python3 director/compare_arrival.py /path/to/Rapture_trimmed.mp4 --width 240 --motion
 ```
 
-Open `build/arrival-review/review.jpg` for stills or `build/arrival-review/motion.mp4` for a silent 4 fps timing check. Each pair shows the capture on the left and a center crop of the wider engine frame on the right. The individual PPM files retain the entire cinema frame. The final reference samples 50 ms before the endpoint to avoid seeking past the last picture. Use `--full` to keep the production reflection, sampling and façade settings. Check `render.log` for the mesh selected for each frame. Keep the capture and review outputs local.
+The comparison temporarily disables exterior cuts to preserve the original passenger angle. Open `build/arrival-review/review.jpg` for stills or `build/arrival-review/motion.mp4` for a silent 4 fps timing check. Each pair shows the capture on the left and a center crop of the wider engine frame on the right. The individual PPM files retain the entire cinema frame. The final reference samples 50 ms before the endpoint to avoid seeking past the last picture. Use `--full` to keep the production reflection, sampling and façade settings. Check `render.log` for the mesh selected for each frame. Keep the capture and review outputs local.
 
 Tune `production.ride.tint` as three linear RGB multipliers and `portWidth` as the horizontal multiplier in the viewport mask. Larger values narrow the opening. Both settings apply only to the ride. The camera keys, landmarks and color balance are visual estimates. Compare the skyline against the port, the walkway against the horizon, and the lamp circle against the final inscription before tuning the lens.
 

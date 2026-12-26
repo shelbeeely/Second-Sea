@@ -155,7 +155,7 @@ struct Production {
     }
 
     J draw(Frame &frame, int index, const Framing &crop, const J &req, float exposure = 1,
-           float shutter = 1) {
+           float shutter = 1, const Camera *vehicle = nullptr) {
         require(index >= 0 && index < FRAMES, "outside the film timeline");
         require(frame.w >= 160 && frame.w <= 7680 && frame.w % 8 == 0 &&
                     frame.h == int(roundf(frame.w * float(HEIGHT) / WIDTH)),
@@ -201,9 +201,22 @@ struct Production {
                 }
             }
             if (riding()) {
-                // The keyed lens is the forward port of a separate take.
+                // The exterior lens moves independently of the keyed craft and its light.
                 plate.dive.head = view.eye - Dive::CITY - view.up * 12;
                 plate.dive.beam = view.fwd;
+                if (vehicle) {
+                    auto &d = plate.dive;
+                    d.at = vehicle->eye - Dive::CITY;
+                    d.z = norm(vehicle->target - vehicle->eye);
+                    d.x = norm(cross(V{0,1,0}, d.z));
+                    d.y = cross(d.z, d.x);
+                    d.beam = d.z;
+                    auto hull = d.stand(::world().pod);
+                    d.head = d.at + hull.out(::World::SEEK);
+                    for (int i = 0; i < 2; ++i) d.lamp[i] = d.at + hull.out(::World::LAMP[i]);
+                    hull.at = vehicle->eye;
+                    extra.all.push_back(hull);
+                }
                 plate.c.neon = 1;
                 plate.dressCity = [this](Scene &s) {
                     if (!bridge.face.empty())
@@ -229,7 +242,7 @@ struct Production {
                 if (!extra.nearest(view.eye, ray, hit))
                     return nullptr;
                 const auto *mesh = extra.all[hit.inst].mesh;
-                string subject = mesh == &station ? "entrance" : (mesh == &detail.mesh ? "facade" : pod.name(mesh));
+                string subject = vehicle && mesh == &::world().pod ? "bathysphere" : mesh == &station ? "entrance" : (mesh == &detail.mesh ? "facade" : pod.name(mesh));
                 return {{"point", xyz(view.eye + ray * hit.t)},
                         {"distance", hit.t},
                         {"instance", hit.inst},
@@ -244,7 +257,7 @@ struct Production {
             }
         }
         if (riding()) {
-            bool port = ride.value("port", true);
+            bool port = !vehicle && ride.value("port", true);
             const float portWidth = ride.value("portWidth", 1.16f);
             V tint = ride.contains("tint") ? vec(ride.at("tint")) : V{1,1,1};
             for (int y = 0; y < plate.h; y++)

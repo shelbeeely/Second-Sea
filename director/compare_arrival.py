@@ -20,6 +20,7 @@ out.mkdir(parents=True, exist_ok=True)
 shot = Path("shots/arrival.json")
 config = json.loads(shot.read_text())
 prod = config["production"]
+prod["ride"].pop("exteriors", None)  # Match the original passenger view throughout.
 prod["intoCityObj"] = str((shot.parent / prod["intoCityObj"]).resolve())
 if not args.full:
     prod.update(citySamples=1, reflectionSamples=0, facadeScale=0)

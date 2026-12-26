@@ -53,3 +53,9 @@ test-director: director
 .PHONY: test-director-film
 test-director-film: director bake
 	python3 director/check_film.py
+
+# Extended trailer with the director's exterior and passenger cuts.
+TRAILER_WIDTH ?= 1920
+.PHONY: trailer
+trailer: director
+	python3 film.py movie --shot shots/arrival.json --width $(TRAILER_WIDTH) -o build/Second-Sea-Trailer.mp4

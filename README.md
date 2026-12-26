@@ -6,9 +6,9 @@
 
 A whale sings three notes. A lighthouse answers with three flashes. A bathysphere descends beneath the tower to Rapture.
 
-This repository builds a **63-second BioShock fan trailer** (1,512 frames at 24 fps).
+The [extended trailer](docs/DIRECTOR.md#extended-arrival) follows the bathysphere from inside and above the city. Run `make trailer` for the complete 1:51 stereo edit at 24 fps (2,671 frames), or `make trailer TRAILER_WIDTH=640` for a smaller render. Both write `build/Second-Sea-Trailer.mp4`. Install the [director dependencies](docs/DIRECTOR.md) first.
 
-The optional [extended arrival](docs/DIRECTOR.md#extended-arrival) replaces the 24-second descent with a 72.29-second bathysphere POV. Run `python3 film.py movie --shot shots/arrival.json --width 640 -o build/arrival.mp4` for the full 1:51 cut with stereo sound.
+The original 63-second cut remains available through `make movie` and the existing render workflow.
 
 ## Explore the underwater city
 

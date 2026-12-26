@@ -39,6 +39,22 @@ struct Shot {
             }
             last = t;
         }
+        if (production.riding() && production.ride.contains("exteriors")) {
+            const auto &cuts = production.ride.at("exteriors");
+            require(cuts.is_array(), "expected exterior cuts");
+            double previous = 0;
+            for (const auto &cut : cuts) {
+                double start = cut.at("start"), end = cut.at("end");
+                require(start >= previous && start < end && end <= last, "invalid exterior interval");
+                previous = end;
+                V aim = vec(cut.at("aim"));
+                V a = vec(cut.at("from")), delta = vec(cut.at("to")) - a;
+                float u = clamp(-dot(a, delta) / max(.00001f, dot(delta, delta)));
+                require(length(a + delta * u) > 35 && length(aim) < 35, "unsafe exterior offset");
+                float f = cut.at("fov");
+                require(f > 1 && f < 175, "invalid exterior lens");
+            }
+        }
         require(keys.front().at("time") == 0, "start at zero");
         require(scene.at("fps").is_number_integer() && scene.at("fps") > 0 && scene.at("fps") <= 240,
                 "bad fps");
@@ -182,9 +198,26 @@ struct Shot {
         }
         return Camera(cam.json());
     }
+    bool exterior(Camera &cam, double time) const {
+        if (!production.riding() || !production.ride.contains("exteriors")) return false;
+        for (const auto &cut : production.ride.at("exteriors")) {
+            double start = cut.at("start"), end = cut.at("end");
+            if (time < start || time >= end) continue;
+            float u = ss(start, end, time);
+            cam.target = cam.eye + vec(cut.at("aim"));
+            cam.eye += mix(vec(cut.at("from")), vec(cut.at("to")), u);
+            cam.fov = cut.at("fov");
+            cam.roll = 0;
+            return true;
+        }
+        return false;
+    }
     J execute(const J &req, bool live = false) {
         string op = req.at("op");
         Camera cam = req.contains("camera") ? Camera(req.at("camera")) : sample(req.value("time", 0.));
+        const Camera vehicle = production.riding() ? sample(req.value("time", 0.)) : cam;
+        const bool outside = production.riding() &&
+            (req.contains("camera") || exterior(cam, req.value("time", 0.)));
         J lock =
             req.value("lock", req.contains("camera") ? J(nullptr) : scene.value("lock", J(nullptr)));
         require(!production.riding() || lock.is_null(), "ride already controls the camera");
@@ -205,6 +238,8 @@ struct Shot {
         if (op == "sample" && production.riding()) {
             double t = req.value("time", 0.);
             J info = cam.json();
+            info["exterior"] = outside;
+            info["vehicle"] = vehicle.json();
             info["sourceFrame"] = curve(t, "sourceFrame", 0);
             info["exposure"] = curve(t, "exposure", 1);
             info["shutter"] = curve(t, "shutter", 1);
@@ -265,7 +300,7 @@ struct Shot {
             if (production.riding()) {
                 stats = production.draw(frame, int(std::round(curve(t, "sourceFrame", 0))),
                                         Framing(J::object()), req, curve(t, "exposure", 1),
-                                        curve(t, "shutter", 1));
+                                        curve(t, "shutter", 1), outside ? &vehicle : nullptr);
             } else {
                 require(t >= 0 && t < FRAMES / double(FPS), "invalid film time");
                 stats =

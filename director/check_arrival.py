@@ -40,3 +40,18 @@ sound = sp.check_output(["ffmpeg", "-v", "error", "-i", "build/score.wav",
                          "-filter_complex", graph, "-map", "[a]", "-f", "s16le", "-"])
 assert len(sound) == 4 * 2000 * 2 * 2
 print("Arrival camera, native splices and stereo sample count passed")
+
+# A cut may move the observer but never substitute a different vehicle track.
+cuts = config["production"]["ride"]["exteriors"]
+for i, pose in enumerate(poses):
+    t = i / 24
+    cut = next((c for c in cuts if c["start"] <= t < c["end"]), None)
+    assert pose["exterior"] == bool(cut)
+    eye = pose["vehicle"]["position"]
+    if cut:
+        assert pose["fov"] == cut["fov"]
+        for a, b, delta in zip(pose["target"], eye, cut["aim"]):
+            assert abs(a - b - delta) < .001
+    else:
+        assert pose["position"] == eye
+print("Exterior cuts and return to the passenger camera passed")
