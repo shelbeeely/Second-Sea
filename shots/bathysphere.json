@@ -1,0 +1,10 @@
+{
+  "production": {"mode": "city", "start": 876, "composite": false, "reflectionSamples": 1},
+  "lock": {"subject": "bathysphere", "mode": "pov"},
+  "fps": 24,
+  "render": {"width": 960, "height": 408},
+  "keys": [
+    {"time": 0, "position": [0, 0, 0], "target": [0, 0, -1], "fov": 78},
+    {"time": 5, "position": [0, 0, 0], "target": [0, 0, -1], "fov": 68}
+  ]
+}

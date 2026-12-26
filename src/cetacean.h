@@ -53,14 +53,16 @@ struct Rorqual {
     }
     // Body frame to the lens: roll about her own axis, yaw, camera elevation,
     // then pitch in the picture plane. All lengths are in body lengths.
-    V turned(V q)const{
+    V turned(V q)const{return orient(a,q);}
+    static V orient(const Whale& a,V q){
         float s=sinf(a.roll),k=cosf(a.roll);q={q.x,q.y*k-q.z*s,q.y*s+q.z*k};
         s=sinf(a.yaw);k=cosf(a.yaw);q={q.x*k-q.z*s,q.y,q.x*s+q.z*k};
         s=sinf(a.tilt);k=cosf(a.tilt);q={q.x,q.y*k+q.z*s,q.z*k-q.y*s};
         P o=rot(P{q.x,q.y},a.pitch);return{o.x,o.y,q.z};
     }
+    bool physical=false; // expose the deformed surface before lens projection
     V stand(V q)const{
-        q=turned(q);float near=1/(1-a.depth*q.z);
+        q=turned(q);if(physical)return q;float near=1/(1-a.depth*q.z);
         return{a.nose.x+q.x*L*near,a.nose.y+q.y*L*near,q.z*L};
     }
     // The far flank mirrors the near one: angles run once round the body.
@@ -377,19 +379,13 @@ struct Rorqual {
     // A whale's eye: small, dark, deep in folded skin, with a broad
     // horizontal pupil. In close-up its wet surface carries the whole story:
     // the bright sea above, the beacon's flash, and the first city lights.
-    void eye(){
-        P center=orbit;
-        float a=L*EYE;
-        if(seen<=0||center.x<-6*a||center.x>WIDTH+6*a||center.y>HEIGHT+6*a||center.y<-6*a)return;
+    // The same cornea, blink, city reflection and optic for the raster and ray paths.
+    void shadeEye(V& col,P v,const Pyramid& before,const V* reflected=nullptr)const{
+        const V skin=col;
+        const float a=L*EYE;
         float blink=ss(23.10f,23.28f,t)*ss(23.66f,23.38f,t);
         float open=1-.97f*blink;
         float wide=1+.10f*c.answer+.75f*c.near;      // it opens as the lens goes in
-        static const Pyramid none;const Pyramid& before=c.city>0?Plate::before(this->p.cache):none;
-        int i0=max(0,int((center.x-6*a)*S)-X0),i1=min(W,int((center.x+6*a)*S)-X0),j0=max(0,int((center.y-4*a)*S)-Y0),j1=min(H,int((center.y+4*a)*S)-Y0);
-        for(int j=j0;j<j1;j++)for(int i=i0;i<i1;i++){
-            float x=(i+.5f+X0)/S,y=(j+.5f+Y0)/S;
-            V& col=ink[j*W+i];const V skin=col;
-            P v=eyeAt(x,y);
             // Lid opening: a rounded slot, drooping toward the outer corner.
             float px0=v.x*.80f,half=(.66f*powf(max(0.f,1-px0*px0),.60f)-.05f*px0)*open*wide;
             float mid=.05f*sinf(v.x*1.2f)-.02f+.16f*blink;
@@ -434,7 +430,7 @@ struct Rorqual {
                 if(c.city>0){
                     const float bend=1+.42f*sq(v.x),X=(v.x-gaze.x)*bend,base=.47f-.24f*sq(v.x),yy=(base-v.y)*(1+.25f*sq(v.x));
                     const float wave=.006f*field.n(v.x*5+c.t*.5f,v.y*7-c.t*.3f);
-                    V town=before.at(840-(X+wave)*690,727-(yy+wave)*690,690*bend/(a*S));
+                    V town=reflected?*reflected:before.at(840-(X+wave)*690,727-(yy+wave)*690,690*bend/(a*S));
                     const float in=ss(.51f,.30f,yy)*ss(-.20f,-.04f,yy);town=town*(2.4f*in);
                     const float left=c.city*(1-round);      // the city goes out as the lamp comes on
                     const float over=left*ss(1.2f,.8f,abs(v.x));ball=ball*(1-.86f*over*in)+town*over;
@@ -452,6 +448,18 @@ struct Rorqual {
                 col=mix(col,ball,ss(0,.045f,inside));
             }
             if(seen<1)col=mix(skin,col,seen);
+    }
+    void eye(){
+        P center=orbit;
+        float a=L*EYE;
+        if(seen<=0||center.x<-6*a||center.x>WIDTH+6*a||center.y>HEIGHT+6*a||center.y<-6*a)return;
+        static const Pyramid none;const Pyramid& before=c.city>0?Plate::before(this->p.cache):none;
+        int i0=max(0,int((center.x-6*a)*S)-X0),i1=min(W,int((center.x+6*a)*S)-X0),j0=max(0,int((center.y-4*a)*S)-Y0),j1=min(H,int((center.y+4*a)*S)-Y0);
+        for(int j=j0;j<j1;j++)for(int i=i0;i<i1;i++){
+            float x=(i+.5f+X0)/S,y=(j+.5f+Y0)/S;
+            V& col=ink[j*W+i];
+            P v=eyeAt(x,y);
+            shadeEye(col,v,before);
         }
     }
     void run(float scale=0){

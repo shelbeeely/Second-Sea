@@ -242,11 +242,13 @@ def cli():
     if args.shot:
         config = json.loads(args.shot.read_text())
         production = config.get("production", {})
-        if args.shape != "cinema" or production.get("mode") not in ("film", "city"):
-            parser.error("--shot needs cinema framing and production mode film or city")
+        if args.shape != "cinema" or production.get("mode") not in ("film", "city", "match"):
+            parser.error("--shot needs cinema framing and production mode film, match or city")
         origin = production.get("start", 0)
-        if first < origin or (production["mode"] == "city" and not 360 <= first < end <= 1188):
-            parser.error("choose frames within the production shot (city supports 360 through 1187)")
+        if production["mode"] == "match" and end > 360:
+            parser.error("match supports frames 0 through 359")
+        if first < origin or (production["mode"] == "city" and (first < 360 or (end > 1188 and not production.get("composite")))):
+            parser.error("choose valid production frames (isolated city supports 360 through 1187)")
         run("make", "-s", "director")
     bake()
     render(first, end, args.width, scale, out, still, args.shape == "pixel", args.shot)

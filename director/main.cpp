@@ -94,9 +94,56 @@ struct Shot {
                 {"yaw", o.yaw * 180 / PI},
                 {"prototype", o.style}};
     }
+    Camera mount(Camera cam, const J &lock, double time) const {
+        require(production.mode == "city" && !production.composite, "locks require isolated city mode");
+        require(time >= 0 && time < FRAMES / double(FPS), "invalid lock time");
+        int frame = production.first + int(std::round(time * FPS));
+        require(frame >= 360 && frame < 1188, "lock outside city interval");
+        auto id = lock.at("subject").get<string>();
+        auto mode = lock.value("mode", "track");
+        require(mode == "track" || mode == "follow" || mode == "pov", "unknown lock mode");
+        V at, up{0, 1, 0}, ahead{0, 0, -1};
+        float clearance = 0;
+        if (id == "bathysphere") {
+            Dive d(onClock(frame) / float(FPS));
+            at = d.at + Dive::CITY;
+            ahead = d.z;
+            up = d.y;
+            clearance = ::World::HULL + 7;
+        } else if (id == "mother" || id == "calf") {
+            Cut c(onClock(frame));
+            size_t i = id == "calf";
+            require(i < c.whales.size() && c.whales[i].gone < 1, "whale unavailable at this time");
+            auto &a = c.whales[i];
+            at = Swimmer::anchor(a);
+            ahead = Swimmer::flip(Rorqual::orient(a, {-1, 0, 0}));
+            up = Swimmer::flip(Rorqual::orient(a, {0, -1, 0}));
+            clearance = 6;
+        } else {
+            require(world.places.count(id), "unknown lock subject");
+            at = world.places.at(id);
+        }
+        V right = norm(cross(ahead, up));
+        auto local = [&](V v) { return right * v.x + up * v.y + ahead * v.z; };
+        if (mode != "track")
+            cam.eye = at + local(vec(lock.value("offset", mode == "pov" ? J::array({0, 0, clearance})
+                                                                        : J::array({0, 35, -140}))));
+        cam.target = (mode == "pov" ? cam.eye + ahead * 100 : at) +
+                     local(vec(lock.value("aim", J::array({0, 0, 0}))));
+        if (mode == "pov" && lock.value("bank", true)) {
+            V f = norm(cam.target - cam.eye);
+            V side = norm(cross(f, abs(f.y) > .99999f ? V{0, 0, 1} : V{0, 1, 0}));
+            cam.roll += atan2f(-dot(side, up), dot(cross(side, f), up)) * 180 / PI;
+        }
+        return Camera(cam.json());
+    }
     J execute(const J &req, bool live = false) {
         string op = req.at("op");
         Camera cam = req.contains("camera") ? Camera(req.at("camera")) : sample(req.value("time", 0.));
+        J lock =
+            req.value("lock", req.contains("camera") ? J(nullptr) : scene.value("lock", J(nullptr)));
+        if (!lock.is_null())
+            cam = mount(cam, lock, req.value("time", 0.));
         if (production.mode == "film") {
             require(!req.contains("camera") && op != "live" && op != "compose" && op != "near",
                     "use city mode for a 3D camera");

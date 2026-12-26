@@ -216,7 +216,9 @@ void Plate::skyline(const Scene* directed){
             if(name||c.town.eye.z+d.z*hit.t>-440)fore[size_t(j)*w+i]+=1.f/spp;
             if(name||c.town.eye.z+d.z*hit.t>among)hid[size_t(j)*w+i]+=1.f/spp;
             Shader sh{streets,g,cell+k*977u,0};
-            V col=sh.shade(c.town.eye,d,hit,1)*expf(-hit.t*murk.sigma*.85f);
+            V col;
+            if(!animalHit||!animalHit(m,hit,d,col))col=sh.shade(c.town.eye,d,hit,1);
+            col*=expf(-hit.t*murk.sigma*.85f);
             float peak=max({col.x,col.y,col.z});col*=min(1.f,5/(peak+1e-5f));
             light+=col;reach+=hit.t;
         }

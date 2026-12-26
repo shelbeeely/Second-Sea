@@ -13,6 +13,8 @@ Kept current with every push. `[x]` is done and tested, `[~]` is begun, `[ ]` is
 
 **City director**
 
+- [x] Exercise the [bathysphere mount](../shots/bathysphere.json), track and follow overrides, scene reflections, whale picks and the [eye-to-lamp match](../shots/match.json) in [the production tests](../director/check_film.py).
+
 - [x] Use the production renderer for director shots. Compare neutral framing to all five trailer shots and exercise both 3D city views with `make test-director-film`.
 - [ ] Review the city camera against authored foreground layers over the full descent. Check alignment of the whales, lock and bathysphere.
 

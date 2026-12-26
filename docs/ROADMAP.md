@@ -10,7 +10,7 @@ The film stays fully computed: no footage, no textures, no image generator. Ever
 |---|---|---|
 | [1. Supersampled antialiasing](#1-supersampled-antialiasing) | 2 to 6 samples a pixel; 1080p is drawn a third larger and scaled down | Next step in progress |
 | [2. Physically accurate motion blur](#2-physically-accurate-motion-blur) | Only the rain has a trail | Next step in progress |
-| [3. Physically accurate light transport and reflections](#3-physically-accurate-light-transport-and-reflections) | Direct light with traced shadows; metal reflects a simplified sky | Open |
+| [3. Physically accurate light transport and reflections](#3-physically-accurate-light-transport-and-reflections) | Director shots support one reflected bounce and roughness sampling | In progress |
 | [4. Ray-traced global illumination and caustics](#4-ray-traced-global-illumination-and-caustics) | Ambient light with traced occlusion; caustics as a computed pattern | Open |
 | [5. Volumetric clouds, fog and underwater scattering](#5-volumetric-clouds-fog-and-underwater-scattering) | Clouds computed once in depth; haze and glow in the water along each ray | Open |
 | [6. High-resolution fluid and ocean simulations](#6-high-resolution-fluid-and-ocean-simulations) | One wave field of 256 × 256 points; spray and splashes are drawn | Open |
@@ -36,9 +36,9 @@ The order is on purpose. Smooth edges and motion help every later step and are n
 
 ## 3. Physically accurate light transport and reflections
 
-- **Today:** `src/solid.h` gives each surface one main light with a shadow ray, the lamp, the lights of the city and a highlight. Brass and wet stone mirror a simplified sky, dimmed where something stands in the way, but not the thing itself. The bottle is further along: light is bent and mirrored at its real glass walls (`src/bottle.h`).
-- **Next:**
-  1. Trace the mirrored ray, so that brass, gilt, glass domes and wet rock show what is really around them.
+- **Today** — [Director reflections](DIRECTOR.md#match-cut-and-reflections) trace the local scene on metal, glass and glossy surfaces. The film defaults to the original shading. The bottle retains its refractive walls.
+- **Next**
+  1. Compare the single bounce against a multi-bounce reference on glass and water.
   2. One measured model for every material (microfacets with real values for bronze, brass, basalt and glass), so that nothing gives back more light than it receives.
   3. Sample the lights by how much they matter: lamp, lightning, neon, windows.
 - **Done when:** a white room test returns exactly the light put into it, and the lamp can be seen in the wet stone beneath it.

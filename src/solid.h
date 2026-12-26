@@ -12,6 +12,7 @@ struct Rig {
     float neon=1,mark[2]={.07f,.07f};                       // the signs, in the order they come on; the lamps on the depth plates
     float arch[5]={.8f,.8f,.8f,.8f,1};                     // the entrance: the words on its four arches; its lamps
     V spot,beam,at;                                       // the searchlight: its colour, where it points, where it is
+    int reflections=0;
     bool under=false;
     bool dry=false;                                       // no rain on the lamp glass
 };
@@ -29,6 +30,26 @@ struct Shader {
         // Rough metal never mirrors a hard horizon.
         V c=mix(g.ground,mix(g.skyline,g.zenith,powf(max(0.f,d.y),.6f)),ss(-.16f,.13f,d.y));
         return c+g.key*(1.4f*powf(clamp(dot(d,g.dir)),14));
+    }
+    // One glossy bounce. Fixed disk samples avoid sparkle between frames.
+    V reflected(V from,V mirror,V flat,float power,int depth){
+        if(!g.reflections||depth>=2||dot(mirror,flat)<=0)return env(mirror);
+        V x=norm(cross(mirror,abs(mirror.y)>.99f?V{1,0,0}:V{0,1,0})),y=cross(mirror,x),sum{};
+        for(int i=0;i<g.reflections;++i){
+            float a=2.399963f*i,r=sqrtf(i/(g.reflections*(power+2.f)));
+            V ray=norm(mirror+(x*cosf(a)+y*sinf(a))*r);
+            Hit h;h.t=g.under?2400:6000;
+            V sky=env(ray);
+            if(dot(ray,flat)>0 && scene.nearest(from,ray,h)){
+                Shader bounce{scene,g,seed,0};
+                V light=bounce.shade(from,ray,h,2);
+                float k=h.t*(g.under?.0012f:g.thin);
+                V trans={expf(-k*(g.under?2.4f:1)),expf(-k),expf(-.85f*k)};
+                sky+=(light-sky)*trans;
+            }
+            sum+=sky;
+        }
+        return sum/float(g.reflections);
     }
     static float beads(P p,float seconds,P& bend){
         // Rain on the glazing: static beads and a few that run.
@@ -106,7 +127,8 @@ struct Shader {
             if(m==PANE&&pass<2){
                 n=I.out(norm(q));if(dot(n,flat)<0)n=n*-1;      // a true ball: no facets in its highlight
                 float c1=abs(dot(n,d)),fr=.04f+.96f*powf(1-c1,5);
-                glare+=tint*env(d-n*(2*dot(d,n)))*(fr*.9f);
+                if(g.reflections&&g.under)fr=mix(.0035f,1.f,powf(1-c1,5));
+                glare+=tint*reflected(p+flat*.03f,d-n*(2*dot(d,n)),flat,850,depth)*(fr*.9f);
                 P bend;const float drop=g.dry?0:beads({atan2f(q.x,q.z)*World::GLOBE,q.y},g.seconds,bend);
                 V side=norm(cross({0,1,0},n));
                 if(drop>0&&dot(n,d)<0){
@@ -133,7 +155,10 @@ struct Shader {
             if(m==CLEARDOME&&pass<2){
                 const V mid={World::HEART.x,150,World::HEART.y};const float c1=abs(dot(n,d)),fr=.04f+.96f*powf(1-c1,5),line=clamp((past+h.t)/9000)*.5f;
                 const float x=abs(fract(uv.x/15.5f)-.5f)*15.5f,y=abs(fract(uv.y/15)-.5f)*15,bar=1-ss(.35f,.9f+line*2,min(x,y));
-                glare+=tint*(V{.05f,.20f,.24f}*(fr*1.4f)+V{.10f,.42f,.44f}*(.05f+.22f*powf(clamp(dot(n,norm(V{-.35f,.8f,.45f}))),24)))*g.city;
+                if(g.reflections){
+                    float weight=mix(g.under?.0035f:.04f,1.f,powf(1-c1,5));
+                    glare+=tint*reflected(p+flat*.03f,d-n*(2*dot(d,n)),flat,720,depth)*weight;
+                }else glare+=tint*(V{.05f,.20f,.24f}*(fr*1.4f)+V{.10f,.42f,.44f}*(.05f+.22f*powf(clamp(dot(n,norm(V{-.35f,.8f,.45f}))),24)))*g.city;
                 tint=tint*V{.80f,.93f,.92f}*((1-.6f*fr)*(1-.75f*bar));
                 if(dot(o+d*h.t-mid,d)<0||pass==0){                   // the way through the air inside
                     const V l=p-mid;const float bq=dot(l,d),R=196,in=max(0.f,-bq+sqrtf(max(0.f,bq*bq-dot(l,l)+R*R)));const float low=expf(-max(0.f,p.y+d.y*in*.5f-150)/70);
@@ -566,13 +591,16 @@ struct Shader {
         V result=base*color*(1-.85f*metal)+emit;
         if(leaf)result+=Scatter::LEAF*behind;
         if(metal>0||gloss>.3f){
-            V e=env(mirror);
-            if(depth==0&&metal>.5f){Hit h;h.t=60;if(scene.blocked(from,mirror,46))e=e*.25f+color*base*.5f;}
+            V e=reflected(from,mirror,flat,power,depth);
+            if(!g.reflections&&depth==0&&metal>.5f){Hit h;h.t=60;if(scene.blocked(from,mirror,46))e=e*.25f+color*base*.5f;}
             V f0=mix(V{.04f,.04f,.04f},base,metal);
             result+=(f0+(white-f0)*(fres*.7f))*(e*mix(.35f,1.f,open));
             result+=spec*mix(V{.05f,.05f,.05f},base,metal)*1.6f;
         }else{
-            result+=env(mirror)*(fres*gloss*2.0f*mix(.3f,1.f,open));
+            if(g.reflections&&m==CITY&&gloss>0){
+                float weight=mix(.0035f,1.f,powf(1-facing,5))*clamp(gloss/.08f);
+                result=mix(result,reflected(from,mirror,flat,400,depth),weight);
+            }else result+=env(mirror)*(fres*gloss*2.0f*mix(.3f,1.f,open));
             result+=spec*gloss*.5f;
         }
         return result;

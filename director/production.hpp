@@ -1,6 +1,6 @@
 #pragma once
 #include "render.hpp"
-#include "pipeline.h"
+#include "match.hpp"
 
 namespace city {
 // Compose after all authored layers have been drawn, before the optical print.
@@ -40,22 +40,27 @@ struct Framing {
 
 struct Production {
     string mode;
-    int first;
+    int first, returnFrames, reflectionSamples;
     bool composite;
     std::map<std::pair<string, std::array<float, 3>>, ::Mesh> geometry;
 
     explicit Production(const J &scene) {
         auto p = scene.value("production", J::object());
         mode = p.value("mode", "layout");
+        reflectionSamples = p.value("reflectionSamples", mode == "city" || mode == "match" ? 1 : 0);
+        require(reflectionSamples >= 0 && reflectionSamples <= 8, "reflectionSamples must be 0..8");
         first = p.value("start", 0);
+        returnFrames = p.value("returnFrames", 24);
+        require(returnFrames >= 0 && returnFrames <= 828, "invalid returnFrames");
         composite = p.value("composite", false);
         require(!composite || mode == "city", "composite requires city mode");
-        require(mode == "layout" || mode == "film" || mode == "city", "unknown production mode");
+        require(mode == "layout" || mode == "film" || mode == "city" || mode == "match",
+                "unknown production mode");
         if (mode == "layout")
             return;
         require(scene.at("fps") == FPS && first >= 0 && first < FRAMES,
                 "production uses 24 fps and a valid start frame");
-        if (mode == "film")
+        if (mode == "film" || mode == "match")
             require(scene.value("assets", J::array()).empty(), "use city mode for imported geometry");
         else
             for (auto &a : scene.value("assets", J::array()))
@@ -110,30 +115,36 @@ struct Production {
         require(frame.w >= 160 && frame.w <= 7680 && frame.w % 8 == 0 &&
                     frame.h == int(roundf(frame.w * float(HEIGHT) / WIDTH)),
                 "production needs cinema aspect, e.g. 320x136 or 960x408");
-        require(mode != "city" || (index >= 360 && index < 1188),
-                "city camera needs film frames 360..1187");
+        require(mode != "city" || (index >= 360 && (composite || index < 1188)),
+                "city needs frames 360..1187 or the composite bottle continuation");
+        require(mode != "match" || index < 360, "match requires film frames 0..359");
         const string cache = "build/cache";
         require(fs::exists(cache + "/solver.id") && fs::exists(cache + "/sky.bin"),
                 "run make bake first");
         if (cloud.data.empty())
             cloud.data = readData<V>(cache + "/sky.bin", Cloud::W * Cloud::H);
         Plate plate(onClock(index), frame.w, cache);
-        if (mode == "film") {
+        plate.rig.reflections = reflectionSamples;
+        if (mode == "match") {
+            require(req.at("op") != "pick", "match has no city depth buffer");
+            match(plate, lens(frame, plate.s));
+        } else if (mode == "film" ||
+                   (mode == "city" && (index >= 1188 || (composite && returnFrames && index == 1187)))) {
             require(req.at("op") != "pick", "film composites have no single depth buffer");
             plate.draw();
         } else {
             // Film city coordinates. Move coast instances into the same space
             // so foreground and skyline intersect the very same camera ray.
             auto &view = plate.c.town;
-            view.eye = frame.cam.eye;
-            view.right = frame.right;
-            view.up = frame.up;
-            view.fwd = frame.forward;
-            view.F = frame.focal / plate.s;
-            view.center = {WIDTH * .5f, HEIGHT * .5f};
+            const auto authored = view;
+            view = lens(frame, plate.s);
+            if (composite && returnFrames > 0)
+                view = dock(view, authored, ss(1187 - returnFrames, 1187, index));
             if (!composite)
                 plate.c.line = -100;
             auto extra = streets(plate, frame.world, frame.stream, frame.far);
+            Pod pod;
+            pod.place(plate, extra);
             if (req.at("op") == "pick") {
                 require(!composite, "pick requires an isolated city camera");
                 int x = req.at("x"), y = req.at("y");
@@ -146,7 +157,8 @@ struct Production {
                 return {{"point", xyz(view.eye + ray * hit.t)},
                         {"distance", hit.t},
                         {"instance", hit.inst},
-                        {"triangle", hit.tri}};
+                        {"triangle", hit.tri},
+                        {"subject", pod.name(extra.all[hit.inst].mesh)}};
             }
             if (composite)
                 plate.split(&extra);

@@ -12,6 +12,8 @@ This repository builds a **63-second BioShock fan trailer** (1,512 frames at 24 
 
 The [AI director](docs/DIRECTOR.md) calls the film renderer directly. Build with `make director bake`, then try `python3 film.py frame 924 --shot shots/rapture.json --width 640`. Edit [film framing](shots/film.json) or [the city camera](shots/rapture.json) without rebuilding. [Layout mode](shots/descent.json) is a separate fast proxy for scouting.
 
+Ride with the [bathysphere](shots/bathysphere.json), [watch the whales](shots/whales.json) or direct the [eye-to-lighthouse transition](shots/match.json). See [camera locks and reflections](docs/DIRECTOR.md#camera-locks) for local mounts and JSON session overrides.
+
 ## Render the trailer
 
 Open [Render film](https://github.com/shelbeeely/Second-Sea/actions/workflows/render.yml), choose **Run workflow** on `main`, and keep `current` and `fast` for a 720p MP4. Download the film from the run summary. Choose `proofs` for stills only.

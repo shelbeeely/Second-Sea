@@ -33,7 +33,7 @@ with TemporaryDirectory() as folder:
     shot.write_text(json.dumps(city))
     first = dict(op="preview", output=str(root/"a"), time=0)
     other = dict(first, output=str(root/"b"), camera=city["keys"][1])
-    a, b, bad = session([first, other, dict(first, time=20)])
+    a, b, bad = session([first, other, dict(first, time=30)])
     assert a["frame"] == b["frame"] == 864 and "error" in bad
     assert (root/"a").read_bytes() != (root/"b").read_bytes()
     city["production"]["composite"] = False
@@ -43,3 +43,47 @@ with TemporaryDirectory() as folder:
     assert isolated["frame"] == 864
     assert (root/"c").read_bytes() != (root/"a").read_bytes()
     print("Native film frames match", frames, "and both framing and freecam respond to JSON")
+
+    # The same off-axis lens controls both the iris and the actual lamp.
+    match = json.loads(Path("shots/match.json").read_text())
+    match["render"].update(width=320, height=136)
+    shot.write_text(json.dumps(match))
+    angle = dict(position=[0, 0, 5.24], target=[.5, 0, 0], fov=20.12)
+    commands = []
+    for index in (239, 247, 252):
+        base = dict(first, output=str(root/f"eye{index}"), time=index/24)
+        commands.extend([base, dict(base, camera=angle, output=str(root/f"side{index}"))])
+    assert all("frame" in result for result in session(commands))
+    for index in (239, 247, 252):
+        assert (root/f"eye{index}").read_bytes() != (root/f"side{index}").read_bytes()
+
+    ride = json.loads(Path("shots/bathysphere.json").read_text())
+    ride["render"].update(width=320, height=136)
+    shot.write_text(json.dumps(ride))
+    def locked(subject, mode):
+        return dict(op="sample", lock=dict(subject=subject, mode=mode))
+    start, end, repeat, chase, track, free, bad, whale, calf = session([
+        dict(op="sample"), dict(op="sample", time=2), dict(op="sample"),
+        locked("bathysphere", "follow"), locked("bathysphere", "track"),
+        dict(op="sample", lock=None), locked("missing", "pov"),
+        locked("mother", "follow"), locked("calf", "follow")])
+    from math import dist
+    assert start == repeat and start["position"] != end["position"]
+    assert start["fov"] > end["fov"] and abs(dist(start["position"], start["target"])-100)<.001
+    assert abs(dist(start["position"], chase["target"])-31)<.001
+    assert chase["target"] == track["target"] and free["position"] == track["position"]
+    assert "error" in bad and whale["target"] != calf["target"]
+
+    shot.write_text(json.dumps(dict(ride, production=dict(ride["production"], reflectionSamples=0))))
+    sp.check_call(["build/director", shot, "preview", root/"flat", "0"])
+    shot.write_text(json.dumps(ride))
+    sp.check_call(["build/director", shot, "preview", root/"lit", "0"])
+    assert (root/"flat").read_bytes() != (root/"lit").read_bytes()
+
+    whales = json.loads(Path("shots/whales.json").read_text())
+    whales["render"].update(width=320, height=136)
+    shot.write_text(json.dumps(whales))
+    ray = dict(op="pick", x=160, y=68)
+    hit, miss = session([ray, dict(ray, camera=angle)])
+    assert hit["subject"] == "mother" and (miss is None or miss["subject"] != "mother")
+    print("Match cut, camera locks, reflections and whale picking passed")

@@ -6,6 +6,9 @@ The C++ director and the trailer executable share [the film pipeline](../src/pip
 |---|---|---|
 | [film.json](../shots/film.json) | Reframe the complete image with zoom, pan, roll and exposure | Original five shots, including their timed simulations, transitions, lighting, atmosphere and optical print |
 | [rapture.json](../shots/rapture.json) | Position, target, vertical field of view and roll of the 3D city | Original ray-traced skyline inside the descent, with authored foreground layers |
+| [bathysphere.json](../shots/bathysphere.json) | Ride just ahead of the hull | The animated dive through the city |
+| [whales.json](../shots/whales.json) | Move alongside the mother | Animated meshes in the production city |
+| [match.json](../shots/match.json) | Move around the eye and lamp | The opening through frame 359 |
 | [descent.json](../shots/descent.json) | Fast freecam, block placement and visibility diagnostics | Simplified rasterized layout with different geometry and shading |
 
 ## First render on Linux or WSL2
@@ -45,9 +48,44 @@ build/director shots/film.json key 13.5 build/reframe.json > build/reframed.json
 python3 film.py frame 324 --width 640 --shot build/reframed.json -o build/strike.png
 ```
 
-**3D city.** Use `production.mode` set to `city` within frames 360–1187. With `composite` true, the film's split shot uses the JSON camera for the skyline. The sea, bathysphere, whales, title and other foreground effects keep their authored choreography. The city only appears when revealed by the waterline. Large moves can break alignment with these layers. Check the composite before committing a move.
+**3D city.** Use `production.mode` set to `city` within frames 360–1187. With `composite` true, the film's split shot uses the JSON camera for the skyline. The sea, bathysphere, title and other foreground effects keep their authored choreography. The city only appears when revealed by the waterline. Large moves can break alignment with these layers. Check the composite before committing a move.
+
+The mother and calf swim in city coordinates. Their bodies, fins and tails deform before projection and participate in depth tests and ray picks. With the composite enabled, the camera returns to the authored lens over the last 24 frames before frame 1188 so the shot can continue into the bottle. Set `production.returnFrames` to change the duration or use zero to cut directly. The bottle uses its authored camera.
 
 Set `composite` to false for isolated underwater exploration and ray picking. This traces the production city and translated coast meshes together, with underwater haze, scattering, marine snow and optical print. Screen-space foreground effects are omitted in this view. `python3 director/freecam.py shots/rapture.json` drives the production camera at the shot's start frame. It can be slow on CPU. Reduce the JSON dimensions to 320 × 136 for scouting. Full-film framing uses the CLI instead of the viewer.
+
+## Camera locks
+
+Use a top-level `lock` in isolated city shots. Start with [bathysphere.json](../shots/bathysphere.json). The simulation clock drives the mount at 24 fps. Film frames 876–923 cover the approach to the statue.
+
+```sh
+build/director shots/bathysphere.json sample 1
+python3 film.py movie --shot shots/bathysphere.json --start 876 --end 924 --width 480 -o build/ride.mp4
+```
+
+| Mode | Example lock | Behavior |
+|---|---|---|
+| Track | `{"subject":"mother","mode":"track"}` | Keep the keyed camera position and look at the subject |
+| Follow | `{"subject":"bathysphere","mode":"follow","offset":[0,35,-140]}` | Move with the subject and look back at it |
+| POV | `{"subject":"bathysphere","mode":"pov","bank":true}` | Look forward from the subject, including its bank |
+
+Offsets use right, up and forward in film units (10 per metre). The default bathysphere POV sits 31 units forward of the center, just outside the hull. There is no cabin overlay or collision avoidance. Set `bank` to false for a level horizon. The optional `aim` vector shifts the target in the same axes. For POV the target starts 100 units ahead of the camera. Keys retain field of view and roll in all modes. Keep valid position and target values for the unlocked view.
+
+Subjects include `bathysphere`, `mother`, `calf` and named map anchors returned by `list`. Whale mounts use the nose and body orientation while the animal is present. Static anchors face negative Z. In a session each request can override the shot lock or release it with `"lock":null`. An explicit camera also releases the lock unless the request supplies both. Try these lines with `build/director shots/bathysphere.json session`.
+
+```jsonl
+{"op":"sample","time":1}
+{"op":"preview","time":1,"lock":{"subject":"bathysphere","mode":"follow"},"output":"build/chase.ppm"}
+{"op":"sample","time":1,"lock":null}
+```
+
+## Match cut and reflections
+
+For frames 0–359, use `production.mode` set to `match`. The eye is at the origin in iris radii. The same lens maps into the lighthouse in Fresnel radii. Keep the origin in front of the camera through the overlap. This is a timed optical dissolve between two spaces. The storm and the descent retain their own clocks.
+
+Set `production.reflectionSamples` from 0 to 8. Zero retains the original environment shading and is the film default. City and match default to one specular ray. Try four for wider, softer reflections on rough metal. More samples cost CPU time. Glossy surfaces, window panes and glass domes trace nearby geometry with a single bounce and distance-dependent attenuation. Misses use the environment. The opening cornea samples the animated skyline from a fixed vantage with a view-dependent reflection direction. The effect retains the authored fade into the lamp. This approximation omits multiple reflected bounces and indirect diffuse lighting.
+
+## Production queries
 
 In production, list and inspect report named map anchors. Compose uses a landmark's approximate layout center. Only isolated city mode has a single 3D ray for pick. Local OBJ additions use their full-detail geometry, with bronze shading, in both city views. The distance setting controls imported mesh residency. The film's existing landmarks share a baked mesh, so replacement, layout LOD controls, proxy room effects and near queries remain layout-only.
 
