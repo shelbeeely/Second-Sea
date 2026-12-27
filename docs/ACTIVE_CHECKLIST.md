@@ -191,6 +191,8 @@ No typeface is on screen now: the title is the owner's logo, and the line under 
 - [x] Add Pixel-specific 24 fps and 60 fps delivery presets and distributed render parts.
 - [x] Add dedicated phone-speaker compensation and a separate headphone stereo track.
 - [x] Add HEVC Main 10 / HDR10 PQ encoding with BT.2020 signalling and mastering-display metadata.
+- [x] Separate regressions from movie validation and check automatic and manual test selection locally.
+- [ ] Confirm packaging with **Run full tests** off and on in Actions.
 - [x] Add native PixelVFR cadence schedules and verify 24/60/120 fps timestamps in a short HDR encode.
 - [x] Verify direct lossless-to-HDR10 delivery with one compensated FLAC track on a short two-part passenger clip.
 - [ ] Inspect fine edges and lettering at the reduced PixelVFR render width.

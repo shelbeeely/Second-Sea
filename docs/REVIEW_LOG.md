@@ -594,3 +594,7 @@ Verified the 6,667 presentation times and durations of the extended schedule usi
 ### PixelVFR single-track delivery
 
 A two-part bathysphere smoke test at 320 pixels internal width delivered 31 pictures at 2424 × 1080. RGB hashes matched across the join. Packet timing passed through 24, 60, 120 and 24 fps. The decoded MP4 passed HDR10 PQ, BT.2020, 2,000-nit mastering and single default 24-bit 48 kHz stereo FLAC checks. The test used a short excerpt of the score. The 2560 × 1088 production setting cuts internal pixel count by 50.5% from 3640 × 1547. End-to-end speed and full-size edge quality remain unmeasured.
+
+### Regression scheduling
+
+The reusable test workflow shares the render bake. Local checks covered both manual choices and eight file categories for both push and pull request events. Both cut plans passed. A dry run of Make confirmed that the regression job skips the bake prerequisite. Confirm both package gates on hosted runners.

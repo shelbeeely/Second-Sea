@@ -12,7 +12,11 @@ Choose the camera and edit independently of the quality preset.
 | `bathysphere` | Passenger view of the descent alone, full viewport by default | 72.29 s · 1,735 frames |
 
 Both use [the arrival route](../shots/arrival.json). Passenger frame zero corresponds to frame 612 in the trailer. Both mixes use the same time-stretched ride section. The archive remains on `original-cut`. The standard 63-second edit remains available locally. CI uses the procedural entrance when the private OBJ is absent. See [gameplay comparison](DIRECTOR.md#passenger-viewport) for the local review process.
-Pushes to `main` default to `fast`. A commit subject starting with `[pixel24]`, `[pixel60]` or `[pixelvfr]` selects that preset instead. Pushes for different presets can run together. A newer push for the same preset replaces its earlier run. Pull requests run tests and render proofs. Changes confined to Markdown and `review/` skip automatic runs.
+Pushes to `main` default to `fast`. A commit subject starting with `[pixel24]`, `[pixel60]` or `[pixelvfr]` selects that preset instead. Pushes for different presets can run together. A newer push for the same preset replaces its earlier run. Pull requests render proofs. Changes confined to Markdown and `review/` skip automatic runs.
+
+**Run full tests** defaults to off for manual renders. Enable it to require the [regression workflow](../.github/workflows/test.yml) before packaging. Pushes and pull requests select the suite for changes to engine or director code, Python scripts, tests, build files, dependencies, the inspector template or workflows. Shot-only edits skip it. If the previous revision is unavailable in the shallow checkout, automatic runs include the suite.
+
+The suite runs once alongside the frame workers and reuses their bake. It covers both delivery plans, C++ and Python checks, and native 60 fps motion. A failed requested suite blocks packaging. Every movie still goes through frame, timing, stream and duration checks, plus HDR metadata and variable timestamp checks where applicable.
 
 | Quality | Output | Internal render |
 |---|---|---|
