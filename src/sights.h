@@ -150,7 +150,9 @@ struct Sights : Letters {
     static void neon(Mesh* boards, const float* bases=nullptr, bool theater=false){
         for(int k=0;k<4;k++){
             if(theater && k==1)continue; // The director builds the illuminated oval.
-            const Sign& s=SIGNS[k];Builder b(boards[k]);b.k=SIZE;
+            const Sign& s=SIGNS[k];Builder b(boards[k]);
+            // Keep the theater frontage below Sir Prize and clear of the walker supports.
+            b.k=theater && k==3 ? .44f : SIZE;
             // A tube bent through these points; the lower the slot the sooner it lights.
             auto tube=[&](const vector<P>& p,Gas gas,int slot,float r,float z){
                 b.mat=NEON;b.id=gas*64+k*16+slot;
@@ -249,9 +251,9 @@ struct Sights : Letters {
             }
             b.mat=NEON;write(b,s.text,{0,k==2?5.5f:0.f,2.2f},s.cap,s.r,uint32_t((k%2?IVORY*64:0)+k*16),1,s.down,.26f,k==2?11*sq(half/(half+15)):0);
             // District signs stand on ribbed piers. Keep the original film trusses intact.
-            const float ground=bases?low-52:-s.at.y/SIZE;
+            const float ground=bases?low-52:-s.at.y/b.k;
             if(bases){
-                const float base=bases[k]/SIZE;
+                const float base=bases[k]/b.k;
                 b.mat=CONCRETE;b.id=0;
                 b.box(-wide-3,wide+3,ground-7,ground,-29,-6,1);
                 const int count=s.down?1:3;

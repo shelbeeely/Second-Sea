@@ -13,8 +13,8 @@ int main(){
         Sights::neon(theater,base,true);
         theater[3].build();
         const auto &shops=theater[3].node[0];
-        assert(abs(shops.lo.y-base[3])<.001f && shops.hi.y<=top[3]);
-        assert(shops.lo.x>=-210 && shops.hi.x<=halfWidth[3]);
+        assert(abs(shops.lo.y-base[3])<.001f && shops.hi.y<=46);
+        assert(shops.lo.x>=-129 && shops.hi.x<=79);
         assert(shops.lo.z>=-25 && shops.hi.z<=4);
         for(int i=0;i<4;i++){
             signs[i].build();

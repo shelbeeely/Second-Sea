@@ -564,3 +564,13 @@ Compared the old and revised passenger views at ride seconds 39, 42, 45, 47, 51 
 A single box covering all possible panel orientations overlapped the sampled hull. The clearance test now projects the panel bounds at the configured yaw and checks the steel supports separately. At −20° the minimum sampled gap is 0.37 m at 56.833 s. This is a frame sample of a spherical hull. The director rejected a 61° test setting.
 
 At 1920 × 816 both Collection lines are legible at 42 seconds. The top trim clips the frame and foreground supports cross the end of Fleet Hall and part of the smaller lettering. The single-frame proof used two city samples and zero reflection samples. Master supersampling and motion remain unverified.
+
+### Fleet Hall and the turn • 36692.mp4
+
+Moved the frontage clear of the walking figure’s supports and the Sir Prize piers. The first placement made Fleet Hall too large. The theater variant now uses scale 0.44 instead of 0.72 and a 54° bearing. Foundation heights still use the configured world elevation. The sign mesh test checks the reduced envelope at two elevations. The district check reports 13.01 m minimum sampled hull clearance for this assembly.
+
+Narrowed the passenger field of view at 45 and 48 seconds and lowered the aim through 51 seconds. At 47 seconds the Collection lettering has left the top of the frame and the figure’s legs remain visible. Compared with the previous pass, all 1,735 positions and source frames are identical. The revised passenger and wide cuts share all 1,735 vehicle poses.
+
+Reviewed passenger frames at 39, 42, 45, 47, 51 and 54 seconds and wide views at 42 and 47 seconds. The station already fills the center at 54 seconds, while the capture at 324.3 seconds still shows open water with the entrance in the distance. The low inspection view of Neptune’s Bounty remains a separate check.
+
+The 1920 × 816 passenger proof at 42 seconds shows unobstructed lettering for Fleet Hall, Pharaoh’s Fortune, Robertson’s Tobaccoria and Cocktail Lounge. A diagonal brace clips an outer stripe. Reviewed a 10-second comparison from 42–52 seconds sampled at 4 fps. The capture passes closer to Collection at 45 seconds. These reduced-sample checks do not verify master motion or reflections.

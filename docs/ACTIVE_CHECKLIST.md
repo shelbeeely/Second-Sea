@@ -34,7 +34,8 @@ See the [district settings, assumptions and repeatable review](CITY_REBUILD.md).
 - [x] Give the walkway a smaller Bella Mia’s wall sign independent of the hotel mast.
 - [x] Reduce the walking figure, add Collection, Fine Art and two lower storefronts, and reduce short-range haze.
 - [x] Refine Collection yaw and inspect its lettering at 1920 × 816 at 42 seconds.
-- [ ] Check the turn timing at 45–47 s and clear supports from Fleet Hall and smaller storefront lettering at 42 s.
+- [x] Check the turn timing at 45–47 s and clear supports from Fleet Hall and smaller storefront lettering at 42 s.
+- [ ] Match the station reveal at 54 s. The entrance fills the passenger view earlier than in the capture.
 - [~] Refine the entrance. Check collar depth, the illuminated inscription and docking artwork with and without local assets.
 - [~] Tune distance haze and searchlight output. Check the light in motion at delivery resolution.
 - [x] Delay station illumination until the approach. Verify the off, ramp and full states in [check_lighting.py](../director/check_lighting.py).

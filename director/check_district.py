@@ -103,13 +103,14 @@ print(f"{len(seen)} connected towers, {len(district['links'])} links, minimum hu
 bounds = [(35, 131, 374), (106, 63, 345), (86, 97, 250), (128, 75, 392)]
 if ride.get("theater"):
     bounds[1] = (55, 137, 345)
+    bounds[3] = (79, 46, 392)
 for name, origin, yaw, (width, top, legs) in zip(
         ("Finley", "Bella Mia's", "Sir Prize", "Fleet Hall"),
         ride["signs"], ride.get("signYaw", [0]*4), bounds):
     c, s = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
     bottom = ride.get("signBaseY", origin[1]-legs-5) - origin[1]
     rear = -36 if ride.get("theater") and name == "Bella Mia's" else -25
-    left = -210 if ride.get("theater") and name == "Fleet Hall" else -width
+    left = -129 if ride.get("theater") and name == "Fleet Hall" else -width
     def sign_gap(point):
         x, y, z = (v-o for v, o in zip(point, origin))
         u, w = c*x-s*z, s*x+c*z
