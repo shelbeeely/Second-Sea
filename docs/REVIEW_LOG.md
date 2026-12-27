@@ -610,3 +610,9 @@ Measured eight warm session frames from just after 54 s with seven OpenMP thread
 Compared eight passenger keys from 51 to 60.4 s against 36692.mp4 at +270.3 s and six wide frames at 320 × 136. The first arch projected span at 54 s fell from about 134 to 67 pixels in the 242-pixel center crop (ring centerline projection). It still looks slightly larger than the reference. Kept the original path to avoid a reversal, lowered the aim near 56 s and widened the next approach. The four phrases now hand off on the ride clock. The left Collection sign and the blue cast of the final dock remain visible differences.
 
 The procedural station triangle check measured 0.455 m minimum clearance at 65.15 s over 2,554 positions at 120 Hz. The district and legacy entrance tests passed. The external lettering, hull fittings and full-resolution delivery still need review.
+
+### Collar crossing and storefront clearance
+
+Compared passenger keys across 39–55.8 and 60.4–68 s with 36692.mp4 at +270.3 s. Checked the 61–68 s interval at 4 fps and nine wide frames at 320 × 136. Moving Collection off the approach increased the estimated minimum sign gap from 0.37 to 0.88 m. Its bearing at 45 s still differs from the reference.
+
+The first delayed path left only 0.205 m of hull clearance. Centering the approach on the lock axis increased it to 0.918 m over 2,554 samples. The collar crossing is at 65.342 s. The green bevel and warm lamps now frame the approach at 64 s. In the capture, the bright door occupies more of the bore at 65 s and the center poster rises above it. The procedural version still has a static panel. The district, legacy entrance, station clearance and lighting checks passed during this pass. Full-resolution footage and imported lettering remain unverified.

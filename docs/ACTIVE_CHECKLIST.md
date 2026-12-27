@@ -38,8 +38,10 @@ See the [district settings, assumptions and repeatable review](CITY_REBUILD.md).
 - [x] Refine Collection yaw and inspect its lettering at 1920 × 816 at 42 seconds.
 - [x] Check the turn timing at 45–47 s and clear supports from Fleet Hall and smaller storefront lettering at 42 s.
 - [x] Check the revised 51–56 s passenger aim and lens against five gameplay keys and inspect the wide camera at six times.
-- [~] Match the station reveal at 54 s. The approach rings have been resized. The first still reads slightly large at 54 s and Collection crowds the left approach. Check against local sign assets when available.
+- [~] Match the station reveal at 54 s. The approach rings have been resized. The first still reads slightly large at 54 s. Collection clears the approach but sits too far left at 45 s. Check against local sign assets when available.
 - [x] Benchmark the [geometry and draft previews](DIRECTOR.md#fast-city-previews) and inspect the ride with the district signs hidden.
+- [x] Keep the illuminated collar visible at 64 s and verify the crossing time and hull gap at 120 Hz.
+- [ ] Match the illuminated door, raised poster and brass trim behind the collar at 65–68 s.
 - [~] Refine the entrance. Check collar depth, the illuminated inscription and docking artwork with and without local assets.
 - [~] Tune distance haze and searchlight output. Check the light in motion at delivery resolution.
 - [x] Delay station illumination until the approach. Verify the off, ramp and full states in [check_lighting.py](../director/check_lighting.py).

@@ -29,6 +29,8 @@ The [station](../src/entrance.h) adds three recessed seals, clamp heads, fluted 
 
 ## Lighting the approach
 
+The arrival mesh has a continuous green light guide on the inner bevel, warm perimeter lamps and dimmer seals inside the bore. The outer inscription hoop shares a material with the seals, so the shader uses depth along the station axis to limit the green spill. The light under the posters uses `dockLight` at 2.4 to preserve the artwork.
+
 Use the same time in both lenses. The station lighting multiplier follows the ride clock before the original per-arch and lamp cues are applied to the image. In the extended edit the transition begins at frame 1836 and finishes at 1932. Geometry stays in the scene, so external lights can still reveal silhouettes. The timing applies to both local and fallback ARCH materials.
 
 The statue has two cool directional accents weighted by surface orientation and height. Searchlight power falls by up to 85 percent as the beam centers on the face at close range. The halo pass reduces scattering when the camera is near the statue. This affects nearby background highlights as well. The onboard exposure at 22.7 s is 0.26. Camera positions and the vehicle route are independent of these settings.
@@ -83,13 +85,13 @@ Bella Mia’s has two physical signs. The smaller wall sign faces the crossing a
 
 The gallery shaft fades in over 8.5–23.5 m of viewing distance. This limits the bright veil when the sphere passes close to the shaft. Tune `galleryLight` against both the walkway at 31 seconds and the storefronts at 42 seconds.
 
-Set `production.ride.district.collectionYaw` in `shots/arrival.json` to rotate the Collection sign in degrees around its vertical axis. The accepted range is −40° to 60°. The current shot uses −20°. Omitting the key gives 48°, close to the previous bearing. The lettering and frame tilt together, and the steel stays keep their anchors on the backing. After changing the angle, run `python3 director/check_district.py` and preview 39, 42, 45, 47 and 54 seconds. The 54-second view checks the left edge of the station approach.
+Set `production.ride.district.collectionYaw` in `shots/arrival.json` to rotate the Collection sign in degrees around its vertical axis. The accepted range is −40° to 60°. The current shot uses 32° at the revised mounting point (−315, 360, −283). Omitting the key gives 48°, close to the previous bearing. The lettering and frame tilt together, and the steel stays keep their anchors on the backing. After changing the angle, run `python3 director/check_district.py` and preview 39, 42, 45, 47 and 54 seconds. The 54-second view checks the left edge of the station approach.
 
 
 ### Station approach check
 
 The director uses radii of 6.5, 6.1 and 5.8 m on the three approach arches. The 6.5 m final ring retains the original imported letter scale. Both ride views share this mesh. The legacy 63-second shot retains its own optical sizing.
 
-After `make director` and `make check-descent`, run `python3 director/check_station.py`. This passes the sampled city-space path to the descent test at 120 Hz from 51 s through the last key. It checks the shortest distance from the 2.4 m spherical hull envelope to the procedural station triangles. It excludes the external OBJ and protruding hull fittings.
+After `make director` and `make check-descent`, run `python3 director/check_station.py`. This passes the sampled city-space path to the descent test at 120 Hz from 51 s through the last key. It checks the shortest distance from the 2.4 m spherical hull envelope to the procedural station triangles. It also checks that depth decreases from 60 through 68 s and the vehicle crosses the collar plane between 64 and 66 s. It excludes the external OBJ and protruding hull fittings.
 
 Compare the lettering and apparent ring widths using `python3 director/compare_arrival.py /path/to/36692.mp4 --range 51 60.4 --width 320`. Use `--motion` to review the handoffs.

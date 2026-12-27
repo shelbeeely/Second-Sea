@@ -54,12 +54,12 @@ if district.get("reveal"):
     # Project the rolled panel and include the two steel stays to the backing.
     yaw = math.radians(district.get("collectionYaw", 48))
     c, s = math.cos(yaw), math.sin(yaw)
-    corners = [(-271+c*u+s*w, -310-s*u+c*w) for u in (-28,28) for w in (-5,1)]
+    corners = [(-315+c*u+s*w, -283-s*u+c*w) for u in (-28,28) for w in (-5,1)]
     def extent(values):
         return min(values), max(values)
     clearance("Fine art", [[extent([x for x,_ in corners]), (336,384),
                              extent([z for _,z in corners])],
-                            [(-299,-252),(355,365),(-352,-294)]])
+                            [(-342,-264),(353,367),(-352,-263)]])
     clearance("Theater", [[(-246,-93),(-70,325),(-318,-300)],
                           [(-166,-93),(324,485),(-335,-303)],
                           [(-314,-244),(-70,412),(-359,-343)]])

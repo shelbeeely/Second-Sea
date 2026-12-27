@@ -25,7 +25,7 @@ struct Entrance : Landmarks {
     static constexpr float EDGE=.66f;                       // half the height of the plate they stand on, by theirs
     static constexpr float HOLE=36,LAMPS=53;                // the radius of the way in, and of the ring of lamps
     static constexpr int BULBS=11;
-    enum Part {LETTER=0,STEEL=10,DARK=14,CARVED=15,STONE_=20,GRILLE=21,DISC=22,RELIEF=23,LOUNGE=25,LIFT=26,CHAMBER=30,POSTER=31,STRING=34,LAMP=40};
+    enum Part {LETTER=0,STEEL=10,DARK=14,CARVED=15,SEAL_LIGHT=17,STONE_=20,GRILLE=21,DISC=22,RELIEF=23,LOUNGE=25,LIFT=26,CHAMBER=30,POSTER=31,STRING=34,LAMP=40};
     static V ahead(){return norm(LENS-RIM);}
     static V side(){return norm(cross(V{0,1,0},ahead()));}
     static V top(){return cross(ahead(),side());}
@@ -97,6 +97,9 @@ struct Entrance : Landmarks {
         b.id=DISC;b.ball({0,57,-3},9.5f,20);{vector<V> p;for(int i=0;i<=28;i++)p.push_back({10.5f*sinf(TAU*i/28),57+10.5f*cosf(TAU*i/28),2});b.tube(p,1.4f,-1,7);}
         write(b,"R",{0,57,7},10,1.1f,DISC,0);if(!replaceFinal){write(b,"AD",{-30,57,-3},7.5f,.7f,CARVED+1,0);write(b,"IDEM",{32,57,-3},7.5f,.7f,CARVED+1,0);}
         if(replaceFinal){
+            // Frosted light guide on the inner bevel, clear of the bore and type.
+            b.id=SEAL_LIGHT;
+            round_(H+3.5f,0,TAU,5.4f,1.15f,96);
             // Recessed concentric seals, with clamp heads outside the clear bore.
             for(int depth : {-8,-21,-35}){
                 b.id=STEEL+3;

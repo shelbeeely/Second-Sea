@@ -376,11 +376,12 @@ struct Shader {
                 float x=dot(to,Entrance::side()),y=dot(to,Entrance::top());
                 float spark=bell((g.seconds-57.46f)*11)*bell((x-34)/7)*bell((y-54)/8);
                 base={.12f,.16f,.13f};
-                emit=V{.40f,.55f,.38f}*(.15f+.52f*g.arch[3]*g.inscription[3])+V{.35f,.80f,1}*(12*spark);
+                emit=V{1.f,.91f,.49f}*(.05f+2.1f*g.arch[3]*g.inscription[3])+V{.35f,.80f,1}*(12*spark);
             }
             else if(id<4){base=V{.20f,.19f,.15f};emit=V{1,.90f,.56f}*(2.7f*g.arch[id]*g.inscription[id])+V{.020f,.030f,.026f};}
             else if(id<14){base=V{.085f,.10f,.10f}*(1+.5f*wear);metal=.5f;gloss=.6f;power=30;emit=V{.42f,.72f,.60f}*(.20f*g.arch[id-10]*(.4f+.6f*abs(dot(n,d))))+thrown*.35f;}
             else if(id==14){base=V{.022f,.026f,.026f};gloss=.25f;emit=thrown*.18f;}
+            else if(id==Entrance::SEAL_LIGHT)emit=V{.48f,1.f,.72f}*(open*10.f);
             else if(id==15){base=V{.16f,.175f,.165f}*(1+.7f*wear);emit=thrown*((.07f+.42f*abs(n.z))*(1+.8f*wear));gloss=.12f;}
             else if(id==16){base=V{.34f,.36f,.32f};metal=.4f;gloss=.5f;emit=thrown*.7f+V{.34f,.42f,.32f}*open;}
             else if(id==23){base=V{.34f,.25f,.11f};metal=.8f;gloss=.7f;power=30;emit=V{.30f,.21f,.075f}*(open*(.30f+.45f*clamp(n.z)+.25f*wear));}
@@ -421,11 +422,22 @@ struct Shader {
             else emit=V{1,.70f,.32f}*(1.1f+1.6f*open);
             if(g.arrival>0){
                 if(id==16||id==20||id==22)emit+=V{.043f,.105f,.082f}*g.arrival;
-                if(id==13)emit+=V{.29f,.48f,.52f}*g.arrival;
+                if(id==13){
+                    // Only the recessed seals share the green dock light. The
+                    // outer lettering hoop has the same material ID.
+                    float depth=dot(to,Entrance::ahead());
+                    if(depth<0)emit+=V{.51f,1.f,.69f}*(g.arrival*open*3.8f*expf(depth/14));
+                }
                 if(id==16)emit*=1-.88f*g.arrival;
                 if(id==30)emit*=1-.85f*g.arrival;
                 if(id>=31&&id<40)emit*=1+g.arrival*1.7f;
-                if(id==40)emit=mix(emit,V{.16f,.39f,.20f}*(.5f+.5f*wear),g.arrival*ss(57.65f,57.9f,g.seconds));
+                if(id==40)emit=mix(emit,V{1.f,.81f,.34f}*(open*(4.8f+wear)),g.arrival);
+                if(id==15||id==16){
+                    float axial=dot(to,Entrance::ahead());
+                    float radius=sqrtf(max(0.f,far*far-axial*axial));
+                    // Spill from the inner seal across the raised bronze lip.
+                    emit+=V{.48f,1.f,.65f}*(g.arrival*open*1.6f*expf(-sq((radius-39)/6)-sq((axial-5)/14)));
+                }
                 if(id==14||id==3){
                     float dx=dot(to,Entrance::side())-34,dy=dot(to,Entrance::top())-54;
                     emit+=V{.22f,.62f,1}*(g.arrival*1.8f*bell((g.seconds-57.46f)*11)*bell(dx/9)*bell(dy/11));

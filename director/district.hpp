@@ -141,7 +141,7 @@ inline void theaterFronts(Builder &b, float artYaw) {
     b.k=1;
 
     // The art dealer projects over the street in front of the walking figure.
-    b.O={-271,360,-310};b.yaw(artYaw*PI/180);b.k=.82f;
+    b.O={-315,360,-283};b.yaw(artYaw*PI/180);b.k=.82f;
     // Keep the steelwork attached to the fixed backing as the blade turns.
     const V right=b.X;
     b.X=right*cosf(.18f)+V{0,sinf(.18f),0};
