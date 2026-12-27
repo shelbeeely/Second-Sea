@@ -186,7 +186,7 @@ inline void theaterMarquee(Builder &b, float foundation) {
 }
 
 // Reuse the city's stepped tower generator so distant floors share the same scale.
-inline void buildDistrict(Builder &b, const J &district) {
+inline void buildDistrict(Builder &b, const J &district, bool signs=true) {
     if (district.value("reveal",false)) {
 
         // A broken rock shoulder on the left of the descending vehicle.
@@ -224,36 +224,38 @@ inline void buildDistrict(Builder &b, const J &district) {
         b.id=0;
         const float artYaw=district.value("collectionYaw",48.f);
         require(artYaw>=-40 && artYaw<=60,"invalid Collection sign yaw");
-        theaterFronts(b,artYaw);
-        // A projecting marquee with a walking figure in warm glass tubing.
-        b.mat=IRON;
-        b.O={-184,94,-127};b.k=.72f;
-        b.box(-175,-107,324,437,-315,-304,1);
-        b.mat=NEON;b.id=6*64;
-        auto line=[&](vector<V> path){ b.tube(path,.94f,.94f,8); };
-        line({{-168,335,-302},{-144,375,-302},{-117,341,-302},{-124,337,-302},
-              {-145,361,-302},{-161,331,-302},{-168,335,-302}});
-        line({{-145,375,-302},{-138,403,-302},{-130,400,-302},{-136,365,-302}});
-        line({{-166,380,-302},{-155,400,-302},{-137,402,-302},{-121,387,-302},{-110,404,-302}});
-        vector<V> head;
-        for(int i=0;i<=24;i++)head.push_back({-132+8*cosf(TAU*i/24),416+8*sinf(TAU*i/24),-302});
-        line(head);
-        // Brim, cuff and jacket lapels.
-        line({{-145,421,-302},{-120,421,-302}});
-        line({{-140,422,-302},{-138,429,-302},{-126,429,-302},{-124,422,-302}});
-        line({{-150,400,-302},{-143,385,-302},{-136,402,-302}});
-        line({{-163,386,-302},{-158,383,-302}});
-        line({{-116,400,-302},{-110,396,-302}});
-        b.mat=IRON;
-        b.box(-174,-108,319,325,-315,-304,1);
-        b.k=1;b.O={};
-        b.mat=IRON;b.id=0;
-        for(int x : {-266,-258}){
-            b.box(x-2,x+2,-70,327,-355,-349,.35f);
-            b.tube({{float(x),242,-352},{float(x),303,-347}},1.3f,1.3f,6);
+        if (signs) {
+            theaterFronts(b,artYaw);
+            // A projecting marquee with a walking figure in warm glass tubing.
+            b.mat=IRON;
+            b.O={-184,94,-127};b.k=.72f;
+            b.box(-175,-107,324,437,-315,-304,1);
+            b.mat=NEON;b.id=6*64;
+            auto line=[&](vector<V> path){ b.tube(path,.94f,.94f,8); };
+            line({{-168,335,-302},{-144,375,-302},{-117,341,-302},{-124,337,-302},
+                  {-145,361,-302},{-161,331,-302},{-168,335,-302}});
+            line({{-145,375,-302},{-138,403,-302},{-130,400,-302},{-136,365,-302}});
+            line({{-166,380,-302},{-155,400,-302},{-137,402,-302},{-121,387,-302},{-110,404,-302}});
+            vector<V> head;
+            for(int i=0;i<=24;i++)head.push_back({-132+8*cosf(TAU*i/24),416+8*sinf(TAU*i/24),-302});
+            line(head);
+            // Brim, cuff and jacket lapels.
+            line({{-145,421,-302},{-120,421,-302}});
+            line({{-140,422,-302},{-138,429,-302},{-126,429,-302},{-124,422,-302}});
+            line({{-150,400,-302},{-143,385,-302},{-136,402,-302}});
+            line({{-163,386,-302},{-158,383,-302}});
+            line({{-116,400,-302},{-110,396,-302}});
+            b.mat=IRON;
+            b.box(-174,-108,319,325,-315,-304,1);
+            b.k=1;b.O={};
+            b.mat=IRON;b.id=0;
+            for(int x : {-266,-258}){
+                b.box(x-2,x+2,-70,327,-355,-349,.35f);
+                b.tube({{float(x),242,-352},{float(x),303,-347}},1.3f,1.3f,6);
+            }
+            // Cantilever the far end over the street to clear Fleet Hall below.
+            b.tube({{-266,272,-352},{-304,296,-352}},1.6f,1.6f,8);
         }
-        // Cantilever the far end over the street to clear Fleet Hall below.
-        b.tube({{-266,272,-352},{-304,296,-352}},1.6f,1.6f,8);
         b.mat=STONE;
     }
     uint32_t id = 47120;

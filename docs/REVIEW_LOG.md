@@ -598,3 +598,9 @@ A two-part bathysphere smoke test at 320 pixels internal width delivered 31 pict
 ### Regression scheduling
 
 The reusable test workflow shares the render bake. Local checks covered both manual choices and eight file categories for both push and pull request events. Both cut plans passed. A dry run of Make confirmed that the regression job skips the bake prerequisite. Confirm both package gates on hosted runners.
+
+### Station framing and director previews
+
+Compared the passenger camera at 51, 54, 55.8, 56 and 57.4 ride seconds with 36692.mp4 at +270.3 seconds. Also checked a 26-frame 4 fps comparison and six wide frames from 53.5 to 56 s. The new 54 s target and 99° vertical lens put the first inscription right of center and leave more room for Fleet Hall. The arch still spans too much of the image. Collection and the walker linger on the left, a dark foreground block occludes the approach around 52 s, and the rendered water has less depth separation than the capture. Review the wide lens distortion in a full-size pass. Vehicle position, source clock and wide lens are unchanged. The vehicle turns with the new passenger aim. District clearance results were identical over 1,735 samples. This pass used procedural assets.
+
+Measured eight warm session frames from just after 54 s with seven OpenMP threads. Geometry averaged 15.3 fps visible and 16.3 fps hidden after bypassing the unused caustics map. Two warm draft frames with signs hidden averaged 3.1 fps. Startup took about 3 s for geometry and 10.5 s for draft. These short headless measurements exclude GUI costs. The preview smoke test confirmed sign visibility changes and identical raw frame 1908 with and without preview variables.

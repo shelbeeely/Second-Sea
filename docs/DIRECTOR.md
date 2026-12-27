@@ -27,6 +27,27 @@ ffmpeg -y -i build/city.ppm build/city.png
 
 If system headers are unavailable, install `nlohmann_json` in the active Python environment before building. The Makefile detects its include directory. The native CLI needs no display, network access or MCP. Layout works immediately. Production also needs the solver cache below.
 
+## Fast city previews
+
+After the bake, use the arrival shot for freecam with the actual ride geometry. Run from the repository root.
+
+```sh
+python3 director/freecam.py shots/arrival.json --preview geometry --hide-signs
+python3 director/freecam.py shots/arrival.json --preview draft
+SECOND_SEA_PREVIEW=geometry SECOND_SEA_HIDE_SIGNS=1 build/director shots/arrival.json preview build/lock.ppm 54
+SECOND_SEA_PREVIEW=draft build/director shots/arrival.json session
+```
+
+Send one JSON request per line in a session, for example `{"op":"preview","time":54,"output":"build/54.ppm"}`. Keep the process open to reuse the scene. Restart it to change presets.
+
+- **geometry** uses a 160 × 68 depth-shaded view of the city meshes used for picking. Use it for framing, occlusion and spacing. It skips caustics, cinematic shading, particles, port mask and optical effects. The wide film camera retains its composite renderer.
+- **draft** uses 320 × 136 with one city sample, no reflection samples and no extra close façade detail. Check the light and haze here. Use full quality for final lettering, reflections and edge checks.
+- **--hide-signs** removes the four mounted sign assemblies and their supports, theater storefront displays and neon walker in ride previews. The station inscription stays visible. Use it independently of either preset. These switches do not load replacement meshes.
+
+Omit the flags and unset both environment variables to return to the authored settings. Delivery commands `raw`, `raw60` and `rawvfr` ignore the preview environment. Run `python3 director/check_preview.py` to check the modes and compare a delivery frame byte for byte.
+
+For focused reference checks, run `python3 director/compare_arrival.py /path/to/36692.mp4 --range 51 57.4 --width 320`. Add `--motion` for a 4 fps comparison over just that interval. The comparison script controls its own resolution and sampling.
+
 ## Direct the original film
 
 Run `make bake` once after installing the [film dependencies](../README.md#build-on-linux-or-wsl2). The same Blender physics, sky cache and procedural score serve both executables. A shot JSON edit requires no compilation or physics regeneration. These examples use the production renderer.

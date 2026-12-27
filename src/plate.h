@@ -187,7 +187,7 @@ struct Plate : Canvas {
     V dark=rgb(0x06111d),haze;
     float squall;                 // how much light the storm throws on everything just now
     Pyramid arc,halo;             // the channel of the strike that burns now, alone, and its glow in the cloud
-    Plate(float sample,int width,const std::string& dir,bool sea=false,bool pixel=false,int as=-1):Canvas(width,pixel),c(sample,sea,as),cache(dir),dive(c.t){
+    Plate(float sample,int width,const std::string& dir,bool sea=false,bool pixel=false,int as=-1,bool caustics=true):Canvas(width,pixel),c(sample,sea,as),cache(dir),dive(c.t){
         const int f=c.frame;
         const float phase=sample-f;
         char buf[64];
@@ -208,7 +208,7 @@ struct Plate : Canvas {
             ocean.load(surface,c.t);
         }
         squall=stormlight(c.t);
-        if(c.shot>1)net.build(c.t*.9f);
+        if(caustics&&c.shot>1)net.build(c.t*.9f);
         if(c.size>0)cam=c.view();
         if(c.shot==6)day=mix(1.f,.26f,ss(36.6f,39,c.t)*ss(56.5f,52,c.t));
         stage();

@@ -37,7 +37,9 @@ See the [district settings, assumptions and repeatable review](CITY_REBUILD.md).
 - [x] Reduce the walking figure, add Collection, Fine Art and two lower storefronts, and reduce short-range haze.
 - [x] Refine Collection yaw and inspect its lettering at 1920 × 816 at 42 seconds.
 - [x] Check the turn timing at 45–47 s and clear supports from Fleet Hall and smaller storefront lettering at 42 s.
-- [ ] Match the station reveal at 54 s. The entrance fills the passenger view earlier than in the capture.
+- [x] Check the revised 51–56 s passenger aim and lens against five gameplay keys and inspect the wide camera at six times.
+- [~] Match the station reveal at 54 s. The first arch remains oversized and the Collection sign crowds the left approach. Check against local sign assets when available.
+- [x] Benchmark the [geometry and draft previews](DIRECTOR.md#fast-city-previews) and inspect the ride with the district signs hidden.
 - [~] Refine the entrance. Check collar depth, the illuminated inscription and docking artwork with and without local assets.
 - [~] Tune distance haze and searchlight output. Check the light in motion at delivery resolution.
 - [x] Delay station illumination until the approach. Verify the off, ramp and full states in [check_lighting.py](../director/check_lighting.py).

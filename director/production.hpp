@@ -44,7 +44,7 @@ struct Framing {
 struct Production {
     string mode;
     int first, returnFrames, reflectionSamples;
-    bool composite, importedLetters=false;
+    bool composite, importedLetters=false, hideSigns=false, geometryPreview=false;
     float facadeScale, floorHeight;
     J ride;
     ::Mesh bridge, station, mounted[4];
@@ -57,6 +57,8 @@ struct Production {
     explicit Production(const J &scene, const fs::path &root) {
         auto p = scene.value("production", J::object());
         mode = p.value("mode", "layout");
+        hideSigns = p.value("hideSigns", false);
+        geometryPreview = p.value("geometryPreview", false);
         reflectionSamples = p.value("reflectionSamples", mode == "city" || mode == "match" ? 1 : 0);
         require(reflectionSamples >= 0 && reflectionSamples <= 8, "reflectionSamples must be 0..8");
         floorHeight = p.value("floorHeightMetres", 3.2f);
@@ -97,7 +99,7 @@ struct Production {
                 if (ride.contains("district")) {
                     buildArcade(builder, a, b, ride.at("district").value("reveal", false));
                     builder.walls = &districtWalls;
-                    buildDistrict(builder, ride.at("district"));
+                    buildDistrict(builder, ride.at("district"), !hideSigns);
                 } else {
                     ::World::transit(builder, a, b, 803);
                 }
@@ -114,7 +116,7 @@ struct Production {
                 }
                 for (auto &v : ride.at("signs"))
                     (void)vec(v);
-                if (ride.contains("signBaseY")) {
+                if (!hideSigns && ride.contains("signBaseY")) {
                     float bases[4];
                     for (int k=0;k<4;k++) {
                         bases[k]=ride.at("signBaseY").get<float>()-vec(ride.at("signs")[k]).y;
@@ -205,7 +207,9 @@ struct Production {
                 "run make bake first");
         if (cloud.data.empty())
             cloud.data = readData<V>(cache + "/sky.bin", Cloud::W * Cloud::H);
-        Plate plate(sampleClock(index), frame.w, cache);
+        const bool geometryOnly = geometryPreview && !observer && mode=="city" && !composite &&
+                                  req.at("op") != "pick" && req.at("op") != "raw";
+        Plate plate(sampleClock(index), frame.w, cache, false, false, -1, !geometryOnly);
         plate.shutterScale = req.value("shutterScale", 1.f);
         plate.rig.dockArt = !station.face.empty();
         plate.rig.reflections = reflectionSamples;
@@ -261,7 +265,13 @@ struct Production {
             plate.dressCity = [&](Scene &s) {
                 if (!bridge.face.empty())
                     s.all.push_back(::Instance::turned(bridge));
-                if (ride.contains("signs"))
+                if (hideSigns) {
+                    s.all.erase(std::remove_if(s.all.begin(), s.all.end(), [](const ::Instance &i) {
+                        for (const auto &word : sights().word)
+                            if (i.mesh == &word) return true;
+                        return false;
+                    }), s.all.end());
+                } else if (ride.contains("signs"))
                     for (auto &i : s.all)
                         for (int k = 0; k < 4; k++)
                             if (i.mesh == &sights().word[k])
@@ -311,6 +321,27 @@ struct Production {
             detail.build(extra, view.eye, facadeScale, plate.rig.floorPitch, districtWalls);
             Pod pod;
             pod.place(plate, extra);
+            // Inspect the same BVHs as picking, without the lighting or post passes.
+            if (geometryOnly) {
+                plate.addSkyline(extra);
+                #pragma omp parallel for schedule(dynamic, 2)
+                for (int y=0; y<frame.h; ++y) for (int x=0; x<frame.w; ++x) {
+                    V ray = view.ray((x+.5f)*plate.px, (y+.5f)*plate.px);
+                    Hit hit;
+                    V color{10,24,34};
+                    if (extra.nearest(view.eye, ray, hit)) {
+                        const auto &obj = extra.all[hit.inst];
+                        const auto &skin = obj.mesh->skin[hit.tri];
+                        V normal = obj.grown(skin.n[0]*(1-hit.u-hit.v)+skin.n[1]*hit.u+skin.n[2]*hit.v);
+                        float light = .24f + .76f*abs(dot(normal,V{.36f,.80f,.48f}))/max(.0001f,length(normal));
+                        V base = skin.mat==NEON || skin.mat==GLOW ? V{250,190,90} : V{170,218,230};
+                        color = mix(color,base*light,500.f/(500.f+hit.t));
+                    }
+                    size_t i = 3*(y*frame.w+x);
+                    frame.image[i]=color.x; frame.image[i+1]=color.y; frame.image[i+2]=color.z;
+                }
+                return {{"renderer","geometry"}, {"frame",index}};
+            }
             if (req.at("op") == "pick") {
                 require(!composite, "pick requires an isolated city camera");
                 int x = req.at("x"), y = req.at("y");

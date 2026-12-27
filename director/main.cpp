@@ -5,8 +5,28 @@ struct Shot {
     World world;
     Stream stream;
     Production production;
-    explicit Shot(fs::path file)
-        : scene(read(file)), world(scene, file.parent_path()), production(scene, file.parent_path()) {
+    static J settings(const fs::path &file, bool preview) {
+        J config = read(file);
+        if (!preview || !config.contains("production")) return config;
+        auto &prod = config["production"];
+        if (prod.value("mode", "") != "city") return config;
+        if (const char *quality = std::getenv("SECOND_SEA_PREVIEW")) {
+            string preset(quality);
+            require(preset == "draft" || preset == "geometry", "expected draft or geometry");
+            prod["citySamples"] = 1;
+            prod["reflectionSamples"] = 0;
+            prod["facadeScale"] = 0;
+            prod["geometryPreview"] = preset == "geometry";
+            int width = preset == "geometry" ? 160 : 320;
+            config["render"]["width"] = width;
+            config["render"]["height"] = width * 408 / 960;
+        }
+        if (const char *hide = std::getenv("SECOND_SEA_HIDE_SIGNS"))
+            prod["hideSigns"] = string(hide) == "1";
+        return config;
+    }
+    explicit Shot(fs::path file, bool preview)
+        : scene(settings(file, preview)), world(scene, file.parent_path()), production(scene, file.parent_path()) {
         if (production.mode != "layout") {
             auto &r = scene.at("render");
             // Production uses the original light rig and geometry, not layout shading.
@@ -360,8 +380,8 @@ int main(int argc, char **argv) {
                          "T|pick X Y [T]|preview OUT.ppm [T]|sequence DIR|session|live|rawvfr FIRST END WIDTH TICKS\n";
             return argc == 2 ? 0 : 1;
         }
-        Shot shot(argv[1]);
         string cmd = argv[2];
+        Shot shot(argv[1], cmd == "preview" || cmd == "live" || cmd == "session" || cmd == "pick");
         auto arg = [&](int i) {
             require(i < argc, "missing argument");
             return string(argv[i]);

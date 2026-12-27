@@ -3,7 +3,7 @@ import json
 import math
 from pathlib import Path
 import subprocess
-import sys
+import os
 import time
 import tkinter as tk
 
@@ -92,9 +92,21 @@ class Viewer:
             raise RuntimeError("director exited, check shot and asset paths")
         w, h = map(int, header[1].split())
         self.image = tk.PhotoImage(data=b"".join(header)+stream.read(w*h*3), format="PPM")
+        if os.environ.get("SECOND_SEA_PREVIEW"):
+            self.image = self.image.zoom(max(1, 960 // w))
         self.screen.configure(image=self.image)
         self.window.after(1, self.tick)
 
 
 if __name__ == "__main__":
-    Viewer(Path(sys.argv[1] if len(sys.argv) > 1 else "shots/descent.json"))
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument("shot", nargs="?", type=Path, default=Path("shots/descent.json"))
+    parser.add_argument("--preview", choices=["geometry", "draft"])
+    parser.add_argument("--hide-signs", action="store_true")
+    args = parser.parse_args()
+    if args.preview:
+        os.environ["SECOND_SEA_PREVIEW"] = args.preview
+    if args.hide_signs:
+        os.environ["SECOND_SEA_HIDE_SIGNS"] = "1"
+    Viewer(args.shot)

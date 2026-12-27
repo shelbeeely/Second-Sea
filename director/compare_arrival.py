@@ -2,6 +2,7 @@
 import argparse
 import json
 import math
+import os
 from pathlib import Path
 import subprocess as sp
 
@@ -11,7 +12,11 @@ parser.add_argument("--offset", type=float, help="Reference seconds at ride zero
 parser.add_argument("--width", type=int, default=480)
 parser.add_argument("--full", action="store_true", help="Keep production sampling and facade detail")
 parser.add_argument("--motion", action="store_true", help="Compare the full ride at 4 fps")
+parser.add_argument("--range", dest="span", nargs=2, type=float, metavar=("START", "END"),
+                    help="Review only these ride seconds")
 args = parser.parse_args()
+# This tool specifies its own dimensions and quality for the matching crop.
+os.environ.pop("SECOND_SEA_PREVIEW", None)
 if not args.video.is_file():
     parser.error("reference video not found")
 if args.width % 8 or not 160 <= args.width <= 7680:
@@ -25,7 +30,11 @@ shot = Path("shots/arrival.json")
 config = json.loads(shot.read_text())
 duration = float(sp.check_output(["ffprobe", "-v", "error", "-select_streams", "v:0",
     "-show_entries", "stream=duration", "-of", "csv=p=0", args.video], text=True))
-if offset + config["keys"][-1]["time"] > duration + .05:
+last = config["keys"][-1]["time"]
+start, end = args.span or (0, last)
+if not 0 <= start < end <= last:
+    parser.error("range must be inside the ride")
+if offset + end > duration + .05:
     parser.error("reference ends before the ride finishes at this offset")
 prod = config["production"]
 prod["ride"]["view"] = "passenger"
@@ -39,15 +48,15 @@ config["render"].update(width=args.width, height=h)
 settings = out / "preview.json"
 settings.write_text(json.dumps(config))
 if args.motion:
-    count = math.ceil(config["keys"][-1]["time"] * 4)
-    requests = [json.dumps(dict(op="preview", time=i / 4, output=str(out / f"ride{i:04d}.ppm")))
+    count = math.ceil((end-start) * 4)
+    requests = [json.dumps(dict(op="preview", time=start + i / 4, output=str(out / f"ride{i:04d}.ppm")))
                 for i in range(count)]
     with (out / "motion.log").open("w") as log:
         sp.run(["build/director", settings, "session"], input="\n".join(requests)+"\n",
                text=True, stdout=log, check=True)
     graph = (f"[0:v]fps=4,scale={2*w}:{2*h},setsar=1[a];"
              f"[1:v]crop={w}:{h},scale={2*w}:{2*h},setsar=1[b];[a][b]hstack=shortest=1")
-    sp.run(["ffmpeg", "-loglevel", "error", "-y", "-ss", str(offset), "-i", args.video, "-framerate", "4",
+    sp.run(["ffmpeg", "-loglevel", "error", "-y", "-ss", str(offset+start), "-i", args.video, "-framerate", "4",
             "-i", out / "ride%04d.ppm", "-filter_complex", graph, "-frames:v", str(count),
             "-an", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "16", out / "motion.mp4"], check=True)
     raise SystemExit
@@ -56,6 +65,8 @@ requests = []
 pairs = []
 for i, key in enumerate(config["keys"]):
     t = key["time"]
+    if not start <= t <= end:
+        continue
     base = out / f"{i:02d}"
     ppm = base.with_suffix(".ppm")
     ppm.unlink(missing_ok=True)
@@ -63,6 +74,8 @@ for i, key in enumerate(config["keys"]):
     ref.unlink(missing_ok=True)
     requests.append(json.dumps(dict(op="preview", time=t, output=str(ppm))))
     pairs.append((t, ref, ppm))
+if not pairs:
+    parser.error("no camera keys in range, try --motion")
 with (out / "render.log").open("w") as log:
     sp.run(["build/director", settings, "session"], input="\n".join(requests)+"\n",
            text=True, stdout=log, check=True)
