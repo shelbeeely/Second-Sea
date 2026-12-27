@@ -191,6 +191,8 @@ No typeface is on screen now: the title is the owner's logo, and the line under 
 - [x] Add Pixel-specific 24 fps and 60 fps delivery presets and distributed render parts.
 - [x] Add dedicated phone-speaker compensation and a separate headphone stereo track.
 - [x] Add HEVC Main 10 / HDR10 PQ encoding with BT.2020 signalling and mastering-display metadata.
+- [x] Add native PixelVFR cadence schedules and verify 24/60/120 fps timestamps in a short HDR encode.
+- [ ] Verify full PixelVFR delivery, 120 fps playback and power use on Pixel 10.
 - [ ] Pass the complete GitHub Actions Pixel 24 fps render, encode and validation.
 - [ ] Pass the complete GitHub Actions native Pixel60 render and HDR validation.
 - [ ] Inspect actual encoded luminance, colour metadata, frame count, audio layout and synchronization.

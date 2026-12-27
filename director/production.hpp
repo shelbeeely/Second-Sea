@@ -206,6 +206,7 @@ struct Production {
         if (cloud.data.empty())
             cloud.data = readData<V>(cache + "/sky.bin", Cloud::W * Cloud::H);
         Plate plate(sampleClock(index), frame.w, cache);
+        plate.shutterScale = req.value("shutterScale", 1.f);
         plate.rig.dockArt = !station.face.empty();
         plate.rig.reflections = reflectionSamples;
         Facades detail;

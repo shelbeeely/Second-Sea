@@ -25,8 +25,8 @@ def run(*args):
     subprocess.run([str(x) for x in args], check=True)
 
 
-def encode(source, output, speakers, headphones, surround, rate=24):
-    if rate not in (24, 60):
+def encode(source, output, speakers, headphones, surround, rate=24, timing=None):
+    if not timing and rate not in (24, 60):
         raise ValueError("Pixel delivery supports 24 or 60 fps")
     # The renderer's SDR output is Rec.709. Decode it to linear light, put its white at the
     # 2,000 nits the display is mastered for, convert primaries to BT.2020 and encode as PQ.
@@ -41,7 +41,9 @@ def encode(source, output, speakers, headphones, surround, rate=24):
         f"master-display={MASTER_DISPLAY}"
     )
     video = next(s for s in probe(source)["streams"] if s["codec_type"] == "video")
-    if video["avg_frame_rate"] != f"{rate}/1":
+    if timing:
+        timing.verify(source)
+    elif video["avg_frame_rate"] != f"{rate}/1":
         raise ValueError(f"Pixel{rate} requires a native {rate} fps reference")
     comment = f"{DISCLAIMER} Not for sale or monetization. {CREDIT}"
     run(
@@ -55,6 +57,7 @@ def encode(source, output, speakers, headphones, surround, rate=24):
         "-color_primaries", "bt2020", "-color_trc", "smpte2084",
         "-colorspace", "bt2020nc", "-color_range", "tv",
         "-fps_mode:v", "passthrough",
+        *(timing.mux_args() if timing else []),
         "-c:a:0", "flac", "-sample_fmt:a:0", "s32",
         "-bits_per_raw_sample:a:0", "24",
         "-c:a:1", "flac", "-sample_fmt:a:1", "s32",
@@ -87,22 +90,24 @@ def probe(path):
     return json.loads(raw)
 
 
-def validate(path, rate=24, source_frames=film.FRAMES):
+def validate(path, rate=24, source_frames=film.FRAMES, timing=None):
     # Decode every stream, not merely the first/default audio track.
     run("ffmpeg", "-nostdin", "-v", "error", "-xerror", "-i", path,
         "-map", "0:v:0", "-map", "0:a", "-f", "null", "-")
     info = probe(path)
     video = next(s for s in info["streams"] if s["codec_type"] == "video")
     audio = [s for s in info["streams"] if s["codec_type"] == "audio"]
-    expected_frames = (source_frames * rate + film.FPS - 1) // film.FPS
+    if timing:
+        timing.verify(path)
+    expected_frames = len(timing.ticks) if timing else (source_frames * rate + film.FPS - 1) // film.FPS
     actual = (
-        int(video["width"]), int(video["height"]), video["avg_frame_rate"],
+        int(video["width"]), int(video["height"]), None if timing else video["avg_frame_rate"],
         int(video.get("nb_read_frames", video.get("nb_frames", 0))),
         video["codec_name"], video["profile"], video["pix_fmt"],
         video.get("color_transfer"), video.get("color_primaries"), video.get("color_space"),
     )
     expected = (
-        WIDTH, HEIGHT, f"{rate}/1", expected_frames, "hevc", "Main 10",
+        WIDTH, HEIGHT, None if timing else f"{rate}/1", expected_frames, "hevc", "Main 10",
         "yuv420p10le", "smpte2084", "bt2020", "bt2020nc",
     )
     if actual != expected:

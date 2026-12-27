@@ -12,7 +12,7 @@ Choose the camera and edit independently of the quality preset.
 | `bathysphere` | Passenger view of the descent alone, full viewport by default | 72.29 s · 1,735 frames |
 
 Both use [the arrival route](../shots/arrival.json). Passenger frame zero corresponds to frame 612 in the trailer. Both mixes use the same time-stretched ride section. The archive remains on `original-cut`. The standard 63-second edit remains available locally. CI uses the procedural entrance when the private OBJ is absent. See [gameplay comparison](DIRECTOR.md#passenger-viewport) for the local review process.
-Pushes to `main` default to `fast`. A commit subject starting with `[pixel24]` or `[pixel60]` selects that preset instead. Pushes for different presets can run together. A newer push for the same preset replaces its earlier run. Pull requests run tests and render proofs. Changes confined to Markdown and `review/` skip automatic runs.
+Pushes to `main` default to `fast`. A commit subject starting with `[pixel24]`, `[pixel60]` or `[pixelvfr]` selects that preset instead. Pushes for different presets can run together. A newer push for the same preset replaces its earlier run. Pull requests run tests and render proofs. Changes confined to Markdown and `review/` skip automatic runs.
 
 | Quality | Output | Internal render |
 |---|---|---|
@@ -23,6 +23,23 @@ Pushes to `main` default to `fast`. A commit subject starting with `[pixel24]` o
 | `all` | Eight files: the whole film in four sizes, each as an `.mp4` and for a home cinema | 3840 × 1632 |
 | `pixel24` | Pixel 10 HDR at 2424 × 1080, 24 fps | 4848 × 2060 |
 | `pixel60` | Pixel 10 HDR at 2424 × 1080, native 60 fps | 3640 × 1547 |
+| `pixelvfr` | Native variable 24/60/120 fps HDR | 3640 × 1547 |
+
+### PixelVFR
+
+Choose `pixelvfr` in Render film for either cut. The output is `The-Second-Sea-Pixel-VFR.mp4`, a 2424 × 1080 HEVC Main 10 HDR10 movie with the same three 48 kHz tracks as Pixel60.
+
+Edit [pixelvfr.json](../shots/pixelvfr.json) without recompiling. Each cut has its own list of up to 64 cues. Start times are seconds from the beginning of that cut. Start at zero and switch on a whole frame of the preceding cadence. Use 24, 60 or 120 fps. The final cue must fill the remaining duration exactly. The legacy list supports local renders without a named cut.
+
+The default extended schedule uses 24 fps for the opening and quiet passages, 60 for the descent and 120 for the storm, crossings and theater turn. It renders 6,667 pictures. The passenger schedule renders 4,831. The director samples the scene at every presentation tick and scales rain streak exposure with frame duration. Physics still uses the existing bake. There is no optical flow or automatic motion analysis.
+
+The lossless parts carry pictures in sequence. Both the reference MP4 and HDR encode apply the schedule on a 120 Hz clock and verify every packet timestamp and duration. The audio timeline stays continuous. Rebuild all parts after editing cues. Test sustained 120 fps decoding, frame pacing and power use on the target phone before treating this as a delivery master.
+
+```sh
+python3 director/trailer.py
+SECOND_SEA_CUT=extended python3 deliver.py pixelvfr --plan
+SECOND_SEA_CUT=extended python3 deliver.py pixelvfr
+```
 
 ### Native Pixel60
 
@@ -73,7 +90,7 @@ Of these two device targets, Actions currently supports only the Pixel 10. They 
 |---|---|---|
 | Picture | 3840 × 2160, of which the film fills 3840 × 1608 | 2424 × 1080. Drawn larger and scaled down: at 24 fps from 4848 × 2060, at 60 fps from 3640 × 1547 |
 | Shape | 2.39:1, 12 lines trimmed at the top and at the bottom | 2.2444:1. The director frame is center-cropped horizontally before resizing |
-| Frame rate | 24 and 60, 180° shutter | Native 24 or 60 fps |
+| Frame rate | 24 and 60, 180° shutter | Native 24, 60 or variable 24/60/120 fps |
 | Video | HEVC Main 10, HDR10, CRF 14–16, peak 50 Mbps | HEVC Main 10, HDR10, CRF 14–16, peak 45 Mbps |
 | Colour | P3 within BT.2020, PQ, 300 nits | P3 within BT.2020, PQ, 2,000 nits |
 | Sound tracks | Soundbar in FLAC 24/48, the same in AAC, Stereo, 5.1 in Dolby Digital | Compensated phone speakers in FLAC 24/48, headphones in FLAC 24/48, 5.1 AAC-LC 48 kHz for Android Spatial Audio |

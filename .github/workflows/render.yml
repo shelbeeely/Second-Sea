@@ -1,5 +1,5 @@
 name: Render film
-run-name: The Second Sea · ${{ inputs.cut || 'extended' }} · ${{ inputs.quality || (github.event_name == 'pull_request' && 'proofs' || startsWith(github.event.head_commit.message, '[pixel24]') && 'pixel24' || startsWith(github.event.head_commit.message, '[pixel60]') && 'pixel60' || 'fast') }}
+run-name: The Second Sea · ${{ inputs.cut || 'extended' }} · ${{ inputs.quality || (github.event_name == 'pull_request' && 'proofs' || startsWith(github.event.head_commit.message, '[pixel24]') && 'pixel24' || startsWith(github.event.head_commit.message, '[pixel60]') && 'pixel60' || startsWith(github.event.head_commit.message, '[pixelvfr]') && 'pixelvfr' || 'fast') }}
 on:
   push:
     branches: [main]
@@ -17,7 +17,7 @@ on:
       quality:
         description: fast is 720p, master 1080p, uhd 4K; Pixel presets make native HDR phone editions
         type: choice
-        options: [fast, master, uhd, all, pixel24, pixel60, proofs]
+        options: [fast, master, uhd, all, pixel24, pixel60, pixelvfr, proofs]
         default: fast
         required: true
 
@@ -25,13 +25,13 @@ permissions:
   contents: read
 
 concurrency:
-  group: second-sea-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}-${{ inputs.cut || 'extended' }}-${{ inputs.quality || (github.event_name == 'pull_request' && 'proofs' || startsWith(github.event.head_commit.message, '[pixel24]') && 'pixel24' || startsWith(github.event.head_commit.message, '[pixel60]') && 'pixel60' || 'fast') }}
+  group: second-sea-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}-${{ inputs.cut || 'extended' }}-${{ inputs.quality || (github.event_name == 'pull_request' && 'proofs' || startsWith(github.event.head_commit.message, '[pixel24]') && 'pixel24' || startsWith(github.event.head_commit.message, '[pixel60]') && 'pixel60' || startsWith(github.event.head_commit.message, '[pixelvfr]') && 'pixelvfr' || 'fast') }}
   cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
 
 env:
   DEBIAN_FRONTEND: noninteractive
   SECOND_SEA_CUT: ${{ inputs.cut || 'extended' }}
-  QUALITY: ${{ inputs.quality || (github.event_name == 'pull_request' && 'proofs' || startsWith(github.event.head_commit.message, '[pixel24]') && 'pixel24' || startsWith(github.event.head_commit.message, '[pixel60]') && 'pixel60' || 'fast') }}
+  QUALITY: ${{ inputs.quality || (github.event_name == 'pull_request' && 'proofs' || startsWith(github.event.head_commit.message, '[pixel24]') && 'pixel24' || startsWith(github.event.head_commit.message, '[pixel60]') && 'pixel60' || startsWith(github.event.head_commit.message, '[pixelvfr]') && 'pixelvfr' || 'fast') }}
   PYTHONUNBUFFERED: '1'
 
 # bake ─┬─ render × up to 64 parts ── missing ── again ──┬─ package ── tidy
@@ -289,6 +289,16 @@ jobs:
           overwrite: true
           if-no-files-found: error
           retention-days: 30
+      - name: Save Pixel VFR HDR
+        id: pixelvfr
+        if: env.QUALITY == 'pixelvfr'
+        uses: actions/upload-artifact@v7
+        with:
+          path: build/delivery/The-Second-Sea-Pixel-VFR.mp4
+          archive: false
+          overwrite: true
+          if-no-files-found: error
+          retention-days: 30
       - name: Save 4K
         if: env.QUALITY == 'all'
         uses: actions/upload-artifact@v7
@@ -375,7 +385,7 @@ jobs:
           retention-days: 30
       - name: Link to this render
         env:
-          ARTIFACT_URL: ${{ steps.film.outputs.artifact-url || steps.pixel24.outputs.artifact-url || steps.pixel60.outputs.artifact-url || steps.stills.outputs.artifact-url }}
+          ARTIFACT_URL: ${{ steps.film.outputs.artifact-url || steps.pixel24.outputs.artifact-url || steps.pixel60.outputs.artifact-url || steps.pixelvfr.outputs.artifact-url || steps.stills.outputs.artifact-url }}
         run: |
           if [ -n "$ARTIFACT_URL" ]; then echo "[Download it]($ARTIFACT_URL)"
           else echo "The files are under **Artifacts**, below."; fi >> "$GITHUB_STEP_SUMMARY"

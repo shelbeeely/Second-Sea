@@ -1,0 +1,37 @@
+{
+  "legacy": [
+    {"start": 0, "fps": 24},
+    {"start": 10.5, "fps": 60},
+    {"start": 15, "fps": 120},
+    {"start": 18, "fps": 60},
+    {"start": 55, "fps": 24}
+  ],
+  "extended": [
+    {"start": 0, "fps": 24},
+    {"start": 10.5, "fps": 60},
+    {"start": 15, "fps": 120},
+    {"start": 18, "fps": 60},
+    {"start": 25.5, "fps": 24},
+    {"start": 28.5, "fps": 60},
+    {"start": 50, "fps": 120},
+    {"start": 53.5, "fps": 60},
+    {"start": 58.5, "fps": 120},
+    {"start": 62, "fps": 60},
+    {"start": 67.5, "fps": 120},
+    {"start": 74, "fps": 60},
+    {"start": 92, "fps": 24},
+    {"start": 98, "fps": 60},
+    {"start": 103, "fps": 24}
+  ],
+  "bathysphere": [
+    {"start": 0, "fps": 24},
+    {"start": 3, "fps": 60},
+    {"start": 24.5, "fps": 120},
+    {"start": 28, "fps": 60},
+    {"start": 33, "fps": 120},
+    {"start": 36.5, "fps": 60},
+    {"start": 42, "fps": 120},
+    {"start": 48.5, "fps": 60},
+    {"start": 66.5, "fps": 24}
+  ]
+}

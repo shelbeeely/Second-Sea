@@ -14,7 +14,7 @@ for name, first, last in (("extended", 0, 2671), ("bathysphere", 612, 2347)):
     assert d.CUT.raw(1740-first, 1741-first, 1280)[3:5] == [1740, 1741]
     assert len(set(d.SAMPLES)) == 12 and 0 <= min(d.SAMPLES) <= max(d.SAMPLES) < d.FRAMES
     for quality in d.PRESETS:
-        if quality in ("pixel24", "pixel60"):
+        if quality in ("pixel24", "pixel60", "pixelvfr"):
             width, internal = d.PRESETS[quality]
             assert d.dimensions(width, pixel_shape=True) == (2424, 1080)
             assert 160 <= internal <= 7680 and internal % 8 == 0
@@ -25,6 +25,13 @@ for name, first, last in (("extended", 0, 2671), ("bathysphere", 612, 2347)):
             continue
         frames = [i for part in parts for i in range(*map(int, part.split("-")))]
         assert frames == list(range(d.FRAMES))
+        if quality == "pixelvfr":
+            timing = d.schedule(quality)
+            ticks = []
+            for part in parts:
+                a, b = map(int, part.split("-"))
+                ticks.extend(timing.ticks[timing.index(a):timing.index(b)])
+            assert ticks == timing.ticks and len(parts) < 100
         if quality == "pixel60":
             spans = [tuple(map(int, part.split("-"))) for part in parts]
             ticks = [i for a, b in spans for i in range(d.output_tick(a, 60), d.output_tick(b, 60))]

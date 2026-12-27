@@ -357,7 +357,7 @@ int main(int argc, char **argv) {
     try {
         if (argc < 3 || string(argv[1]) == "--help") {
             std::cout << "director SHOT.json list|inspect ID|near RADIUS [T]|compose ID DX DY DZ|sample "
-                         "T|pick X Y [T]|preview OUT.ppm [T]|sequence DIR|session|live\n";
+                         "T|pick X Y [T]|preview OUT.ppm [T]|sequence DIR|session|live|rawvfr FIRST END WIDTH TICKS\n";
             return argc == 2 ? 0 : 1;
         }
         Shot shot(argv[1]);
@@ -370,9 +370,10 @@ int main(int argc, char **argv) {
             auto n = J::parse(arg(i));
             return n.get<double>();
         };
-        if (cmd == "raw" || cmd == "raw60") {
-            const bool native = cmd == "raw60";
-            const int rate = native ? 60 : FPS;
+        if (cmd == "raw" || cmd == "raw60" || cmd == "rawvfr") {
+            const bool variable = cmd == "rawvfr";
+            const bool native = cmd != "raw";
+            const int rate = variable ? 120 : native ? 60 : FPS;
             const auto boundary = [rate](int n) { return (n*rate + FPS-1)/FPS; };
             require(shot.production.mode != "layout", "choose film or city for production");
             int first = std::stoi(arg(3)), end = std::stoi(arg(4)), w = std::stoi(arg(5));
@@ -391,10 +392,24 @@ int main(int argc, char **argv) {
             shot.scene["render"]["height"] = h;
             if ((prod.riding() || native) && cloud.data.empty())
                 cloud.data = readData<V>("build/cache/sky.bin", Cloud::W * Cloud::H);
-            for (int f = first; f < end; f++) {
+            // A part carries absolute 120 Hz presentation ticks. The final
+            // boundary is exclusive and supplies the last exposure interval.
+            vector<int> ticks;
+            if (variable) {
+                ticks = J::parse(arg(6)).get<vector<int>>();
+                require(!ticks.empty() && ticks.front()==first && ticks.back()<end,
+                        "invalid VFR endpoints");
+                ticks.push_back(end);
+                for (size_t i=1;i<ticks.size();++i)
+                    require(ticks[i]>ticks[i-1] && ticks[i]<=end && ticks[i]-ticks[i-1]<=5,
+                            "invalid VFR interval");
+            }
+            for (int f=first, i=0; f<end; f=variable ? ticks[++i] : f+1) {
+                const float shutterScale = variable ? (ticks[i+1]-f)*FPS/120.f : 1.f;
                 const double authored = double(f)*FPS/rate;
                 if (prod.riding() && (authored < begin || authored >= rideEnd)) {
                     Plate plate(sampleClock(authored < begin ? authored : 1188 + authored - rideEnd), w, "build/cache");
+                    plate.shutterScale = shutterScale;
                     plate.draw();
                     vector<unsigned char> pixels(w * h * 3);
                     plate.print(pixels.data());
@@ -405,7 +420,7 @@ int main(int argc, char **argv) {
                     // until the edit boundary without extending the ride.
                     if (native && prod.riding())
                         time = std::min(time, shot.scene.at("keys").back().at("time").get<double>());
-                    shot.execute({{"op", "raw"}, {"native60", native}, {"time", time}});
+                    shot.execute({{"op", "raw"}, {"native60", native}, {"shutterScale", shutterScale}, {"time", time}});
                 }
             }
             return 0;

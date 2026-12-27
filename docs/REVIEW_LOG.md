@@ -586,3 +586,7 @@ The planner and tests now share one cost per output frame. The two codec tests r
 Replaced motion interpolation with a 60 Hz director clock. Sampled five consecutive distinct pictures at ticks 120, 1000, 4050 and 6240, including the passenger view at 4050. Re-rendering the final three pictures independently matched each sequence byte for byte. Checked the ride splices at 1530 and 5868 and the last two pictures. The final ride key is rounded to microseconds, so the director holds its pose for the fraction of the final tick up to the splice.
 
 Tested two independently rendered ranges spanning 13 edit frames, using a 160-pixel internal width for speed and the full 2424 × 1080 output path. The joined reference, HDR10 encode and decoded file retained all 33 pictures and three audio tracks. Removing the shortest-stream cutoff fixed the missing last frame. This tests timing and packaging. The full-resolution extended run and device playback remain open.
+
+### PixelVFR cadence checks
+
+Verified the 6,667 presentation times and durations of the extended schedule using a small synthetic MP4. A two-part production test used a 160-pixel internal render and 2424 × 1080 output. The 31-picture sequence switched from 24 to 60 to 120 and back to 24 fps. The joined reference and HDR10 encode retained every timestamp, with two stereo FLAC tracks and 5.1 AAC. The passenger camera produced five distinct native pictures for ticks 8100–8104 at the start of the 42-second turn. Full production rendering and hardware playback remain unverified.

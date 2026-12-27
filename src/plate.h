@@ -163,6 +163,7 @@ struct Caustics {
 
 struct Plate : Canvas {
     Cut c;
+    float shutterScale=1;
     std::string cache;
     struct Drop {V pos,vel;float radius;};
     vector<Drop> drops;
