@@ -17,6 +17,10 @@ struct Entrance : Landmarks {
     // How far before the rim each stands; the radius its letters stand on; their height.
     // They close in like a funnel, or the near ones would hide the far ones.
     static constexpr float AHEAD[ARCHES]={242,184.5f,127,69.5f},ROUND[ARCHES]={119,101,83,65},CAP[ARCHES]={13.4f,13.5f,13.6f,13.7f};      // no wider than the front of the hall behind them
+    // Passenger approach, in decimetres. The last ring carries the original OBJ.
+    // Keep the optical compensations of the legacy distant lens separate.
+    static constexpr float RIDE_RADIUS[ARCHES]={65,61,58,ROUND[3]};
+    static constexpr float RIDE_CAP[ARCHES]={8.8f,9.f,10.f,CAP[3]};
     static constexpr float EXPORT_DEPTH=46; // final sign plane relative to the lamp drum
     static constexpr float EDGE=.66f;                       // half the height of the plate they stand on, by theirs
     static constexpr float HOLE=36,LAMPS=53;                // the radius of the way in, and of the ring of lamps
@@ -30,11 +34,13 @@ struct Entrance : Landmarks {
     static void plumb(Builder& b){b.O=RIM;b.k=1;b.X=side();b.Y={0,1,0};b.Z=cross(b.X,b.Y);}
     static void inward(Builder& b){b.O=RIM;b.k=1;b.X=side();b.Y=ahead();b.Z=cross(b.X,b.Y);}   // for what is turned about the line of sight
     static void build(Builder& b,bool replaceFinal=false,bool proceduralLetters=false){
+        const auto &radii = replaceFinal ? RIDE_RADIUS : ROUND;
+        const auto &caps = replaceFinal ? RIDE_CAP : CAP;
         b.mat=ARCH;
         auto round_=[&](float R,float a0,float a1,float z,float r,int n){vector<V> p;for(int i=0;i<=n;i++){const float a=mix(a0,a1,float(i)/n);p.push_back({R*sinf(a),R*cosf(a),z});}b.tube(p,r,-1,8);};
         sloped(b);
         for(int k=0;k<ARCHES;k++){
-            const float R=ROUND[k],cap=CAP[k],z=(replaceFinal&&k==3?EXPORT_DEPTH:AHEAD[k]),low=R-EDGE*cap,high=R+EDGE*cap,gap=.30f,wide=replaceFinal&&k==3?.815f:width(WORDS[k],cap,gap)/R*.5f+.13f,open=2.42f;
+            const float R=radii[k],cap=caps[k],z=(replaceFinal&&k==3?EXPORT_DEPTH:AHEAD[k]),low=R-EDGE*cap,high=R+EDGE*cap,gap=.30f,wide=replaceFinal&&k==3?.815f:width(WORDS[k],cap,gap)/R*.5f+.13f,open=2.42f;
             // The plate the letters stand on, and the open hoops under it.
             b.id=DARK;const int n=40;for(int i=0;i<n;i++){const float p=mix(-wide,wide,float(i)/n),q=mix(-wide,wide,float(i+1)/n);auto at=[&](float r,float a,float d){return V{r*sinf(a),r*cosf(a),z+d};};
                 b.quad(at(low,p,-3),at(low,q,-3),at(high,q,-3),at(high,p,-3));b.quad(at(low,q,-7),at(low,p,-7),at(high,p,-7),at(high,q,-7));b.quad(at(high,p,-3),at(high,q,-3),at(high,q,-7),at(high,p,-7));b.quad(at(low,q,-3),at(low,p,-3),at(low,p,-7),at(low,q,-7));}
@@ -46,8 +52,9 @@ struct Entrance : Landmarks {
         }
         // Great curved arms come down from the towers on either side and hold them, with a lamp here and there.
         for(int e:{-1,1})for(int k=0;k<ARCHES;k++){
-            const float R=ROUND[k]-EDGE*CAP[k],z=(replaceFinal&&k==3?EXPORT_DEPTH:AHEAD[k])-4,far=R+15-2.5f*k,r=4.f-.7f*k;const V knee={e*far,4,z};
-            const V a={e*(104.f-9*k),262.f-16*k,-26},c={e*(124.f-12*k+.14f*z),238.f-20*k,z*.62f},d={e*(far+30.f-8*k),104.f-12*k,z+6};vector<V> p;
+            const float R=radii[k]-EDGE*caps[k],z=(replaceFinal&&k==3?EXPORT_DEPTH:AHEAD[k])-4,far=R+15-2.5f*k,r=4.f-.7f*k;const V knee={e*far,4,z};
+            const float shoulder=replaceFinal ? far+14.f : 124.f-12*k+.14f*z;
+            const V a={e*(104.f-9*k),262.f-16*k,-26},c={e*shoulder,238.f-20*k,z*.62f},d={e*(far+30.f-8*k),104.f-12*k,z+6};vector<V> p;
             for(int i=0;i<=20;i++){const float u=i/20.f,v=1-u;p.push_back(a*(v*v*v)+c*(3*v*v*u)+d*(3*v*u*u)+knee*(u*u*u));}
             b.id=DARK;b.tube(p,r,r*.82f,9);b.ball(knee,r*1.9f,12);b.tube({knee,{e*R,-2,z}},r*.72f,r*.6f,8);
             if(k<2)for(int i=3;i<18;i+=4){const V q=p[i]+V{0,0,r+1.2f};b.id=LAMP+1;b.ball(q,2.3f,8);}

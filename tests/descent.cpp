@@ -226,7 +226,25 @@ static void named(){
     }
     for(const Word& w:word)assert(w.least>.90f);              // a wire of a mast may slip past
 }
+// director/check_station.py supplies city-space poses from the actual ride spline.
+static void stationClearance(){
+    Mesh station;
+    Builder builder(station);
+    Entrance::build(builder,true,true);
+    vector<V> points;
+    V p;
+    while(scanf("%f%f%f",&p.x,&p.y,&p.z)==3)points.push_back(p-Dive::CITY);
+    assert(!points.empty() && !station.face.empty());
+    float gap=1e9f;
+    #pragma omp parallel for reduction(min:gap)
+    for(int i=0;i<int(points.size());++i)
+        for(const auto& face:station.face)
+            gap=min(gap,apart(points[i],face)-World::HULL);
+    printf("Station clearance over %zu samples: %.3f m\n",points.size(),gap/10);
+    assert(gap>0);
+}
 int main(int argc,char** argv){
+    if(argc==2 && !strcmp(argv[1],"station")){stationClearance();return 0;}
     setvbuf(stdout,nullptr,_IOLBF,0);cloud.data=readData<V>("build/cache/sky.bin",Cloud::W*Cloud::H);
     const struct {const char* name;void (*run)();} all[]={{"berth",berth},{"searchlight",searchlight},{"fathoms",fathoms},{"reveal",reveal},{"entrance",entrance},{"touch",touch},{"rounds",rounds},{"mapped",mapped},{"named",named}};
     for(const auto& q:all){bool on=argc<2;for(int i=1;i<argc;i++)on|=!strcmp(argv[i],q.name);if(on)q.run();}

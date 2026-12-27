@@ -245,6 +245,21 @@ struct Production {
                 require(start >= 0 && end > start && key >= 0 && key <= 8,
                         "invalid station timing or statue light");
                 plate.rig.stationPower = ss(start, end, req.value("time", 0.f));
+                // Crossfade only the words. Keep the steel, dock and searchlight independent.
+                if (district.contains("archCues")) {
+                    const auto &cues = district.at("archCues");
+                    require(cues.is_array() && cues.size()==Entrance::ARCHES, "expected four arch cues");
+                    const float t = req.value("time", 0.f);
+                    float previous = -1.f;
+                    for (int k=0; k<Entrance::ARCHES; ++k) {
+                        const float cue = cues.at(k);
+                        require(cue >= 0 && cue > previous+.4f, "arch cues must advance by over 0.4 s");
+                        const float weight = ss(cue-.2f, cue+.2f, t);
+                        if (k) plate.rig.inscription[k-1] *= 1-weight;
+                        plate.rig.inscription[k] = weight * (k==0 ? 1.65f : 1.f);
+                        previous = cue;
+                    }
+                }
                 plate.rig.sculptureLight = key;
                 plate.rig.dockLight = district.value("dockLight",0.f);
                 require(plate.rig.dockLight>=0 && plate.rig.dockLight<=20,"invalid dock light");

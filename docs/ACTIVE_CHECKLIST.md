@@ -38,7 +38,7 @@ See the [district settings, assumptions and repeatable review](CITY_REBUILD.md).
 - [x] Refine Collection yaw and inspect its lettering at 1920 × 816 at 42 seconds.
 - [x] Check the turn timing at 45–47 s and clear supports from Fleet Hall and smaller storefront lettering at 42 s.
 - [x] Check the revised 51–56 s passenger aim and lens against five gameplay keys and inspect the wide camera at six times.
-- [~] Match the station reveal at 54 s. The first arch remains oversized and the Collection sign crowds the left approach. Check against local sign assets when available.
+- [~] Match the station reveal at 54 s. The approach rings have been resized. The first still reads slightly large at 54 s and Collection crowds the left approach. Check against local sign assets when available.
 - [x] Benchmark the [geometry and draft previews](DIRECTOR.md#fast-city-previews) and inspect the ride with the district signs hidden.
 - [~] Refine the entrance. Check collar depth, the illuminated inscription and docking artwork with and without local assets.
 - [~] Tune distance haze and searchlight output. Check the light in motion at delivery resolution.
@@ -48,7 +48,8 @@ See the [district settings, assumptions and repeatable review](CITY_REBUILD.md).
 - [x] Review the crossing, eastern towers and theater from [four repeatable freecam views](../shots/district-review.jsonl).
 - [~] Map the legacy tube network and tower footprints outside the arrival district.
 - [ ] Check span-to-span and span-to-building intersections and inspect the ends of each crossing. Check pier intersections with the streets and resolve the Fleet Hall and Neptune’s Bounty overlap from the low inspection view.
-- [ ] Extend clearance checks to exact sign support meshes, legacy streets, station rings and the hull fittings.
+- [x] Check 120 Hz hull clearance against the procedural station mesh and rings with [check_station.py](../director/check_station.py).
+- [ ] Extend clearance checks to exact sign support meshes, legacy streets, imported letters and hull fittings.
 - [ ] Review a continuous full-resolution pass for window shimmer, beam clipping, depth separation and the apparent size of the craft.
 
 **City director**

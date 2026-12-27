@@ -14,6 +14,7 @@ struct Rig {
     float arch[5]={.8f,.8f,.8f,.8f,1};                     // the entrance: the words on its four arches; its lamps
     V spot,beam,at;                                       // the searchlight: its colour, where it points, where it is
     int reflections=0;
+    float inscription[4]={1,1,1,1}; // ride-clock fade, independent of the lamp drum
     float arrival=0;
     float stationPower=1, sculptureLight=0;
     bool dockArt=false;
@@ -375,9 +376,9 @@ struct Shader {
                 float x=dot(to,Entrance::side()),y=dot(to,Entrance::top());
                 float spark=bell((g.seconds-57.46f)*11)*bell((x-34)/7)*bell((y-54)/8);
                 base={.12f,.16f,.13f};
-                emit=V{.40f,.55f,.38f}*(.15f+.52f*g.arch[3])+V{.35f,.80f,1}*(12*spark);
+                emit=V{.40f,.55f,.38f}*(.15f+.52f*g.arch[3]*g.inscription[3])+V{.35f,.80f,1}*(12*spark);
             }
-            else if(id<4){base=V{.20f,.19f,.15f};emit=V{1,.90f,.56f}*(2.7f*g.arch[id])+V{.020f,.030f,.026f};}
+            else if(id<4){base=V{.20f,.19f,.15f};emit=V{1,.90f,.56f}*(2.7f*g.arch[id]*g.inscription[id])+V{.020f,.030f,.026f};}
             else if(id<14){base=V{.085f,.10f,.10f}*(1+.5f*wear);metal=.5f;gloss=.6f;power=30;emit=V{.42f,.72f,.60f}*(.20f*g.arch[id-10]*(.4f+.6f*abs(dot(n,d))))+thrown*.35f;}
             else if(id==14){base=V{.022f,.026f,.026f};gloss=.25f;emit=thrown*.18f;}
             else if(id==15){base=V{.16f,.175f,.165f}*(1+.7f*wear);emit=thrown*((.07f+.42f*abs(n.z))*(1+.8f*wear));gloss=.12f;}

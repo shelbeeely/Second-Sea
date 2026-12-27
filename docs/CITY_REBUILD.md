@@ -18,6 +18,7 @@ The shot uses ten units per metre, Y up. Dimensions are art direction estimates 
 | `district.reveal` | Adds the opening rock, raises the glazed roof by one metre, builds the theater parapet and walking figure, and supplies the dressed station when the OBJ is absent. |
 | `district.dockLight` | Pool of light below the posters, 0–20. This approximates reflected illumination using position in the lock and a tile pattern. |
 | `district.depth` | Extra extinction and blue-green scattered light beyond the foreground. Range 0–3. Zero leaves the original water model in place. |
+| `district.archCues` | Four increasing ride times in seconds for ALL GOOD THINGS, OF THIS EARTH, FLOW and INTO THE CITY. Each handoff takes 0.4 s centered on its cue. Space cues more than 0.4 s apart. Omit to keep distance-based lighting alone. |
 | `district.stationStart`, `district.stationFull` | Ride seconds for the smooth increase in station emission. Default 51–55 s. The second time must be later. |
 | `district.statueLight` | Cool side-light strength, 0–8. Set to zero to restore the original bronze lighting and disable close-range metering. |
 | `district.beamPower` | Multiplier for searchlight illumination, lens and visible cone from 0–4. The original cabin lamps retain their own output. |
@@ -83,3 +84,12 @@ Bella Mia’s has two physical signs. The smaller wall sign faces the crossing a
 The gallery shaft fades in over 8.5–23.5 m of viewing distance. This limits the bright veil when the sphere passes close to the shaft. Tune `galleryLight` against both the walkway at 31 seconds and the storefronts at 42 seconds.
 
 Set `production.ride.district.collectionYaw` in `shots/arrival.json` to rotate the Collection sign in degrees around its vertical axis. The accepted range is −40° to 60°. The current shot uses −20°. Omitting the key gives 48°, close to the previous bearing. The lettering and frame tilt together, and the steel stays keep their anchors on the backing. After changing the angle, run `python3 director/check_district.py` and preview 39, 42, 45, 47 and 54 seconds. The 54-second view checks the left edge of the station approach.
+
+
+### Station approach check
+
+The director uses radii of 6.5, 6.1 and 5.8 m on the three approach arches. The 6.5 m final ring retains the original imported letter scale. Both ride views share this mesh. The legacy 63-second shot retains its own optical sizing.
+
+After `make director` and `make check-descent`, run `python3 director/check_station.py`. This passes the sampled city-space path to the descent test at 120 Hz from 51 s through the last key. It checks the shortest distance from the 2.4 m spherical hull envelope to the procedural station triangles. It excludes the external OBJ and protruding hull fittings.
+
+Compare the lettering and apparent ring widths using `python3 director/compare_arrival.py /path/to/36692.mp4 --range 51 60.4 --width 320`. Use `--motion` to review the handoffs.
