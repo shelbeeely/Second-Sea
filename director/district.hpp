@@ -102,22 +102,7 @@ inline void buildArcade(Builder &b, V a, V end, bool gallery=false) {
     b.yaw(0);
 }
 
-// An oval projecting sign with separate glass tubes, fascia and steel outriggers.
-inline void theaterMarquee(Builder &b, float foundation) {
-    // Local frame of the second mounted sign in the ride configuration.
-    b.mat=IRON;
-    for(float y:{-10.f,10.f})
-        b.tube({{0,y,-4},{0,y,-32}},2,2,8);
-    b.box(-3,3,foundation,45,-35,-29,.5f);
-    b.tube({{0,-38,-32},{0,-10,-5}},1.6f,1.6f,8);
-    // Vertical hotel blade, bracketed to the same mast as the oval.
-    b.box(-3,3,44,134,-35,-29,.5f);
-    for(float y:{48.f,123.f})b.tube({{0,y,-32},{-24,y,-9}},1.6f,1.6f,8);
-    b.box(-34,-14,30,136,-12,-6,.7f);
-    b.mat=BRASS;
-    for(float x:{-33.f,-15.f})b.box(x-1,x+1,30,136,-7,-5,.4f);
-    b.mat=GLOW;
-    Letters::write(b,"HOTEL",{-24,83,-4},14,1.1f,14,0,true);
+inline void bellaFace(Builder &b) {
     auto oval=[](float w,float h,float z){
         vector<V> loop;
         for(int i=0;i<=48;i++)loop.push_back({w*cosf(TAU*i/48),h*sinf(TAU*i/48),z});
@@ -143,6 +128,52 @@ inline void theaterMarquee(Builder &b, float foundation) {
         b.tube({{-x,y,0},{x,y,0}},1.f,1.f,7);
     }
     for(float y:{-10.f,10.f})b.tube({{-25,y,1},{25,y,1}},.55f,.55f,6);
+}
+
+// A second, smaller fascia faces the incoming walkway. The hotel blade
+// around the corner stays on its own mast throughout the ride.
+inline void theaterFronts(Builder &b) {
+    b.O={-161,410,-294};
+    b.mat=IRON;
+    for(float y:{-6.f,6.f})b.box(-2,8,y-1,y+1,-12,-2);
+    b.k=.52f;
+    bellaFace(b);
+    b.k=1;
+
+    // The art dealer projects over the street in front of the walking figure.
+    b.O={-266,365,-309};b.yaw(.84f);b.k=.82f;
+    b.mat=IRON;b.id=0;
+    for(float x:{-15.f,13.f})b.tube({{x,0,-3},{x,0,-35},{x+17,0,x-54}},1.35f,1.35f,7);
+    b.box(-30,30,-17,17,-5,-1,1);
+    b.mat=GLOW;
+    Letters::write(b,"COLLECTION",{0,6,0},5.9f,.64f,5,0,false,.13f);
+    Letters::write(b,"FINE ART",{0,-9,0},4.7f,.50f,5,0);
+    for(int side:{-1,1}){
+        b.id=side>0 ? 11 : 13;
+        b.tube({{-30,side*2.f,0},{-29,side*16.f,0},{29,side*16.f,0},{30,side*2.f,0}},.65f,.65f,7);
+        b.tube({{-28,side*18.f,0},{0,side*27.f,0},{28,side*18.f,0}},.7f,.7f,7);
+    }
+    b.id=13;b.tube({{-29,-2,0},{29,-2,0}},.52f,.52f,7);
+    b.k=1;b.O={};b.yaw(0);b.id=0;b.mat=STONE;
+}
+
+// An oval projecting sign with separate glass tubes, fascia and steel outriggers.
+inline void theaterMarquee(Builder &b, float foundation) {
+    // Local frame of the second mounted sign in the ride configuration.
+    b.mat=IRON;
+    for(float y:{-10.f,10.f})
+        b.tube({{0,y,-4},{0,y,-32}},2,2,8);
+    b.box(-3,3,foundation,45,-35,-29,.5f);
+    b.tube({{0,-38,-32},{0,-10,-5}},1.6f,1.6f,8);
+    // Vertical hotel blade, bracketed to the same mast as the oval.
+    b.box(-3,3,44,134,-35,-29,.5f);
+    for(float y:{48.f,123.f})b.tube({{0,y,-32},{-24,y,-9}},1.6f,1.6f,8);
+    b.box(-34,-14,30,136,-12,-6,.7f);
+    b.mat=BRASS;
+    for(float x:{-33.f,-15.f})b.box(x-1,x+1,30,136,-7,-5,.4f);
+    b.mat=GLOW;
+    Letters::write(b,"HOTEL",{-24,83,-4},14,1.1f,14,0,true);
+    bellaFace(b);
     b.O={};b.yaw(0);b.id=0;b.mat=STONE;
 }
 
@@ -183,9 +214,10 @@ inline void buildDistrict(Builder &b, const J &district) {
             }
         }
         b.id=0;
+        theaterFronts(b);
         // A projecting marquee with a walking figure in warm glass tubing.
         b.mat=IRON;
-        b.O={-138,-26,-43};
+        b.O={-184,94,-127};b.k=.72f;
         b.box(-175,-107,324,437,-315,-304,1);
         b.mat=NEON;b.id=6*64;
         auto line=[&](vector<V> path){ b.tube(path,.94f,.94f,8); };
@@ -204,14 +236,14 @@ inline void buildDistrict(Builder &b, const J &district) {
         line({{-116,400,-302},{-110,396,-302}});
         b.mat=IRON;
         b.box(-174,-108,319,325,-315,-304,1);
-        b.O={};
+        b.k=1;b.O={};
         b.mat=IRON;b.id=0;
-        for(int x : {-258,-250}){
-            b.box(x-2,x+2,-70,305,-355,-349,.35f);
+        for(int x : {-266,-258}){
+            b.box(x-2,x+2,-70,327,-355,-349,.35f);
             b.tube({{float(x),242,-352},{float(x),303,-347}},1.3f,1.3f,6);
         }
         // Cantilever the far end over the street to clear Fleet Hall below.
-        b.tube({{-258,272,-352},{-304,296,-352}},1.6f,1.6f,8);
+        b.tube({{-266,272,-352},{-304,296,-352}},1.6f,1.6f,8);
         b.mat=STONE;
     }
     uint32_t id = 47120;

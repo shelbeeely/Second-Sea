@@ -244,7 +244,7 @@ void Plate::skyline(const Scene* directed){
             const float along=min(shaftReach/spp,max(0.f,(delta.x*d.x+delta.z*d.z)/h2));
             const float radial=sq(delta.x-along*d.x)+sq(delta.z-along*d.z);
             const float height=c.town.eye.y+along*d.y;
-            const float shaft=expf(-radial/5200)*ss(0,110,along)*ss(680,290,along)
+            const float shaft=expf(-radial/5200)*ss(85,235,along)*ss(680,290,along)
                 *ss(110,390,height)*g.waterDepth;
             pix(i,j)+=V{.06f,.24f,.22f}*(shaft*g.galleryLight);
             float haze=1-expf(-max(0.f,reach/spp-130)*.0007f*g.waterDepth);

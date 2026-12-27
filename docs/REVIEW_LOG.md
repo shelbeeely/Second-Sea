@@ -546,3 +546,13 @@ Compared passenger previews at 26, 28, 31, 33 and 35 seconds with the previous b
 At capture 301.3 s the vertical HOTEL lettering rises above the oval amid narrow warm windows. Added a projecting sign on two brackets, 36 paired window bays on the east abutment and a warmer mix of lit rooms on upper theater towers. Occupancy uses a fixed seed so the same windows remain lit across both views. Only the clearly legible HOTEL portion is modeled.
 
 Compared 28, 31, 33, 35, 39, 42, 45 and 47 ride seconds. The first trial stacked the oval directly above Sir Prize. Moved the mast farther left to separate them. The amber windows now show through the crossing, but the oval remains outside the early passenger framing. Revisit the street alignment and turn together before locking the shot. The gameplay footage also shows a large red and blue sign where the walking figure currently dominates.
+
+### Theater storefronts • 36692.mp4
+
+The gameplay shows a storefront through the bridge, then a separate view of a hotel sign during the turn. The production uses two placements of the same oval design. Matching the sign from both angles is no longer a requirement. No vehicle or camera keys changed.
+
+The first Collection panel covered the walking figure. The second pass scales the panel to 82% of that trial and turns it on steel brackets. The figure is 72% of its former scale. Fleet Hall rises 1.7 m with the new tobacconist and lounge below it. Reduced gallery light from 4.5 to 3.3 and softened its short-distance contribution.
+
+Checked the 1,735 output poses against the added geometry. Minimum sampled hull gaps were 1.66 m at the approach sign and 0.57 m at the art dealer. The Fleet Hall assembly test includes the new shop panels at both foundation depths.
+
+Compared passenger frames at 28, 31, 33, 35, 39, 42, 45 and 47 seconds with the new capture and the hotel pass. Checked the station approach at 51, 54 and 57 seconds and the wide film camera at 31, 39, 47 and 54 seconds. The revised turn shows more of the lower shops and less blue wash. Collection remains more frontal than the reference. Small lettering needs a full-resolution review.

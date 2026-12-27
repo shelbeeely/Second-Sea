@@ -50,6 +50,8 @@ for t in district["towers"]:
 clearance("Towers", towers)
 if district.get("reveal"):
     clearance("Rock", [[(7,239),(418,664),(451,646)]])
+    clearance("Approach fascia", [[(-190,-132),(392,428),(-307,-291)]])
+    clearance("Fine art", [[(-310,-247),(341,389),(-361,-289)]])
     clearance("Theater", [[(-246,-93),(-70,325),(-318,-300)],
                           [(-166,-93),(324,485),(-335,-303)],
                           [(-314,-244),(-70,412),(-359,-343)]])

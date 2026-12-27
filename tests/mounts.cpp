@@ -9,6 +9,13 @@ int main(){
         float base[]={-487,-531,-418,-319};
         for(float &y:base)y+=shift;
         Sights::neon(signs,base);
+        Mesh theater[4];
+        Sights::neon(theater,base,true);
+        theater[3].build();
+        const auto &shops=theater[3].node[0];
+        assert(abs(shops.lo.y-base[3])<.001f && shops.hi.y<=top[3]);
+        assert(shops.lo.x>=-210 && shops.hi.x<=halfWidth[3]);
+        assert(shops.lo.z>=-25 && shops.hi.z<=4);
         for(int i=0;i<4;i++){
             signs[i].build();
             const auto &box=signs[i].node[0];

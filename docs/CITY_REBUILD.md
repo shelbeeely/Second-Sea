@@ -74,4 +74,10 @@ Keep the entrance legible in the passenger view. In the wide view, check that th
 
 ### Gallery backlight
 
-Adjust `production.ride.district.galleryLight` in `shots/arrival.json` to scale the vertical shaft behind the walkway. The range is 0–8, with 1 as the fallback and 4.5 in the current shot. Zero disables this shaft. The district depth setting also scales scattering. Check the glass and ribs at 33 and 35 seconds with the same exposure before adjusting the wider city.
+Adjust `production.ride.district.galleryLight` in `shots/arrival.json` to scale the vertical shaft behind the walkway. The range is 0–8, with 1 as the fallback and 3.3 in the current shot. Zero disables this shaft. The district depth setting also scales scattering. Check the glass and ribs at 33 and 35 seconds with the same exposure before adjusting the wider city.
+
+### Theater turn
+
+Bella Mia’s has two physical signs. The smaller wall sign faces the crossing and uses the same lettering and oval as the hotel mast. Either can pass out of frame. Both stay in the scene for the passenger and exterior cameras. The Collection sign projects from the walking figure’s frame. The two lower storefronts move with Fleet Hall via the fourth entry in `ride.signs`.
+
+The gallery shaft fades in over 8.5–23.5 m of viewing distance. This limits the bright veil when the sphere passes close to the shaft. Tune `galleryLight` against both the walkway at 31 seconds and the storefronts at 42 seconds.

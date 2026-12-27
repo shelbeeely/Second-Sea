@@ -31,8 +31,9 @@ See the [district settings, assumptions and repeatable review](CITY_REBUILD.md).
 - [x] Compare five approach frames from 36692.mp4 with the revised 28-bay walkway and check hull clearance.
 - [x] Trace gallery backlight through the glazing and compare the approach at 26, 28, 31, 33 and 35 s.
 - [x] Add individually lit theater windows and a vertical HOTEL blade above Bella Mia’s.
-- [ ] Align Bella Mia’s behind the crossing at 28–35 s while preserving the 39–47 s sightline.
-- [~] Compare theater sign scale, lettering, mounting and sightlines with the capture. The new capture identifies the oval as Bella Mia’s. Check the Collection sign and lower storefronts next.
+- [x] Give the walkway a smaller Bella Mia’s wall sign independent of the hotel mast.
+- [x] Reduce the walking figure, add Collection, Fine Art and two lower storefronts, and reduce short-range haze.
+- [ ] Check sign lettering at delivery resolution and refine the angle of the Collection sign during the turn.
 - [~] Refine the entrance. Check collar depth, the illuminated inscription and docking artwork with and without local assets.
 - [~] Tune distance haze and searchlight output. Check the light in motion at delivery resolution.
 - [x] Delay station illumination until the approach. Verify the off, ramp and full states in [check_lighting.py](../director/check_lighting.py).

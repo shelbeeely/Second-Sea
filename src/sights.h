@@ -220,6 +220,19 @@ struct Sights : Letters {
                 for(int e:{-1,1})for(int i=0;i<3;i++)tube({{e*(w+6),12.f-9*i},{e*(w+34-8*i),12.f-9*i}},i==1?GOLD:RED,12,1.4f,-3);
                 b.mat=BOARD;b.id=k*16+SCARLET;const uint32_t red=b.id;b.Z={0,0,.35f};write(b,s.text,{0,0,-2},s.cap,5.6f,red,0);b.Z={0,0,1};
                 if(theater){
+                    // Two lower shop fronts hang from the same cross rail.
+                    b.mat=IRON;b.id=0;
+                    for(float x:{-w-77,0.f}){
+                        b.box(x-3,x+3,-149,-34,-20,-14);
+                        b.box(x-50,x+50,-140,-79,-15,-7,2);
+                    }
+                    b.mat=GLOW;
+                    write(b,"ROBERTSON'S",{-w-77,-97,-5},8,.88f,8,0);
+                    write(b,"TOBACCORIA",{-w-77,-119,-5},10,1.f,5,0);
+                    write(b,"COCKTAIL",{0,-96,-5},10,.95f,12,0);
+                    write(b,"LOUNGE",{0,-119,-5},13,1.1f,8,0);
+                    b.id=12;
+                    for(float y:{-135.f,-84.f})b.tube({{-48,y,-5},{48,y,-5}},1,1,7);
                     // The smaller red panel hangs beside the auditorium sign.
                     b.mat=IRON;b.id=0;
                     b.box(-w-134,-w-20,-54,4,-14,-6,1);
