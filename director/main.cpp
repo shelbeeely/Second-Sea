@@ -1,4 +1,5 @@
 #include "production.hpp"
+#include "boarding.hpp"
 namespace city {
 struct Shot {
     J scene;
@@ -399,12 +400,20 @@ int main(int argc, char **argv) {
             int first = std::stoi(arg(3)), end = std::stoi(arg(4)), w = std::stoi(arg(5));
             const auto &prod = shot.production;
             const int begin = prod.first;
+            Boarding cabin;
+            int earliest=0;
+            if(prod.riding() && !prod.filmRide() && prod.ride.contains("boarding")){
+                cabin.cues=prod.ride.at("boarding");
+                const int duration=cabin.cues.at("duration").get<int>();
+                require(duration>0 && duration<=600,"invalid boarding duration");
+                earliest=begin-duration*FPS;
+            }
             const int rideEnd =
                 prod.riding()
                     ? begin + int(ceil(shot.scene.at("keys").back().at("time").get<double>() * FPS))
                     : 0;
             const int limit = prod.riding() ? rideEnd + FRAMES - 1188 : FRAMES;
-            require(first >= (prod.riding() ? 0 : boundary(begin)) && first < end && end <= boundary(limit) && w >= 160 &&
+            require(first >= (prod.riding() ? earliest*rate/FPS : boundary(begin)) && first < end && end <= boundary(limit) && w >= 160 &&
                         w <= 7680 && w % 8 == 0,
                     "invalid frame range or width");
             shot.scene["render"]["width"] = w;
@@ -427,7 +436,12 @@ int main(int argc, char **argv) {
             for (int f=first, i=0; f<end; f=variable ? ticks[++i] : f+1) {
                 const float shutterScale = variable ? (ticks[i+1]-f)*FPS/120.f : 1.f;
                 const double authored = double(f)*FPS/rate;
-                if (prod.riding() && (authored < begin || authored >= rideEnd)) {
+                if (!cabin.cues.is_null() && authored<begin) {
+                    vector<unsigned char> pixels;
+                    cabin.draw((authored-earliest)/FPS,w,h,pixels);
+                    std::cout.write(reinterpret_cast<const char*>(pixels.data()),pixels.size());
+                    require(bool(std::cout),"encoder closed");
+                } else if (prod.riding() && (authored < begin || authored >= rideEnd)) {
                     Plate plate(sampleClock(authored < begin ? authored : 1188 + authored - rideEnd), w, "build/cache");
                     plate.shutterScale = shutterScale;
                     plate.draw();

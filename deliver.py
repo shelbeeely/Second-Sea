@@ -44,7 +44,9 @@ SIZES = {3840: "4K", 2560: "1440p", 1920: "1080p", 1280: "720p"}        # the fi
 SAMPLES = tuple(n for n in (62, 163, 243, 291, 327, 401, 730, 924, 1030, 1174, 1340, 1478) if n < FRAMES)
 if CUT:
     SAMPLES = tuple(round(t*film.FPS) for t in (3.2, 10, 16, 22.7, 28, 35, 42, 47, 54, 58.8, 63, 68))
-    if not CUT.offset:
+    if CUT.boarding:
+        SAMPLES = (24, 144, 408, 672, 1320) + tuple(CUT.boarding+i for i in SAMPLES[::2]+SAMPLES[-1:])
+    else:
         SAMPLES = (62, 243, 401) + tuple(CUT.edit[0]+i for i in SAMPLES[1:9]) + (FRAMES-120,)
 BASS = 1.58
 TRACKS = ("Stereo", "5.1 Surround")       # as the menu for sound shows them
@@ -68,6 +70,8 @@ def most(quality):
 def limit(quality):
     """Minutes a part may take before it is given to another machine. Most take under fifteen in the
     large sizes. One machine in a hundred or so is several times slower than the others."""
+    if quality == "pixelvfr":
+        return 75  # Match the retry window so long city parts can finish once.
     return 45 if PRESETS[quality][1] > 3000 else 60
 
 
@@ -81,7 +85,7 @@ def costs():
     if CUT:
         start, length = CUT.edit
         ride = [max(out[start:1188])] * length
-        return ride if CUT.offset else out[:start] + ride + out[1188:]
+        return [0.1]*CUT.boarding + ride if CUT.boarding else out[:start] + ride + out[1188:]
     return out
 
 
@@ -389,10 +393,13 @@ def check_frames(hashes, count, rate, timing):
     repeats = 14
     if CUT and not timing and rate == film.FPS:
         start, length = CUT.edit
-        repeats += 48 if CUT.offset else max(0, length - (1188-start))
-    if list(hashes) != list(range(count)) or len(set(hashes.values())) < count-output_tick(repeats, 120 if timing else rate):
-        raise RuntimeError("Missing frame sequence or too many duplicate frames")
-    if not (CUT and CUT.offset) and hashes[0] != hashes[count-1]:
+        repeats += 48 if CUT.boarding else max(0, length - (1188-start))
+    if list(hashes) != list(range(count)):
+        raise RuntimeError(f"Expected {count} consecutive frame indices from zero, got {len(hashes)} indices")
+    duplicates = count - len(set(hashes.values()))
+    if duplicates > output_tick(repeats, 120 if timing else rate):
+        raise RuntimeError(f"Too many duplicate pictures: {duplicates} of {count}")
+    if not (CUT and CUT.boarding) and hashes[0] != hashes[count-1]:
         raise RuntimeError("The black endpoints differ")
     return hashes
 

@@ -103,7 +103,7 @@ python3 director/check_arrival.py
 
 See [city reconstruction](CITY_REBUILD.md) for tower placement, crossing geometry, water attenuation, searchlight power and clearance tests.
 
-Edit `shots/arrival.json` to change the bathysphere path. Every key uses seconds from the start of the ride. Position, target and roll drive the craft, lamps and passenger camera. The passenger lens also uses the keyed field of view, exposure and shutter. The hull is hidden from the passenger lens. Both views use the same walkway, sign placements and entrance asset.
+Edit `shots/arrival.json` to change the bathysphere path. Exterior keys use seconds from the projector blackout, 71 seconds into the [full passenger cut](DELIVERY.md#passenger-timing). The preview and partial movie commands above use the exterior clock. Use the bathysphere delivery preset to include boarding and the enclosed descent. Position, target and roll drive the craft, lamps and passenger camera. The passenger lens also uses the keyed field of view, exposure and shutter. The hull is hidden from the passenger lens. Both views use the same walkway, sign placements and entrance asset.
 
 `make trailer` regenerates `build/trailer.json` with `production.ride.view` set to `film`. The original film renderer keeps its own lens, split waterline, whale animation, atmosphere and transition to the bottle. It samples the original simulation at the nearest keyed `sourceFrame`. The longer edit can therefore repeat simulation frames while the vehicle moves at 24 fps. The score is time-stretched in stereo. Individual effects may drift relative to the nonlinear source clock.
 

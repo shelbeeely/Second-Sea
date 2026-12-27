@@ -630,3 +630,17 @@ The legacy entrance test passed. The 120 Hz approach check retained 0.918 m mini
 Compared ride 65–69 s to gameplay 335.3–339.3 s with a center crop of 640×272 director previews, two city samples and one reflection sample. The local Telekinesis print replaces the raised coffee illustration. Warm uplight catches the lower edge and brass surround. Reduced the bubble brightness to 0.38 after the first pass obscured the side signs. The streams use scene depth. The ride path and optional viewport mask are unchanged.
 
 Station checks sampled 2,554 positions with 0.918 m minimum clearance and 1.080 m minimum axial gap to the panel. The dock test covers local and missing prints, malformed input and deterministic bubble timing. The gameplay has a darker outer collar, stronger glare below the print and more weathered side panels. Check those differences and the final crop at delivery resolution.
+
+### 2026-12-27 · Boarding through the end of the ride
+
+The previous passenger export began at capture 270.3 s. Start at 199.3 s, approaching the threshold, and stop at the dark lock before the loading card. The added 1,704 frames precede the existing 1,735 exterior frames. Passenger playback now lasts 143.291667 s at 24 fps. The extended cut stays at 2,671 frames.
+
+Compared the full timing study against the supplied capture. The opening uses a procedural cabin and shaft with eight privately extracted projector stills. The review video samples the opening at 24 fps and the exterior at 2 fps, holding each exterior image for 12 frames. At passenger 75 s the capture already shows towers while the engine still shows rock and open water. Keep the projector splice at 71 s and refine the sightline out of the shaft. The cabin turn, lever interaction, depth markers, slide transitions and sound remain approximate. The preview uses the filtered opening score and existing city mix.
+
+Both conformed mixes contain 6,878,000 samples per channel at 48 kHz. Verified the native 60 fps boarding segments across independent jobs, the VFR splice and the 24 fps delivery plan. The city opens on a brief dark hold.
+
+### PixelVFR · extended run 123
+
+[Packaging](https://github.com/shelbeeely/Second-Sea/actions/runs/52059400429/job/161085316923) finished encoding 6,667 pictures and failed the combined sequence and duplicate check. Render retries recovered the missing parts. The original 60-minute render window now matches the 75-minute retry window for PixelVFR.
+
+Reproduced with the extended schedule and 96 synthetic Ut Video parts. Matroska millisecond rounding accumulated over the concat boundaries. Indexing frame hashes by those timestamps yielded 6,522 indices. Assigning consecutive 120 Hz transport ticks before the hash and HDR split yielded 6,667. The MP4 still uses the scheduled presentation timestamps and durations. Keep the RGB hash comparison, duplicate limit and packet checks. The partition cap is independent of cadence and is not a codec requirement.

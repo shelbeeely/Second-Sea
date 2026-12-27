@@ -4,7 +4,7 @@ import os
 import deliver
 import film
 
-for name, first, last in (("extended", 0, 2671), ("bathysphere", 612, 2347)):
+for name, first, last in (("extended", 0, 2671), ("bathysphere", -1092, 2347)):
     os.environ["SECOND_SEA_CUT"] = name
     d = importlib.reload(deliver)
     assert d.FRAMES == last-first
@@ -35,6 +35,6 @@ for name, first, last in (("extended", 0, 2671), ("bathysphere", 612, 2347)):
         if quality == "pixel60":
             spans = [tuple(map(int, part.split("-"))) for part in parts]
             ticks = [i for a, b in spans for i in range(d.output_tick(a, 60), d.output_tick(b, 60))]
-            assert ticks == list(range(6678 if name == "extended" else 4338))
+            assert ticks == list(range(6678 if name == "extended" else 8598))
             assert len(parts) < 100
     print(name, d.FRAMES, "frames, all delivery plans passed")

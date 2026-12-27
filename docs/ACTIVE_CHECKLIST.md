@@ -19,6 +19,8 @@ Kept current with every push. `[x]` is done and tested, `[~]` is begun, `[ ]` is
 
 See the [district settings, assumptions and repeatable review](CITY_REBUILD.md).
 
+- [x] Restore the 71-second passenger lead-in and preserve exterior timing. See [passenger timing](DELIVERY.md#passenger-timing).
+- [ ] Refine the cabin, lever, shaft numbers and projector transitions against the capture. Review full-rate motion and sound through docking.
 - [x] Compare 41 passenger keys with the supplied gameplay and log differences in [Review Log](REVIEW_LOG.md).
 - [x] Review the rock reveal, taller glazed bridge, theater parapet, walking figure and dock lighting against 16 footage timestamps and four wide views.
 - [~] Match the opening silhouette, theater lettering and lock framing. Check path continuity at the rock and parapet in motion, including hull fittings.

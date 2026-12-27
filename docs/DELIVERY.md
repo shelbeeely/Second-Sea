@@ -9,9 +9,9 @@ Choose the camera and edit independently of the quality preset.
 | Cut | View | Runtime at 24 fps |
 |---|---|---|
 | `extended` (default) | Wide film camera, lighthouse opening, complete descent and bottle ending | 111.29 s · 2,671 frames |
-| `bathysphere` | Passenger view of the descent alone, full viewport by default | 72.29 s · 1,735 frames |
+| `bathysphere` | Boarding, enclosed descent, projector and city arrival | 143.29 s · 3,439 frames |
 
-Both use [the arrival route](../shots/arrival.json). Passenger frame zero corresponds to frame 612 in the trailer. Both mixes use the same time-stretched ride section. The archive remains on `original-cut`. The standard 63-second edit remains available locally. CI uses the procedural entrance when the private OBJ is absent. See [gameplay comparison](DIRECTOR.md#passenger-viewport) for the local review process.
+Both use [the arrival route](../shots/arrival.json). Passenger frame 1,704 corresponds to frame 612 in the trailer. The city section keeps the same music sync. A filtered loop from the opening score covers the enclosed ride. The archive remains on `original-cut`. The standard 63-second edit remains available locally. CI uses the procedural entrance when the private OBJ is absent. See [gameplay comparison](DIRECTOR.md#passenger-viewport) for the local review process.
 Pushes to `main` default to `fast`. A commit subject starting with `[pixel24]`, `[pixel60]` or `[pixelvfr]` selects that preset instead. Pushes for different presets can run together. A newer push for the same preset replaces its earlier run. Pull requests render proofs. Changes confined to Markdown and `review/` skip automatic runs.
 
 **Run full tests** defaults to off for manual renders. Enable it to require the [regression workflow](../.github/workflows/test.yml) before packaging. Pushes and pull requests select the suite for changes to engine or director code, Python scripts, tests, build files, dependencies, the inspector template or workflows. Shot-only edits skip it. If the previous revision is unavailable in the shallow checkout, automatic runs include the suite.
@@ -28,6 +28,22 @@ The suite runs once alongside the frame workers and reuses their bake. It covers
 | `pixel24` | Pixel 10 HDR at 2424 × 1080, 24 fps | 4848 × 2060 |
 | `pixel60` | Pixel 10 HDR at 2424 × 1080, native 60 fps | 3640 × 1547 |
 | `pixelvfr` | Native variable 24/60/120 fps HDR | 2560 × 1088 |
+
+### Passenger timing
+
+Use `SECOND_SEA_CUT=bathysphere python3 deliver.py fast` after the normal build and bake. The cut begins on the approach to the open cabin in 36692.mp4 and ends immediately before the loading screen. Cue times below are estimates from sampled gameplay. The interior is a procedural timing study.
+
+| Passenger clock | Capture | Event |
+|---|---|---|
+| 0:00 | 3:19.3 | Enter the cabin |
+| 0:05 | 3:24.3 | Gate and departure |
+| 0:06.7 | 3:26 | Bubbles and descending shaft |
+| 0:23.5 | 3:42.8 | Projector covers the window |
+| 0:25.5 | 3:44.8 | First of eight slides |
+| 1:11 | 4:30.3 | Resume the exterior shot at its original time zero |
+| 2:23.29 | 5:42.59 | End in the dark lock |
+
+Run `python3 director/import_projector.py /path/to/36692.mp4` to extract the eight stills under ignored `local-assets/projector/`. Without them the director generates skyline graphics. No capture audio is imported. Edit the cues in `production.ride.boarding` in arrival.json. Duration is in whole seconds. If changing it, shift the exterior PixelVFR cues by the same amount. The director's session clock still measures exterior seconds. Raw delivery starts at frame −1092 to preserve the existing frame 612 splice. For example, `build/director shots/arrival.json raw -1092 612 480` streams the 71-second opening in RGB24 at 480×204.
 
 ### PixelVFR
 

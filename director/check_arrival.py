@@ -14,16 +14,19 @@ resume = start + count
 limit = resume + film.FRAMES - 1188
 assert (start, count, resume, limit) == (612, 1735, 2347, 2671)
 
-def raw(a, b):
-    return sp.check_output(["build/director", shot, "raw", str(a), str(b), "160"])
+from trailer import trailer
+observer = trailer()
+
+def raw(a, b, camera=shot):
+    return sp.check_output(["build/director", camera, "raw", str(a), str(b), "160"])
 
 stride = 160 * 68 * 3
 original = sp.check_output(["build/renderer", "build/cache", "160", "611", "1188", "1511"])
-left = raw(start - 1, start + 1)
-right = raw(resume - 1, resume + 1)
+left = raw(start - 1, start + 1, observer)
+right = raw(resume - 1, resume + 1, observer)
 assert len(left) == len(right) == 2 * stride
-assert left[:stride] + right[stride:] + raw(limit-1, limit) == original
-assert max(left[stride:]) < 50 and max(right[:stride]) < 50
+assert left[:stride] + right[stride:] + raw(limit-1, limit, observer) == original
+assert max(raw(start, start+1)) < 50 and max(raw(resume-1, resume)) < 50
 
 times = [i / 24 for i in range(count)]
 reqs = "".join(json.dumps(dict(op="sample", time=t))+"\n" for t in times)
@@ -41,8 +44,6 @@ sound = sp.check_output(["ffmpeg", "-v", "error", "-i", "build/score.wav",
 assert len(sound) == 4 * 2000 * 2 * 2
 print("Arrival camera, native splices and stereo sample count passed")
 
-from trailer import trailer
-observer = trailer()
 observed = sp.check_output(["build/director", observer, "session"], text=True, input=reqs)
 views = [json.loads(line) for line in observed.splitlines()]
 assert len(views) == len(poses)

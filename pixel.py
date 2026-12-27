@@ -44,9 +44,12 @@ def encode(source, output, speakers, headphones=None, surround=None, rate=24, ti
         # Read full-range RGB straight from lossless parts. Hash the decoded
         # pixels in the same pass as the RGB to PQ conversion.
         video_filter = video_filter.replace("min=bt709:rin=limited", "min=gbr:rin=full")
+        # Matroska rounds 120 Hz part boundaries to milliseconds. Rebuild
+        # ordinal transport ticks before hashing and encoding. mux_args then
+        # assigns the actual VFR timestamps independently of those boundaries.
         inputs = ["-f", "concat", "-i", source, "-i", speakers,
                   "-filter_complex_threads", "2", "-filter_complex",
-                  f"[0:v]split[scene][raw];[raw]format=rgb24[checks];[scene]{video_filter}[hdr]",
+                  f"[0:v]settb=1/120,setpts=N,split[scene][raw];[raw]format=rgb24[checks];[scene]{video_filter}[hdr]",
                   "-map", "[hdr]", "-map", "1:a:0"]
         checks = ["-map", "[checks]", "-c:v", "rawvideo", "-threads", "1",
                   "-fps_mode", "passthrough", "-f", "framehash", "-hash", "sha256",
@@ -107,7 +110,7 @@ def probe(path, *, count=True):
 def validate(path, rate=24, source_frames=film.FRAMES, timing=None):
     # Decode every stream, not merely the first/default audio track.
     run("ffmpeg", "-nostdin", "-v", "error", "-xerror", "-i", path,
-        "-map", "0:v:0", "-map", "0:a", "-f", "null", "-")
+        "-map", "0:v:0", "-map", "0:a", *(["-fps_mode:v", "passthrough", "-enc_time_base:v", "1:120"] if timing else []), "-f", "null", "-")
     info = probe(path, count=not timing)
     video = next(s for s in info["streams"] if s["codec_type"] == "video")
     audio = [s for s in info["streams"] if s["codec_type"] == "audio"]

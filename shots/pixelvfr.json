@@ -24,14 +24,15 @@
     {"start": 103, "fps": 24}
   ],
   "bathysphere": [
-    {"start": 0, "fps": 24},
-    {"start": 3, "fps": 60},
-    {"start": 24.5, "fps": 120},
-    {"start": 28, "fps": 60},
-    {"start": 33, "fps": 120},
-    {"start": 36.5, "fps": 60},
-    {"start": 42, "fps": 120},
-    {"start": 48.5, "fps": 60},
-    {"start": 66.5, "fps": 24}
+    {"start": 0, "fps": 60},
+    {"start": 23.5, "fps": 24},
+    {"start": 74, "fps": 60},
+    {"start": 95.5, "fps": 120},
+    {"start": 99, "fps": 60},
+    {"start": 104, "fps": 120},
+    {"start": 107.5, "fps": 60},
+    {"start": 113, "fps": 120},
+    {"start": 119.5, "fps": 60},
+    {"start": 137.5, "fps": 24}
   ]
 }

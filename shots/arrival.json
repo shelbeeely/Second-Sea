@@ -9,6 +9,10 @@
     "reflectionSamples": 1,
     "ride": {
       "view": "passenger",
+      "boarding": {
+        "duration": 71, "gate": 5, "shaft": 6.7, "screen": 23.5,
+        "slides": [25.5, 27.7, 34.7, 41.5, 46.5, 50, 54.5, 60]
+      },
       "port": false,
       "walkway": [[-465, 365, -194], [76, 365, -194]],
       "signs": [[93, 511, 387], [-626, 452, -366], [-556, 342, -402], [-400, 272, -414]],

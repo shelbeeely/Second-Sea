@@ -19,3 +19,18 @@ assert render(wide, 120, 1) == render(wide, 48, 1, "raw")
 for tick in (1530, 5868, 6678):
     render(wide, tick-2, 2 if tick==6678 else 4)
 print("Native clock, both splices and last frame passed")
+
+# Passenger boarding starts 71 seconds before the first city frame.
+passenger = "shots/arrival.json"
+for first in (-2730, -2400, -1200):
+    frames = render(passenger, first, 5)
+    assert len(set(frames)) == 5
+    assert frames[2:] == render(passenger, first+2, 3)
+# The exterior opens on a held dark frame. Verify both sides by timestamp.
+join = render(passenger, 1528, 5)
+assert join[:2] == render(passenger, 1528, 2)
+assert join[2:] == render(passenger, 1530, 3)
+assert join[1] != join[2]
+vfr = sp.check_output(["build/director", passenger, "rawvfr", "3055", "3065", "160", "[3055,3060]"])
+assert len(vfr)==2*stride and vfr[:stride] == render(passenger, 611, 1, "raw")[0]
+print("Passenger boarding, closed shaft, projection and city splice passed")
