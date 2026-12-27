@@ -14,6 +14,11 @@ for name, first, last in (("extended", 0, 2671), ("bathysphere", 612, 2347)):
     assert d.CUT.raw(1740-first, 1741-first, 1280)[3:5] == [1740, 1741]
     assert len(set(d.SAMPLES)) == 12 and 0 <= min(d.SAMPLES) <= max(d.SAMPLES) < d.FRAMES
     for quality in d.PRESETS:
+        if quality in ("pixel24", "pixel60"):
+            width, internal = d.PRESETS[quality]
+            assert d.dimensions(width, pixel_shape=True) == (2424, 1080)
+            assert 160 <= internal <= 7680 and internal % 8 == 0
+            assert d.CUT.raw(0, 1, internal)[-1] == internal
         parts = d.plan(quality)
         if quality == "proofs":
             assert parts == ["stills"]
