@@ -95,6 +95,21 @@ jobs:
           compression-level: 1
           retention-days: 1
 
+      # PixelVFR workers restore the simulation cache separately and never use audio.
+      - name: Pack PixelVFR frame inputs
+        if: env.QUALITY == 'pixelvfr'
+        run: |
+          tar -cf /tmp/worker.tar --exclude=./.git --exclude=./build --exclude=./film.tar .
+          tar -rf /tmp/worker.tar build/director build/trailer.json build/cache/sky.bin
+          mv /tmp/worker.tar film.tar
+      - uses: actions/upload-artifact@v7
+        if: env.QUALITY == 'pixelvfr'
+        with:
+          name: work-vfr
+          path: film.tar
+          compression-level: 1
+          retention-days: 1
+
   test:
     needs: bake
     runs-on: ubuntu-24.04
@@ -143,7 +158,7 @@ jobs:
           fail-on-cache-miss: true
       - uses: actions/download-artifact@v8
         with:
-          name: work-film
+          name: ${{ env.QUALITY == 'pixelvfr' && 'work-vfr' || 'work-film' }}
       - run: tar -xf film.tar && rm film.tar
       - name: Render
         timeout-minutes: ${{ fromJSON(needs.bake.outputs.limit) }}
@@ -207,7 +222,7 @@ jobs:
           fail-on-cache-miss: true
       - uses: actions/download-artifact@v8
         with:
-          name: work-film
+          name: ${{ env.QUALITY == 'pixelvfr' && 'work-vfr' || 'work-film' }}
       - run: tar -xf film.tar && rm film.tar
       - name: Render
         timeout-minutes: 75

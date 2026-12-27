@@ -24,9 +24,9 @@ class Cut:
             raise ValueError("Outside cut")
         return ["build/director", self.shot, "raw", first+self.offset, end+self.offset, width]
 
-    def conform(self):
+    def conform(self, *, speakers_only=False):
         self.audio.mkdir(exist_ok=True)
         graph = film.score_graph(self.offset, self.offset+self.frames, self.edit).replace("[1:a]", "[0:a]")
-        for name in ("score.wav", "surround.wav"):
+        for name in (("score.wav",) if speakers_only else ("score.wav", "surround.wav")):
             film.run("ffmpeg", "-nostdin", "-v", "error", "-y", "-i", film.BUILD/name,
                      "-filter_complex", graph, "-map", "[a]", "-c:a", "pcm_s24le", self.audio/name)

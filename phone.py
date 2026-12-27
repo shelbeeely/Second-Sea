@@ -39,11 +39,12 @@ def master(signal):
     return signal
 
 
-def render(audio=BUILD):
+def render(audio=BUILD, *, speakers_only=False):
     stereo = load(audio / "score.wav", 2)
-    six = load(audio / "surround.wav", 6)
-    if stereo.shape[1] != six.shape[1]:
-        raise RuntimeError("Stereo and 5.1 score lengths differ")
+    if not speakers_only:
+        six = load(audio / "surround.wav", 6)
+        if stereo.shape[1] != six.shape[1]:
+            raise RuntimeError("Stereo and 5.1 score lengths differ")
 
     # Keep the authored stereo mix for headphones. Do not pre-binauralize it:
     # Android and Spatial Audio receive the separate AAC 5.1 track instead.
@@ -58,8 +59,9 @@ def render(audio=BUILD):
 
     outputs = {
         "phone-speakers.wav": master(speakers),
-        "headphones.wav": master(headphones),
     }
+    if not speakers_only:
+        outputs["headphones.wav"] = master(headphones)
     for name, data in outputs.items():
         wavfile.write(BUILD / name, score.SR, data.T.astype("<f4"))
         print(f"{name}: {score.loudness(data):.1f} LUFS, "

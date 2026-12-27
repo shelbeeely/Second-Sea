@@ -25,7 +25,7 @@ def run(*args):
     subprocess.run([str(x) for x in args], check=True)
 
 
-def encode(source, output, speakers, headphones, surround, rate=24, timing=None):
+def encode(source, output, speakers, headphones=None, surround=None, rate=24, timing=None):
     if not timing and rate not in (24, 60):
         raise ValueError("Pixel delivery supports 24 or 60 fps")
     # The renderer's SDR output is Rec.709. Decode it to linear light, put its white at the
@@ -40,17 +40,29 @@ def encode(source, output, speakers, headphones, surround, rate=24, timing=None)
         "hdr-opt=1:repeat-headers=1:colorprim=9:transfer=16:colormatrix=9:"
         f"master-display={MASTER_DISPLAY}"
     )
-    video = next(s for s in probe(source)["streams"] if s["codec_type"] == "video")
     if timing:
-        timing.verify(source)
-    elif video["avg_frame_rate"] != f"{rate}/1":
-        raise ValueError(f"Pixel{rate} requires a native {rate} fps reference")
+        # Read full-range RGB straight from lossless parts. Hash the decoded
+        # pixels in the same pass as the RGB to PQ conversion.
+        video_filter = video_filter.replace("min=bt709:rin=limited", "min=gbr:rin=full")
+        inputs = ["-f", "concat", "-i", source, "-i", speakers,
+                  "-filter_complex_threads", "2", "-filter_complex",
+                  f"[0:v]split[scene][raw];[raw]format=rgb24[checks];[scene]{video_filter}[hdr]",
+                  "-map", "[hdr]", "-map", "1:a:0"]
+        checks = ["-map", "[checks]", "-c:v", "rawvideo", "-threads", "1",
+                  "-fps_mode", "passthrough", "-f", "framehash", "-hash", "sha256",
+                  Path(output).with_suffix(".frames")]
+    else:
+        video = next(s for s in probe(source)["streams"] if s["codec_type"] == "video")
+        if video["avg_frame_rate"] != f"{rate}/1":
+            raise ValueError(f"Pixel{rate} requires a native {rate} fps reference")
+        inputs = ["-i", source, "-i", speakers, "-i", headphones, "-i", surround,
+                  "-filter:v", video_filter, "-map", "0:v:0", "-map", "1:a:0",
+                  "-map", "2:a:0", "-map", "3:a:0"]
+        checks = []
     comment = f"{DISCLAIMER} Not for sale or monetization. {CREDIT}"
     run(
         "ffmpeg", "-nostdin", "-v", "error", "-xerror", "-y",
-        "-i", source, "-i", speakers, "-i", headphones, "-i", surround,
-        "-filter:v", video_filter,
-        "-map", "0:v:0", "-map", "1:a:0", "-map", "2:a:0", "-map", "3:a:0",
+        *inputs,
         "-c:v", "libx265", "-preset", "medium", "-crf", "15",
         "-maxrate", "45M", "-bufsize", "90M", "-pix_fmt", "yuv420p10le",
         "-x265-params", x265, "-tag:v", "hvc1",
@@ -60,31 +72,33 @@ def encode(source, output, speakers, headphones, surround, rate=24, timing=None)
         *(timing.mux_args() if timing else []),
         "-c:a:0", "flac", "-sample_fmt:a:0", "s32",
         "-bits_per_raw_sample:a:0", "24",
-        "-c:a:1", "flac", "-sample_fmt:a:1", "s32",
-        "-bits_per_raw_sample:a:1", "24",
-        "-c:a:2", "aac", "-profile:a:2", "aac_low", "-b:a:2", "512k",
-        "-ar:a:2", "48000",
         "-metadata:s:a:0", "title=Phone speakers (compensated)",
         "-metadata:s:a:0", "handler_name=Phone speakers (compensated)",
-        "-metadata:s:a:1", "title=Headphones (stereo)",
-        "-metadata:s:a:1", "handler_name=Headphones (stereo)",
-        "-metadata:s:a:2", "title=5.1 Surround (Spatial Audio)",
-        "-metadata:s:a:2", "handler_name=5.1 Surround (Spatial Audio)",
         "-metadata:s:a:0", "language=eng",
-        "-metadata:s:a:1", "language=eng",
-        "-metadata:s:a:2", "language=eng",
         "-disposition:a:0", "default",
-        "-disposition:a:1", "0",
-        "-disposition:a:2", "0",
+        *([] if timing else [
+            "-c:a:1", "flac", "-sample_fmt:a:1", "s32",
+            "-bits_per_raw_sample:a:1", "24",
+            "-c:a:2", "aac", "-profile:a:2", "aac_low", "-b:a:2", "512k",
+            "-ar:a:2", "48000",
+            "-metadata:s:a:1", "title=Headphones (stereo)",
+            "-metadata:s:a:1", "handler_name=Headphones (stereo)",
+            "-metadata:s:a:2", "title=5.1 Surround (Spatial Audio)",
+            "-metadata:s:a:2", "handler_name=5.1 Surround (Spatial Audio)",
+            "-metadata:s:a:1", "language=eng",
+            "-metadata:s:a:2", "language=eng",
+            "-disposition:a:1", "0",
+            "-disposition:a:2", "0",
+        ]),
         "-metadata", "title=The Second Sea — Pixel 10 HDR",
         "-metadata", f"comment={comment}",
-        "-movflags", "+faststart", output,
+        "-movflags", "+faststart", output, *checks,
     )
 
 
-def probe(path):
+def probe(path, *, count=True):
     raw = subprocess.check_output([
-        "ffprobe", "-v", "error", "-count_frames", "-show_streams",
+        "ffprobe", "-v", "error", *(["-count_frames"] if count else []), "-show_streams",
         "-show_format", "-of", "json", path
     ], text=True)
     return json.loads(raw)
@@ -94,7 +108,7 @@ def validate(path, rate=24, source_frames=film.FRAMES, timing=None):
     # Decode every stream, not merely the first/default audio track.
     run("ffmpeg", "-nostdin", "-v", "error", "-xerror", "-i", path,
         "-map", "0:v:0", "-map", "0:a", "-f", "null", "-")
-    info = probe(path)
+    info = probe(path, count=not timing)
     video = next(s for s in info["streams"] if s["codec_type"] == "video")
     audio = [s for s in info["streams"] if s["codec_type"] == "audio"]
     if timing:
@@ -112,19 +126,18 @@ def validate(path, rate=24, source_frames=film.FRAMES, timing=None):
     )
     if actual != expected:
         raise RuntimeError(f"Unexpected Pixel video streams: {actual}")
-    if len(audio) != 3:
-        raise RuntimeError(f"Expected three Pixel audio tracks, found {len(audio)}")
+    tracks = 1 if timing else 3
     audio_shape = [(s["codec_name"], int(s["channels"]), int(s["sample_rate"])) for s in audio]
-    if audio_shape != [("flac", 2, 48000), ("flac", 2, 48000), ("aac", 6, 48000)]:
+    if audio_shape != [("flac", 2, 48000), ("flac", 2, 48000), ("aac", 6, 48000)][:tracks]:
         raise RuntimeError(f"Unexpected Pixel audio tracks: {audio_shape}")
     titles = [s.get("tags", {}).get("title") or s.get("tags", {}).get("handler_name") for s in audio]
-    if titles != ["Phone speakers (compensated)", "Headphones (stereo)", "5.1 Surround (Spatial Audio)"]:
+    if titles != ["Phone speakers (compensated)", "Headphones (stereo)", "5.1 Surround (Spatial Audio)"][:tracks]:
         raise RuntimeError(f"Unexpected Pixel audio track names: {titles}")
     if any(int(s.get("bits_per_raw_sample", 0)) != 24 for s in audio[:2]):
         raise RuntimeError("The phone and headphone FLAC tracks must be 24-bit")
-    if audio[2].get("profile") != "LC" or audio[2].get("channel_layout") not in ("5.1", "5.1(side)"):
+    if not timing and (audio[2].get("profile") != "LC" or audio[2].get("channel_layout") not in ("5.1", "5.1(side)")):
         raise RuntimeError("The surround track must be AAC-LC in a 5.1 layout")
-    if [s.get("disposition", {}).get("default", 0) for s in audio] != [1, 0, 0]:
+    if [s.get("disposition", {}).get("default", 0) for s in audio] != [1, 0, 0][:tracks]:
         raise RuntimeError("Phone speakers must be the default audio track")
     if any(abs(float(s["duration"]) - source_frames/film.FPS) > .03 for s in [video, *audio]):
         raise RuntimeError("Pixel picture and audio do not share the selected duration")

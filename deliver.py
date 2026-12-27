@@ -35,7 +35,7 @@ AUDIO = CUT.audio if CUT else film.BUILD
 
 PRESETS = {"proofs": (1280, 1280), "fast": (1280, 1280),
            "master": (1920, 2560), "uhd": (3840, 3840), "all": (3840, 3840),
-           "pixel24": (2424, 4848), "pixel60": (2424, 3640), "pixelvfr": (2424, 3640)}
+           "pixel24": (2424, 4848), "pixel60": (2424, 3640), "pixelvfr": (2424, 2560)}
 
 
 def dimensions(width, pixel_shape=False):
@@ -185,22 +185,28 @@ def part(quality, name):
         raise RuntimeError(f"Renderer exited with {renderer.returncode}")
 
 
-def join(movies, pixel_shape=False, rate=film.FPS, timing=None):
-    """Encode the finished parts in one pass, exactly as one machine would.
-
-    `movies` has the width of each. The parts are as wide as the widest, and their
-    pictures have to come out of that one unchanged.
-    """
+def part_manifest(expected):
     pieces, hashes = [], []
     for piece in sorted(PARTS.glob("*.mkv")):
         if int(piece.stem) != len(hashes):
             break
         hashes += film.frame_hashes(piece.with_suffix(".frames")).values()
         pieces.append(f"file '{piece.name}'\n")
-    if len(hashes) != (len(timing.ticks) if timing else output_tick(FRAMES, rate)):
+    if len(hashes) != expected:
         raise RuntimeError(f"No part starts at frame {len(hashes)}")
-    order, reel = PARTS/"order.txt", PARTS/"reel"
+    order = PARTS/"order.txt"
     order.write_text("".join(pieces))
+    return order, hashes, len(pieces)
+
+
+def join(movies, pixel_shape=False, rate=film.FPS, timing=None):
+    """Encode the finished parts in one pass, exactly as one machine would.
+
+    `movies` has the width of each. The parts are as wide as the widest, and their
+    pictures have to come out of that one unchanged.
+    """
+    order, hashes, machines = part_manifest(len(timing.ticks) if timing else output_tick(FRAMES, rate))
+    reel = PARTS/"reel"
     # The reel stands in for the renderer. It hands over the same raw pictures.
     reel.write_text("#!/bin/sh\nexec ffmpeg -nostdin -v error -f concat -i "
                     f"{shlex.quote(str(order.resolve()))} -fps_mode passthrough -f rawvideo -pix_fmt rgb24 -\n")
@@ -213,7 +219,7 @@ def join(movies, pixel_shape=False, rate=film.FPS, timing=None):
         film.RENDERER = renderer
     if list(film.frame_hashes(movies[max(movies)].with_suffix(".frames")).values()) != hashes:
         raise RuntimeError("The joined pictures differ from the rendered parts")
-    return len(pieces)
+    return machines
 
 
 def theatre(movie):
@@ -375,6 +381,10 @@ def validate(movie, width, pixel_shape=False, rate=film.FPS, timing=None):
            for i, t in enumerate(sorted(stamps, key=lambda t: float(t.strip(","))))):
         raise RuntimeError("Frames are early, late or unevenly spaced")
     hashes = film.frame_hashes(movie.with_suffix(".frames"))
+    return check_frames(hashes, count, rate, timing)
+
+
+def check_frames(hashes, count, rate, timing):
     # Only the 24 fps ride rounds simulation time to the authored frame grid.
     repeats = 14
     if CUT and not timing and rate == film.FPS:
@@ -398,31 +408,39 @@ def assemble_pixel(folder, quality, joined=False):
     rate = "VFR" if timing else 24 if quality == "pixel24" else 60
     source = folder/"Pixel-10-reference.mp4"
     movie = folder/f"The-Second-Sea-Pixel-{rate}.mp4"
-    if joined:
-        machines = join({width: source}, pixel_shape=True, rate=rate, timing=timing)
+    if timing:
+        order, expected, machines = part_manifest(len(timing.ticks))
+        phone.render(AUDIO, speakers_only=True)
+        pixel.encode(order, movie, film.BUILD/"phone-speakers.wav", timing=timing)
+        frames = check_frames(film.frame_hashes(movie.with_suffix(".frames")), len(expected), rate, timing)
+        if list(frames.values()) != expected:
+            raise RuntimeError("The joined pictures differ from the rendered parts")
     else:
-        film.render(0, FRAMES, width, internal, source, pixel=True)
-        machines = 1
+        if joined:
+            machines = join({width: source}, pixel_shape=True, rate=rate, timing=timing)
+        else:
+            film.render(0, FRAMES, width, internal, source, pixel=True)
+            machines = 1
 
-    frames = validate(source, width, pixel_shape=True, rate=rate, timing=timing)
-    review.sheet(source, folder/"Contact-Sheet.png", len(frames))
-    phone.render(AUDIO)
-    pixel.encode(source, movie, film.BUILD/"phone-speakers.wav",
-                 film.BUILD/"headphones.wav", AUDIO/"surround.wav", rate, timing=timing)
+        frames = validate(source, width, pixel_shape=True, rate=rate, timing=timing)
+        review.sheet(source, folder/"Contact-Sheet.png", len(frames))
+        phone.render(AUDIO)
+        pixel.encode(source, movie, film.BUILD/"phone-speakers.wav",
+                     film.BUILD/"headphones.wav", AUDIO/"surround.wav", rate, timing=timing)
+        shutil.copyfile(source.with_suffix(".frames"), movie.with_suffix(".frames"))
+        source.unlink()
+        manifest = movie.with_suffix(".frames")
+
+        if not CUT and not timing:
+            inspect_film.build(manifest)
+        for name in ("score.json", "score.wav", "surround.wav",
+                     "phone-speakers.wav", "headphones.wav"):
+            if CUT and name in ("score.json", "Frame-Inspector.html"):
+                continue
+            source = (AUDIO if name in ("score.wav", "surround.wav") else film.BUILD) / name
+            if source.exists():
+                shutil.copyfile(source, folder/name)
     report = pixel.validate(movie, rate, FRAMES, timing=timing)
-    shutil.copyfile(source.with_suffix(".frames"), movie.with_suffix(".frames"))
-    source.unlink()
-    manifest = movie.with_suffix(".frames")
-
-    if not CUT and not timing:
-        inspect_film.build(manifest)
-    for name in ("score.json", "score.wav", "surround.wav",
-                 "phone-speakers.wav", "headphones.wav"):
-        if CUT and name in ("score.json", "Frame-Inspector.html"):
-            continue
-        source = (AUDIO if name in ("score.wav", "surround.wav") else film.BUILD) / name
-        if source.exists():
-            shutil.copyfile(source, folder/name)
     shutil.copyfile("DISCLAIMER.md", folder/"DISCLAIMER.md")
     (folder/"Pixel-Validation.json").write_text(json.dumps(report, indent=2)+"\n")
     baked = json.loads(PLAN.read_text()) if joined else {"revision": revision(), "blender": blender()}
@@ -441,7 +459,7 @@ def assemble_pixel(folder, quality, joined=False):
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as out:
             print(f"## The Second Sea · Pixel 10 · {rate} fps\n\n"
                   f"{width} × {dimensions(width, True)[1]} · HDR10 PQ · HEVC Main 10\n\n"
-                  f"Verified {report['frames']:,} frames, three audio tracks and {FRAMES/film.FPS:.3f} seconds.\n",
+                  f"Verified {report['frames']:,} frames, {len(report['audio'])} audio track(s) and {FRAMES/film.FPS:.3f} seconds.\n",
                   file=out)
             print(f"- {movie.name} · {movie.stat().st_size/1e6:.0f} MB · SHA-256 "
                   f"`{checksum(movie)}`", file=out)
@@ -550,7 +568,7 @@ def main():
             PLAN.write_text(json.dumps({"revision": revision(), "blender": blender()}))
             args.join = True
     if CUT and args.quality != "proofs":
-        CUT.conform()
+        CUT.conform(speakers_only=args.quality == "pixelvfr")
     output = film.BUILD/"delivery"
     # A failed run never mixes new files into a successful earlier package.
     with tempfile.TemporaryDirectory(dir=film.BUILD) as temp:

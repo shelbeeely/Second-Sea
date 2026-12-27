@@ -36,3 +36,27 @@ class VariableRate(unittest.TestCase):
             timing.ticks[1] += 1
             with self.assertRaises(RuntimeError):
                 timing.verify(movie)
+
+    def test_direct_hdr_with_only_phone_audio(self):
+        from unittest.mock import patch
+        import pixel
+        import film
+        import hashlib
+        timing = Schedule([{"start": 0, "fps": 24}, {"start": .25, "fps": 60},
+                           {"start": .5, "fps": 120}, {"start": .75, "fps": 24}], 24)
+        with tempfile.TemporaryDirectory() as tmp, patch.multiple(pixel, WIDTH=128, HEIGHT=64):
+            folder = Path(tmp)
+            movie, audio, order = (folder/name for name in ("test.mp4", "phone.wav", "order.txt"))
+            subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo",
+                            "-t", "1", "-c:a", "pcm_s24le", audio], check=True)
+            frames = [bytes((i, 100, 240))*128*64 for i in range(len(timing.ticks))]
+            for i, part in enumerate((frames[:20], frames[20:])):
+                subprocess.run(["ffmpeg", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24",
+                                "-s", "128x64", "-r", "120", "-i", "-", "-c:v", "utvideo",
+                                "-pix_fmt", "gbrp", folder/f"{i}.mkv"], input=b"".join(part), check=True)
+            order.write_text("file '0.mkv'\nfile '1.mkv'\n")
+            pixel.encode(order, movie, audio, timing=timing)
+            report = pixel.validate(movie, "VFR", 24, timing=timing)
+            self.assertEqual(report["audio"], [("flac", 2, 48000)])
+            self.assertEqual(film.frame_hashes(movie.with_suffix(".frames")),
+                             {i: hashlib.sha256(f).hexdigest() for i, f in enumerate(frames)})

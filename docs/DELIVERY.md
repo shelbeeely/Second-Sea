@@ -23,17 +23,17 @@ Pushes to `main` default to `fast`. A commit subject starting with `[pixel24]`, 
 | `all` | Eight files: the whole film in four sizes, each as an `.mp4` and for a home cinema | 3840 × 1632 |
 | `pixel24` | Pixel 10 HDR at 2424 × 1080, 24 fps | 4848 × 2060 |
 | `pixel60` | Pixel 10 HDR at 2424 × 1080, native 60 fps | 3640 × 1547 |
-| `pixelvfr` | Native variable 24/60/120 fps HDR | 3640 × 1547 |
+| `pixelvfr` | Native variable 24/60/120 fps HDR | 2560 × 1088 |
 
 ### PixelVFR
 
-Choose `pixelvfr` in Render film for either cut. The output is `The-Second-Sea-Pixel-VFR.mp4`, a 2424 × 1080 HEVC Main 10 HDR10 movie with the same three 48 kHz tracks as Pixel60.
+Choose `pixelvfr` in Render film for either cut. The output is `The-Second-Sea-Pixel-VFR.mp4`, a 2424 × 1080 HEVC Main 10 HDR10 movie with one compensated phone-speaker track (24-bit stereo FLAC at 48 kHz).
 
 Edit [pixelvfr.json](../shots/pixelvfr.json) without recompiling. Each cut has its own list of up to 64 cues. Start times are seconds from the beginning of that cut. Start at zero and switch on a whole frame of the preceding cadence. Use 24, 60 or 120 fps. The final cue must fill the remaining duration exactly. The legacy list supports local renders without a named cut.
 
 The default extended schedule uses 24 fps for the opening and quiet passages, 60 for the descent and 120 for the storm, crossings and theater turn. It renders 6,667 pictures. The passenger schedule renders 4,831. The director samples the scene at every presentation tick and scales rain streak exposure with frame duration. Physics still uses the existing bake. There is no optical flow or automatic motion analysis.
 
-The lossless parts carry pictures in sequence. Both the reference MP4 and HDR encode apply the schedule on a 120 Hz clock and verify every packet timestamp and duration. The audio timeline stays continuous. Rebuild all parts after editing cues. Test sustained 120 fps decoding, frame pacing and power use on the target phone before treating this as a delivery master.
+The lossless parts carry pictures in sequence. PixelVFR converts their full-range RGB directly to HDR10 PQ, checks decoded RGB hashes during encoding and verifies every final packet timestamp and duration on a 120 Hz clock. It skips the intermediate H.264/AAC movie, contact sheet and extra audio exports. The shared bake still produces surround for tests. Render workers skip the baked audio download. The smaller internal image reduces supersampling, so inspect fine lettering and railings for shimmer. The audio timeline stays continuous. Rebuild all parts after editing cues. Test sustained 120 fps decoding, frame pacing and power use on the target phone before treating this as a delivery master.
 
 ```sh
 python3 director/trailer.py
@@ -110,7 +110,7 @@ The planned presets are `tv24`, `tv60`, `archive` (12-bit 4:4:4 PQ), `tv-test` a
 
 1. Open the `.mp4` in VLC, and hold the phone sideways, full screen.
 2. Switch **Smooth Display** on. For the brightest highlights switch adaptive brightness off and turn the brightness up.
-3. Pick the sound track: **Phone speakers**, **Headphones**, or **5.1** with Pixel Buds and [Spatial Audio](#spatial-audio-on-a-pixel-phone).
+3. PixelVFR uses the phone speakers mix. For Pixel24 and Pixel60 choose among **Phone speakers**, **Headphones**, or **5.1** with Pixel Buds and [Spatial Audio](#spatial-audio-on-a-pixel-phone).
 4. If the picture looks flat and grey, the player has turned HDR into ordinary video. Try another player.
 
 These are settings to try. Nobody here has tested them on the devices. The names in the menus differ between Samsung's model years.

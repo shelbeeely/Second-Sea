@@ -590,3 +590,7 @@ Tested two independently rendered ranges spanning 13 edit frames, using a 160-pi
 ### PixelVFR cadence checks
 
 Verified the 6,667 presentation times and durations of the extended schedule using a small synthetic MP4. A two-part production test used a 160-pixel internal render and 2424 × 1080 output. The 31-picture sequence switched from 24 to 60 to 120 and back to 24 fps. The joined reference and HDR10 encode retained every timestamp, with two stereo FLAC tracks and 5.1 AAC. The passenger camera produced five distinct native pictures for ticks 8100–8104 at the start of the 42-second turn. Full production rendering and hardware playback remain unverified.
+
+### PixelVFR single-track delivery
+
+A two-part bathysphere smoke test at 320 pixels internal width delivered 31 pictures at 2424 × 1080. RGB hashes matched across the join. Packet timing passed through 24, 60, 120 and 24 fps. The decoded MP4 passed HDR10 PQ, BT.2020, 2,000-nit mastering and single default 24-bit 48 kHz stereo FLAC checks. The test used a short excerpt of the score. The 2560 × 1088 production setting cuts internal pixel count by 50.5% from 3640 × 1547. End-to-end speed and full-size edge quality remain unmeasured.
