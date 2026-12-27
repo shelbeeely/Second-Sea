@@ -25,7 +25,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: second-sea-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}-${{ inputs.cut || 'extended' }}-${{ inputs.quality || 'auto' }}
+  group: second-sea-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}-${{ inputs.cut || 'extended' }}-${{ inputs.quality || (github.event_name == 'pull_request' && 'proofs' || startsWith(github.event.head_commit.message, '[pixel24]') && 'pixel24' || startsWith(github.event.head_commit.message, '[pixel60]') && 'pixel60' || 'fast') }}
   cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
 
 env:

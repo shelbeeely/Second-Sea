@@ -12,7 +12,7 @@ Choose the camera and edit independently of the quality preset.
 | `bathysphere` | Passenger view of the descent alone, full viewport by default | 72.29 s · 1,735 frames |
 
 Both use [the arrival route](../shots/arrival.json). Passenger frame zero corresponds to frame 612 in the trailer. Both mixes use the same time-stretched ride section. The archive remains on `original-cut`. The standard 63-second edit remains available locally. CI uses the procedural entrance when the private OBJ is absent. See [gameplay comparison](DIRECTOR.md#passenger-viewport) for the local review process.
-Pushes to `main` default to `fast`. A commit subject starting with `[pixel24]` or `[pixel60]` selects that preset instead. Pull requests run tests and render proofs. Changes confined to Markdown and `review/` skip automatic runs.
+Pushes to `main` default to `fast`. A commit subject starting with `[pixel24]` or `[pixel60]` selects that preset instead. Pushes for different presets can run together. A newer push for the same preset replaces its earlier run. Pull requests run tests and render proofs. Changes confined to Markdown and `review/` skip automatic runs.
 
 | Quality | Output | Internal render |
 |---|---|---|
