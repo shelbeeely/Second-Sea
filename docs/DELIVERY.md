@@ -22,7 +22,13 @@ Pushes to `main` default to `fast`. A commit subject starting with `[pixel24]` o
 | `uhd` | The whole film at 3840 × 1632 | 3840 × 1632 |
 | `all` | Eight files: the whole film in four sizes, each as an `.mp4` and for a home cinema | 3840 × 1632 |
 | `pixel24` | Pixel 10 HDR at 2424 × 1080, 24 fps | 4848 × 2060 |
-| `pixel60` | Same output size, interpolated from 24 to 60 fps | 3640 × 1547 |
+| `pixel60` | Pixel 10 HDR at 2424 × 1080, native 60 fps | 3640 × 1547 |
+
+### Native Pixel60
+
+The edit and audio cues remain on the 24 fps authoring timeline. For each half-open job interval, convert both endpoints to 60 Hz ticks with ceiling division. Adjacent jobs share the same boundary. The extended cut renders 6,678 frames and the passenger cut renders 4,338. The last picture extends 1/120 second beyond the soundtrack because both cuts contain an odd number of 24 fps ticks.
+
+The director renders each tick directly. Its camera, lighting and procedural animation use fractional time. The existing ocean and buoy bakes supply adjacent physics states, with rain advanced using its velocity. The solver still runs at the original cadence. The HDR encoder rejects a 24 fps input for Pixel60. Render artifacts from older interpolated runs cannot be mixed with these jobs.
 
 `all` draws every frame once, in 4K, and makes the other sizes from that:
 
@@ -67,7 +73,7 @@ Of these two device targets, Actions currently supports only the Pixel 10. They 
 |---|---|---|
 | Picture | 3840 × 2160, of which the film fills 3840 × 1608 | 2424 × 1080. Drawn larger and scaled down: at 24 fps from 4848 × 2060, at 60 fps from 3640 × 1547 |
 | Shape | 2.39:1, 12 lines trimmed at the top and at the bottom | 2.2444:1. The director frame is center-cropped horizontally before resizing |
-| Frame rate | 24 and 60, 180° shutter | 24 or interpolated 60 fps |
+| Frame rate | 24 and 60, 180° shutter | Native 24 or 60 fps |
 | Video | HEVC Main 10, HDR10, CRF 14–16, peak 50 Mbps | HEVC Main 10, HDR10, CRF 14–16, peak 45 Mbps |
 | Colour | P3 within BT.2020, PQ, 300 nits | P3 within BT.2020, PQ, 2,000 nits |
 | Sound tracks | Soundbar in FLAC 24/48, the same in AAC, Stereo, 5.1 in Dolby Digital | Compensated phone speakers in FLAC 24/48, headphones in FLAC 24/48, 5.1 AAC-LC 48 kHz for Android Spatial Audio |

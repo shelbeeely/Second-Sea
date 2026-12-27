@@ -191,7 +191,7 @@ struct Production {
         return extra;
     }
 
-    J draw(Frame &frame, int index, const Framing &crop, const J &req, float exposure = 1,
+    J draw(Frame &frame, double index, const Framing &crop, const J &req, float exposure = 1,
            float shutter = 1, const Camera *vehicle = nullptr, bool observer = false) {
         require(index >= 0 && index < FRAMES, "outside the film timeline");
         require(frame.w >= 160 && frame.w <= 7680 && frame.w % 8 == 0 &&
@@ -205,7 +205,7 @@ struct Production {
                 "run make bake first");
         if (cloud.data.empty())
             cloud.data = readData<V>(cache + "/sky.bin", Cloud::W * Cloud::H);
-        Plate plate(onClock(index), frame.w, cache);
+        Plate plate(sampleClock(index), frame.w, cache);
         plate.rig.dockArt = !station.face.empty();
         plate.rig.reflections = reflectionSamples;
         Facades detail;

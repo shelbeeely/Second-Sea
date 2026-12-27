@@ -99,6 +99,7 @@ struct Cut {
     static constexpr int marks[]={0,144,252,360,540,684,WIDE,1044+RIDE*FPS,COUNT};
     static constexpr const char* names[]={"","The call","Undertow","","Iris","","The second sea","The bottle"};
     int frame,shot;
+    float clockFrame;
     bool held=false;                                // the farewell still running, for the inside of the glass
     float t,u,local,late,close;                     // `late` leaves the ride out: the clock of the sign. `close` is that of the last seconds
     float skyX=0,skyY=0,horizon=560;
@@ -131,7 +132,7 @@ struct Cut {
     // every note of the call, so the flash is the mechanism, not an overlay.
     // The lamp has one of its lenses square on us when its scene begins, and holds it there until then.
     float spin()const{return yaw+((shot==1?max(t,6.f):t)-6.75f)/.75f*PI/3;}
-    Cut(int f,bool sea=false,int as=-1):frame(f),shot(0),t(f/float(FPS)),late(f/float(FPS)-RIDE),close(late-DRAW),pull(f/float(FPS)){
+    Cut(float f,bool sea=false,int as=-1):frame(int(f)),shot(0),clockFrame(f),t(f/float(FPS)),late(f/float(FPS)-RIDE),close(late-DRAW),pull(f/float(FPS)){
         while(shot<7&&f>=marks[shot+1])shot++;
         if(shot==4||shot==1){
             // In frames from the join. It is up in five frames and gone before the first bolt.

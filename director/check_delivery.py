@@ -25,4 +25,9 @@ for name, first, last in (("extended", 0, 2671), ("bathysphere", 612, 2347)):
             continue
         frames = [i for part in parts for i in range(*map(int, part.split("-")))]
         assert frames == list(range(d.FRAMES))
+        if quality == "pixel60":
+            spans = [tuple(map(int, part.split("-"))) for part in parts]
+            ticks = [i for a, b in spans for i in range(d.output_tick(a, 60), d.output_tick(b, 60))]
+            assert ticks == list(range(6678 if name == "extended" else 4338))
+            assert len(parts) < 100
     print(name, d.FRAMES, "frames, all delivery plans passed")

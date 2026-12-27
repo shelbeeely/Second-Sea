@@ -309,13 +309,14 @@ struct Shot {
         if (production.mode != "layout") {
             double t = req.value("time", 0.);
             if (production.riding()) {
-                stats = production.draw(frame, int(std::round(curve(t, "sourceFrame", 0))),
+                const double source = curve(t, "sourceFrame", 0);
+                stats = production.draw(frame, req.value("native60", false) ? source : std::round(source),
                                         Framing(J::object()), req, curve(t, "exposure", 1),
                                         curve(t, "shutter", 1), outside || observer ? &vehicle : nullptr, observer);
             } else {
                 require(t >= 0 && t < FRAMES / double(FPS), "invalid film time");
                 stats =
-                    production.draw(frame, production.first + int(std::round(t * FPS)),
+                    production.draw(frame, production.first + (req.value("native60", false) ? t*FPS : std::round(t*FPS)),
                                     production.mode == "film" ? framing(t) : Framing(J::object()), req);
             }
             if (op == "pick")
@@ -369,7 +370,10 @@ int main(int argc, char **argv) {
             auto n = J::parse(arg(i));
             return n.get<double>();
         };
-        if (cmd == "raw") {
+        if (cmd == "raw" || cmd == "raw60") {
+            const bool native = cmd == "raw60";
+            const int rate = native ? 60 : FPS;
+            const auto boundary = [rate](int n) { return (n*rate + FPS-1)/FPS; };
             require(shot.production.mode != "layout", "choose film or city for production");
             int first = std::stoi(arg(3)), end = std::stoi(arg(4)), w = std::stoi(arg(5));
             const auto &prod = shot.production;
@@ -379,23 +383,30 @@ int main(int argc, char **argv) {
                     ? begin + int(ceil(shot.scene.at("keys").back().at("time").get<double>() * FPS))
                     : 0;
             const int limit = prod.riding() ? rideEnd + FRAMES - 1188 : FRAMES;
-            require(first >= (prod.riding() ? 0 : begin) && first < end && end <= limit && w >= 160 &&
+            require(first >= (prod.riding() ? 0 : boundary(begin)) && first < end && end <= boundary(limit) && w >= 160 &&
                         w <= 7680 && w % 8 == 0,
                     "invalid frame range or width");
             shot.scene["render"]["width"] = w;
             int h = int(roundf(w * float(HEIGHT) / WIDTH));
             shot.scene["render"]["height"] = h;
-            if (prod.riding() && (first < begin || end > rideEnd) && cloud.data.empty())
+            if ((prod.riding() || native) && cloud.data.empty())
                 cloud.data = readData<V>("build/cache/sky.bin", Cloud::W * Cloud::H);
             for (int f = first; f < end; f++) {
-                if (prod.riding() && (f < begin || f >= rideEnd)) {
-                    Plate plate(onClock(f < begin ? f : 1188 + f - rideEnd), w, "build/cache");
+                const double authored = double(f)*FPS/rate;
+                if (prod.riding() && (authored < begin || authored >= rideEnd)) {
+                    Plate plate(sampleClock(authored < begin ? authored : 1188 + authored - rideEnd), w, "build/cache");
                     plate.draw();
                     vector<unsigned char> pixels(w * h * 3);
                     plate.print(pixels.data());
                     std::cout.write(reinterpret_cast<const char *>(pixels.data()), pixels.size());
-                } else
-                    shot.execute({{"op", "raw"}, {"time", (f - begin) / double(FPS)}});
+                } else {
+                    double time = (authored - begin) / FPS;
+                    // The last key can be rounded to microseconds. Hold its state
+                    // until the edit boundary without extending the ride.
+                    if (native && prod.riding())
+                        time = std::min(time, shot.scene.at("keys").back().at("time").get<double>());
+                    shot.execute({{"op", "raw"}, {"native60", native}, {"time", time}});
+                }
             }
             return 0;
         }

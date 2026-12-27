@@ -580,3 +580,9 @@ The 1920 × 816 passenger proof at 42 seconds shows unobstructed lettering for F
 All 18 render jobs succeeded. Four failures in the test job blocked packaging. The queue simulation and coverage checks compared the 2,671-frame extended schedule with the 1,512-frame original cost table. The audio tests redirected film.BUILD after deliver.AUDIO had already been bound, so FFmpeg looked for a conformed mix instead of the temporary fixture.
 
 The planner and tests now share one cost per output frame. The two codec tests redirect deliver.AUDIO to their own fixtures. Compared partition lists before and after for all quality presets across both named cuts and the original timeline. All lists were identical. The four failing tests passed locally with SECOND_SEA_CUT=extended and QUALITY=fast. Recheck both named cuts with `python3 director/trailer.py && python3 -m director.check_delivery`.
+
+### Native Pixel60
+
+Replaced motion interpolation with a 60 Hz director clock. Sampled five consecutive distinct pictures at ticks 120, 1000, 4050 and 6240, including the passenger view at 4050. Re-rendering the final three pictures independently matched each sequence byte for byte. Checked the ride splices at 1530 and 5868 and the last two pictures. The final ride key is rounded to microseconds, so the director holds its pose for the fraction of the final tick up to the splice.
+
+Tested two independently rendered ranges spanning 13 edit frames, using a 160-pixel internal width for speed and the full 2424 × 1080 output path. The joined reference, HDR10 encode and decoded file retained all 33 pictures and three audio tracks. Removing the shortest-stream cutoff fixed the missing last frame. This tests timing and packaging. The full-resolution extended run and device playback remain open.

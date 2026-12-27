@@ -29,7 +29,7 @@ void Plate::draw(){
 // of the same size and in the same place: see Rorqual::eye(). What is round it changes here,
 // in the few frames in which the flash comes up.
 void Plate::becomes(){
-    const int left=Cut::marks[5]-c.frame;const float k=ss(OVER+1,4,left);if(left>OVER)return;
+    const float left=Cut::marks[5]-c.clockFrame;const float k=ss(OVER+1,4,left);if(left>OVER)return;
     Plate lamp(Cut::marks[1]-left,w,cache,false,oy!=0,1);lamp.sky();lamp.lighthouse();lamp.glare();lamp.rain();
     for(size_t i=0;i<img.size();i++)img[i]=mix(img[i],lamp.img[i],k);
 }

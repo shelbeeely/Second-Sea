@@ -24,7 +24,10 @@ void Plate::stage(){
     if(moored()){
         // The solver's anchor rides the same swell. Position is fixed at sea.
         auto motion=readData<float>(cache+"/buoy.bin",144*4);
-        const float* q=motion.data()+std::clamp(c.frame-WIDE,0,143)*4;
+        const int i=std::clamp(c.frame-WIDE,0,143);
+        const float* q=motion.data()+i*4;
+        if(i<143 && c.clockFrame>c.frame)
+            for(int k=0;k<4;k++)motion[i*4+k]=mix(q[k],q[4+k],c.clockFrame-c.frame);
         V at=World::MOORED;
         float swell=ocean.height({at.x,at.z},14);
         at=at+V{q[0]*World::BUOY,swell-3.2f,0};

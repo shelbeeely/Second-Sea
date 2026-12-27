@@ -6,6 +6,7 @@ HDR10 is static-metadata HDR; this module deliberately does not invent HDR10+
 dynamic metadata.
 """
 import json
+from fractions import Fraction
 from pathlib import Path
 import subprocess
 
@@ -27,18 +28,10 @@ def run(*args):
 def encode(source, output, speakers, headphones, surround, rate=24):
     if rate not in (24, 60):
         raise ValueError("Pixel delivery supports 24 or 60 fps")
-    if rate == 60:
-        # It holds the last pictures back, so it gets a few more to chew on, and the length is set below.
-        motion = "tpad=stop_mode=clone:stop=8,minterpolate=fps=60:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1,"
-    else:
-        motion = ""
     # The renderer's SDR output is Rec.709. Decode it to linear light, put its white at the
     # 2,000 nits the display is mastered for, convert primaries to BT.2020 and encode as PQ.
-    # Both sides are named each time: `minterpolate` drops the tags of its pictures, and
-    # without them zscale finds "no path between colorspaces".
     video_filter = (
-        motion
-        + "zscale=tin=bt709:pin=bt709:min=bt709:rin=limited:t=linear:p=bt709:m=gbr:r=full:npl=2000,"
+        "zscale=tin=bt709:pin=bt709:min=bt709:rin=limited:t=linear:p=bt709:m=gbr:r=full:npl=2000,"
         + "format=gbrpf32le,"
         + "zscale=tin=linear:pin=bt709:min=gbr:rin=full:p=2020:t=smpte2084:m=2020_ncl:r=limited:npl=2000,"
         + "format=yuv420p10le"
@@ -48,7 +41,8 @@ def encode(source, output, speakers, headphones, surround, rate=24):
         f"master-display={MASTER_DISPLAY}"
     )
     video = next(s for s in probe(source)["streams"] if s["codec_type"] == "video")
-    frames = int(video["nb_read_frames"]) * rate // film.FPS
+    if video["avg_frame_rate"] != f"{rate}/1":
+        raise ValueError(f"Pixel{rate} requires a native {rate} fps reference")
     comment = f"{DISCLAIMER} Not for sale or monetization. {CREDIT}"
     run(
         "ffmpeg", "-nostdin", "-v", "error", "-xerror", "-y",
@@ -60,7 +54,7 @@ def encode(source, output, speakers, headphones, surround, rate=24):
         "-x265-params", x265, "-tag:v", "hvc1",
         "-color_primaries", "bt2020", "-color_trc", "smpte2084",
         "-colorspace", "bt2020nc", "-color_range", "tv",
-        "-r:v", str(rate), "-fps_mode:v", "cfr", "-frames:v", str(frames),
+        "-fps_mode:v", "passthrough",
         "-c:a:0", "flac", "-sample_fmt:a:0", "s32",
         "-bits_per_raw_sample:a:0", "24",
         "-c:a:1", "flac", "-sample_fmt:a:1", "s32",
@@ -68,8 +62,11 @@ def encode(source, output, speakers, headphones, surround, rate=24):
         "-c:a:2", "aac", "-profile:a:2", "aac_low", "-b:a:2", "512k",
         "-ar:a:2", "48000",
         "-metadata:s:a:0", "title=Phone speakers (compensated)",
+        "-metadata:s:a:0", "handler_name=Phone speakers (compensated)",
         "-metadata:s:a:1", "title=Headphones (stereo)",
+        "-metadata:s:a:1", "handler_name=Headphones (stereo)",
         "-metadata:s:a:2", "title=5.1 Surround (Spatial Audio)",
+        "-metadata:s:a:2", "handler_name=5.1 Surround (Spatial Audio)",
         "-metadata:s:a:0", "language=eng",
         "-metadata:s:a:1", "language=eng",
         "-metadata:s:a:2", "language=eng",
@@ -78,7 +75,7 @@ def encode(source, output, speakers, headphones, surround, rate=24):
         "-disposition:a:2", "0",
         "-metadata", "title=The Second Sea — Pixel 10 HDR",
         "-metadata", f"comment={comment}",
-        "-movflags", "+faststart", "-shortest", output,
+        "-movflags", "+faststart", output,
     )
 
 
@@ -97,7 +94,7 @@ def validate(path, rate=24, source_frames=film.FRAMES):
     info = probe(path)
     video = next(s for s in info["streams"] if s["codec_type"] == "video")
     audio = [s for s in info["streams"] if s["codec_type"] == "audio"]
-    expected_frames = source_frames * rate // film.FPS
+    expected_frames = (source_frames * rate + film.FPS - 1) // film.FPS
     actual = (
         int(video["width"]), int(video["height"]), video["avg_frame_rate"],
         int(video.get("nb_read_frames", video.get("nb_frames", 0))),
@@ -115,7 +112,7 @@ def validate(path, rate=24, source_frames=film.FRAMES):
     audio_shape = [(s["codec_name"], int(s["channels"]), int(s["sample_rate"])) for s in audio]
     if audio_shape != [("flac", 2, 48000), ("flac", 2, 48000), ("aac", 6, 48000)]:
         raise RuntimeError(f"Unexpected Pixel audio tracks: {audio_shape}")
-    titles = [s.get("tags", {}).get("title") for s in audio]
+    titles = [s.get("tags", {}).get("title") or s.get("tags", {}).get("handler_name") for s in audio]
     if titles != ["Phone speakers (compensated)", "Headphones (stereo)", "5.1 Surround (Spatial Audio)"]:
         raise RuntimeError(f"Unexpected Pixel audio track names: {titles}")
     if any(int(s.get("bits_per_raw_sample", 0)) != 24 for s in audio[:2]):
@@ -129,8 +126,15 @@ def validate(path, rate=24, source_frames=film.FRAMES):
     side = video.get("side_data_list", [])
     mastering = next((s for s in side if "Mastering display metadata" in s.get("side_data_type", "")), None)
     if mastering is None:
+        # Some FFmpeg versions expose HEVC mastering data only on decoded frames.
+        first = json.loads(subprocess.check_output([
+            "ffprobe", "-v", "error", "-select_streams", "v:0", "-read_intervals", "%+#8",
+            "-show_frames", "-of", "json", path]))
+        mastering = next((entry for frame in first["frames"] for entry in frame.get("side_data_list", [])
+                          if entry.get("side_data_type") == "Mastering display metadata"), None)
+    if mastering is None:
         raise RuntimeError("The HEVC stream is missing HDR10 mastering-display metadata")
-    if abs(float(mastering.get("max_luminance", 0)) - 2000) > 1:
+    if abs(Fraction(mastering.get("max_luminance", 0)) - 2000) > 1:
         raise RuntimeError(f"Unexpected HDR10 mastering peak: {mastering.get('max_luminance')}")
     fmt = info["format"].get("tags", {})
     if DISCLAIMER not in fmt.get("comment", "") or CREDIT not in fmt.get("comment", ""):

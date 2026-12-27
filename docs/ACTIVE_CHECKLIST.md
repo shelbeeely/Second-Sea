@@ -92,7 +92,7 @@ See the [district settings, assumptions and repeatable review](CITY_REBUILD.md).
 - [x] Sound mix for the soundbar (unit 10): merged on the working branch, tested, not yet heard on the soundbar
 - [~] Brightness and colour scene by scene in HDR (unit 7): built, to be finished on the new order
 - [~] Air and haze, motion (units 4, 6): built, tests to come
-- [~] True 60 fps (unit 8): moments between frames are built, tests to come
+- [~] Native 60 fps director sampling and Pixel60. Validate the complete render on hardware.
 - [~] The files for the USB stick, 24 and 60 fps (unit 12): begun
 - [ ] Short test clip for the television, seen by the owner
 - [ ] Full 24 and 60 fps versions, when the owner asks for them
@@ -192,7 +192,7 @@ No typeface is on screen now: the title is the owner's logo, and the line under 
 - [x] Add dedicated phone-speaker compensation and a separate headphone stereo track.
 - [x] Add HEVC Main 10 / HDR10 PQ encoding with BT.2020 signalling and mastering-display metadata.
 - [ ] Pass the complete GitHub Actions Pixel 24 fps render, encode and validation.
-- [ ] Pass the complete GitHub Actions Pixel 60 fps render, interpolation and validation.
+- [ ] Pass the complete GitHub Actions native Pixel60 render and HDR validation.
 - [ ] Inspect actual encoded luminance, colour metadata, frame count, audio layout and synchronization.
 - [ ] Play both files on the physical Pixel 10 in VLC and verify HDR presentation.
 - [ ] Listen to the phone-speaker mix and the headphone mix on the Pixel 10.

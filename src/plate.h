@@ -186,15 +186,25 @@ struct Plate : Canvas {
     V dark=rgb(0x06111d),haze;
     float squall;                 // how much light the storm throws on everything just now
     Pyramid arc,halo;             // the channel of the strike that burns now, alone, and its glow in the cloud
-    Plate(int f,int width,const std::string& dir,bool sea=false,bool pixel=false,int as=-1):Canvas(width,pixel),c(f,sea,as),cache(dir),dive(c.t){
+    Plate(float sample,int width,const std::string& dir,bool sea=false,bool pixel=false,int as=-1):Canvas(width,pixel),c(sample,sea,as),cache(dir),dive(c.t){
+        const int f=c.frame;
+        const float phase=sample-f;
         char buf[64];
         if(!c.under()&&c.shot!=7){
             snprintf(buf,sizeof buf,"/rain%03d.bin",(f-(c.shot==6?864:Cut::marks[c.shot])+13*c.shot+288)%288);
             drops=readData<Drop>(cache+buf);
+            if(phase>0)for(auto &d:drops)d.pos+=d.vel*(phase/FPS);
         }
         if(c.shot!=1&&c.shot!=4&&c.shot!=7){
             snprintf(buf,sizeof buf,"/sea%04d.bin",f);
-            ocean.load(readData<V>(cache+buf,65536),c.t);
+            auto surface=readData<V>(cache+buf,65536);
+            // Sample baked displacement, never the shaded pixels. Stop at cache boundaries.
+            if(phase>0 && (f<359 || (f>=720 && f<1655))){
+                snprintf(buf,sizeof buf,"/sea%04d.bin",f+1);
+                auto next=readData<V>(cache+buf,65536);
+                for(size_t i=0;i<surface.size();++i)surface[i]=mix(surface[i],next[i],phase);
+            }
+            ocean.load(surface,c.t);
         }
         squall=stormlight(c.t);
         if(c.shot>1)net.build(c.t*.9f);

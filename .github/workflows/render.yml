@@ -116,6 +116,9 @@ jobs:
           name: work-film
       - run: tar -xf film.tar && rm film.tar
       - run: make -j4 --output-sync=target test
+      - name: Verify native 60 fps motion and edit boundaries
+        if: env.QUALITY == 'pixel60'
+        run: python3 director/check_native.py
 
   render:
     needs: bake

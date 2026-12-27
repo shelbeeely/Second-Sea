@@ -40,7 +40,9 @@ python3 film.py movie --start 864 --end 984 --width 960 --shot shots/rapture.jso
 make test-director-film
 ```
 
-**Timing.** Production uses 24 fps and the cinema aspect ratio. Director times are seconds relative to `production.start`, an absolute film frame. The film CLI uses absolute frame numbers. For example, 2.5 seconds after 864 is frame 924. The movie end is exclusive. The film CLI sets the render width, resamples the image and trims the original stereo score to the same range. The director's own sequence command uses JSON dimensions and produces silent frames. Normal renders without `--shot` keep the original cut.
+**Timing.** The edit uses 24 fps and the cinema aspect ratio. Director times are seconds relative to `production.start`, an absolute film frame. The film CLI uses absolute frame numbers. For example, 2.5 seconds after 864 is frame 924. The movie end is exclusive. The film CLI sets the render width, resamples the image and trims the original stereo score to the same range. The director's own sequence command uses JSON dimensions and produces silent frames. Normal renders without `--shot` keep the original cut.
+
+**Native 60 fps.** After `make director bake` and `python3 director/trailer.py`, run `build/director build/trailer.json raw60 4050 4110 320 > build/second.rgb` for one second of 320 × 136 RGB24 pictures. The exclusive range uses absolute 60 Hz ticks. The extended ride occupies [1530, 5868). Use `shots/arrival.json` with the same ticks for its passenger view. Run `python3 director/check_native.py` for fractional motion and splice checks. The existing `raw` command keeps its 24 fps numbering.
 
 **Full film.** Start with `film.json` for any frame from 0 through 1511. The neutral settings preserve the film image. Keys adjust the finished linear image before optical bloom, grading and grain. Zoom 1 is full frame. Positive panX moves the framing right and positive panY moves it down, measured as fractions of width and height. Increase zoom to keep the rotated crop inside the image. These are framing controls on the authored camera. For example, add a key without changing source code.
 

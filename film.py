@@ -201,7 +201,7 @@ def score_graph(first, end, edit=None):
     return prefix + f"atrim=start_sample={first*2000}:end_sample={end*2000},asetpts=PTS-STARTPTS[a]"
 
 
-def render(first, end, width, internal, out, still=False, pixel=False, shot=None, edit=None, score=None):
+def render(first, end, width, internal, out, still=False, pixel=False, shot=None, edit=None, score=None, input_fps=FPS):
     """Write directly to the encoder. Never stage a sequence of input images."""
     out.parent.mkdir(parents=True, exist_ok=True)
     height = round(width * 1080 / 2424) if pixel else width * 816 // 1920
@@ -209,7 +209,7 @@ def render(first, end, width, internal, out, still=False, pixel=False, shot=None
     size = f"{internal}x{internal_height}"
     resize = f"scale={width}:{height}:flags=lanczos+accurate_rnd,format=rgb24"
     command = ["ffmpeg", "-nostdin", "-v", "error", "-y", "-f", "rawvideo",
-               "-pix_fmt", "rgb24", "-s", size, "-framerate", str(FPS), "-i", "pipe:0"]
+               "-pix_fmt", "rgb24", "-s", size, "-framerate", str(input_fps), "-i", "pipe:0"]
     if still:
         command += ["-vf", resize, "-frames:v", "1", "-threads", "1", "-update", "1", str(out)]
     else:
