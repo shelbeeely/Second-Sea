@@ -65,12 +65,17 @@ def limit(quality):
 
 
 def costs():
-    """Relative cost of every frame, from the points measured in film.py."""
-    points = getattr(film, "COST", ((0, 1), (FRAMES-1, 1)))
+    """Relative cost of each output frame, including the selected ride edit."""
+    points = getattr(film, "COST", ((0, 1), (film.FRAMES-1, 1)))
     out = []
     for (a, x), (b, y) in zip(points, points[1:]):
         out += [x+(y-x)*(i-a)/(b-a) for i in range(a, b)]
-    return out+[points[-1][1]]
+    out.append(points[-1][1])
+    if CUT:
+        start, length = CUT.edit
+        ride = [max(out[start:1188])] * length
+        return ride if CUT.offset else out[:start] + ride + out[1188:]
+    return out
 
 
 def plan(quality):
@@ -78,10 +83,6 @@ def plan(quality):
     if quality == "proofs":
         return ["stills"]
     cost = costs()
-    if CUT:
-        start, length = CUT.edit
-        ride = [max(cost[start:1188])] * length
-        cost = ride if CUT.offset else cost[:start] + ride + cost[1188:]
     total = sum(cost)
     work = total*(PRESETS[quality][1]/960)**2
     count = max(1, min(most(quality), round(work/WORTHWHILE)))

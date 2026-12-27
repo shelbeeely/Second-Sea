@@ -249,14 +249,14 @@ class Edit(unittest.TestCase):
 
     def test_parts_cover_the_film_evenly(self):
         cost = deliver.costs()
-        self.assertEqual(len(cost), film.FRAMES)
+        self.assertEqual(len(cost), deliver.FRAMES)
         self.assertEqual(deliver.plan("proofs"), ["stills"])
         for quality in ("fast", "master", "uhd", "all", "pixel24", "pixel60"):
             parts = deliver.plan(quality)
             self.assertNotIn("stills", parts)
             spans = [tuple(map(int, p.split("-"))) for p in parts]
             self.assertLessEqual(len(spans), deliver.most(quality))
-            self.assertEqual([a for a, _ in spans]+[film.FRAMES], [0]+[b for _, b in spans])
+            self.assertEqual([a for a, _ in spans]+[deliver.FRAMES], [0]+[b for _, b in spans])
             work = [sum(cost[a:b]) for a, b in spans]
             if len(spans) <= deliver.MACHINES:
                 self.assertLess(max(work), 1.1*min(work))
@@ -355,7 +355,7 @@ class Solvers(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             out = Path(temp)/"clip.mp4"
             film.render(0, 4, 480, 480, out)
-            with mock.patch.object(film, "BUILD", Path(temp)):
+            with mock.patch.object(deliver, "AUDIO", Path(temp)):
                 rate, six = wavfile.read("build/surround.wav")
                 wavfile.write(Path(temp)/"surround.wav", rate, six[40*rate:44*rate])
                 self.assertEqual(deliver.theatre(out).name, "clip.mkv")
@@ -369,7 +369,7 @@ class Solvers(unittest.TestCase):
             out = Path(temp)/"clip.mp4"
             film.render(0, 4, 480, 480, out)
             before = deliver.sound(out)
-            with mock.patch.object(film, "BUILD", Path(temp)):
+            with mock.patch.object(deliver, "AUDIO", Path(temp)):
                 rate, six = wavfile.read("build/surround.wav")
                 wavfile.write(Path(temp)/"surround.wav", rate, six[40*rate:40*rate+4*rate//film.FPS])
                 deliver.choice(out)

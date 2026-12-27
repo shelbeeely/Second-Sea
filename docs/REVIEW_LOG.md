@@ -574,3 +574,9 @@ Narrowed the passenger field of view at 45 and 48 seconds and lowered the aim th
 Reviewed passenger frames at 39, 42, 45, 47, 51 and 54 seconds and wide views at 42 and 47 seconds. The station already fills the center at 54 seconds, while the capture at 324.3 seconds still shows open water with the entrance in the distance. The low inspection view of Neptune’s Bounty remains a separate check.
 
 The 1920 × 816 passenger proof at 42 seconds shows unobstructed lettering for Fleet Hall, Pharaoh’s Fortune, Robertson’s Tobaccoria and Cocktail Lounge. A diagonal brace clips an outer stripe. Reviewed a 10-second comparison from 42–52 seconds sampled at 4 fps. The capture passes closer to Collection at 45 seconds. These reduced-sample checks do not verify master motion or reflections.
+
+### Render workflow #117 • extended fast
+
+All 18 render jobs succeeded. Four failures in the test job blocked packaging. The queue simulation and coverage checks compared the 2,671-frame extended schedule with the 1,512-frame original cost table. The audio tests redirected film.BUILD after deliver.AUDIO had already been bound, so FFmpeg looked for a conformed mix instead of the temporary fixture.
+
+The planner and tests now share one cost per output frame. The two codec tests redirect deliver.AUDIO to their own fixtures. Compared partition lists before and after for all quality presets across both named cuts and the original timeline. All lists were identical. The four failing tests passed locally with SECOND_SEA_CUT=extended and QUALITY=fast. Recheck both named cuts with `python3 director/trailer.py && python3 -m director.check_delivery`.

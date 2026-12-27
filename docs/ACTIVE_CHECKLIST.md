@@ -13,6 +13,8 @@ Kept current with every push. `[x]` is done and tested, `[~]` is begun, `[ ]` is
 
 ### City reconstruction
 
+- [x] Reproduce run #117’s delivery test failures and verify the four corrected tests with the extended fast settings. See [review log](REVIEW_LOG.md).
+
 **Gameplay review for every visual pass** — Run `python3 director/compare_arrival.py /path/to/36692.mp4 --width 320` with the local assets. Inspect the affected timestamps against the capture, log remaining differences and review the corresponding wide shot. Use `--motion` for timing changes. Keep the footage and comparison images local.
 
 See the [district settings, assumptions and repeatable review](CITY_REBUILD.md).
