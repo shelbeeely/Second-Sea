@@ -41,7 +41,8 @@ See the [district settings, assumptions and repeatable review](CITY_REBUILD.md).
 - [~] Match the station reveal at 54 s. The approach rings have been resized. The first still reads slightly large at 54 s. Collection clears the approach but sits too far left at 45 s. Check against local sign assets when available.
 - [x] Benchmark the [geometry and draft previews](DIRECTOR.md#fast-city-previews) and inspect the ride with the district signs hidden.
 - [x] Keep the illuminated collar visible at 64 s and verify the crossing time and hull gap at 120 Hz.
-- [ ] Match the illuminated door, raised poster and brass trim behind the collar at 65–68 s.
+- [x] Build the illuminated double door, sliding coffee advertisement and stepped brass trim. Compare five passenger frames from 65–69 s, the motion and six wide frames.
+- [ ] Compare dock surface wear, bubbles, lettering and lamp glare at delivery resolution. Refine the last poster crop.
 - [~] Refine the entrance. Check collar depth, the illuminated inscription and docking artwork with and without local assets.
 - [~] Tune distance haze and searchlight output. Check the light in motion at delivery resolution.
 - [x] Delay station illumination until the approach. Verify the off, ramp and full states in [check_lighting.py](../director/check_lighting.py).

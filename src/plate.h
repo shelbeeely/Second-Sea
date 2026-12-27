@@ -179,6 +179,7 @@ struct Plate : Canvas {
 
     Mesh limb;                    // the arm that reaches for the bathysphere, built for its frame
     const Mesh* entranceOverride=nullptr;
+    const Mesh* posterOverride=nullptr;
     Scene set;                    // lighthouse, optic, reef, buoy
     Rig rig;
     Dive dive;                    // the bathysphere, on its way

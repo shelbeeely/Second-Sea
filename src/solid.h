@@ -381,6 +381,16 @@ struct Shader {
             else if(id<4){base=V{.20f,.19f,.15f};emit=V{1,.90f,.56f}*(2.7f*g.arch[id]*g.inscription[id])+V{.020f,.030f,.026f};}
             else if(id<14){base=V{.085f,.10f,.10f}*(1+.5f*wear);metal=.5f;gloss=.6f;power=30;emit=V{.42f,.72f,.60f}*(.20f*g.arch[id-10]*(.4f+.6f*abs(dot(n,d))))+thrown*.35f;}
             else if(id==14){base=V{.022f,.026f,.026f};gloss=.25f;emit=thrown*.18f;}
+            else if(id==Entrance::DOOR){
+                float x=abs(dot(to,Entrance::side())),y=dot(to,Entrance::top());
+                float flute=.72f+.28f*sq(cosf(x*3.2f));
+                float glow=bell((x-5)/6)*bell((y+36)/15);
+                emit=V{.86f,1.f,.55f}*(open*flute*(1.3f+7.f*glow)*(.85f+.35f*wear));
+            }
+            else if(id==Entrance::TRIM){
+                base=V{.42f,.24f,.07f};metal=.86f;gloss=.8f;power=55;
+                emit=V{.94f,.62f,.20f}*(open*(.15f+.40f*abs(n.x)+.20f*wear));
+            }
             else if(id==Entrance::SEAL_LIGHT)emit=V{.48f,1.f,.72f}*(open*10.f);
             else if(id==15){base=V{.16f,.175f,.165f}*(1+.7f*wear);emit=thrown*((.07f+.42f*abs(n.z))*(1+.8f*wear));gloss=.12f;}
             else if(id==16){base=V{.34f,.36f,.32f};metal=.4f;gloss=.5f;emit=thrown*.7f+V{.34f,.42f,.32f}*open;}
@@ -408,11 +418,11 @@ struct Shader {
                 emit=lit*(open*(1-.4f*ss(.4f,1,abs(n.x))));base=V{.03f,.06f,.05f};}
             else if(g.dockArt && id<34){
                 const P xy={dot(to,Entrance::side())-(int(id)-32)*Entrance::AD_OFFSET,
-                            dot(to,Entrance::top())+(id==32?29.f:27.f)};
-                emit=lockPrint(xy,id==32,wear)*(.68f*open);
+                            dot(to,Entrance::top())+(id==32?29.f:16.f)};
+                emit=lockPrint(xy,id==32,wear)*(id==32?V{1.5f,.75f,.34f}:V{.78f,.77f,.68f})*open;
             }
             else if(id<34){                                      // a poster: a sun, a sea and a strip where words would be
-                const P u={dot(to,Entrance::side())-(int(id)-32)*30.f,dot(to,Entrance::top())+(id==32?29.f:27.f)};const float sun=ss(4.6f,3.8f,len(u-P{0,4})),ray=ss(0,.35f,sinf(atan2f(u.x,u.y-4)*12))*ss(9,5,len(u-P{0,4}));
+                const P u={dot(to,Entrance::side())-(int(id)-32)*30.f,dot(to,Entrance::top())+(id==32?29.f:16.f)};const float sun=ss(4.6f,3.8f,len(u-P{0,4})),ray=ss(0,.35f,sinf(atan2f(u.x,u.y-4)*12))*ss(9,5,len(u-P{0,4}));
                 if(id!=32){emit=V{.62f,.050f,.030f}*(open*(.55f+.45f*abs(sinf(u.x*.9f)))*(.7f+.6f*ss(-20,16,u.y)));break;}       // a red hanging
                 V ink=mix(V{.10f,.86f,.44f},V{.72f,1,.40f},max(sun,.6f*ray));if(u.y<-4)ink=V{.05f,.36f,.27f}*(1+.5f*sinf(u.y*2.2f+sinf(u.x*.6f)));if(abs(u.y+9.5f)<1.3f)ink=V{.75f,.95f,.55f};
                 emit=ink*(1.15f*open);}

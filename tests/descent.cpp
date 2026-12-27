@@ -235,6 +235,20 @@ static void stationClearance(){
     V p;
     while(scanf("%f%f%f",&p.x,&p.y,&p.z)==3)points.push_back(p-Dive::CITY);
     assert(!points.empty() && !station.face.empty());
+    // The poster moves parallel to the face of the door. Its frontmost
+    // axial coordinate bounds clearance for every lift setting.
+    Mesh panel;
+    Builder panelBuilder(panel);
+    Entrance::coffeePanel(panelBuilder);
+    assert(!panel.face.empty());
+    auto axial=[](V v){return dot(v-Entrance::RIM,Entrance::ahead());};
+    float front=-1e9f;
+    for(const auto& f:panel.face)
+        front=max({front,axial(f.a),axial(f.a+f.e),axial(f.a+f.f)});
+    float panelGap=1e9f;
+    for(V point:points)panelGap=min(panelGap,axial(point)-front-World::HULL);
+    printf("Moving poster axial gap at least %.3f m\n",panelGap/10);
+    assert(panelGap>0);
     float gap=1e9f;
     #pragma omp parallel for reduction(min:gap)
     for(int i=0;i<int(points.size());++i)

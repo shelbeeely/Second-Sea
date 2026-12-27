@@ -16,6 +16,7 @@ The shot uses ten units per metre, Y up. Dimensions are art direction estimates 
 | `production.ride.signs` | City-space origins in Finley, Bella Mia’s, Sir Prize, Fleet Hall order. Lettering still comes from the procedural signs. |
 | `production.ride.district.towers` | Each entry gives the base, half-width and body height in film units. Twenty-one stepped towers frame the crossing, signs and distant skyline. Crowns project above the body. |
 | `district.reveal` | Adds the opening rock, raises the glazed roof by one metre, builds the theater parapet and walking figure, and supplies the dressed station when the OBJ is absent. |
+| `district.posterStart`, `district.posterEnd` | Ride seconds for the 1.5 m rise of the framed coffee advertisement. Defaults are 64.6 and 67.5. The end must follow the start. |
 | `district.dockLight` | Pool of light below the posters, 0–20. This approximates reflected illumination using position in the lock and a tile pattern. |
 | `district.depth` | Extra extinction and blue-green scattered light beyond the foreground. Range 0–3. Zero leaves the original water model in place. |
 | `district.archCues` | Four increasing ride times in seconds for ALL GOOD THINGS, OF THIS EARTH, FLOW and INTO THE CITY. Each handoff takes 0.4 s centered on its cue. Space cues more than 0.4 s apart. Omit to keep distance-based lighting alone. |
@@ -92,6 +93,6 @@ Set `production.ride.district.collectionYaw` in `shots/arrival.json` to rotate t
 
 The director uses radii of 6.5, 6.1 and 5.8 m on the three approach arches. The 6.5 m final ring retains the original imported letter scale. Both ride views share this mesh. The legacy 63-second shot retains its own optical sizing.
 
-After `make director` and `make check-descent`, run `python3 director/check_station.py`. This passes the sampled city-space path to the descent test at 120 Hz from 51 s through the last key. It checks the shortest distance from the 2.4 m spherical hull envelope to the procedural station triangles. It also checks that depth decreases from 60 through 68 s and the vehicle crosses the collar plane between 64 and 66 s. It excludes the external OBJ and protruding hull fittings.
+After `make director` and `make check-descent`, run `python3 director/check_station.py`. This passes the sampled city-space path to the descent test at 120 Hz from 51 s through the last key. It checks the shortest distance from the 2.4 m spherical hull envelope to the procedural station triangles. It also checks that depth decreases from 60 through 68 s and the vehicle crosses the collar plane between 64 and 66 s. It bounds the moving poster by its frontmost surface along the lock axis. This remains conservative throughout the lift because the panel travels parallel to the door. It excludes the external OBJ and protruding hull fittings.
 
 Compare the lettering and apparent ring widths using `python3 director/compare_arrival.py /path/to/36692.mp4 --range 51 60.4 --width 320`. Use `--motion` to review the handoffs.

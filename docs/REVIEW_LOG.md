@@ -616,3 +616,11 @@ The procedural station triangle check measured 0.455 m minimum clearance at 65.1
 Compared passenger keys across 39–55.8 and 60.4–68 s with 36692.mp4 at +270.3 s. Checked the 61–68 s interval at 4 fps and nine wide frames at 320 × 136. Moving Collection off the approach increased the estimated minimum sign gap from 0.37 to 0.88 m. Its bearing at 45 s still differs from the reference.
 
 The first delayed path left only 0.205 m of hull clearance. Centering the approach on the lock axis increased it to 0.918 m over 2,554 samples. The collar crossing is at 65.342 s. The green bevel and warm lamps now frame the approach at 64 s. In the capture, the bright door occupies more of the bore at 65 s and the center poster rises above it. The procedural version still has a static panel. The district, legacy entrance, station clearance and lighting checks passed during this pass. Full-resolution footage and imported lettering remain unverified.
+
+### Backlit door and moving advertisement
+
+Compared the previous revision (3134877) and the revised passenger shot against 36692.mp4 at 335.3–339.3 s. Used five 640 × 272 previews with two city samples, one reflection sample and extra façade geometry off. The comparisons crop both renders to 484 × 272 without adding a viewport mask. Checked a 4 fps motion comparison from 63 to 70 s and wide frames at 64–69 s. The wide camera retains its title sequence.
+
+The backlit glass, fan-shaped bronze rails and moving advertisement replace the static center print. The 1.5 m lift over 64.6–67.5 s is an artistic interpretation of the reveal. The lens narrows at 65 and 66 s without moving the vehicle. The final poster still crops differently from the reference. The door also needs more weathering, bubble detail and localized glare. No local OBJ was used.
+
+The legacy entrance test passed. The 120 Hz approach check retained 0.918 m minimum station clearance and at least 1.069 m to the moving panel along the lock axis. The collar crossing remained at 65.342 s.

@@ -25,7 +25,7 @@ struct Entrance : Landmarks {
     static constexpr float EDGE=.66f;                       // half the height of the plate they stand on, by theirs
     static constexpr float HOLE=36,LAMPS=53;                // the radius of the way in, and of the ring of lamps
     static constexpr int BULBS=11;
-    enum Part {LETTER=0,STEEL=10,DARK=14,CARVED=15,SEAL_LIGHT=17,STONE_=20,GRILLE=21,DISC=22,RELIEF=23,LOUNGE=25,LIFT=26,CHAMBER=30,POSTER=31,STRING=34,LAMP=40};
+    enum Part {LETTER=0,STEEL=10,DARK=14,CARVED=15,SEAL_LIGHT=17,DOOR=18,TRIM=19,STONE_=20,GRILLE=21,DISC=22,RELIEF=23,LOUNGE=25,LIFT=26,CHAMBER=30,POSTER=31,STRING=34,LAMP=40};
     static V ahead(){return norm(LENS-RIM);}
     static V side(){return norm(cross(V{0,1,0},ahead()));}
     static V top(){return cross(ahead(),side());}
@@ -33,6 +33,44 @@ struct Entrance : Landmarks {
     static void sloped(Builder& b){b.O=RIM;b.k=1;b.X=side();b.Z=ahead();b.Y=top();}
     static void plumb(Builder& b){b.O=RIM;b.k=1;b.X=side();b.Y={0,1,0};b.Z=cross(b.X,b.Y);}
     static void inward(Builder& b){b.O=RIM;b.k=1;b.X=side();b.Y=ahead();b.Z=cross(b.X,b.Y);}   // for what is turned about the line of sight
+    // The moving panel is a separate rigid instance. Its print, type and
+    // metal edging all use the same station-local coordinates.
+    static void coffeePanel(Builder& b){
+        sloped(b);
+        b.mat=ARCH;b.id=POSTER+1;
+        b.quad({-11,-41,-155},{11,-41,-155},{11,-17,-155},{-11,-17,-155});
+        b.id=TRIM;
+        for(int e:{-1,1}){
+            float x=e*11.4f,y=-29+e*12.4f;
+            b.box(x-.45f,x+.45f,-42,-16,-157,-154.8f,.12f);
+            b.box(-11.5f,11.5f,y-.45f,y+.45f,-157,-154.8f,.12f);
+        }
+        write(b,"DEEP ROAST",{0,-37,-154.8f},1.52f,.105f,35,0);
+    }
+    static void dockDoor(Builder& b){
+        // Backlit glass leaves, stepped bronze jambs and a central fan.
+        for(int e:{-1,1}){
+            b.id=DOOR;
+            b.box(e<0?-13.f:0.f,e<0?0.f:13.f,-57,-19,-167,-165);
+            b.id=TRIM;
+            for(int j=0;j<3;j++){
+                float x=e*(13.f+1.55f*j);
+                b.box(x-.53f,x+.53f,-58,-3-j*4,-166,-161+j,.18f);
+            }
+            for(int j=0;j<4;j++){
+                float y=-44+3.4f*j;
+                b.tube({{e*1.3f,y,-163},{e*10.8f,y+8,-163},{e*10.8f,-22,-163}},.32f,.32f,7);
+            }
+            b.box(e*1.1f-.35f,e*1.1f+.35f,-56,-22,-164,-161,.12f);
+            b.box(e*9.f-.36f,e*9.f+.36f,-55,-41,-164,-162,.12f);
+            b.id=STRING;
+            for(int i=0;i<21;i++)b.ball({e*18.5f,-55.f+2.9f*i,-160},.85f,9);
+        }
+        b.id=TRIM;
+        b.box(-17,17,-59,-56,-167,-157,.35f);
+        b.ball({0,-42,-161},2.6f,14);
+        b.id=DOOR;b.ball({0,-42,-159},1.35f,12);
+    }
     static void build(Builder& b,bool replaceFinal=false,bool proceduralLetters=false){
         const auto &radii = replaceFinal ? RIDE_RADIUS : ROUND;
         const auto &caps = replaceFinal ? RIDE_CAP : CAP;
@@ -110,35 +148,24 @@ struct Entrance : Landmarks {
                     b.ball({H*sinf(a),H*cosf(a),float(depth)+1},.88f,7);
                 }
             }
-            // Fluted jambs and recessed poster surround at the far end of the lock.
-            for(int e : {-1,1}){
-                for(int j=0;j<3;j++){
-                    const float x=e*(21.f+1.5f*j);
-                    b.id=j==1?RELIEF:CARVED;
-                    b.box(x-.6f,x+.6f,-51,22-5*j,-167,-159+j,.2f);
-                }
-                b.id=RELIEF;
-                b.box(e*12.f-1,e*12.f+1,-44,9,-167,-163,.4f);
-            }
-            b.id=RELIEF;b.box(-13,13,-16,-14,-167,-163,.3f);
-            b.box(-13,13,-44,-42,-167,-163,.3f);
+            dockDoor(b);
         }
         // The station: walls that hold the light, a vault of glass over it, two red hangings and a poster
         // between them, two strings of lamps. The line leaves it to the right.
         b.id=CHAMBER;b.quad({-66,-60,-168},{150,-60,-168},{150,66,-168},{-66,66,-168});b.quad({-66,-60,-40},{-66,-60,-168},{-66,66,-168},{-66,66,-40});b.quad({-66,-60,-40},{150,-60,-40},{150,-60,-168},{-66,-60,-168});b.quad({-66,66,-168},{150,66,-168},{150,66,-40},{-66,66,-40});
-        for(int k=-1;k<=1;k++){const float w=k?6.5f:10.f,h=k?15.f:12.f,x=k*(replaceFinal?AD_OFFSET:30.f),y=k?-27.f:-29.f,z=-166;b.id=POSTER+k+1;b.quad({x-w,y-h,z},{x+w,y-h,z},{x+w,y+h,z},{x-w,y+h,z});}
+        for(int k=-1;k<=1;k++){if(replaceFinal&&!k)continue;const float w=k?6.5f:10.f,h=k?15.f:12.f,x=k*(replaceFinal?AD_OFFSET:30.f),y=k?(replaceFinal?-16.f:-27.f):-29.f,z=-166;b.id=POSTER+k+1;b.quad({x-w,y-h,z},{x+w,y-h,z},{x+w,y+h,z},{x-w,y+h,z});}
         if(replaceFinal){
-            write(b,"DEEP ROAST",{0,-37,-165.6f},1.52f,.105f,35,0);
+
             for(int e:{-1,1}){
-                write(b,"SHAKE",{e*AD_OFFSET,-39,-165.6f},1.48f,.1f,35,0);
+                write(b,"SHAKE",{e*AD_OFFSET,-28,-165.6f},1.48f,.1f,35,0);
                 b.id=RELIEF;
                 for(int side:{-1,1}){
                     float x=e*AD_OFFSET+side*6.8f;
-                    b.box(x-.28f,x+.28f,-42.7f,-11.3f,-167,-165,.12f);
+                    b.box(x-.28f,x+.28f,-31.7f,-.3f,-167,-165,.12f);
                 }
             }
         }
-        b.id=STRING;for(int e:{-1,1})for(int i=0;i<13;i++)b.ball({e*18.5f,-44.f+2.9f*i,-163},1.2f,7);
+        if(!replaceFinal){b.id=STRING;for(int e:{-1,1})for(int i=0;i<13;i++)b.ball({e*18.5f,-44.f+2.9f*i,-163},1.2f,7);}
         // The front of the Welcome Center, plumb, in three steps.
         plumb(b);b.id=STONE_;
         auto block=[&](float x0,float x1,float y0,float y1,float z0,float z1){b.id=STONE_;b.box(x0,x1,y0,y1,z0,z1,1.6f);};

@@ -47,7 +47,7 @@ struct Production {
     bool composite, importedLetters=false, hideSigns=false, geometryPreview=false;
     float facadeScale, floorHeight;
     J ride;
-    ::Mesh bridge, station, mounted[4];
+    ::Mesh bridge, station, poster, mounted[4];
     vector<FacadeWall> districtWalls;
     int samples;
     bool riding() const { return !ride.is_null(); }
@@ -90,6 +90,11 @@ struct Production {
                 Builder lock(station);
                 Entrance::build(lock, true, true);
                 station.build();
+            }
+            if (!station.face.empty()) {
+                Builder panel(poster);
+                Entrance::coffeePanel(panel);
+                poster.build();
             }
             if (ride.contains("walkway")) {
                 auto ends = ride.at("walkway");
@@ -237,6 +242,14 @@ struct Production {
                     instance.mesh = &station;
                 }
             }
+            if (!poster.face.empty()) {
+                const J controls = ride.value("district",J::object());
+                float start=controls.value("posterStart",64.6f), end=controls.value("posterEnd",67.5f);
+                require(start>=0 && end>start,"invalid dock poster timing");
+                float lift=15.f*ss(start,end,req.value("time",0.f));
+                plate.set.all.push_back(::Instance::turned(poster,Entrance::top()*lift));
+                plate.posterOverride=&poster;
+            }
             if (ride.contains("district")) {
                 const auto &district = ride.at("district");
                 const float start = district.value("stationStart", 51.f);
@@ -367,7 +380,7 @@ struct Production {
                 if (!extra.nearest(view.eye, ray, hit))
                     return nullptr;
                 const auto *mesh = extra.all[hit.inst].mesh;
-                string subject = vehicle && mesh == &::world().pod ? "bathysphere" : mesh == &station ? "entrance" : (mesh == &detail.mesh ? "facade" : pod.name(mesh));
+                string subject = vehicle && mesh == &::world().pod ? "bathysphere" : (mesh == &station || mesh == &poster) ? "entrance" : (mesh == &detail.mesh ? "facade" : pod.name(mesh));
                 return {{"point", xyz(view.eye + ray * hit.t)},
                         {"distance", hit.t},
                         {"instance", hit.inst},
