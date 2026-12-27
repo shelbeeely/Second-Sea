@@ -51,7 +51,15 @@ clearance("Towers", towers)
 if district.get("reveal"):
     clearance("Rock", [[(7,239),(418,664),(451,646)]])
     clearance("Approach fascia", [[(-190,-132),(392,428),(-307,-291)]])
-    clearance("Fine art", [[(-310,-247),(341,389),(-361,-289)]])
+    # Project the rolled panel and include the two steel stays to the backing.
+    yaw = math.radians(district.get("collectionYaw", 48))
+    c, s = math.cos(yaw), math.sin(yaw)
+    corners = [(-271+c*u+s*w, -310-s*u+c*w) for u in (-28,28) for w in (-5,1)]
+    def extent(values):
+        return min(values), max(values)
+    clearance("Fine art", [[extent([x for x,_ in corners]), (336,384),
+                             extent([z for _,z in corners])],
+                            [(-299,-252),(355,365),(-352,-294)]])
     clearance("Theater", [[(-246,-93),(-70,325),(-318,-300)],
                           [(-166,-93),(324,485),(-335,-303)],
                           [(-314,-244),(-70,412),(-359,-343)]])

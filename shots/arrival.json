@@ -17,6 +17,7 @@
       "district": {
         "depth": 0.95,
         "galleryLight": 3.3,
+        "collectionYaw": -20,
         "reveal": true,
         "dockLight": 10,
         "beamPower": 1.35,

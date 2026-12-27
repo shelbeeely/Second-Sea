@@ -132,7 +132,7 @@ inline void bellaFace(Builder &b) {
 
 // A second, smaller fascia faces the incoming walkway. The hotel blade
 // around the corner stays on its own mast throughout the ride.
-inline void theaterFronts(Builder &b) {
+inline void theaterFronts(Builder &b, float artYaw) {
     b.O={-161,410,-294};
     b.mat=IRON;
     for(float y:{-6.f,6.f})b.box(-2,8,y-1,y+1,-12,-2);
@@ -141,13 +141,21 @@ inline void theaterFronts(Builder &b) {
     b.k=1;
 
     // The art dealer projects over the street in front of the walking figure.
-    b.O={-266,365,-309};b.yaw(.84f);b.k=.82f;
+    b.O={-271,360,-310};b.yaw(artYaw*PI/180);b.k=.82f;
+    // Keep the steelwork attached to the fixed backing as the blade turns.
+    const V right=b.X;
+    b.X=right*cosf(.18f)+V{0,sinf(.18f),0};
+    b.Y=V{0,cosf(.18f),0}-right*sinf(.18f);
     b.mat=IRON;b.id=0;
-    for(float x:{-15.f,13.f})b.tube({{x,0,-3},{x,0,-35},{x+17,0,x-54}},1.35f,1.35f,7);
+    for(float x:{-15.f,10.f}){
+        V foot=V{-282+x,360,-350}-b.O;
+        V anchor=V{dot(foot,b.X),dot(foot,b.Y),dot(foot,b.Z)}/b.k;
+        b.tube({{x,0,-3},{x,0,-10},anchor},1.35f,1.35f,7);
+    }
     b.box(-30,30,-17,17,-5,-1,1);
     b.mat=GLOW;
-    Letters::write(b,"COLLECTION",{0,6,0},5.9f,.64f,5,0,false,.13f);
-    Letters::write(b,"FINE ART",{0,-9,0},4.7f,.50f,5,0);
+    Letters::write(b,"COLLECTION",{0,6,0},6.1f,.55f,21,0,false,.20f);
+    Letters::write(b,"FINE ART",{0,-9,0},4.9f,.44f,21,0);
     for(int side:{-1,1}){
         b.id=side>0 ? 11 : 13;
         b.tube({{-30,side*2.f,0},{-29,side*16.f,0},{29,side*16.f,0},{30,side*2.f,0}},.65f,.65f,7);
@@ -214,7 +222,9 @@ inline void buildDistrict(Builder &b, const J &district) {
             }
         }
         b.id=0;
-        theaterFronts(b);
+        const float artYaw=district.value("collectionYaw",48.f);
+        require(artYaw>=-40 && artYaw<=60,"invalid Collection sign yaw");
+        theaterFronts(b,artYaw);
         // A projecting marquee with a walking figure in warm glass tubing.
         b.mat=IRON;
         b.O={-184,94,-127};b.k=.72f;

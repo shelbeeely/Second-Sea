@@ -556,3 +556,11 @@ The first Collection panel covered the walking figure. The second pass scales th
 Checked the 1,735 output poses against the added geometry. Minimum sampled hull gaps were 1.66 m at the approach sign and 0.57 m at the art dealer. The Fleet Hall assembly test includes the new shop panels at both foundation depths.
 
 Compared passenger frames at 28, 31, 33, 35, 39, 42, 45 and 47 seconds with the new capture and the hotel pass. Checked the station approach at 51, 54 and 57 seconds and the wide film camera at 31, 39, 47 and 54 seconds. The revised turn shows more of the lower shops and less blue wash. Collection remains more frontal than the reference. Small lettering needs a full-resolution review.
+
+### Collection lettering and bearing • 36692.mp4
+
+Compared the old and revised passenger views at ride seconds 39, 42, 45, 47, 51 and 54 against the full capture with a 270.3 s offset. Also checked exterior views at 42 and 47. Changed the sign from a nearly frontal view to an oblique view with a rising baseline. Blue lettering uses thinner tubes and wider spacing. The board occupies less of the left edge on the station approach. The reference sweeps past the sign earlier and shows more of the walking figure at 47 seconds.
+
+A single box covering all possible panel orientations overlapped the sampled hull. The clearance test now projects the panel bounds at the configured yaw and checks the steel supports separately. At −20° the minimum sampled gap is 0.37 m at 56.833 s. This is a frame sample of a spherical hull. The director rejected a 61° test setting.
+
+At 1920 × 816 both Collection lines are legible at 42 seconds. The top trim clips the frame and foreground supports cross the end of Fleet Hall and part of the smaller lettering. The single-frame proof used two city samples and zero reflection samples. Master supersampling and motion remain unverified.

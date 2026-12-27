@@ -512,6 +512,7 @@ struct Shader {
                 {.74f,1,.86f},{1,.64f,.26f},{1,.17f,.022f},{.95f,1,.56f},{.30f,1,.62f},{1,.12f,.05f},{1,.72f,.36f},{1,.56f,.20f}};
             static const float power_[]={3.0f,4.6f,2.6f,1,1.9f,4.0f,2.0f,.6f, 1.5f,1.7f,5.2f,4.2f,1.7f,1.7f,2.6f,.8f};
             emit=ink[id%16]*power_[id%16];
+            if(id==21)emit=V{.18f,.62f,1.f}*3.6f; // blue art dealer lettering
             if(id==10)emit*=.70f+.45f*field.n(p.x*.09f+g.seconds*.7f,p.y*.09f-g.seconds*1.9f);
             if(id<2)emit*=g.city;                            // street lamps and the lantern go on with the rest
             if(id==3)emit*=.72f*(.10f+.75f*sq(clamp(.5f+.5f*n.y))+.35f*powf(1-min(1.f,abs(dot(n,d))),2))*(.35f+.65f*ss(2,42,q.y));   // by its own lamp, from above
