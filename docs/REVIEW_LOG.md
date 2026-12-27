@@ -644,3 +644,9 @@ Both conformed mixes contain 6,878,000 samples per channel at 48 kHz. Verified t
 [Packaging](https://github.com/shelbeeely/Second-Sea/actions/runs/52059400429/job/161085316923) finished encoding 6,667 pictures and failed the combined sequence and duplicate check. Render retries recovered the missing parts. The original 60-minute render window now matches the 75-minute retry window for PixelVFR.
 
 Reproduced with the extended schedule and 96 synthetic Ut Video parts. Matroska millisecond rounding accumulated over the concat boundaries. Indexing frame hashes by those timestamps yielded 6,522 indices. Assigning consecutive 120 Hz transport ticks before the hash and HDR split yielded 6,667. The MP4 still uses the scheduled presentation timestamps and durations. Keep the RGB hash comparison, duplicate limit and packet checks. The partition cap is independent of cadence and is not a codec requirement.
+
+### 2026-12-27 · One journey, two cameras
+
+Both named cuts start on boarding, use frame 1704 for the projector blackout and stop at the same dark lock before loading. The wide camera stays on the lighthouse and waterline as the hull leaves the cradle. The separate bottle epilogue remains available in the original film. The shared launch curve and projector clock live in arrival.json. Both cuts use the journey schedule in pixelvfr.json.
+
+Compared eight paired frames from 0 to 143 s. The two directors reported identical vehicle poses and source clocks at all 3,439 edit frames. The stereo and 5.1 outputs matched byte for byte. Both delivery plans have 8,598 native 60 fps pictures or 7,381 PixelVFR pictures with identical presentation ticks. The wide lighthouse framing initially hides the hull below the surface. The interpolated launch path still needs a clearance review. These timing checks do not establish final visual fidelity.

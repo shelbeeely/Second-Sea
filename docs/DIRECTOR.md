@@ -81,20 +81,21 @@ Set `composite` to false for isolated underwater exploration and ray picking. Th
 
 ## Extended arrival
 
-[The arrival shot](../shots/arrival.json) follows the timing of the supplied 72.283-second descent. The 24 fps edit rounds the ride up to 1,735 frames. The first 612 frames and the last 324 frames play at their original speed. The complete cut is 2,671 frames (111.292 seconds). The standard movie command without a shot still exports 1,512 frames.
+[The arrival shot](../shots/arrival.json) runs 3,439 frames at 24 fps for either camera. Both cuts start at boarding and end in the lock. The original 63-second film including the bottle ending remains available without a shot.
 
-| Extended frames | Content |
-|---|---|
-| 0–611 | Original opening and storm |
-| 612–2346 | Original wide view of the animated bathysphere |
-| 2347–2670 | Original bottle ending from frame 1188 |
+| Delivery frames | Director time | Wide view | Passenger view |
+|---|---|---|---|
+| 0–1703 | −71 to 0 s exclusive | Lighthouse, launch and waterline | Cabin, shaft and projector |
+| 1704–3438 | 0 to 72.29 s exclusive | City and title | Exterior reveal and docking |
+
+The film CLI numbers both journeys from zero. Raw director commands retain the production frame offset. See [passenger timing](DELIVERY.md#passenger-timing).
 
 ```sh
 make director bake
 python3 director/trailer.py
 build/director build/trailer.json preview build/wide.ppm 36
 build/director shots/arrival.json preview build/passenger.ppm 36
-python3 film.py movie --shot shots/arrival.json --start 612 --end 2347 --width 640 -o build/passenger.mp4
+python3 film.py movie --shot shots/arrival.json --start 0 --end 3439 --width 640 -o build/passenger.mp4
 make trailer TRAILER_WIDTH=640
 python3 director/check_arrival.py
 ```
@@ -103,11 +104,11 @@ python3 director/check_arrival.py
 
 See [city reconstruction](CITY_REBUILD.md) for tower placement, crossing geometry, water attenuation, searchlight power and clearance tests.
 
-Edit `shots/arrival.json` to change the bathysphere path. Exterior keys use seconds from the projector blackout, 71 seconds into the [full passenger cut](DELIVERY.md#passenger-timing). The preview and partial movie commands above use the exterior clock. Use the bathysphere delivery preset to include boarding and the enclosed descent. Position, target and roll drive the craft, lamps and passenger camera. The passenger lens also uses the keyed field of view, exposure and shutter. The hull is hidden from the passenger lens. Both views use the same walkway, sign placements and entrance asset.
+Edit `shots/arrival.json` to change the bathysphere path. Exterior keys use seconds from the projector blackout, 71 seconds into the [full passenger cut](DELIVERY.md#passenger-timing). Use negative preview times for boarding in either view. Position, target and roll drive the craft, lamps and passenger camera. The passenger lens also uses the keyed field of view, exposure and shutter. The hull is hidden from the passenger lens. Both views use the same walkway, sign placements and entrance asset.
 
-`make trailer` regenerates `build/trailer.json` with `production.ride.view` set to `film`. The original film renderer keeps its own lens, split waterline, whale animation, atmosphere and transition to the bottle. It samples the original simulation at the nearest keyed `sourceFrame`. The longer edit can therefore repeat simulation frames while the vehicle moves at 24 fps. The score is time-stretched in stereo. Individual effects may drift relative to the nonlinear source clock.
+`make trailer` regenerates `build/trailer.json` with `production.ride.view` set to `film`. The original film renderer keeps its own lens, split waterline, whale animation, atmosphere and title. The lighthouse opening uses fractional simulation frames. At 24 fps the city section samples the nearest keyed `sourceFrame`. The longer edit can therefore repeat simulation frames while the vehicle moves at 24 fps. The score is time-stretched in stereo. Individual effects may drift relative to the nonlinear source clock.
 
-The director's `sample` result includes the shared `vehicle` pose and active `view`. The film camera reports the lighthouse lens in city coordinates and its off-axis center. Use the passenger configuration for ray picking. Optional `exteriors` intervals are scouting tools only. The trailer ignores them. The route, lens angles and scale are estimates from the supplied gameplay. No captured frames enter the renderer.
+The director's `sample` result includes the shared `vehicle` pose and active `view`. The film camera reports the lighthouse lens in city coordinates and its off-axis center. Use the passenger configuration for ray picking. Optional `exteriors` intervals are scouting tools only. The trailer ignores them. The route, lens angles and scale are estimates from the supplied gameplay. Optional private stills supply the eight passenger projector slides.
 
 ### Check the ride against the capture
 

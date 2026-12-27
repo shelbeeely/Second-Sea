@@ -5,19 +5,19 @@ import film
 
 
 class Cut:
-    def __init__(self, name):
+    def __init__(self, name, shot=None):
         if name not in ("extended", "bathysphere"):
             raise ValueError(f"Unknown film cut {name}")
         self.name = name
-        self.shot = Path("build/trailer.json" if name == "extended" else "shots/arrival.json")
+        self.shot = shot or Path("build/trailer.json" if name == "extended" else "shots/arrival.json")
         config = json.loads(self.shot.read_text())
         self.edit = start, length = film.ride_edit(config)
         passenger = name == "bathysphere"
         if config["production"]["ride"]["view"] != ("passenger" if passenger else "film"):
             raise ValueError("Wrong camera for cut")
-        self.boarding = config["production"]["ride"]["boarding"]["duration"] * film.FPS if passenger else 0
-        self.offset = start - self.boarding if passenger else 0
-        self.frames = self.boarding + length if passenger else start + length + film.FRAMES - 1188
+        self.boarding = config["production"]["ride"]["boarding"]["duration"] * film.FPS
+        self.offset = start - self.boarding
+        self.frames = self.boarding + length
         self.audio = film.BUILD / name
 
     def raw(self, first, end, width):

@@ -6,6 +6,8 @@ struct Shot {
     World world;
     Stream stream;
     Production production;
+    Boarding cabin;
+    int lead = 0;
     static J settings(const fs::path &file, bool preview) {
         J config = read(file);
         if (!preview || !config.contains("production")) return config;
@@ -35,6 +37,15 @@ struct Shot {
             r["distance"] = r.value("distance", 4000.f);
             r["lod"] = 1;
             r["rooms"] = false;
+        }
+        if (production.riding() && production.ride.contains("boarding")) {
+            cabin.cues = production.ride.at("boarding");
+            const auto &b = cabin.cues;
+            require(b.at("duration").is_number_integer() && b.at("duration")<=600 &&
+                    b.at("gate")>0 && b.at("gate")<b.at("shaft") && b.at("shaft")<b.at("screen") &&
+                    b.at("screen")<b.at("duration") && b.at("wideStart")>=360 &&
+                    b.at("wideStart")<production.first,"invalid boarding timeline");
+            lead = b.at("duration");
         }
         auto &keys = scene.at("keys");
         require(keys.is_array() && !keys.empty(), "empty keys");
@@ -104,6 +115,14 @@ struct Shot {
     // Monotone cubic Hermite segments preserve speed through ordinary
     // keys and stop at reversals without overshooting the source clock.
     double curve(double time, const char *field, double fallback, int axis = -1) const {
+        if (time < 0 && lead) {
+            require(time>=-lead,"before boarding");
+            if (string(field)=="sourceFrame") {
+                double start=cabin.cues.at("wideStart");
+                return start+(production.first-start)*(time+lead)/lead;
+            }
+            return curve(0,field,fallback,axis);
+        }
         const auto &keys = scene.at("keys");
         auto t = [&](int i) { return keys[i].at("time").get<double>(); };
         auto v = [&](int i) {
@@ -129,6 +148,22 @@ struct Shot {
     }
     Camera sample(double time) {
         if (production.riding()) {
+            if (time<0 && lead) {
+                const auto &b=cabin.cues;
+                const float t=time+lead;
+                require(t>=0,"before boarding");
+                Camera city=sample(0);
+                // Follow the launch cradle until clear of the lock.
+                float travel=ss(b.at("shaft"),b.at("screen"),t);
+                auto launch=track().stand(mix(Track::LOCK,180.f,travel));
+                float u=ss(b.at("screen").get<float>()-3,lead,t);
+                V point=mix(launch.at+Dive::CITY,city.eye,u);
+                point.z+=4*u*(1-u)*b.at("arc").get<float>();
+                V ahead=norm(mix(launch.z,norm(city.target-city.eye),u));
+                city.target=point+ahead*length(city.target-city.eye);
+                city.eye=point;
+                return city;
+            }
             auto vectorAt = [&](const char *name) {
                 return J::array(
                     {curve(time, name, 0, 0), curve(time, name, 0, 1), curve(time, name, 0, 2)});
@@ -329,9 +364,13 @@ struct Shot {
         J stats;
         if (production.mode != "layout") {
             double t = req.value("time", 0.);
-            if (production.riding()) {
+            if (t<0 && lead && !observer && !outside) {
+                require(op!="pick","boarding insert has no depth buffer");
+                cabin.draw(t+lead,frame.w,frame.h,frame.image);
+                stats={{"renderer","boarding"}};
+            } else if (production.riding()) {
                 const double source = curve(t, "sourceFrame", 0);
-                stats = production.draw(frame, req.value("native60", false) ? source : std::round(source),
+                stats = production.draw(frame, (t<0 || req.value("native60", false)) ? source : std::round(source),
                                         Framing(J::object()), req, curve(t, "exposure", 1),
                                         curve(t, "shutter", 1), outside || observer ? &vehicle : nullptr, observer);
             } else {
@@ -400,19 +439,12 @@ int main(int argc, char **argv) {
             int first = std::stoi(arg(3)), end = std::stoi(arg(4)), w = std::stoi(arg(5));
             const auto &prod = shot.production;
             const int begin = prod.first;
-            Boarding cabin;
-            int earliest=0;
-            if(prod.riding() && !prod.filmRide() && prod.ride.contains("boarding")){
-                cabin.cues=prod.ride.at("boarding");
-                const int duration=cabin.cues.at("duration").get<int>();
-                require(duration>0 && duration<=600,"invalid boarding duration");
-                earliest=begin-duration*FPS;
-            }
+            const int earliest=shot.lead ? begin-shot.lead*FPS : 0;
             const int rideEnd =
                 prod.riding()
                     ? begin + int(ceil(shot.scene.at("keys").back().at("time").get<double>() * FPS))
                     : 0;
-            const int limit = prod.riding() ? rideEnd + FRAMES - 1188 : FRAMES;
+            const int limit = shot.lead ? rideEnd : prod.riding() ? rideEnd + FRAMES - 1188 : FRAMES;
             require(first >= (prod.riding() ? earliest*rate/FPS : boundary(begin)) && first < end && end <= boundary(limit) && w >= 160 &&
                         w <= 7680 && w % 8 == 0,
                     "invalid frame range or width");
@@ -436,12 +468,12 @@ int main(int argc, char **argv) {
             for (int f=first, i=0; f<end; f=variable ? ticks[++i] : f+1) {
                 const float shutterScale = variable ? (ticks[i+1]-f)*FPS/120.f : 1.f;
                 const double authored = double(f)*FPS/rate;
-                if (!cabin.cues.is_null() && authored<begin) {
+                if (shot.lead && !prod.filmRide() && authored<begin) {
                     vector<unsigned char> pixels;
-                    cabin.draw((authored-earliest)/FPS,w,h,pixels);
+                    shot.cabin.draw((authored-earliest)/FPS,w,h,pixels);
                     std::cout.write(reinterpret_cast<const char*>(pixels.data()),pixels.size());
                     require(bool(std::cout),"encoder closed");
-                } else if (prod.riding() && (authored < begin || authored >= rideEnd)) {
+                } else if (!shot.lead && prod.riding() && (authored < begin || authored >= rideEnd)) {
                     Plate plate(sampleClock(authored < begin ? authored : 1188 + authored - rideEnd), w, "build/cache");
                     plate.shutterScale = shutterScale;
                     plate.draw();

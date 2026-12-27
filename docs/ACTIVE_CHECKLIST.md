@@ -19,6 +19,8 @@ Kept current with every push. `[x]` is done and tested, `[~]` is begun, `[ ]` is
 
 See the [district settings, assumptions and repeatable review](CITY_REBUILD.md).
 
+- [x] Synchronize the wide and passenger views across boarding, projection, city and docking. Share audio and PixelVFR cues.
+- [ ] Review the wide launch path for clearance, readability and pacing at full resolution.
 - [x] Restore the 71-second passenger lead-in and preserve exterior timing. See [passenger timing](DELIVERY.md#passenger-timing).
 - [ ] Refine the cabin, lever, shaft numbers and projector transitions against the capture. Review full-rate motion and sound through docking.
 - [x] Compare 41 passenger keys with the supplied gameplay and log differences in [Review Log](REVIEW_LOG.md).

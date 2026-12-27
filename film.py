@@ -201,7 +201,7 @@ def score_graph(first, end, edit=None):
     return prefix + f"atrim=start_sample={first*2000}:end_sample={end*2000},asetpts=PTS-STARTPTS[a]"
 
 
-def render(first, end, width, internal, out, still=False, pixel=False, shot=None, edit=None, score=None, input_fps=FPS, timing=None):
+def render(first, end, width, internal, out, still=False, pixel=False, shot=None, edit=None, score=None, input_fps=FPS, timing=None, shot_offset=0):
     """Write directly to the encoder. Never stage a sequence of input images."""
     out.parent.mkdir(parents=True, exist_ok=True)
     height = round(width * 1080 / 2424) if pixel else width * 816 // 1920
@@ -232,7 +232,7 @@ def render(first, end, width, internal, out, still=False, pixel=False, shot=None
                     "-f", "framehash", "-hash", "sha256", str(out.with_suffix(".frames"))]
     args = [str(RENDERER), str(CACHE), str(internal)] + (["--shape", "pixel"] if pixel else []) + [str(i) for i in range(first, end)]
     if shot is not None:
-        args = ["build/director", str(shot), "raw", str(first), str(end), str(internal)]
+        args = ["build/director", str(shot), "raw", str(first+shot_offset), str(end+shot_offset), str(internal)]
     with sp.Popen(args, stdout=sp.PIPE) as renderer:
         try:
             run(*command, stdin=renderer.stdout)
@@ -276,6 +276,12 @@ def cli():
     config = json.loads(args.shot.read_text()) if args.shot else {}
     edit = ride_edit(config)
     limit = sum(edit) + FRAMES - 1188 if edit else FRAMES
+    journey = None
+    if edit and "boarding" in config["production"]["ride"]:
+        from director.delivery import Cut
+        view = config["production"]["ride"]["view"]
+        journey = Cut("extended" if view == "film" else "bathysphere", args.shot)
+        limit = journey.frames
     first, end = (args.frame, args.frame+1) if still else (args.start, limit if args.end is None else args.end)
     if not 0 <= first < end <= limit:
         parser.error(f"Choose a valid frame range up to {limit} exclusive")
@@ -293,7 +299,13 @@ def cli():
             parser.error("choose valid production frames (isolated city supports 360 through 1187)")
         run("make", "-s", "director")
     bake()
-    render(first, end, args.width, scale, out, still, args.shape == "pixel", args.shot, edit)
+    if journey:
+        if not still:
+            journey.conform(speakers_only=True)
+        render(first, end, args.width, scale, out, still, shot=args.shot,
+               score=journey.audio/"score.wav", shot_offset=journey.offset)
+    else:
+        render(first, end, args.width, scale, out, still, args.shape == "pixel", args.shot, edit)
 
 
 if __name__ == "__main__":

@@ -69,5 +69,7 @@ class Schedule:
 
 
 def load(cut, frames):
+    if cut in ("extended", "bathysphere"):
+        cut = "journey"
     cues = json.loads(Path("shots/pixelvfr.json").read_text())
     return Schedule(cues[cut], frames)

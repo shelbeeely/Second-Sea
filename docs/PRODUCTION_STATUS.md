@@ -1,6 +1,6 @@
 # Production status
 
-**No final master has been approved.** The [extended trailer](DIRECTOR.md#extended-arrival) runs 2,671 frames at 24 fps. The [original cut](STORYBOARD.md) runs 63 seconds. [City reconstruction](CITY_REBUILD.md) is underway.
+**No final master has been approved.** The [wide and passenger views](DIRECTOR.md#extended-arrival) each run 3,439 frames at 24 fps. The [original cut](STORYBOARD.md) runs 63 seconds. [City reconstruction](CITY_REBUILD.md) is underway.
 
 ## Latest review
 

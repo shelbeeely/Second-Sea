@@ -227,6 +227,18 @@ struct Production {
             // Both lenses sample the very same pose. The film set uses lighthouse coordinates.
             auto &d = plate.dive;
             const Camera &pose = vehicle ? *vehicle : frame.cam;
+            const double rideTime=req.value("time",0.);
+            if (rideTime<0 && ride.contains("boarding")) {
+                const auto &b=ride.at("boarding");
+                const float elapsed=rideTime+b.at("duration").get<double>();
+                const float gate=ss(b.at("gate"),b.at("shaft"),elapsed);
+                plate.rig.gate=plate.c.gate=gate;
+                for(auto &i:plate.set.all) {
+                    if(i.mesh==&::world().doorL)i.at.x=::World::GATE.x-31*gate;
+                    if(i.mesh==&::world().doorR)i.at.x=::World::GATE.x+31*gate;
+                }
+                d.seconds=40.5f-.5f*(1-gate);
+            }
             V old = d.at;
             d.at = pose.eye - Dive::CITY;
             d.z = norm(pose.target - pose.eye);

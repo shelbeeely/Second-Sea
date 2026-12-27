@@ -11,8 +11,8 @@ shot = Path("shots/arrival.json")
 config = json.loads(shot.read_text())
 start, count = film.ride_edit(config)
 resume = start + count
-limit = resume + film.FRAMES - 1188
-assert (start, count, resume, limit) == (612, 1735, 2347, 2671)
+lead = config["production"]["ride"]["boarding"]["duration"] * film.FPS
+assert (start, count, resume, lead+count) == (612, 1735, 2347, 3439)
 
 from trailer import trailer
 observer = trailer()
@@ -21,23 +21,22 @@ def raw(a, b, camera=shot):
     return sp.check_output(["build/director", camera, "raw", str(a), str(b), "160"])
 
 stride = 160 * 68 * 3
-original = sp.check_output(["build/renderer", "build/cache", "160", "611", "1188", "1511"])
-left = raw(start - 1, start + 1, observer)
-right = raw(resume - 1, resume + 1, observer)
-assert len(left) == len(right) == 2 * stride
-assert left[:stride] + right[stride:] + raw(limit-1, limit, observer) == original
+for camera in (shot, observer):
+    assert len(raw(start-lead, start-lead+1, camera)) == stride
+    assert len(raw(start-1, start+1, camera)) == 2*stride
+    assert len(raw(resume-1, resume, camera)) == stride
 assert max(raw(start, start+1)) < 50 and max(raw(resume-1, resume)) < 50
 
-times = [i / 24 for i in range(count)]
+times = [i / 24 for i in range(-lead, count)]
 reqs = "".join(json.dumps(dict(op="sample", time=t))+"\n" for t in times)
 lines = sp.check_output(["build/director", shot, "session"], text=True, input=reqs)
 poses = [json.loads(line) for line in lines.splitlines()]
-assert len(poses) == count
+assert len(poses) == lead+count
 clock = [p["sourceFrame"] for p in poses]
-assert min(clock) == start and max(clock) <= 1187 and clock == sorted(clock)
-assert poses[56*24]["sourceFrame"] == 971
-assert poses[3*24]["shutter"] < 1 and poses[40*24]["shutter"] == 1
-assert poses[68*24]["position"] != poses[66*24]["position"]
+assert clock[lead] == start and max(clock) <= 1187 and clock == sorted(clock)
+assert poses[lead+56*24]["sourceFrame"] == 971
+assert poses[lead+3*24]["shutter"] < 1 and poses[lead+40*24]["shutter"] == 1
+assert poses[lead+68*24]["position"] != poses[lead+66*24]["position"]
 graph = film.score_graph(resume-2, resume+2, (start, count)).replace("[1:a]", "[0:a]")
 sound = sp.check_output(["ffmpeg", "-v", "error", "-i", "build/score.wav",
                          "-filter_complex", graph, "-map", "[a]", "-f", "s16le", "-"])
@@ -55,4 +54,4 @@ for port, wide in zip(poses, views):
     assert wide["position"] != port["position"]
     assert wide["sourceFrame"] == port["sourceFrame"]
 assert sp.check_output(["build/director", observer, "raw", "924", "925", "160"]) != raw(924,925)
-print("Original film camera and passenger POV share all 1735 vehicle poses")
+print("Original film camera and passenger POV share all 3439 vehicle poses")

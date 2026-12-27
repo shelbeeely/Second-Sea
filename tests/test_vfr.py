@@ -9,7 +9,7 @@ from director.vfr import Schedule, load
 
 class VariableRate(unittest.TestCase):
     def test_every_partition(self):
-        for cut, frames, offset in (("extended", 2671, 0), ("bathysphere", 3439, -1092)):
+        for cut, frames, offset in (("extended", 3439, -1092), ("bathysphere", 3439, -1092)):
             schedule = load(cut, frames)
             durations = [b-a for a,b in zip(schedule.ticks, schedule.ticks[1:]+[schedule.end])]
             self.assertEqual(set(durations), {1, 2, 5})

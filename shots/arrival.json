@@ -10,6 +10,7 @@
     "ride": {
       "view": "passenger",
       "boarding": {
+        "wideStart": 504, "arc": 180,
         "duration": 71, "gate": 5, "shaft": 6.7, "screen": 23.5,
         "slides": [25.5, 27.7, 34.7, 41.5, 46.5, 50, 54.5, 60]
       },
