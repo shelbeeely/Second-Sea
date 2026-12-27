@@ -16,6 +16,7 @@ The shot uses ten units per metre, Y up. Dimensions are art direction estimates 
 | `production.ride.signs` | City-space origins in Finley, Bella Mia’s, Sir Prize, Fleet Hall order. Lettering still comes from the procedural signs. |
 | `production.ride.district.towers` | Each entry gives the base, half-width and body height in film units. Twenty-one stepped towers frame the crossing, signs and distant skyline. Crowns project above the body. |
 | `district.reveal` | Adds the opening rock, raises the glazed roof by one metre, builds the theater parapet and walking figure, and supplies the dressed station when the OBJ is absent. |
+| `district.dockBubbles` | Bubble brightness from 0 to 3. Arrival uses 0.38. Streams fade in from 62 to 65 s. |
 | `district.posterStart`, `district.posterEnd` | Ride seconds for the 1.5 m rise of the framed coffee advertisement. Defaults are 64.6 and 67.5. The end must follow the start. |
 | `district.dockLight` | Pool of light below the posters, 0–20. This approximates reflected illumination using position in the lock and a tile pattern. |
 | `district.depth` | Extra extinction and blue-green scattered light beyond the foreground. Range 0–3. Zero leaves the original water model in place. |
@@ -26,7 +27,19 @@ The shot uses ten units per metre, Y up. Dimensions are art direction estimates 
 
 [District geometry](../director/district.hpp) is built once into the ride mesh. Both cameras add it to the skyline. The two layers of glazing use angle-dependent reflection and tinted transmission. This is an exterior approximation with no air simulation. Removing the district object restores the simple transit span and default lighting. The wider city still uses the older tubes.
 
-The [station](../src/entrance.h) adds three recessed seals, clamp heads, fluted jambs and a poster surround with either the local OBJ or the procedural ride fallback. In both versions, the center print depicts a steaming coffee cup and the flanking panels show shakers. The raised lettering and illustrations are original approximations. See [asset setup](DIRECTOR.md#lighthouse-entrance). The public fallback retains procedural signage and simpler surroundings. Neither the asset nor the reference footage belongs in Git.
+The [station](../src/entrance.h) adds three recessed seals, clamp heads, fluted jambs and a poster surround with either the local OBJ or the procedural ride fallback. The side panels use procedural shaker illustrations. See [asset setup](DIRECTOR.md#lighthouse-entrance).
+
+### Center advertisement
+
+Run from the repository root. The arrival shot resolves `production.dockPoster` from that directory even for generated shot files. Extract the private asset archive here or prepare the supplied print with FFmpeg.
+
+```sh
+mkdir -p local-assets
+ffmpeg -v error -i 37170.webp -vf scale=768:1024:flags=lanczos -pix_fmt rgb24 -f rawvideo local-assets/center.rgb
+python3 director/check_dock.py
+```
+
+The loader expects exactly 2,359,296 bytes of packed sRGB RGB24 and filters the print in linear light. The print moves with the frame. Missing artwork selects the procedural coffee illustration, including in clean CI builds. A malformed file fails validation. Director reports `dockPoster` as `local` or `procedural`. Keep artwork, meshes and gameplay captures out of Git.
 
 ## Lighting the approach
 

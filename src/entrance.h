@@ -35,17 +35,18 @@ struct Entrance : Landmarks {
     static void inward(Builder& b){b.O=RIM;b.k=1;b.X=side();b.Y=ahead();b.Z=cross(b.X,b.Y);}   // for what is turned about the line of sight
     // The moving panel is a separate rigid instance. Its print, type and
     // metal edging all use the same station-local coordinates.
-    static void coffeePanel(Builder& b){
+    static void coffeePanel(Builder& b,bool printed=false){
         sloped(b);
         b.mat=ARCH;b.id=POSTER+1;
-        b.quad({-11,-41,-155},{11,-41,-155},{11,-17,-155},{-11,-17,-155});
+        const float h=printed?11.f*4/3:12.f;
+        b.quad({-11,-29-h,-155},{11,-29-h,-155},{11,-29+h,-155},{-11,-29+h,-155});
         b.id=TRIM;
         for(int e:{-1,1}){
-            float x=e*11.4f,y=-29+e*12.4f;
-            b.box(x-.45f,x+.45f,-42,-16,-157,-154.8f,.12f);
+            float x=e*11.4f,y=-29+e*(h+.4f);
+            b.box(x-.45f,x+.45f,-30-h,-28+h,-157,-154.8f,.12f);
             b.box(-11.5f,11.5f,y-.45f,y+.45f,-157,-154.8f,.12f);
         }
-        write(b,"DEEP ROAST",{0,-37,-154.8f},1.52f,.105f,35,0);
+        if(!printed)write(b,"DEEP ROAST",{0,-37,-154.8f},1.52f,.105f,35,0);
     }
     static void dockDoor(Builder& b){
         // Backlit glass leaves, stepped bronze jambs and a central fan.

@@ -624,3 +624,9 @@ Compared the previous revision (3134877) and the revised passenger shot against 
 The backlit glass, fan-shaped bronze rails and moving advertisement replace the static center print. The 1.5 m lift over 64.6–67.5 s is an artistic interpretation of the reveal. The lens narrows at 65 and 66 s without moving the vehicle. The final poster still crops differently from the reference. The door also needs more weathering, bubble detail and localized glare. No local OBJ was used.
 
 The legacy entrance test passed. The 120 Hz approach check retained 0.918 m minimum station clearance and at least 1.069 m to the moving panel along the lock axis. The collar crossing remained at 65.342 s.
+
+### 2026-12-27 · Bathysphere arrival artwork
+
+Compared ride 65–69 s to gameplay 335.3–339.3 s with a center crop of 640×272 director previews, two city samples and one reflection sample. The local Telekinesis print replaces the raised coffee illustration. Warm uplight catches the lower edge and brass surround. Reduced the bubble brightness to 0.38 after the first pass obscured the side signs. The streams use scene depth. The ride path and optional viewport mask are unchanged.
+
+Station checks sampled 2,554 positions with 0.918 m minimum clearance and 1.080 m minimum axial gap to the panel. The dock test covers local and missing prints, malformed input and deterministic bubble timing. The gameplay has a darker outer collar, stronger glare below the print and more weathered side panels. Check those differences and the final crop at delivery resolution.

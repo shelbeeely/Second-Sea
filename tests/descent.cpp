@@ -239,7 +239,7 @@ static void stationClearance(){
     // axial coordinate bounds clearance for every lift setting.
     Mesh panel;
     Builder panelBuilder(panel);
-    Entrance::coffeePanel(panelBuilder);
+    Entrance::coffeePanel(panelBuilder,true);
     assert(!panel.face.empty());
     auto axial=[](V v){return dot(v-Entrance::RIM,Entrance::ahead());};
     float front=-1e9f;

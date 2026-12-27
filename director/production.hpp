@@ -47,6 +47,7 @@ struct Production {
     bool composite, importedLetters=false, hideSigns=false, geometryPreview=false;
     float facadeScale, floorHeight;
     J ride;
+    DockPrint artwork;
     ::Mesh bridge, station, poster, mounted[4];
     vector<FacadeWall> districtWalls;
     int samples;
@@ -93,7 +94,10 @@ struct Production {
             }
             if (!station.face.empty()) {
                 Builder panel(poster);
-                Entrance::coffeePanel(panel);
+                // Resolve from the repository root like build/cache, including generated shots.
+                const string print=p.value("dockPoster", "");
+                if(!print.empty() && fs::exists(print))artwork.load(print);
+                Entrance::coffeePanel(panel,!artwork.levels.empty());
                 poster.build();
             }
             if (ride.contains("walkway")) {
@@ -249,6 +253,10 @@ struct Production {
                 float lift=15.f*ss(start,end,req.value("time",0.f));
                 plate.set.all.push_back(::Instance::turned(poster,Entrance::top()*lift));
                 plate.posterOverride=&poster;
+                if(!artwork.levels.empty())plate.rig.print=&artwork;
+                plate.rig.dockTime=req.value("time",0.f);
+                plate.rig.bubblePower=controls.value("dockBubbles",0.f);
+                require(plate.rig.bubblePower>=0 && plate.rig.bubblePower<=3,"invalid dockBubbles");
             }
             if (ride.contains("district")) {
                 const auto &district = ride.at("district");
@@ -414,6 +422,7 @@ struct Production {
                 {"mode", mode},
                 {"frame", index},
                 {"facades", detail.stats()},
+                {"dockPoster", artwork.levels.empty()?"procedural":"local"},
                 {"entrance", importedLetters ? "INTO_CITY" : "procedural"},
                 {"shot", Cut::names[plate.c.shot]}};
     }

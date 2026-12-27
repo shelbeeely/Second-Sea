@@ -18,6 +18,8 @@ struct Rig {
     float arrival=0;
     float stationPower=1, sculptureLight=0;
     bool dockArt=false;
+    const DockPrint* print=nullptr;
+    float dockTime=0,bubblePower=0,pixelAngle=.001f;
     float galleryLight=1;
     float waterDepth=0,beamPower=1,dockLight=0;
     float floorPitch=0;
@@ -389,7 +391,10 @@ struct Shader {
             }
             else if(id==Entrance::TRIM){
                 base=V{.42f,.24f,.07f};metal=.86f;gloss=.8f;power=55;
-                emit=V{.94f,.62f,.20f}*(open*(.15f+.40f*abs(n.x)+.20f*wear));
+                float patina=ss(.43f,.78f,wear);
+                float glint=powf(1-clamp(abs(dot(n,d))),3.f);
+                emit=mix(V{1.f,.65f,.21f},V{.11f,.35f,.24f},patina)
+                     *(open*(.16f+.50f*abs(n.x)+.22f*wear+1.7f*glint));
             }
             else if(id==Entrance::SEAL_LIGHT)emit=V{.48f,1.f,.72f}*(open*10.f);
             else if(id==15){base=V{.16f,.175f,.165f}*(1+.7f*wear);emit=thrown*((.07f+.42f*abs(n.z))*(1+.8f*wear));gloss=.12f;}
@@ -419,7 +424,14 @@ struct Shader {
             else if(g.dockArt && id<34){
                 const P xy={dot(to,Entrance::side())-(int(id)-32)*Entrance::AD_OFFSET,
                             dot(to,Entrance::top())+(id==32?29.f:16.f)};
-                emit=lockPrint(xy,id==32,wear)*(id==32?V{1.5f,.75f,.34f}:V{.78f,.77f,.68f})*open;
+                if(id==32 && g.print){
+                    float incidence=max(.1f,abs(dot(d,n)));
+                    V ink=g.print->sample(.5f+xy.x/22,.5f-xy.y/(22.f*4/3),
+                                          dist*g.pixelAngle*768/(22*incidence));
+                    float wash=bell((xy.y+12)/6)*bell(xy.x/9);
+                    emit=ink*V{1.28f,1.f,.81f}*(open*(1.05f+wash)*(.93f+.17f*wear));
+                    metal=.12f;gloss=.43f;power=54;
+                }else emit=lockPrint(xy,id==32,wear)*(id==32?V{1.5f,.75f,.34f}:V{.78f,.77f,.68f})*open;
             }
             else if(id<34){                                      // a poster: a sun, a sea and a strip where words would be
                 const P u={dot(to,Entrance::side())-(int(id)-32)*30.f,dot(to,Entrance::top())+(id==32?29.f:16.f)};const float sun=ss(4.6f,3.8f,len(u-P{0,4})),ray=ss(0,.35f,sinf(atan2f(u.x,u.y-4)*12))*ss(9,5,len(u-P{0,4}));

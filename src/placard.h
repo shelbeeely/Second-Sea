@@ -1,5 +1,46 @@
 #pragma once
 #include "core.h"
+#include <fstream>
+
+// Local RGB24 print. Filter in linear light before the image reaches the water.
+struct DockPrint {
+    vector<vector<V>> levels;
+    void load(const std::string& path){
+        std::ifstream file(path,std::ios::binary|std::ios::ate);
+        constexpr int w=768,h=1024;
+        if(!file || file.tellg()!=w*h*3)throw std::runtime_error("Expected 768x1024 RGB24 dock artwork");
+        vector<unsigned char> rgb(w*h*3);
+        file.seekg(0);
+        if(!file.read(reinterpret_cast<char*>(rgb.data()),rgb.size()))throw std::runtime_error("Short dock artwork");
+        float linear[256];
+        for(int i=0;i<256;i++){
+            float v=i/255.f;
+            linear[i]=v<=.04045f?v/12.92f:powf((v+.055f)/1.055f,2.4f);
+        }
+        levels.emplace_back(w*h);
+        for(int i=0;i<w*h;i++)
+            levels[0][i]={linear[rgb[3*i]],linear[rgb[3*i+1]],linear[rgb[3*i+2]]};
+        for(int a=w/2,b=h/2;a>=3;a/=2,b/=2){
+            levels.emplace_back(a*b);
+            const auto &prev=levels[levels.size()-2];
+            for(int y=0;y<b;y++)for(int x=0;x<a;x++){
+                int k=4*a*y+2*x;
+                levels.back()[a*y+x]=(prev[k]+prev[k+1]+prev[k+2*a]+prev[k+2*a+1])*.25f;
+            }
+        }
+    }
+    V sample(float u,float v,float footprint)const{
+        auto tap=[&](int l){
+            int w=768>>l,h=1024>>l;
+            float x=std::clamp(u*w-.5f,0.f,float(w-1)),y=std::clamp(v*h-.5f,0.f,float(h-1));
+            int a=int(x),b=int(y),right=min(a+1,w-1),below=min(b+1,h-1);
+            const auto &m=levels[l];
+            return mix(mix(m[b*w+a],m[b*w+right],x-a),mix(m[below*w+a],m[below*w+right],x-a),y-b);
+        };
+        float l=std::clamp(log2f(max(1.f,footprint)),0.f,float(levels.size()-1));
+        return mix(tap(int(l)),tap(min(int(l)+1,int(levels.size()-1))),fract(l));
+    }
+};
 
 // Printed lock advertisements. Coordinates are centered on each physical sheet.
 inline V lockPrint(P p, bool coffee, float wear) {

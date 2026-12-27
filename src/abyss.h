@@ -200,6 +200,9 @@ void Plate::skyline(const Scene* directed){
     int first=max(0,int((c.line-(c.held?90:24))*s));
     vector<int> surface(w,0);
     for(int i=0;i<w;i++)surface[i]=max(0,int(lap((i+.5f)*px)*s)-1);
+    g.pixelAngle=px/c.town.F;
+    const bool bubbles=g.bubblePower>0 && g.dockTime>62 && g.arrival>.1f;
+    vector<float> dockDepth(bubbles?img.size():0);
     vector<V> lamps(img.size());
     for(int j=first;j<h;j++)for(int i=0;i<w;i++){
         if(j<surface[i])continue;
@@ -235,6 +238,7 @@ void Plate::skyline(const Scene* directed){
             light+=col;reach+=hit.t;
         }
         const V d=c.town.ray((i+.5f)*px,(j+.5f)*px);
+        if(bubbles)dockDepth[j*w+i]=shaftReach*dot(d,c.town.fwd)/spp;
         lamps[size_t(j)*w+i]=light/spp;pix(i,j)=light/spp+murk.along(c.town.eye,d,reach/spp,through,jitter);
         if(g.waterDepth>0){
             // Integrate a vertical shaft of scattered light behind the gallery.
@@ -249,6 +253,37 @@ void Plate::skyline(const Scene* directed){
             pix(i,j)+=V{.06f,.24f,.22f}*(shaft*g.galleryLight);
             float haze=1-expf(-max(0.f,reach/spp-130)*.0007f*g.waterDepth);
             pix(i,j)+=mix(V{.009f,.064f,.085f},V{.029f,.18f,.185f},ss(900,650,c.town.eye.z))*(haze*day*ss(-.8f,.14f,d.y));
+        }
+    }
+    // Independent rising streams along both jambs. Keep their paths fixed in
+    // world space, and test each pixel against the visible opaque surface.
+    if(bubbles){
+        const float t=g.dockTime, strength=g.bubblePower*ss(62,65,t);
+        for(int i=0;i<1600;i++){
+            uint32_t seed=hash32(27391u+i);
+            float radius=.07f+.42f*sq(rnd(seed+1));
+            float phase=fract(rnd(seed+2)+t*(5.f+radius*18.f)/94.f);
+            float y=-58+94*phase;
+            float x=(i%2?1:-1)*(13+17*rnd(seed+3)+1.6f*sinf(y*.2f+6*rnd(seed+4)+t));
+            float z=-148+38*rnd(seed+5)+1.1f*cosf(.27f*y+t);
+            V point=Dive::CITY+Entrance::place(x,y,z);
+            V local=c.town.local(point-c.town.eye);
+            if(local.z<4)continue;
+            P center=c.town.project(point)*s;
+            float r=c.town.F*s*radius/local.z, bound=r+1;
+            float fade=strength*ss(0,.09f,phase)*ss(1,.85f,phase)*ss(4,15,local.z);
+            for(int j=max(first,int(center.y-bound));j<=min(h-1,int(center.y+bound));j++)
+                for(int k=max(0,int(center.x-bound));k<=min(w-1,int(center.x+bound));k++){
+                    if(j<surface[k] || local.z>dockDepth[j*w+k])continue;
+                    float dx=k+.5f-center.x,dy=j+.5f-center.y;
+                    float dist=sqrtf(dx*dx+dy*dy);
+                    float edge=bell((dist-r)/max(.56f,.17f*r));
+                    float glint=bell((dx+.32f*r)/max(.6f,.28f*r))*bell((dy+.66f*r)/max(.6f,.24f*r));
+                    float alpha=clamp(fade*min(1.f,r*r));
+                    V& bg=pix(k,j);
+                    bg=bg*(1-.19f*alpha*ss(r+.45f,r-.45f,dist))
+                       +V{.55f,.89f,1.f}*(alpha*(.33f*edge+1.7f*glint));
+                }
         }
     }
     // Forward scattering: each lamp blooms into the water around it.
