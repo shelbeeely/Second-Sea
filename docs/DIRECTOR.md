@@ -81,12 +81,15 @@ Set `composite` to false for isolated underwater exploration and ray picking. Th
 
 ## Extended arrival
 
-[The arrival shot](../shots/arrival.json) runs 3,439 frames at 24 fps for either camera. Both cuts start at boarding and end in the lock. The original 63-second film including the bottle ending remains available without a shot.
+[The arrival shot](../shots/arrival.json) runs 3,775 frames at 24 fps for either camera. Both cuts start at boarding and end at the Welcome Center platform. The original 63-second film including the bottle ending remains available without a shot.
 
 | Delivery frames | Director time | Wide view | Passenger view |
 |---|---|---|---|
 | 0–1703 | −71 to 0 s exclusive | Lighthouse, launch and waterline | Cabin, shaft and projector |
 | 1704–3438 | 0 to 72.29 s exclusive | City and title | Exterior reveal and docking |
+| 3439–3774 | 72.29 to 86.29 s exclusive | Station exterior | Rise to the platform |
+
+Preview the lamp pass at director time 80.29 s. The raw 24 fps range is 2347 through 2683 exclusive for the lift alone.
 
 The film CLI numbers both journeys from zero. Raw director commands retain the production frame offset. See [passenger timing](DELIVERY.md#passenger-timing).
 
@@ -95,7 +98,7 @@ make director bake
 python3 director/trailer.py
 build/director build/trailer.json preview build/wide.ppm 36
 build/director shots/arrival.json preview build/passenger.ppm 36
-python3 film.py movie --shot shots/arrival.json --start 0 --end 3439 --width 640 -o build/passenger.mp4
+python3 film.py movie --shot shots/arrival.json --start 0 --end 3775 --width 640 -o build/passenger.mp4
 make trailer TRAILER_WIDTH=640
 python3 director/check_arrival.py
 ```

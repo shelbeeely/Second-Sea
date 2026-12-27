@@ -9,6 +9,11 @@
     "reflectionSamples": 1,
     "ride": {
       "view": "passenger",
+      "ascent": {
+        "seconds": 14, "rise": 2.4, "settle": 13.2, "height": 35,
+        "wideFrom": [-215, 277, -408], "wideTo": [-180, 320, -472],
+        "wideAim": [-178, 284, -643]
+      },
       "boarding": {
         "wideStart": 504, "arc": 180,
         "duration": 71, "gate": 5, "shaft": 6.7, "screen": 23.5,

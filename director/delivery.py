@@ -17,7 +17,8 @@ class Cut:
             raise ValueError("Wrong camera for cut")
         self.boarding = config["production"]["ride"]["boarding"]["duration"] * film.FPS
         self.offset = start - self.boarding
-        self.frames = self.boarding + length
+        self.ascent = config["production"]["ride"].get("ascent", {}).get("seconds", 0) * film.FPS
+        self.frames = self.boarding + length + self.ascent
         self.audio = film.BUILD / name
 
     def raw(self, first, end, width):
@@ -28,7 +29,7 @@ class Cut:
     def conform(self, *, speakers_only=False):
         self.audio.mkdir(exist_ok=True)
         first = self.offset + self.boarding
-        graph = film.score_graph(first, self.offset+self.frames, self.edit).replace("[1:a]", "[0:a]")
+        graph = film.score_graph(first, first+self.edit[1], self.edit).replace("[1:a]", "[0:a]")
         if self.boarding:
             # Loop the low-frequency opening bed under the enclosed section.
             # Leave the exterior mix and its sample-accurate splice intact.
@@ -39,6 +40,13 @@ class Cut:
                      f"afade=t=in:ns=24000,afade=t=out:ss={n-48000}:ns=48000[intro];"
                      + graph.replace("[0:a]", "[music]").replace("[a]", "[city]")
                      + ";[intro][city]concat=n=2:v=0:a=1[a]")
+        if self.ascent:
+            # Append station ambience without stretching any existing cue.
+            n = self.ascent * 2000
+            graph = ("[0:a]asplit[main][lift];" + graph.replace("[0:a]", "[main]").replace("[a]", "[rideout]")
+                     + f";[lift]lowpass=f=210,volume=0.4,apad=whole_len={n},atrim=end_sample={n},"
+                     f"afade=t=in:ns=24000,afade=t=out:ss={n-48000}:ns=48000[station];"
+                     "[rideout][station]concat=n=2:v=0:a=1[a]")
         for name in (("score.wav",) if speakers_only else ("score.wav", "surround.wav")):
             film.run("ffmpeg", "-nostdin", "-v", "error", "-y", "-i", film.BUILD/name,
                      "-filter_complex", graph, "-map", "[a]", "-c:a", "pcm_s24le", self.audio/name)

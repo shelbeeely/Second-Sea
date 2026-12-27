@@ -6,7 +6,7 @@
 
 A whale sings three notes. A lighthouse answers with three flashes. A bathysphere descends beneath the tower to Rapture.
 
-The [extended trailer](docs/DIRECTOR.md#extended-arrival) keeps the original wide camera on the lighthouse and city. Both cuts share the same boarding, descent and docking clock in [arrival.json](shots/arrival.json). Run `make trailer` for the complete 2:23.29 stereo edit at 24 fps (3,439 frames), or `make trailer TRAILER_WIDTH=640` for a smaller render. Both write `build/Second-Sea-Trailer.mp4`. Install the [director dependencies](docs/DIRECTOR.md) first.
+The [extended trailer](docs/DIRECTOR.md#extended-arrival) keeps the original wide camera on the lighthouse and city. Both cuts share the same boarding, descent and docking clock in [arrival.json](shots/arrival.json). Run `make trailer` for the complete 2:37.29 stereo edit at 24 fps (3,775 frames), or `make trailer TRAILER_WIDTH=640` for a smaller render. Both write `build/Second-Sea-Trailer.mp4`. Install the [director dependencies](docs/DIRECTOR.md) first.
 
 The original 63-second cut remains available through `make movie` and the existing render workflow.
 

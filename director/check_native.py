@@ -16,8 +16,8 @@ for shot, tick in [(wide, 120), (wide, 1000), (wide, 4050), ("shots/arrival.json
     assert frames[2:] == render(shot, tick+2, 3), (shot, tick, "part boundary")
     print(shot, tick, "five distinct renders, split matches", flush=True)
 assert render(wide, 120, 1) == render(wide, 48, 1, "raw")
-for tick in (1530, 5868):
-    render(wide, tick-2, 2 if tick==5868 else 4)
+for tick in (1530, 5868, 6708):
+    render(wide, tick-2, 2 if tick==6708 else 4)
 print("Native clock, both splices and last frame passed")
 
 # Passenger boarding starts 71 seconds before the first city frame.

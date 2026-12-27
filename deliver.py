@@ -45,6 +45,8 @@ SAMPLES = tuple(n for n in (62, 163, 243, 291, 327, 401, 730, 924, 1030, 1174, 1
 if CUT:
     SAMPLES = tuple(round(t*film.FPS) for t in (3.2, 10, 16, 22.7, 28, 35, 42, 47, 54, 58.8, 63, 68))
     SAMPLES = (24, 144, 408, 672, 1320) + tuple(CUT.boarding+i for i in SAMPLES[::2]+SAMPLES[-1:])
+    if CUT.ascent:
+        SAMPLES = SAMPLES[:4] + SAMPLES[5:] + (FRAMES-film.FPS,)
 BASS = 1.58
 TRACKS = ("Stereo", "5.1 Surround")       # as the menu for sound shows them
 PARTS = film.BUILD/"parts"
@@ -84,7 +86,7 @@ def costs():
         ride = [max(out[start:1188])] * length
         # The wide opening traces water and the full lighthouse set.
         lead = max(ride) if CUT.name == "extended" else 0.1
-        return [lead]*CUT.boarding + ride
+        return [lead]*CUT.boarding + ride + [lead]*CUT.ascent
     return out
 
 

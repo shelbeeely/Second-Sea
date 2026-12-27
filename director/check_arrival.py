@@ -27,11 +27,16 @@ for camera in (shot, observer):
     assert len(raw(resume-1, resume, camera)) == stride
 assert max(raw(start, start+1)) < 50 and max(raw(resume-1, resume)) < 50
 
-times = [i / 24 for i in range(-lead, count)]
+tail = config["production"]["ride"]["ascent"]["seconds"] * film.FPS
+assert tail == 336
+times = [i / 24 for i in range(-lead, count+tail)]
 reqs = "".join(json.dumps(dict(op="sample", time=t))+"\n" for t in times)
 lines = sp.check_output(["build/director", shot, "session"], text=True, input=reqs)
 poses = [json.loads(line) for line in lines.splitlines()]
-assert len(poses) == lead+count
+assert len(poses) == lead+count+tail
+heights = [p["vehicle"]["position"][1] for p in poses[-tail:]]
+assert heights == sorted(heights)
+assert abs(heights[-1]-heights[0]-config["production"]["ride"]["ascent"]["height"]) < .001
 clock = [p["sourceFrame"] for p in poses]
 assert clock[lead] == start and max(clock) <= 1187 and clock == sorted(clock)
 assert poses[lead+56*24]["sourceFrame"] == 971
@@ -46,12 +51,12 @@ print("Arrival camera, native splices and stereo sample count passed")
 observed = sp.check_output(["build/director", observer, "session"], text=True, input=reqs)
 views = [json.loads(line) for line in observed.splitlines()]
 assert len(views) == len(poses)
-for port, wide in zip(poses, views):
-    assert port["view"] == "passenger" and wide["view"] == "film"
+for i, (port, wide) in enumerate(zip(poses, views)):
+    assert port["view"] == "passenger" and wide["view"] == ("film" if i < lead+count else "exterior")
     assert port["vehicle"] == wide["vehicle"]
     assert port["position"] == port["vehicle"]["position"]
     assert port["target"] == port["vehicle"]["target"]
     assert wide["position"] != port["position"]
     assert wide["sourceFrame"] == port["sourceFrame"]
 assert sp.check_output(["build/director", observer, "raw", "924", "925", "160"]) != raw(924,925)
-print("Original film camera and passenger POV share all 3439 vehicle poses")
+print("Original film camera and passenger POV share all 3775 vehicle poses")

@@ -650,3 +650,9 @@ Reproduced with the extended schedule and 96 synthetic Ut Video parts. Matroska 
 Both named cuts start on boarding, use frame 1704 for the projector blackout and stop at the same dark lock before loading. The wide camera stays on the lighthouse and waterline as the hull leaves the cradle. The separate bottle epilogue remains available in the original film. The shared launch curve and projector clock live in arrival.json. Both cuts use the journey schedule in pixelvfr.json.
 
 Compared eight paired frames from 0 to 143 s. The two directors reported identical vehicle poses and source clocks at all 3,439 edit frames. The stereo and 5.1 outputs matched byte for byte. Both delivery plans have 8,598 native 60 fps pictures or 7,381 PixelVFR pictures with identical presentation ticks. The wide lighthouse framing initially hides the hull below the surface. The interpolated launch path still needs a clearance review. These timing checks do not establish final visual fidelity.
+
+### 2026-12-27 · Welcome Center ascent
+
+Appended capture 355–369 s as a timing reference after the dark lock. The passenger insert is procedural. No loading card or gameplay pixels are in this insert. A comparison showed the lamps passing late, so the rise now begins at 2.4 s and settles at 13.2 s. The exterior camera cuts to the illuminated station collar and moves closer as the sphere rises inside. The 3.5 m rise is an estimate. The platform still needs more detailed railings, darker materials and stronger lamp glare.
+
+Both views run 3,775 edit frames, including 336 new frames. The 120 Hz station sweep covered 4,235 poses with 0.918 m minimum hull clearance. The moving poster gap remained at least 1.080 m. Stereo and surround each run 7,550,000 samples per channel at 48 kHz.

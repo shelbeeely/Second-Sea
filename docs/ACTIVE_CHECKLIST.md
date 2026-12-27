@@ -19,6 +19,8 @@ Kept current with every push. `[x]` is done and tested, `[~]` is begun, `[ ]` is
 
 See the [district settings, assumptions and repeatable review](CITY_REBUILD.md).
 
+- [x] Append the 14-second Welcome Center ascent to both views and skip the loading card. Check the lamp timing, terminal pose and hull clearance.
+- [ ] Refine the platform railings, wet wall texture, lamp glare and final light change against 5:55–6:09 in the capture.
 - [x] Synchronize the wide and passenger views across boarding, projection, city and docking. Share audio and PixelVFR cues.
 - [ ] Review the wide launch path for clearance, readability and pacing at full resolution.
 - [x] Restore the 71-second passenger lead-in and preserve exterior timing. See [passenger timing](DELIVERY.md#passenger-timing).

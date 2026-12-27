@@ -1,5 +1,6 @@
 #include "production.hpp"
 #include "boarding.hpp"
+#include "ascent.hpp"
 namespace city {
 struct Shot {
     J scene;
@@ -7,6 +8,7 @@ struct Shot {
     Stream stream;
     Production production;
     Boarding cabin;
+    Ascent ascent;
     int lead = 0;
     static J settings(const fs::path &file, bool preview) {
         J config = read(file);
@@ -46,6 +48,8 @@ struct Shot {
                     b.at("screen")<b.at("duration") && b.at("wideStart")>=360 &&
                     b.at("wideStart")<production.first,"invalid boarding timeline");
             lead = b.at("duration");
+            if (production.ride.contains("ascent"))
+                ascent.configure(production.ride.at("ascent"),scene.at("keys").back().at("time"));
         }
         auto &keys = scene.at("keys");
         require(keys.is_array() && !keys.empty(), "empty keys");
@@ -129,6 +133,8 @@ struct Shot {
             return axis < 0 ? keys[i].value(field, fallback) : keys[i].at(field).at(axis).get<double>();
         };
         int last = int(keys.size()) - 1;
+        if (ascent.duration && time>t(last) && time<=ascent.start+ascent.duration)
+            time=t(last);
         require(time >= 0 && time <= t(last), "outside ride duration");
         int i = 0;
         while (i < last && time > t(i + 1))
@@ -163,6 +169,14 @@ struct Shot {
                 city.target=point+ahead*length(city.target-city.eye);
                 city.eye=point;
                 return city;
+            }
+            if (ascent.active(time)) {
+                require(time<=ascent.start+ascent.duration,"after ascent");
+                Camera pose=sample(scene.at("keys").back().at("time"));
+                float u=ascent.progress(time);
+                pose.eye.y+=ascent.height*u;
+                pose.target.y+=ascent.height*u+13.f*u;
+                return pose;
             }
             auto vectorAt = [&](const char *name) {
                 return J::array(
@@ -272,9 +286,15 @@ struct Shot {
         string op = req.at("op");
         Camera cam = req.contains("camera") ? Camera(req.at("camera")) : sample(req.value("time", 0.));
         const Camera vehicle = production.riding() ? sample(req.value("time", 0.)) : cam;
-        const bool observer = production.filmRide() && !req.contains("camera");
+        double seconds=req.value("time",0.);
+        bool lift=ascent.active(seconds);
+        if(lift && production.filmRide() && !req.contains("camera")){
+            cam.eye=mix(ascent.from,ascent.to,float((seconds-ascent.start)/ascent.duration));
+            cam.target=ascent.aim;
+        }
+        const bool observer = production.filmRide() && !req.contains("camera") && !lift;
         const bool outside = !observer && production.riding() &&
-            (req.contains("camera") || exterior(cam, req.value("time", 0.)));
+            (req.contains("camera") || (lift && production.filmRide()) || exterior(cam, req.value("time", 0.)));
         J lock =
             req.value("lock", req.contains("camera") ? J(nullptr) : scene.value("lock", J(nullptr)));
         require(!production.riding() || lock.is_null(), "ride already controls the camera");
@@ -364,7 +384,14 @@ struct Shot {
         J stats;
         if (production.mode != "layout") {
             double t = req.value("time", 0.);
-            if (t<0 && lead && !observer && !outside) {
+            if (lift && !outside) {
+                require(op!="pick","station insert has no depth buffer");
+                ascent.draw(t,frame.w,frame.h,frame.image,req.value("port",production.ride.value("port",false)),
+                            production.ride.value("portWidth",1.16f));
+                stats={{"renderer","ascent"}};
+            } else if (lift) {
+                stats=production.draw(frame,1187,Framing(J::object()),req,.31f,1,&vehicle,false);
+            } else if (t<0 && lead && !observer && !outside) {
                 require(op!="pick","boarding insert has no depth buffer");
                 cabin.draw(t+lead,frame.w,frame.h,frame.image);
                 stats={{"renderer","boarding"}};
@@ -444,7 +471,7 @@ int main(int argc, char **argv) {
                 prod.riding()
                     ? begin + int(ceil(shot.scene.at("keys").back().at("time").get<double>() * FPS))
                     : 0;
-            const int limit = shot.lead ? rideEnd : prod.riding() ? rideEnd + FRAMES - 1188 : FRAMES;
+            const int limit = shot.lead ? rideEnd+int(shot.ascent.duration*FPS) : prod.riding() ? rideEnd + FRAMES - 1188 : FRAMES;
             require(first >= (prod.riding() ? earliest*rate/FPS : boundary(begin)) && first < end && end <= boundary(limit) && w >= 160 &&
                         w <= 7680 && w % 8 == 0,
                     "invalid frame range or width");
@@ -484,7 +511,7 @@ int main(int argc, char **argv) {
                     double time = (authored - begin) / FPS;
                     // The last key can be rounded to microseconds. Hold its state
                     // until the edit boundary without extending the ride.
-                    if (native && prod.riding())
+                    if (native && prod.riding() && !shot.ascent.active(time))
                         time = std::min(time, shot.scene.at("keys").back().at("time").get<double>());
                     shot.execute({{"op", "raw"}, {"native60", native}, {"shutterScale", shutterScale}, {"time", time}});
                 }
