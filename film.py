@@ -87,8 +87,14 @@ def bake():
         buoy.result()
         audio = BUILD / "score.wav"
         made = audio, audio.with_name("surround.wav"), audio.with_suffix(".json")
-        if not all(p.exists() for p in made) or newer(audio, "score.py", "shots/arrival.json", CACHE/"buoy.bin"):
-            run(sys.executable, "score.py")
+        welcome = os.environ.get("SECOND_SEA_WELCOME")
+        source = hashlib.sha256(Path(welcome).read_bytes()).hexdigest() if welcome else "original"
+        marker = BUILD / "score-source.txt"
+        if (not marker.exists() or marker.read_text() != source or not all(p.exists() for p in made)
+                or newer(audio, "score.py", "shots/arrival.json", CACHE/"buoy.bin")):
+            marker.unlink(missing_ok=True)
+            run(sys.executable, "score.py", *(["--welcome", welcome] if welcome else []))
+            marker.write_text(source)
 
     with ThreadPoolExecutor(max_workers=8) as pool:
         built = pool.submit(run, "make", "-s", RENDERER)

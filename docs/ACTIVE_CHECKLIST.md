@@ -11,6 +11,8 @@ This is the live execution checklist. [Creative Direction V2](CREATIVE_DIRECTION
 
 Kept current with every push. `[x]` is done and tested, `[~]` is begun, `[ ]` is not begun. The work goes on in a cloud session, so every change is pushed at once, to the working branch first.
 
+- [~] Review the [optional local Welcome to Rapture mix](DELIVERY.md#optional-local-music-for-either-camera) against the reveal at 1:32 and the ascent in both cuts. The default score remains unchanged.
+
 ### What the owner asked for last
 
 On `main` and on the working branch `claude/dreamy-mccarthy-1pmfss`.

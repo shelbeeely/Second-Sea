@@ -150,3 +150,23 @@ The workflow keeps movie artifacts or a proof ZIP for 30 days. For local directo
 For a local package run `make test && python3 deliver.py fast`. Package contents vary by preset. It writes the video, the disclaimer, a contact sheet, a pre-encode hash for every frame, the WAVs in stereo and 5.1, tool versions and checksums to `build/delivery/`. With `proofs` there are twelve PNGs instead of the video, contact sheet and list of hashes. Each success replaces the previous package. To spread a render over your own machines, see the notes at the top of [deliver.py](../deliver.py).
 
 To check a download, compare its `sha256sum` with the one in the run summary. To check a local package, run `sha256sum -c SHA256SUMS` inside `build/delivery/`.
+
+## Optional local music for either camera
+
+Set `SECOND_SEA_WELCOME` to the absolute path of the 1:53 **Welcome to Rapture**
+MP3 before a local bake or render. Keep the recording outside the repository.
+Use the same setting for subsequent renders. Unset it to restore the original
+score on the next bake. GitHub Actions uses the original score.
+
+```sh
+export SECOND_SEA_WELCOME="$HOME/Music/Welcome to Rapture.mp3"
+python3 film.py bake
+```
+
+The main musical passage in the gameplay reference aligns with the album
+track at an offset of 236.422375 seconds. The reference reaches the city at
+270.300 seconds, which maps to 92 seconds in both cuts. The recording therefore
+starts at 58.122375 seconds, at its original speed. The mix fades in over
+three seconds and returns to the original score from 160.122 to 168.122
+seconds during arrival. The stereo recording feeds the front pair in 5.1.
+The sound effects and the final ascent stay on the shared film clock.
