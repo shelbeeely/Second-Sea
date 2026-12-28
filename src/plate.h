@@ -266,6 +266,10 @@ struct Plate : Canvas {
     void hits();
     void fork(const Fork& f,float t,float level,float x0=0);
     void tempest();
+    struct Ember {V at,light;};
+    vector<Ember> embers;         // fires on the water, for the light they send through the waves
+    V blaze;                       // which way the bolt of the painting burns, for the same
+    void kindled();
     void wreck();                  // what burns on the water: wreck.h
     void mirror();
     void lighthouse();

@@ -214,6 +214,9 @@ struct Storm {
         night.rig.key=night.rig.key*.05f;night.rig.skyline=night.rig.skyline*.28f;night.rig.zenith=night.rig.zenith*.25f;night.rig.thin*=.25f;
         night.sky();
         for(const Fork& f:FORKS)night.fork(f,t,level);
+        // The pools of fuel, as they stand in slick.h: their light comes through the crests before them.
+        for(const P q:{P{-.82f,.9f},P{-.19f,.5f},P{.08f,1.f},P{.28f,.5f},P{.74f,1.2f}}){V at=night.cam.eye-night.cam.right*(q.x*385)+night.cam.fwd*385;at.y=SEA+26+night.ocean.height({at.x,at.z},30);
+            night.embers.push_back({at,V{1.f,.42f,.10f}*(.55f*q.y*(1+.2f*field.n(t*6,q.x*9)))});}
         night.mirror();night.shaft(false);night.water();night.lighthouse();foot(t,level);night.spray();night.shaft(true);night.glare();
         // The lamp is white in the rain.
         night.glow(c.lamp,22,30,V{3.2f,2.7f,1.9f});night.glow(c.lamp,120,110,V{.30f,.26f,.19f});night.glow(c.lamp+P{-40,60},330,300,V{.060f,.055f,.044f});
@@ -346,6 +349,9 @@ inline void draw(Plate& p,bool below,float t){
                 const float rim=sq(1-fabsf(dot(n,d))),wet=ss(.25f,.55f,field.f(w.x*150,w.y*150));
                 const float fire=max(0.f,dot(n,norm(V{.55f,.25f,-.78f})))+.10f*max(0.f,n.x);
                 sum+=V{.0035f,.0050f,.0070f}*(s.mat==SKIN?1.4f:.8f)+V{1.f,.27f,.055f}*(1.5f*fire*rim+.10f*wet*max(0.f,.15f+n.x)+.028f*max(0.f,n.x))+V{.30f,.24f,.34f}*((.10f+1.2f*flash)*rim*max(0.f,.2f+n.y+.4f*n.x));
+                // Lit from behind, the thin parts of it glow red.
+                Hit away;const V in=V{0,10,0}+at+d*(h.t+.004f);const float thick=s.mat==SKIN&&mine.cast<false>(in,d,away)?away.t:9;
+                if(Scatter::on)sum+=Scatter::flesh(thick)*(V{1.5f,.62f,.20f}*(.55f*ss(760,470,y))+V{1.f,.80f,1.f}*(1.3f*flash));
                 cover++;
             }
             if(cover>0)out=out*(1-cover/N)+sum/N;

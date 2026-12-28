@@ -28,6 +28,7 @@ void Plate::water(){
     // out of the thin top of it. Along the eye's way into the water, at three depths, what the sea there
     // turns towards the eye. `to` points at the light, `light` is how much of it there is.
     V strike;if(squall>.01f&&striking(c.beat)>=0){P top,foot;span(striking(c.beat),top,foot);strike=cam.ray((top.x+foot.x)*.5f,min(level-6,(top.y+foot.y)*.5f));strike=norm(strike);}
+    if(blaze.y>0)strike=blaze;
     auto through=[&](V p,V n,V in,V to,V light,float side)->V{
         constexpr float M=Ocean::LIFT;                                // world units in a metre
         const V eye=Scatter::bend(in,n);V sum;
@@ -134,6 +135,7 @@ void Plate::water(){
         else{
             const float d2=dot(p,p);
             body+=through(p,n,norm(ray),p*(-1/sqrtf(d2)),V{1,.54f,.19f}*(c.power*facing*230000/(d2+130000)),side);
+            for(const Ember& e:embers){const V q=e.at-p;const float r2=dot(q,q);body+=through(p,n,norm(ray),q/sqrtf(r2),e.light*(90000/(r2+20000)),side);}
             if(sunlight>0)body+=through(p,n,norm(ray),sunDir,V{.80f,.92f,1}*(.15f*sunlight),side);
             if(strike.y>0)body+=through(p,n,norm(ray),strike,V{.62f,.80f,1}*(2.6f*squall),side);
         }

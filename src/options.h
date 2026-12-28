@@ -8,7 +8,7 @@ struct Options {
     int shutter=1;                 // --shutter N: moments averaged over a 180 degree shutter
     std::string grade;             // --grade tv, pixel or archive: 16-bit PQ instead of eight bits
     std::string light;             // --light FILE: one line of brightness figures for each frame
-    std::string extra;             // --new scatter: steps of the roadmap that are not part of the film yet
+                                   // --new scatter, --plain scatter: with light inside skin, waves and leaves, or without
     static int whole(const std::string& s){return s.empty()||s.size()>4||s.find_first_not_of("0123456789")!=s.npos?-1:atoi(s.c_str());}
     // Takes the options out of `args` and leaves the frames. False if one is not understood.
     bool take(vector<std::string>& args){
@@ -22,7 +22,7 @@ struct Options {
             else if(key=="--shutter"){shutter=whole(value);if(shutter<1||shutter>64)return false;}
             else if(key=="--grade"){if(value!="tv"&&value!="pixel"&&value!="archive")return false;grade=value;}
             else if(key=="--light")light=value;
-            else if(key=="--new"){if(value!="scatter")return false;extra=value;Scatter::on=true;}
+            else if(key=="--plain"||key=="--new"){if(value!="scatter")return false;Scatter::on=key=="--new";}
             else return false;
         }
         args=rest;return true;

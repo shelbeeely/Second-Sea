@@ -113,11 +113,12 @@ void Plate::hits(){
 void Plate::fork(const Fork& f,float t,float level,float x0){
     const float on=burns(f,t);if(on<=.004f)return;
     const P top={x0+f.top.x,level-f.top.y},foot={x0+f.foot.x,level-f.foot.y},d=foot-top,side={d.y,-d.x};
-    static std::map<uint32_t,Bolt> made;const Bolt* bolt;
+    blaze=norm(cam.ray((top.x+foot.x)*.5f,min(level-6,(top.y+foot.y)*.5f)));
+    static std::map<uint32_t,Bolt> made;const Bolt* path;
     #pragma omp critical(forks)
-    bolt=&made.try_emplace(f.seed,f.seed,f.forks,f.bow,atan2f(-d.x,d.y)).first->second;
+    path=&made.try_emplace(f.seed,f.seed,f.forks,f.bow,atan2f(-d.x,d.y)).first->second;
     const float come=1+(t-f.at)/.04f;
-    for(const Bolt::Step& z:bolt->step){
+    for(const Bolt::Step& z:path->step){
         if(z.from>come)continue;
         const P a=top+side*z.a.x+d*z.a.y,b=top+side*z.b.x+d*z.b.y;
         line(a,b,f.wide*z.wide*1.5f,V{1.f,.78f,1.f}*(6*on*z.hot),1,true);
