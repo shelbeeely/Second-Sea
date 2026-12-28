@@ -230,6 +230,8 @@ struct Frame {
             col = V{.56f, .37f, .15f} * diffuse;
         if (hit.mat == Light)
             col = hit.id % 3 ? V{1.8f, .82f, .26f} : V{.36f, 1.5f, 1.2f};
+        if (hit.mat == GreenSign)
+            col = V{.28f, 1.8f, .78f};
         if (hit.mat == Metal)
             col = V{.4f, .54f, .55f} * diffuse;
         if (hit.mat == Glass && abs(n.y) < .4f) {
@@ -254,7 +256,7 @@ struct Frame {
             }
         }
         // Directional relief and light scattered through water near the streets.
-        if (hit.mat != Light)
+        if (hit.mat != Light && hit.mat != GreenSign)
             col *= .22f + .4f * diffuse;
         float beam = powf(max(0.f, cosf(p.x * .074f + p.y * .02f + p.z * .013f)), 15);
         glow *= .65f + .62f * beam;

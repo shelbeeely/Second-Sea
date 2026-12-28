@@ -11,6 +11,9 @@ This is the live execution checklist. [Creative Direction V2](CREATIVE_DIRECTION
 
 Kept current with every push. `[x]` is done and tested, `[~]` is begun, `[ ]` is not begun. The work goes on in a cloud session, so every change is pushed at once, to the working branch first.
 
+- [x] [Private Lighthouse layout](LIGHTHOUSE.md). Package check passed. Native director inspected the 780-triangle final sign and rendered both ends of the approach with 909 placed instances in the scene.
+- [ ] Calibrate source units, review guide visibility and translate original shaders before using the layout in either production camera.
+
 - [~] Review the [optional local Welcome to Rapture mix](DELIVERY.md#optional-local-music-for-either-camera) against the reveal at 1:32 and the ascent in both cuts. The default score remains unchanged.
 
 - [~] **Crash opening, both cameras.** Both camera options returned identical pixels at frames 60 and 185. The 252-frame preview and the glow and eye transition tests passed. Review frames 60, 108, 190, 215 and 216 for the fire, submerged wreck, Jack against the city and the dissolve to the eye. Compare gameplay around 1:26 and the announce trailer around 0:25. The surface now uses a buoyant smoke and fire simulation. Review the gaps between fuel pools, the reflected light and the aircraft silhouette. Smoke depth around the tail remains open. Boarding and the ride keep their timings.
