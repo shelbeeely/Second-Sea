@@ -24,6 +24,7 @@ See the [delivery guide](docs/DELIVERY.md) for other resolutions, Pixel 10 HDR, 
 
 | Task | Start here |
 |---|---|
+| Work here as a coding agent | [AGENTS.md](AGENTS.md) |
 | Check release readiness | [Production status](docs/PRODUCTION_STATUS.md) · [Active checklist](docs/ACTIVE_CHECKLIST.md) · [Review log](docs/REVIEW_LOG.md) |
 | Plan a shot | [Creative direction](docs/CREATIVE_DIRECTION_V2.md) · [Storyboard](docs/STORYBOARD.md) · [Visual bible](docs/VISUAL_BIBLE.md) · [Score map](docs/SCORE_MAP_V2.md) |
 | Work on the renderer | [Shot sources](#read-the-trailer) · [Production notes](PRODUCTION.md) · [Roadmap](docs/ROADMAP.md) |

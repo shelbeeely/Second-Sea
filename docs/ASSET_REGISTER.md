@@ -37,6 +37,7 @@
 | ID | Asset | Creator and rights | How it is used | Not in the repository |
 |---|---|---|---|---|
 | OWNER-01 | Second Sea logo, a WebGL page titled "Second Sea, ray-marched", supplied by the owner on 2026-12-22 with the request to integrate it into the render | Supplied by the project owner. Its code says the letter outlines were traced from "the original logo", an image 1,344 pixels wide. Who made that image, and how, is not stated: **unknown, owner to confirm** | `src/sign.h` carries the page's outlines, number tables and material formulas into C++. No page, script or picture is read at build time | The HTML file, 81,269 bytes, SHA-256 `059e0ac87bf206dc1ba3171aa7eb24a083e0e13740819887c55ba48ced65ddcf` |
+| OWNER-02 | "Would You Kindly", red brush lettering drawn stroke by stroke, a GIF of 640 × 360 and 3 s, supplied by the owner on 2026-12-28 as their own work "in the style of the game" | Made by the project owner. The phrase itself, and the look of it, come from BioShock: the rights holder could object to that | The tagline under the title. `tagline.py` turns the GIF into `shots/tagline.bin`, which `src/tagline.h` paints | In the repository as `shots/tagline.gif`, SHA-256 `ef8ccdc5bd1ab631fc60644ab0e2cb9e1e09619db7394c4d61c3241ed8a79c9a` |
 
 ## Bundled third-party assets
 

@@ -1,0 +1,84 @@
+# Rules for coding agents
+
+The Second Sea is a trailer drawn by its own C++ ray tracer, with a score written in NumPy. Read this first. It
+says what is current and what the owner has settled. If a document says otherwise, this file and the code are right:
+correct the document in the same commit.
+
+## The film
+
+There is **one film with one length: 4,279 frames, 178.29 s, 24 fps.** No shorter edit, no passenger cut, no bottle.
+
+| Frames | Time | What |
+|---|---|---|
+| 0–107 | 0:00 | The whale from below |
+| 108–251 | 0:04.5 | Her eye, which becomes the lamp under a small flash |
+| 252–359 | 0:10.5 | The lamp, and back from it without a cut |
+| 360–2207 | 0:15 | The storm sea, then 71 seconds of waiting at the lighthouse from frame 504 on |
+| 2208–3942 | 1:32 | The ride. SECOND SEA rises near the end. "Would you kindly" is written under it once it is all out of the water |
+| 3943–4278 | 2:44 | The lift to the Welcome Center, and black |
+
+A movie of 63 or 143 seconds, or one that opens on the lighthouse, is an old render. Do not judge the film by it.
+
+## Settled by the owner. Do not undo
+
+- One version, one length, the full wait.
+- Everything to scale and in proportion: 10 units are 1 metre.
+- No bottle, no mirrors on the lighthouse, no track or bridges, no whale out of the water, no small print on the picture.
+- Her eye and the lamp match and morph. The lamp shot and the storm sea are one take.
+- The squid is a whole giant squid that swirls away. It does not pop in or out.
+- The bathysphere and its light point where it is going. Whatever swims, swims in real time.
+- The tagline is the owner's own animation, `shots/tagline.gif`. It starts when the sign is out of the water and still.
+- No GPU for now. Fast renders by default. `tv*`, `pixel*`, `archive` and `all` only when the owner asks for them.
+
+## Two clocks: the usual way to break it
+
+- **The clock of the story** (`Cut::t`, `sourceFrame`) decides what the scene shows. During the ride it creeps, at 0.06
+  to 0.5 of real speed. `EDIT` in `src/core.h`, `film.py` and `score.py` and the keys in `shots/arrival.json` place it.
+- **The time that passes**: `Cut::now` and `Cut::ride`, the seconds since the ride began. Anything that moves by itself
+  (animals, water, other craft, drips) takes this one, or it runs in slow motion.
+- The director's time is 0 at frame 2208, and the raw frames of `build/director` begin at -1596.
+- `score.py` composes in the film's own time, with `film_time`, `on_clock` and `aboard`. Nothing is stretched afterwards.
+
+## Where things are
+
+| What | Where |
+|---|---|
+| Times, lens and light of each shot | `src/cut.h` |
+| Whales, city, lighthouse, title, tagline | `src/cetacean.h`, `src/rapture.h` and `src/sights.h`, `src/model.h`, `src/title.h`, `src/tagline.h` |
+| Ride: keys, the film's own route, squid, tagline | `shots/arrival.json`, under `production.ride` |
+| Camera and craft of the ride | `director/main.cpp`, `director/production.hpp` |
+| Sound | `score.py` |
+| Render parts, formats, checks of a movie | `deliver.py`, `.github/workflows/render.yml` |
+| Why it is as it is | `docs/STORYBOARD.md`, `docs/VISUAL_BIBLE.md`, `docs/RAPTURE_MAP.md`, `docs/REVIEW_LOG.md` (history, not rules) |
+| What is being worked on | `docs/ACTIVE_CHECKLIST.md`, section 0 |
+
+## Build and check
+
+```
+pip install -r requirements.txt
+make bake director            # caches, score, build/renderer, build/director
+python3 -m director.trailer   # again after every change of shots/arrival.json, or the old route is drawn
+make -j4 test                 # everything in tests/
+make test-director-film       # and director/check_arrival.py, check_district.py, check_station.py
+build/director build/trailer.json raw FIRST END WIDTH > frames.rgb
+```
+
+- Do not bake or build while something renders from the same `build/`.
+- Look at stills before and after a change of the picture. A test that passes does not show that it looks right.
+- Do not loosen the limit of a test to make it pass. Say so in the commit if a limit was wrong.
+- A changed route needs `director/check_arrival.py`: even pace, bow along the way, clear of every tower.
+
+## Git
+
+- `main` is what counts. Work happens on a branch and is pushed after every change, for cloud sessions vanish.
+- Look at `main` before you begin and before you finish. Never force it.
+- A push to `main` starts a fast render of about an hour and **cancels the one that is running**.
+- Update section 0 of the checklist in the same commit. `[x]` needs evidence.
+- As of 2026-12-28 only `main` and `claude/dreamy-mccarthy-1pmfss` are current. All other branches are from
+  22 to 24 December: `screens-*`, `original-cut`, `creative-direction-v2` and the rest. Do not build on them or merge them.
+- Commit no renders, no `build/`, no `local-assets/`, no footage or files taken from the games.
+
+## House style
+
+Short code and plain English. A comment says why. Keep the notice in `DISCLAIMER.md` with every copy of the film; the
+project is unofficial and strictly non-commercial.

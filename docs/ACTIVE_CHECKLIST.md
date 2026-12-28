@@ -24,6 +24,10 @@ On `main` and on the working branch `claude/dreamy-mccarthy-1pmfss`.
 - [x] **Bring this branch and `main` together.** All conflicts settled with `main` at `014ab41`. All 94 tests and checks pass on the result, run one by one on 2026-12-28. Four needed work: a black square over the lamp at frame 296, an old fault that is on `main` too, is gone; a time limit; and two tests that looked where things no longer are
 - [x] Clips of the lamp shot, the squid and the whale with sound, sent to the owner on 2026-12-28
 - [x] The fast render shares its work evenly: about 40 minutes a part, by the times of [run 52205861770](https://github.com/shelbeeely/Second-Sea/actions/runs/52205861770). There 17 of 18 parts and all tests passed, and the first part, with the lamp shot, ran out of time because it had been reckoned too cheap. Earlier, parts took 6 to 60 minutes and the one with the ascent ran out of time
+- [~] **The ride no longer looks and sounds like slow motion.** The story's clock creeps during the ride, and whales, snow, the second bathysphere and the sign went by it. They now go by the time that passes. The bathysphere has a route of its own at an even 2.7 m/s, and hull and light point where it goes, within 15 degrees. The old one stalled and went through three towers. The score is composed at its real length instead of being stretched threefold. [check_arrival.py](../director/check_arrival.py) and the sound tests check it. To do: the owner's word on the film
+- [x] The whale's far flipper hung loose under her belly at 0:04. It is attached now, looked at in stills
+- [~] **"Would you kindly" under the title**, from the owner's own animation. It begins when the sign is wholly out of the water and still. To do: the owner's word on it in motion
+- [x] [AGENTS.md](../AGENTS.md) and `.claude/CLAUDE.md`: one set of rules for all coding agents
 - [ ] A complete fast run on `main` with all of this
 
 ### City reconstruction
@@ -43,7 +47,7 @@ See the [district settings, assumptions and repeatable review](CITY_REBUILD.md).
 - [x] Compare 41 passenger keys with the supplied gameplay and log differences in [Review Log](REVIEW_LOG.md).
 - [x] Review the rock reveal, taller glazed bridge, theater parapet, walking figure and dock lighting against 16 footage timestamps and four wide views.
 - [~] Match the opening silhouette, theater lettering and lock framing. Check path continuity at the rock and parapet in motion, including hull fittings.
-- [ ] Verify both complete Actions movies and check the stretched sound against the ride.
+- [ ] Watch the complete Actions movie and check the sound against the ride.
 - [x] Build the first stepped tower group and glazed crossing along the shared route.
 - [x] Check the 1,735 sampled hull positions against the new arcade and towers with [check_district.py](../director/check_district.py).
 - [x] Default to full passenger framing and verify a temporary circular rim with [check_port.py](../director/check_port.py).

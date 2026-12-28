@@ -669,3 +669,14 @@ The bottle, its room, its badge and its sounds are gone from code, tests and doc
 - **The end** goes to black with the last chord.
 
 Looked at 36 stills across the whole film at 320 and 480 pixels. The film has not been watched in motion yet.
+
+## The ride in real time, 28 December 2026
+
+The owner watched a fast render: "The last successful render is in like slow motion? Also the bathysphere light isn't facing the direction of its movements." Both were right.
+
+- **Slow motion.** 24 seconds of the story fill 72 of the film. Sea and sky already went by real time. Whales, snow, fish, the second bathysphere and the title did not, and the sound was stretched threefold. All of it goes by real time now, and the score is composed at its real length.
+- **The bathysphere.** The film showed the route made for the passenger's view. Seen from outside it stalled, backed up, looked aside and went through three towers. The film has its own route: 2.7 m/s throughout, bow within 15 degrees of the way, 3.8 m of water from its middle to the nearest wall. The passenger's view is unchanged.
+- **The flipper** on the whale's far side was loose at 0:04. It is attached.
+- **"Would you kindly"** stands under the title, from the owner's own animation. "Don't write the letters until everything's already out of the water": the sign now rises at 2:36.5, is out and still by 2:40, and the brush begins at 2:40.6.
+
+Looked at in stills at 320 to 960 pixels. Sound: −16.0 LUFS, −1.6 dBFS at the peak, the same in 5.1.

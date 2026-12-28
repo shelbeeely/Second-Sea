@@ -15,13 +15,13 @@ On 2026-12-23 the owner asked for the cheerful brass tune on the way down to go,
 
 So nothing here has a tune to dance to. Low strings count time, two strokes to a beat and never a different length. Over them plays one solo violin, close enough to hear the bow. On the way down the bass sinks by half steps, D to B flat, one step to a bar of three beats. Short strings stir high in the dark, none of them together. When the city comes on, the violins climb slowly through A–D–E, the whale's own notes, to a high C. One great wave crests as the whole city lights up, at 43.5 s, and the theme comes to rest on the title chord. In the station there is a single thin violin note over a thread of chords.
 
-The film waits 71 seconds at the lighthouse before the way down. There the score has a chord every ten beats, a cello now and then, the sea, the thunder going away and once a whale from far below. Nothing in it says how long it will take. `EDIT` in `score.py` gives that wait a stretch of the clock to itself (`HOLD`). The way down takes 24 seconds in the score. `director/delivery.py` draws it out to the 72.3 of the ride, without changing its pitch.
+The film waits 71 seconds at the lighthouse before the way down. There the score has a chord every ten beats, a cello now and then, the sea, the thunder going away and once a whale from far below. Nothing in it says how long it will take. `EDIT` in `score.py` gives that wait a stretch of the clock to itself (`HOLD`). The way down has 24 seconds of the story's clock and 72.3 in the film. Since 2026-12-28 every note and effect is composed at its real length: `ride()` reads the uneven pace from `shots/arrival.json`. Before that the finished 24 seconds were stretched, and it sounded like slow motion.
 
 The picture cuts between two worlds, so the sound does too. Each ambience exists above and below the water, and one curve (`UNDER`) decides which side the lens is on. From her eye to the lamp the water opens into air as one becomes the other. Shot 4 settles between them.
 
 ## Map
 
-80 bpm. One beat is 0.75 s, or 18 frames. On the way down everything is three times as slow. Times are those of the film.
+80 bpm. One beat is 0.75 s, or 18 frames. On the way down the chords are about three times as long. The count keeps its pace. Times are those of the film.
 
 | Time | Shot | Music | Sound against picture |
 |---|---|---|---|
@@ -30,9 +30,9 @@ The picture cuts between two worlds, so the sound does too. Each ambience exists
 | 10.5–15 s | The call | D, then C, strings alone. The lamp flashes at 11.25, 12.00 and 13.50 s, silently | Rain on glass. Thunder at 11.85 s, a dull roll, at 12.30 s with some crack, and at 13.54 s, a crack and a long roll |
 | 15–21 s | The second sea, the storm moves off | An open fifth on D, then B flat. One quiet violin from 16.1 s, solo cello | The roll goes on over the cut. Rain and wind die away, swell, buoy bell from the solver. Bolt at 18.65 s, thunder at 19.62 s |
 | 0:21–1:32 | The wait | Open chords on D, B flat, G, A and C, one every 7.5 s, the last with the third. Solo cello between them | Surf and air, less rain. Far thunder at 0:23.4, 0:24.4, 0:26.2 and 0:42.7. Lock opens at 0:26 with a hiss of hydraulics, the bathysphere is off at 0:27.6, its motor dies away down the shaft. The mother calls from far below at 0:53 |
-| 1:32–2:04 | The way down | The count, with only thin chords above it. The bass goes D, C sharp, C, B, B flat. Solo violin. Scattered short strings, more of them as the city nears | The motor of the bathysphere, whose pitch follows its speed and whose hull rings like metal, and bubbles. A relay and a bell for each depth plate. Claws on stone. The arm on the window. FINLEY catches. The mother's low call, the calf's answer |
-| 2:04–2:35 | The city comes on | B flat minor, then D minor. Violins and violas an octave apart, led by the solo violin, then cellos. The wave: a wash of noise and low brass | Hum of the city. The other three names catch. A bell for each arch: A, D, E and A. A second bathysphere runs by. The hall of the station, the rim, and the berth |
-| 2:35–2:44 | Title | The count stops. Title chord, D minor with an added ninth | The sign is hauled, pours, drips and takes its weight |
+| 1:32–2:11 | The way down | The count, with only thin chords above it. The bass goes D, C sharp, C, B, B flat. Solo violin. Scattered short strings, more of them as the city nears | The motor of the bathysphere, whose pitch follows its speed and whose hull rings like metal, and bubbles. A relay and a bell for each depth plate. Claws on stone. The arm on the window. FINLEY catches. The mother's low call, the calf's answer |
+| 2:11–2:35 | The city comes on | B flat minor, then D minor. Violins and violas an octave apart, led by the solo violin, then cellos. The wave: a wash of noise and low brass | Hum of the city. The other three names catch. A bell for each arch: A, D, E and A. A second bathysphere runs by. The hall of the station, the rim, and the berth |
+| 2:35–2:44 | Title | The count stops. Title chord at 2:38.5, D minor with an added ninth | The sign is hauled, pours, drips and takes its weight. From 2:40.6 a coarse brush, stroke by stroke with the tagline |
 | 2:44–2:58 | The lift | One thin violin, sinking from E to A over a thread of chords. B flat and C, then D without a third | Rams from 2:46.7, water off the hull, the berth at 2:57.5. The mother, outside, at 2:52. It fades with the picture |
 
 ## Voices
