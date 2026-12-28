@@ -8,7 +8,7 @@ There is one film, 178.29 s or 4,279 frames at 24 fps. Choose a camera under **c
 
 | Frames | Time | Part |
 |---|---|---|
-| 0–503 | 0:00–0:21 | The story up to the open sea: whale, eye, lamp, storm |
+| 0–503 | 0:00–0:21 | The story up to the open sea: crash, submerged city and wide storm |
 | 504–2207 | 0:21–1:32 | The wait at the lighthouse. The bathysphere goes down the shaft |
 | 2208–3942 | 1:32–2:44.3 | The ride through the city, and the title |
 | 3943–4278 | 2:44.3–2:58.3 | The lift to the platform |

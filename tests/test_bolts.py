@@ -51,9 +51,10 @@ class Bolts(unittest.TestCase):
     # The box each stands in, and the share of its rows that must show a thin bright line.
     # The second is out of focus, the seventh stays in the cloud, the eighth is a flicker. The
     # big one has forks side by side, and lights the sky next to it nearly white.
+    # At 288 the wide tower lamp is near x=1480. Measure only the channel to its right.
     # The box of 558 ends where the high sea of the storm begins.
-    BOXES = {448: ((440, 760, 60, 520), .85), 270: ((60, 380, 60, 640), 0), 288: ((1430, 1900, 20, 780), .85),
-             324: ((330, 760, 20, 290), .6), 540: ((930, 1140, 340, 510), .8), 558: ((210, 400, 280, 352), .7),
+    BOXES = {448: ((440, 760, 60, 520), .85), 270: ((60, 380, 60, 640), 0), 288: ((1570, 1900, 20, 465), .85),
+             324: ((1030, 1490, 20, 225), .6), 540: ((930, 1140, 340, 510), .8), 558: ((210, 400, 280, 352), .7),
              594: ((1000, 1300, 100, 270), 0), 1008: ((1000, 1160, 215, 280), .5)}
 
     def test_every_strike_is_seen(self):
@@ -76,7 +77,7 @@ class Bolts(unittest.TestCase):
         gain = lambda box: frames[1][box].mean()/frames[0][box].mean()
         self.assertGreater(gain(path), 1.5)
         self.assertGreater(gain(path), 1.15*gain(beside))
-        self.assertGreater(frames[3][120:170, 230:240].mean(), 1.6*frames[2][120:170, 230:240].mean())
+        self.assertGreater(frames[3][60:75, 344:359].mean(), 1.6*frames[2][60:75, 344:359].mean())
 
     def test_flicker_on_the_same_path(self):
         # Where the trunk stands alone after the second flash, the first one burned too, and a
@@ -84,7 +85,7 @@ class Bolts(unittest.TestCase):
         # them; the big one holds on to the statue, which grows smaller as the lens draws back.
         width = 960
         s = width/1920
-        for f, later, box in ((448, 454, self.BOXES[448][0]), (324, 330, (400, 770, 20, 270))):
+        for f, later, box in ((448, 454, self.BOXES[448][0]), (324, 330, (1030, 1490, 20, 225))):
             first, second = render_raw([f, later], 2, width)
             x, _ = line(second, *box)
             y = box[2]+(np.arange(len(x))+.5)/s

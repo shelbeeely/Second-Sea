@@ -9,11 +9,12 @@
 // decimetres, looking down -Z. Rotate that ray into the city below Jack.
 namespace Crash {
 inline void passenger(Builder& b,float t){
-    float a=-.24f+.60f*t, roll=.72f*sinf(t*1.24f);
+    t*=.78f;  // Let the swimmer pass before the beacon takes over.
+    float a=.12f+.69f*t, roll=.72f*sinf(t*1.24f);
     b.Y={sinf(a),cosf(a),0};
     b.X={cosf(a)*cosf(roll),-sinf(a)*cosf(roll),sinf(roll)};
     b.Z=cross(b.X,b.Y);
-    b.O={-4+1.35f*t,.7f*sinf(t*1.7f),-23+10*ss(1,3.6f,t)-9*ss(3.6f,4.6f,t)};
+    b.O={-3+1.5f*t+16*ss(2,3.8f,t),1.1f*sinf(t*1.7f)-4*ss(2,3.8f,t),-14+4*ss(0,2,t)-6*ss(2.6f,4,t)};
     auto limb=[&](V p,V q,float r,float end){
         b.tube({p,q},r,end,12);b.ball(p,r,10);b.ball(q,end,10);
     };
@@ -184,20 +185,42 @@ inline void fuselage(Builder& b,float t){
     }
 }
 inline V skyline(V d,float t){
-    V o={-320+18*t,790-5*t,-360};
-    V ray=norm({d.x,d.z-.52f*d.y,d.y+.52f*d.z});
+    V o={-475+18*t,905-5*t,-165};
+    V ray=norm({d.x*1.38f,d.z-.74f*d.y,1.20f*d.y+.62f*d.z});
     Hit h;
     const Mesh& m=town().city;
     bool hit=m.cast<false>(o,ray,h);
-    float pool=expf(-6*sq(d.x)-5*sq(d.y));
-    V fog=V{.041f,.28f,.21f}*pool;
-    if(!hit)return fog*.38f;
+    // Light rises through the streets. Nearby roofs interrupt the shafts.
+    float pool=expf(-7*sq(d.x-.07f)-8*sq(d.y+.035f));
+    float shaft=field.n(36*d.x+4*d.y-.12f*t,2*d.y+.06f*t);
+    float amber=bell((d.x-.26f)*14)*bell((d.y+.04f)*6);
+    V haze=(V{.056f,.39f,.25f}*(1+.38f*shaft)+V{.49f,.095f,.014f}*amber)*pool;
+    if(!hit)return haze*.76f;
     V p=o+ray*h.t,n=m.skin[h.tri].n[0];
-    float u=(p.x+p.z)/6,v=p.y/8;
-    float windows=ss(.34f,.12f,fabsf(fract(u)-.5f))*ss(.38f,.19f,fabsf(fract(v)-.5f))
-                 *ss(.1f,.6f,field.n(floorf(u),floorf(v)))*(1-fabsf(n.y));
-    V lamp=rnd(m.skin[h.tri].id)>.84f?V{2,.62f,.12f}:V{.5f,1.6f,1.25f};
-    return fog*(.1f+.46f*fabsf(n.x)+.8f*max(0.f,n.y)+.34f*ss(100,540,p.y))+lamp*(windows*expf(-h.t/770)*pool);
+    float u=(p.x+p.z)/8,v=p.y/10;
+    float windows=ss(.43f,.20f,abs(fract(u)-.5f))*ss(.39f,.16f,abs(fract(v)-.5f))
+                 *ss(.22f,.72f,field.n(floorf(u),floorf(v)))*(1-abs(n.y));
+    V lamp=rnd(hash32(m.skin[h.tri].id))>.78f?V{3.6f,1.55f,.32f}:V{.58f,1.95f,1.40f};
+    float depth=ss(440,1060,h.t),side=1-abs(n.y);
+    return haze*(.055f+depth*(.42f+.68f*side)+.15f*abs(n.x))
+        +lamp*(windows*expf(-h.t/920)*(.08f+pool));
+}
+// A loose school between the falling debris and the distant roofs.
+inline void school(Mesh& mesh,float t){
+    Builder b(mesh);b.mat=IRON;
+    RNG r{904};
+    for(int i=0;i<48;i++){
+        float z=r(90,215),phase=r(0,TAU),beat=phase+7*t;
+        b.O={z*(r(-.66f,.56f)+.13f*(t-3)),z*(r(-.23f,.22f)+.04f*sinf(t+phase)),-z};
+        b.k=r(.61f,1.64f);
+        b.yaw(.4f*sinf(phase+t));
+        float wag=.95f*sinf(beat);
+        b.tube({{-3,0,0},{0,0,0}},.20f,.88f,6);
+        b.tube({{0,0,0},{2,0,0}},.88f,.18f,6);
+        b.tri({-2.7f,0,0},{-4,1,wag},{-4,-1,wag});
+        b.tri({-1.6f,.38f,0},{-.9f,1.35f,0},{.38f,.60f,0});
+        b.tri({-.85f,0,.58f},{-1.4f,-.94f,1.35f},{.35f,0,.7f});
+    }
 }
 // The night round it, after the owner's painting (37192): low in a high sea, the black tower over us on the right with its
 // entrance alight, pale violet haze and bolts behind it, rain on the slant, and the tail burning on the left.
@@ -251,6 +274,7 @@ inline void draw(Plate& p,bool below,float t){
         b.X={cosf(a),.10f*sinf(2.1f*t),-sinf(a)};b.X=norm(b.X);b.Z=norm(cross(b.X,{0,1,0}));b.Y=cross(b.Z,b.X);b.O={x,storm->height(x,z,5)+.2f,z};b.X=b.X*.6f;b.Y=b.Y*.6f;b.Z=b.Z*.6f;gift(b);
     }
     if(below){
+        school(m,t);
         Builder cabin(m);fuselage(cabin,t);
         Builder jack(m);if(p.own)arms(jack,t);else passenger(jack,t);
         Builder gun(m);const float roll=.7f+1.1f*t;gun.X=norm({cosf(roll),sinf(roll),.35f});gun.Z=norm(cross(gun.X,{.2f,-.3f,1}));gun.Y=cross(gun.Z,gun.X);
@@ -277,7 +301,7 @@ inline void draw(Plate& p,bool below,float t){
             float mist=field.f(x*.8f+t*16,y*.9f-t*33);
             col=solid?V{}:skyline(d,t)*(.84f+.68f*mist);
             float firelight=bell((u+.41f)*6)*bell((v-.31f)*8)*ss(2,0,t);
-            col+=V{2,.36f,.045f}*firelight*(1+mist);
+            col+=V{.042f,.017f,.006f}*firelight*(1+mist);
         }else{
             // Mirror the burning slick in the moving swell. Near crests
             // obscure the base of the tail and break up the fire trails.
@@ -313,7 +337,7 @@ inline void draw(Plate& p,bool below,float t){
             float rim=sq(1-fabsf(dot(n,d))),lit=max(0.f,dot(n,{-.7f,.55f,.4f}));
             float albedo=k.mat==STONE?1.f:k.mat==IRON?.22f:.55f;
             if(below)col+=V{.014f,.028f,.025f}*(albedo*(.11f+.49f*lit+rim*3))
-                     +V{.28f,.092f,.031f}*(rim*lit*ss(3,0,t));
+                     +V{.16f,.65f,.52f}*(rim*sq(max(0.f,-n.y+.18f*n.x))*(.06f+.23f*ss(0,2,t)));
             else if(k.mat==BEACON)col+=V{9,.035f,.006f}*(.34f+.66f*sq(cosf(t*3.5f)));
             else if(k.mat==PILOT)col+=V{.04f,3,.95f};
             else if(k.mat==PLATE || k.mat==DOOR){
@@ -382,7 +406,10 @@ inline void draw(Plate& p,bool below,float t){
         Pyramid scatter;
         scatter.build(p.img,p.w,p.h,p.s,6);
         p.box(0,0,WIDTH,HEIGHT,[&](V& col,float x,float y){
-            col=col*.54f+scatter.at(x,y+p.oy,9)*.32f+scatter.at(x,y+p.oy,30)*.21f;
+            float reveal=.065f+1.32f*ss(.12f,3.15f,t);
+            float edge=1-.60f*ss(.40f,1.08f,sq((x-960)/960)+sq((y-408)/480));
+            col=V{.002f,.005f,.005f}+(col*.43f+scatter.at(x,y+p.oy,9)*.36f
+                +scatter.at(x,y+p.oy,37)*.24f)*(reveal*edge);
         });
         p.snow(1450,1);
         RNG air{116};

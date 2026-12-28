@@ -309,7 +309,4 @@ struct Plate : Canvas {
     void focus(P at,float sharp,float soft,float blur);
     void print(unsigned char* buf);
     void draw();
-    static constexpr int OVER=9;  // frames in which her eye becomes the lamp
-    void becomes();
-    void kindle();
 };

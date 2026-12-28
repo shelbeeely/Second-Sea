@@ -17,8 +17,8 @@ There is **one film with one length: 4,279 frames, 178.29 s, 24 fps.** Three cam
 | Frames | Time | What |
 |---|---|---|
 | 0–107 | 0:00 | The burning wreck in the storm, the lighthouse behind it |
-| 108–251 | 0:04.5 | Jack above the city, then the whale’s eye becomes the lamp |
-| 252–359 | 0:10.5 | The lamp, and back from it without a cut |
+| 108–251 | 0:04.5 | Jack above the city, then a direct cut to the wide storm |
+| 252–359 | 0:10.5 | The wide lighthouse and three lightning strikes |
 | 360–2207 | 0:15 | The storm sea, then 71 seconds of waiting at the lighthouse from frame 504 on |
 | 2208–3942 | 1:32 | The ride. SECOND SEA rises near the end. "Would you kindly" is written under it once it is all out of the water |
 | 3943–4278 | 2:44 | The lift to the Welcome Center. The tail of DF-0301 strikes the glass tunnel beside it (2:50.6), then lies against the rocks by Adonis years later. Black |
@@ -36,7 +36,7 @@ A movie of 63 or 143 seconds, or one that opens on the lighthouse, is an old ren
 - The lamp throws two broad fans, by night too, and its entrance is the one of the owner’s pictures.
 - One night and one world: each cut is another point of view in it. The wreck of DF-0301 burns by the lighthouse, and its tail goes from the surface past the city to the tunnel and to the rocks. Every camera shows it.
 - DF-0301 is a Boeing 707 to scale, in the blue and yellow of Apollo Airways.
-- Her eye and the lamp match and morph. The lamp shot and the storm sea are one take.
+- Hold Rapture through frame 251. Cut to the wide storm at 252. No whale or beacon close-up in the opening. Keep the mother and calf in the city.
 - The squid is a whole giant squid that swirls away. It does not pop in or out.
 - The bathysphere and its light point where it is going. Whatever swims, swims in real time.
 - The slides of the projector are the owner's: the private stills where they are at hand, the skyline graphics where not. Do not draw others.

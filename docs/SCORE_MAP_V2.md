@@ -26,7 +26,7 @@ The picture cuts between two worlds, so the sound does too. Each ambience exists
 | Time | Shot | Music | Sound against picture |
 |---|---|---|---|
 | 0–4.5 s | Undertow | Rises from nothing: an open fifth on D, then B flat and G. The count begins in the low strings | Under water: pressure, bubbles, the mother's low call |
-| 4.5–10.5 s | Iris | Nearly silent, then the whale's three notes at 6.00, 6.75 and 8.25 s, with no horn under them. The last chord leans on what comes | Two-stroke heartbeat, close water. From 9.6 s the water opens into air and rain |
+| 4.5–10.5 s | City below | Nearly silent, then the whale's three notes at 6.00, 6.75 and 8.25 s, with no horn under them. The last chord leans on what comes | Two-stroke heartbeat, close water. From 9.6 s the water opens into air and rain |
 | 10.5–15 s | The call | D, then C, strings alone. The lamp flashes at 11.25, 12.00 and 13.50 s, silently | Rain on glass. Thunder at 11.85 s, a dull roll, at 12.30 s with some crack, and at 13.54 s, a crack and a long roll |
 | 15–21 s | The second sea, the storm moves off | An open fifth on D, then B flat. One quiet violin from 16.1 s, solo cello | The roll goes on over the cut. Rain and wind die away, swell, buoy bell from the solver. Bolt at 18.65 s, thunder at 19.62 s |
 | 0:21–1:32 | The wait | Open chords on D, B flat, G, A and C, one every 7.5 s, the last with the third. Solo cello between them | Surf and air, less rain. Far thunder at 0:23.4, 0:24.4, 0:26.2 and 0:42.7. Lock opens at 0:26 with a hiss of hydraulics, the bathysphere is off at 0:27.6, its motor dies away down the shaft. The mother calls from far below at 0:53 |

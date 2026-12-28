@@ -2,7 +2,7 @@
 
 **Status:** active development brief; supersedes conflicting creative restrictions in revision-1 documents.  
 **Branch:** `creative-direction-v2`  
-**Target cut:** 178.29 s / 4,279 frames / 24 fps, and only this one. On 2026-12-28 the owner asked for one version and one length: the opening with the lamp shot, the full wait of 71 seconds at the lighthouse, the ride and the lift, and no bottle any more. What follows in this paragraph is how it came to that. The first three beats keep the timing of the 45-second cut. The whale's leap after them is gone: on 2026-12-23 the owner asked for her never to come out of the water. The fifth beat lasts as long as the bathysphere's way down needs. The sixth, the bottle, was asked for on 2026-12-22 and slowed down on 2026-12-23, when the owner also asked for the whale scene over the city to be merged with the descent. On 2026-12-24 the owner asked for the glow of the city on the whale, a softer way from her eye to the next scene, lightning and thunder in place of the lighthouse's sounds, for a city rebuilt to their description of Rapture, for a bottle without moon and whales in which almost only the lamp moves, and versions in HDR for a Samsung TV and a Pixel 10.
+**Target cut** — 178.29 seconds at 24 fps, 4,279 frames. All three cameras share the crash, city reveal, wide lighthouse, 71-second wait, ride and final lift. The opening has no whale or beacon close-up. Retain the mother and calf among the city towers.
 
 ## 1. Creative mandate
 
@@ -27,7 +27,7 @@ The current master is a technical baseline, not an approved creative final. The 
 - Supporting text / credits: highly legible period-appropriate serif or humanist sans, never another novelty display face.
 - Title colour: warm ivory / aged champagne brass, not pure white or saturated gold.
 - Treatment: careful tracking, optical kerning, restrained extrusion/engraving or fine inline detail only where it survives final resolution. No bevel-heavy gaming effects, neon, HUD frames or gratuitous ornaments.
-- Composition: preserve the final architecture, guardian, whale eye and bathysphere lock. The title must not cover story-critical silhouettes. Test the title at native 1920x816 and 50% scale.
+- Composition: preserve the final architecture, guardian, city silhouette and bathysphere lock. The title must not cover story-critical silhouettes. Test the title at native 1920x816 and 50% scale.
 
 ### Implementation and rights
 - Use a real font engine (prefer FreeType) in the C++ renderer, or a deterministic offline rasterization stage with pinned versions. Do not rely on fonts installed on the runner.
@@ -86,7 +86,7 @@ Retain the story and shot grammar while raising the authored quality:
 
 Since 2026-12-24 the film begins with the whale, in an order the owner asked for:
 1. Undertow (0–107)
-2. Iris (108–251), whose end becomes the lamp
+2. City below (108–251), ending on the illuminated streets
 3. The call (252–359)
 4. The second sea (360–1187), one take from the storm sea, formerly the opening shot Open water, to the bathysphere's whole way from the dock in the lighthouse to the arches of the station, and the whales on it
 5. The lift to the Welcome Center (3943–4278)

@@ -40,7 +40,7 @@ class Notice(unittest.TestCase):
 class Edit(unittest.TestCase):
     def test_four_shots(self):
         for n, name in zip((0, 108, 252, 360),
-                           ("Undertow", "Iris", "The call", "The second sea")):
+                           ("Undertow", "City below", "The call", "The second sea")):
             state = film.describe(n)
             self.assertEqual(state["shot"], name)
             self.assertEqual(state["local"], 0)
@@ -91,16 +91,16 @@ class Edit(unittest.TestCase):
             self.assertLess(np.abs(a.mean(axis=(0, 1))-b.mean(axis=(0, 1))).max(), 5, n)
 
     def test_no_pixel_goes_missing(self):
-        """Looking straight at the ball of the lamp, one point of it came out as no number at all,
-        and the glow made a black square of it (296 at 960 pixels)."""
-        raw = sp.run(["build/renderer", "build/cache", "960", "295", "296", "297"], stdout=sp.PIPE, stderr=sp.DEVNULL, check=True).stdout
-        ball = np.frombuffer(raw, np.uint8).reshape(3, 408, 960, 3)[:, 130:260, 460:560].astype(float)
-        self.assertGreater(ball.mean(axis=(1, 2, 3)).min(), 60)
+        # The tower now sits on the right. Check the illuminated crown there.
+        frames = render_raw([295,296,297], 3, 960).astype(float)
+        for n, frame in enumerate(frames, 295):
+            x,y = (round(v/2) for v in film.describe(n)["lamp_xy"])
+            self.assertGreater(frame[y-3:y+4,x-3:x+4].mean(), 60)
 
     def test_exposure_is_continuous(self):
         # Away from cuts, notes and lightning, no shot may flicker. The turn from
-        # her eye to the lamp has a test of its own: see test_joins. The lens of the
-        # lamp faces us at 306 and 324, and close up that shows.
+        # the city to the wide storm has a test of its own: see test_joins. The lens of the
+        # lamp faces us at 306 and 324, and the lightning follows.
         for first in (60, 160, 308, 380, 420, 480, 502, 532, 618, 700, 840, 912, 930, 970, 1020, 1122, 1154, 1184):
             frames = render_raw(range(first, first+4), 4).astype(float)
             self.assertLess(abs(np.diff(frames.mean(axis=(1,2,3)))).max(), 1.5, first)
@@ -130,17 +130,16 @@ class Edit(unittest.TestCase):
         self.assertAlmostEqual(ink[1], ink[2], delta=.03)
 
     def test_the_way_down(self):
-        # The city that shines in her eye is there when the lens sinks
+        # The city seen below the swimmer is there when the lens sinks
         # to the water: green light in the water under the lens, then the lamps themselves, all the way down.
         ids = [222, 522, 595, 680, 840, 1060]
-        eye, first, town_, lock, whale, all_ = render_raw(ids, 4).astype(float)
+        reveal, first, town_, lock, whale, all_ = render_raw(ids, 4).astype(float)
         green = lambda f, box: f[box][..., 1].mean()-f[box][..., 2].mean()
         under, near = (slice(150, 200), slice(20, 460)), (slice(196, 204), slice(200, 340))
-        # The real city is mirrored in her eye: many small lights, green on the whole, where the iris above is amber.
-        city, iris = eye[102:124, 190:280], eye[40:75, 200:280]
-        self.assertGreater(city[..., 1].mean(), 1.02*city[..., 0].mean())
-        self.assertGreater(iris[..., 0].mean(), 1.2*iris[..., 1].mean())
-        self.assertGreater(green(eye, (slice(102, 124), slice(190, 280))), 10)
+        # Green light now occupies both the former iris and its reflection.
+        for patch in (reveal[102:124, 190:280], reveal[40:75, 200:280]):
+            self.assertGreater(patch[..., 1].mean(), 1.02*patch[..., 0].mean())
+        self.assertGreater(green(reveal, (slice(102, 124), slice(190, 280))), 10)
         self.assertGreater(green(first, near), green(first, (slice(166, 172), slice(200, 340)))+3)
         town = (slice(120, 200), slice(200, 470))
         lamps = [(f[town][..., 0] > 110).mean() for f in (town_, lock, all_)]
@@ -245,7 +244,7 @@ class Edit(unittest.TestCase):
         for t, line in zip(rides, told.splitlines()):
             self.assertAlmostEqual(json.loads(line)["sourceFrame"]/film.FPS+15, score.aboard(t), delta=.03, msg=t)
         begin = 0
-        for (start, length), shot in zip(score.EDIT, ("Undertow", "Iris", "The call", "The second sea")):
+        for (start, length), shot in zip(score.EDIT, ("Undertow", "City below", "The call", "The second sea")):
             self.assertEqual((score.film_time(start), float(score.on_clock(begin+1))), (begin, start+1))
             state = states[int(begin*film.FPS)]
             self.assertEqual((state["shot"], state["local"]), (shot, 0))

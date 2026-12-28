@@ -10,7 +10,7 @@ The C++ director and the trailer executable share [the film pipeline](../src/pip
 | [arrival.json](../shots/arrival.json) | Keyed bathysphere POV with a separate playback clock | Passenger reference for the animated bathysphere |
 | [bathysphere.json](../shots/bathysphere.json) | Ride just ahead of the hull | The animated dive through the city |
 | [whales.json](../shots/whales.json) | Move alongside the mother | Animated meshes in the production city |
-| [match.json](../shots/match.json) | Move around the eye and lamp | The opening through frame 359 |
+| [match.json](../shots/match.json) | Use the film opening, then frame the wide storm from frame 252 | The opening through frame 359 |
 | [descent.json](../shots/descent.json) | Fast freecam, block placement and visibility diagnostics | Simplified rasterized layout with different geometry and shading |
 
 ## First render on Linux or WSL2

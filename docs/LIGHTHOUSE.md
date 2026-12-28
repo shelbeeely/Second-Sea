@@ -86,3 +86,18 @@ export SECOND_SEA_HAND="$PWD/local-assets/reach.bin"
 ```
 
 With a prepared cache, only the export is needed. Set it before starting each worker. Unset it to use the procedural hands. Keep both files private. Check finger separation against the fire at frames 44 and 73, then the underwater silhouette at 155.
+
+## Underwater reveal and wide storm
+
+The December 28 edit uses the supplied 3840 × 2160 underwater clip for the appearance of the city below the wreck. The reference continues into another location. The film keeps its own six-second underwater slot, with one edit shared by extended, jack and follow.
+
+| Frames at 24 fps | Action | Check |
+|---|---|---|
+| 0–107 | Burning wreck and lighthouse at water level | Keep the reaching hand dark against the fire. |
+| 108–251 | City below | Start dark. The wide swimmer crosses close to the lens. Jack sees his own arms. Green light builds between roofs, with a few amber windows. A school crosses behind the wreck. |
+| 252–359 | The call | Cut straight to the storm at 10.5 seconds. Keep the entire tower in view. Check lightning at 270, 288 and 324. |
+| 360 onward | The second sea | Continue the storm move into the descent. Preserve the city whale and calf, their camera locks and the later bathysphere route. |
+
+The opening has no whale insert, iris reflection, beacon close-up or transition flash. The three offscreen notes and thunder remain on their existing cues. No soundtrack, boarding, ascent or duration changes. The reference comparison pairs similar actions, so the two columns use different timestamps. The swimmer still uses a simplified body and the skyline needs more irregular building heights.
+
+To review locally, render frames 108 through 251 and 252 through 359 with the same settings. Inspect the last submerged frame beside the first surface frame. The Director match preset uses the same crash sequence and enables its free camera for the surface. Keep the optional hand and lighthouse caches private.

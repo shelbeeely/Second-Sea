@@ -20,8 +20,8 @@ void continuous(const Cut& a,const Cut& b){
     // The storm sea and the descent are one take: neither the tower nor the light on it may jump.
     // From the lamp the lens draws back faster, but as steadily: its pace never jumps either.
     const bool back=a.shot==6&&b.t<32.6f;
-    if(back)assert(len(b.lamp-a.lamp)<8&&b.size<=a.size*1.001f&&b.size>a.size*.955f&&fabsf(b.lens-a.lens)<8&&fabsf(b.skyX-a.skyX)<3&&b.rain>.95f&&b.cover==1);
-    if(back&&a.t>25.6f&&b.t<32.3f){const float s=logf(b.size/a.size);static float was=0,at=0;if(at>0&&fabsf(b.t-at-1.f/FPS)<1e-4f)assert(fabsf(s-was)<.0012f);was=s;at=b.t;}
+    if(back)assert(len(b.lamp-a.lamp)<8 && b.size<1 && abs(b.size-a.size)<.002f
+                   && abs(b.lens-a.lens)<8 && b.rain>.95f && b.cover==1);
     if(a.shot==6&&!back&&b.t<39)assert(len(b.lamp-a.lamp)<12&&fabsf(b.size/a.size-1)<.006f&&fabsf(b.lens-a.lens)<4&&
         fabsf(b.rain-a.rain)<.02f&&fabsf(b.gale-a.gale)<.02f&&fabsf(b.skyX-a.skyX)<2&&fabsf(b.cover-a.cover)<.03f);
 }
@@ -69,12 +69,11 @@ void edit(){
     for(int i=0;i<FRAMES;i++)assert(++seen[onClock(i)]==1);
     assert(FRAMES==1188&&onClock(504)==864&&onClock(FRAMES-1)==COUNT-1);
 }
-// At the end of her scene the iris stands where the lamp's glass begins the next, as large as that.
+// Cut directly from the city to the full tower.
 void answer(){
-    const Cut eye(EDIT[1].from+EDIT[1].count-1),lamp(Cut::marks[1]);
-    const float iris=.70f*.0088f*eye.whales[0].length,glass=lamp.size*World::GLOBE;
-    printf("Iris of %.1f and glass of %.1f design pixels.\n",iris,glass);
-    assert(eye.near==1&&eye.answer>.99f&&fabsf(iris/glass-1)<.01f&&len(lamp.lamp-P{960,418})<2);
+    const Cut city(EDIT[1].from+EDIT[1].count-1),storm(Cut::marks[1]);
+    assert(city.whales.empty() && city.city>.99f);
+    assert(storm.opens && storm.size<1 && storm.lamp.x>WIDTH*.6f);
 }
 int main(){
     edit();answer();
@@ -86,7 +85,7 @@ int main(){
         if(i)continuous(Cut(onClock(i-1)),cut);
         assert(*Cut::names[cut.shot]&&cut.shot!=0);     // nothing in the film comes from a stretch without a name
         assert((cut.opens||cut.u>=0) && cut.u<1 && cut.power>=0);
-        assert(cut.whales.size()==size_t(cut.shot==6?2:1));
+        assert(cut.whales.size()==size_t(cut.shot==6?2:0));
         if(f<864||f>=1044+RIDE*FPS)continue;
         Plate plate(f,320,"build/cache");
         Rorqual adult(plate,cut.whales[0]),calf(plate,cut.whales[1]);

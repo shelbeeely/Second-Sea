@@ -1,4 +1,4 @@
-"""Where one scene goes over into the next: her eye becomes the lamp, and the storm sea
+"""Where one scene goes over into the next: the city cuts to the storm, and the storm sea
 goes down to the city in one take. See `EDIT` in src/core.h."""
 import subprocess as sp
 import unittest
@@ -23,23 +23,15 @@ def of_the_film(first, end, width=160):
 
 
 class Picture(unittest.TestCase):
-    def test_her_eye_becomes_the_lamp(self):
-        frames = render_raw(TURN, 4, 320).astype(float)
-        step = np.abs(np.diff(frames, axis=0)).mean(axis=(1, 2, 3))
-        # The eye turns into the glass without a jolt, and nothing jumps where one scene ends.
-        at = lambda n: n-TURN[0]
-        self.assertLess(step[:at(242)].max(), 14)
-        self.assertLess(step[at(CUT)-1], 14)
-        # The flash comes up once and goes down once, and it stays a small one.
-        level = frames.mean(axis=(1, 2, 3))[at(242):at(262)]
-        top = int(level.argmax())
-        self.assertIn(top+242, range(245, 249))
-        self.assertTrue((np.diff(level[:top+1]) > 0).all() and (np.diff(level[top:]) < .5).all())
-        self.assertLess(level.max(), 170)
-        # From where the iris fills it, the middle stays amber all the way over: more red than blue.
-        middle = frames[224-TURN[0]:, 45:95, 135:185]
-        self.assertGreater((middle[..., 0]-middle[..., 2]).mean(axis=(1, 2)).min(), 8)
-        self.assertGreater(frames.mean(axis=(1, 2, 3)).min(), 12)
+    def test_city_to_wide_storm(self):
+        frames = render_raw(range(248, 256), 4, 320).astype(float)
+        steps = np.abs(np.diff(frames, axis=0)).mean(axis=(1, 2, 3))
+        self.assertGreater(steps[3], 2 * max(steps[:3].max(), steps[4:].max()))
+        self.assertGreater(frames[:4,:,:,1].mean(), frames[:4,:,:,0].mean()+15)
+        for n in (252,270,288,324,359):
+            shot = film.describe(n)
+            self.assertLess(shot["tower_scale"], 1)
+            self.assertGreater(shot["lamp_xy"][0], 1200)
 
     def test_one_take_from_the_storm_to_the_city(self):
         ids = [n for n in range(362, 540) if not 440 <= n <= 462]
@@ -97,7 +89,7 @@ class Sound(unittest.TestCase):
                 y = sosfilt(butter(4, low, btype="highpass", fs=rate, output="sos"), x)
                 n = round((last-first)/step)
                 return np.array([10*np.log10(np.mean(y[:, int((first+k*step)*rate):int((first+(k+1)*step)*rate)]**2)+1e-12) for k in range(n)])
-            # It begins quietly. Under water there are no high notes; at the lamp the rain is there.
+            # It begins quietly. Under water there are no high notes; at the surface the rain is there.
             self.assertLess(level(20, 0, .2).max(), level(20, 13.5, 14).max()-15, name)
             self.assertLess(level(3000, 6, 9).mean(), level(3000, 11, 13).mean()-10, name)
             # And it comes up while the pictures change, in no step that would be heard as a switch.

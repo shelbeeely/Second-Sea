@@ -10,7 +10,7 @@ struct Shot {
     Boarding cabin;
     Ascent ascent;
     int lead = 0;
-    // The whole film opens on the whale, her eye and the lamp, and the storm sea runs on into the ride
+    // The whole film opens on the wreck, the city and the storm, and the storm sea runs on into the ride
     // without a cut. This many frames of it come before the wait at the lighthouse.
     int opening() const { return lead ? cabin.cues.at("wideStart").get<int>() : 0; }
     static J settings(const fs::path &file, bool preview) {

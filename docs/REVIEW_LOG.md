@@ -699,3 +699,13 @@ They are rooms now, built in metres and lit by their own lamps, on the same cues
 Still different: the lettering on the entrance rim, the rock and crabs after the slides, the contrast of the statue's metal, FINLEY near the start, weed, and some signs.
 
 The first look at the city was one flat blue sheet, for the water hid all beyond a few hundred units. The passenger now sees the near towers dark, row behind row, before pale mist above the roofs and a green glow in the streets. The wide view keeps its own water, the same to the byte in the frames compared.
+
+## 2026-12-28 — Underwater reveal and wide storm
+
+The owner supplied a 4K view of the swimmer and the city beneath the wreck, then removed the opening whale shots and beacon close-up while retaining the whales in the city. This supersedes earlier eye-to-lamp directions.
+
+The six seconds from 108 through 251 now belong entirely to the submerged wreck, swimmer and city. The new pass reduces orange spill, holds the opening dark, adds a moving shoal and uses roof depth to shape green haze and amber street light. The city remains visible after the swimmer leaves frame. Compare reference times 0.6, 2.6, 5.4 and 7.6 seconds with film frames 118, 157, 188 and 222. These are visual comparisons at corresponding actions. The final location in the reference is outside this shot.
+
+The wide storm starts at frame 252. Removed the iris transition, centered flash and optical pullback. Reframed the third lightning channel to reach the guardian at the new scale. No changes to the three camera lengths, audio events or lift timing. The former match preset uses the crash renderer until the storm camera takes over.
+
+Reviewed a silent 480 × 204 render of frames 108–331 at 24 fps with private coast and hand geometry. The city reveal, storm cut, crown visibility, lightning reflection and path tests passed. The comparison still shows a smoother body silhouette and more regularly spaced roofs than the footage. Review full-resolution motion before approving the final grade.

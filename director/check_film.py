@@ -44,18 +44,18 @@ with TemporaryDirectory() as folder:
     assert (root/"c").read_bytes() != (root/"a").read_bytes()
     print("Native film frames match", frames, "and both framing and freecam respond to JSON")
 
-    # The same off-axis lens controls both the iris and the actual lamp.
+    # The directed lens takes over on the wide surface cut.
     match = json.loads(Path("shots/match.json").read_text())
     match["render"].update(width=320, height=136)
     shot.write_text(json.dumps(match))
     angle = dict(position=[0, 0, 5.24], target=[.5, 0, 0], fov=20.12)
     commands = []
-    for index in (239, 247, 252):
-        base = dict(first, output=str(root/f"eye{index}"), time=index/24)
+    for index in (252, 288, 324):
+        base = dict(first, output=str(root/f"storm{index}"), time=index/24)
         commands.extend([base, dict(base, camera=angle, output=str(root/f"side{index}"))])
     assert all("frame" in result for result in session(commands))
-    for index in (239, 247, 252):
-        assert (root/f"eye{index}").read_bytes() != (root/f"side{index}").read_bytes()
+    for index in (252, 288, 324):
+        assert (root/f"storm{index}").read_bytes() != (root/f"side{index}").read_bytes()
 
     ride = json.loads(Path("shots/bathysphere.json").read_text())
     ride["render"].update(width=320, height=136)
@@ -86,7 +86,7 @@ with TemporaryDirectory() as folder:
     ray = dict(op="pick", x=160, y=68)
     hit, miss = session([ray, dict(ray, camera=angle)])
     assert hit["subject"] == "mother" and (miss is None or miss["subject"] != "mother")
-    print("Match cut, camera locks, reflections and whale picking passed")
+    print("Wide storm, camera locks, reflections and whale picking passed")
 
     # The HOTEL sign sits on the fourth row of a stepped tower.
     facade = json.loads(Path("shots/facade.json").read_text())

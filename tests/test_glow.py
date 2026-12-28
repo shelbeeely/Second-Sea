@@ -28,11 +28,11 @@ class Glow(unittest.TestCase):
         self.assertLess(np.abs(np.diff(frames[2:6].mean(axis=(1, 2, 3)))).max(), 1.5)
 
     def test_jack_over_the_city(self):
-        early, broadside = render_raw([149, 185], 2).astype(float)
+        early, broadside = render_raw([116, 155], 2).astype(float)
         # Green water on both sides of the silhouetted torso. The city
         # must still resolve as pools of light beyond the right shoulder.
-        chest = broadside[95:117, 255:289, 1]
-        for water in (broadside[45:70, 225:295], broadside[151:180, 218:293]):
+        chest = broadside[45:65, 233:269, 1]
+        for water in (broadside[22:42, 147:199], broadside[140:166, 218:293]):
             self.assertGreater(water[..., 1].mean(), water[..., 0].mean() + 20)
             self.assertGreater(water[..., 1].mean(), chest.mean() + 15)
         self.assertGreater(broadside[:, 370:450, 1].std(), 12)
