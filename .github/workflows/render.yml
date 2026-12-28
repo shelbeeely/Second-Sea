@@ -38,7 +38,7 @@ env:
   QUALITY: ${{ inputs.quality || (github.event_name == 'pull_request' && 'proofs' || startsWith(github.event.head_commit.message, '[pixel24]') && 'pixel24' || startsWith(github.event.head_commit.message, '[pixel60]') && 'pixel60' || startsWith(github.event.head_commit.message, '[pixelvfr]') && 'pixelvfr' || 'fast') }}
   PYTHONUNBUFFERED: '1'
 
-# bake ─┬─ render × up to 96 parts ── missing ── again ──┬─ package ── tidy
+# bake ─┬─ render × up to 240 parts ── missing ── again ──┬─ package ── tidy
 #       └─ optional tests ─────────────────────────────────────────┘
 # `again` draws only what a slow or broken machine did not finish, and mostly there is nothing.
 # One bake feeds every machine. Blender's ocean differs in the last bit from run
@@ -195,7 +195,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           WANTED: ${{ needs.bake.outputs.parts }}
         run: |
-          for page in 1 2; do
+          for page in 1 2 3; do
             gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?per_page=100&page=$page" --jq '.artifacts[].name'
           done | sed -n 's/^part-//p' | jq -R . | jq -s . > there.json
           parts=$(jq -c --slurpfile there there.json '. - $there[0]' <<< "$WANTED")

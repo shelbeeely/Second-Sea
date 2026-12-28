@@ -38,6 +38,8 @@ Three pictures of the entrance followed. They decide the door: tall gilded doubl
 
 A poster the owner sent, and the ink drawing before it, show the light as two broad fans, one to each side. So the lamp now sends out two beams with clear edges, which turn, and four floodlights on the terrace wash the tower in warm light from below.
 
+On 2026-12-25 the owner sent three pictures of whales over Rapture and asked for a giant squid. The mother whale therefore swims large before the towers, true to scale because she is close to the lens: dark back, pale pleats and flippers, a cold edge of light. The squid is about eighteen metres long with its tentacles. It comes from somewhere and goes somewhere: nothing alive just appears or vanishes.
+
 The Fresnel optic and warm light rationing still apply unchanged. The motif is the whale's alone now.
 
 ## 1. Creative north star

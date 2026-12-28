@@ -31,16 +31,25 @@ for name in ("extended", "bathysphere"):
             continue
         frames = [i for part in parts for i in range(*map(int, part.split("-")))]
         assert frames == list(range(d.FRAMES))
+        if quality.startswith("pixel"):
+            # By the measured times every part is done well inside the limit, and a matrix holds them all.
+            cost, timing = d.costs(), d.schedule(quality)
+            seconds = []
+            for part in parts:
+                a, b = map(int, part.split("-"))
+                pictures = [timing.index(i+1)-timing.index(i) if timing else (2.5 if quality == "pixel60" else 1) for i in range(a, b)]
+                seconds.append(sum(c*n for c, n in zip(cost[a:b], pictures))*(internal/960)**2/4)
+            print(f"{quality}: {len(parts)} parts, {sum(seconds)/3600:.0f} machine-hours, the longest {max(seconds)/60:.0f} minutes of {d.limit(quality)}")
+            assert len(parts) <= 250 and max(seconds) < .85*60*d.limit(quality), quality
         if quality == "pixelvfr":
             timing = d.schedule(quality)
             ticks = []
             for part in parts:
                 a, b = map(int, part.split("-"))
                 ticks.extend(timing.ticks[timing.index(a):timing.index(b)])
-            assert ticks == timing.ticks and len(parts) < 100
+            assert ticks == timing.ticks
         if quality == "pixel60":
             spans = [tuple(map(int, part.split("-"))) for part in parts]
             ticks = [i for a, b in spans for i in range(d.output_tick(a, 60), d.output_tick(b, 60))]
             assert ticks == list(range(9438))
-            assert len(parts) < 100
     print(name, d.FRAMES, "frames, all delivery plans passed")

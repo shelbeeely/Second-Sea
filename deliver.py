@@ -54,6 +54,11 @@ PLAN = film.BUILD/"plan.json"
 MACHINES, WORTHWHILE = 18, 240          # machines at a time, and core-seconds that justify one
 
 
+# Seconds a frame of the long cuts took at 1280 pixels on the machines of GitHub Actions, one value
+# for every 191 frames (run 52183521768). The ascent is taken to be as slow as what comes before it.
+MEASURED = (1.5, 2.7, 3.4, 6.9, 7.3, 9.7, 9.6, 12.6, 8.8, 11.3, 8.2, 13.1, 12.3, 13.4, 11.9, 12.0, 10.4, 13.1)
+
+
 def schedule(quality):
     return vfr.load(CUT.name if CUT else "legacy", FRAMES) if quality == "pixelvfr" else None
 
@@ -61,15 +66,17 @@ def schedule(quality):
 def most(quality):
     """How many parts at most. The large pictures go out as many small parts that wait in one queue:
     whichever machine is free takes the next, so a slow one holds up a few minutes and not the film."""
+    if quality.startswith("pixel") and CUT:
+        return 240  # A matrix holds 256 jobs. Many small parts, or the slow ones run out of time.
     if quality in ("pixel60", "pixelvfr"):
-        return 96  # Keep the native render and work-film below one page of 100 artifacts.
+        return 96
     return 64 if PRESETS[quality][1] > 3000 else MACHINES
 
 
 def limit(quality):
     """Minutes a part may take before it is given to another machine. Most take under fifteen in the
     large sizes. One machine in a hundred or so is several times slower than the others."""
-    if quality == "pixelvfr":
+    if quality.startswith("pixel"):
         return 75  # Match the retry window so long city parts can finish once.
     return 45 if PRESETS[quality][1] > 3000 else 60
 
@@ -82,11 +89,8 @@ def costs():
         out += [x+(y-x)*(i-a)/(b-a) for i in range(a, b)]
     out.append(points[-1][1])
     if CUT:
-        start, length = CUT.edit
-        ride = [max(out[start:1188])] * length
-        # The wide opening traces water and the full lighthouse set.
-        lead = max(ride) if CUT.name == "extended" else 0.1
-        return [lead]*CUT.boarding + ride + [lead]*CUT.ascent
+        # The same unit as film.COST: core-seconds at 960 pixels, on four cores.
+        return [4*(960/1280)**2*MEASURED[min(i//191, len(MEASURED)-1)] for i in range(CUT.frames)]
     return out
 
 
@@ -103,6 +107,9 @@ def plan(quality):
     if quality == "pixel60":
         work *= 60 / film.FPS
     count = max(1, min(most(quality), round(work/WORTHWHILE)))
+    if CUT and quality.startswith("pixel"):
+        # Half an hour of drawing each. A machine half as fast is still done before the limit.
+        count = max(1, min(most(quality), round(work/4/1800)))
     edges, done = [0], 0
     for i, c in enumerate(cost):
         if len(edges) < count and done+c/2 >= total*len(edges)/count:
