@@ -3,6 +3,8 @@
 #include "trace.h"
 #include "rapture.h"
 #include <functional>
+#include <fstream>
+#include <stdexcept>
 // Modelling kit and the built world. Units match the plate: one unit is one
 // design pixel when Cut::size is 1. The lamp is the origin, +Y is up and +Z
 // faces the gateway side of the tower. Mean sea level is y = -368.
@@ -261,16 +263,50 @@ struct World {
         return blend(d,ellipsoid(p-V{0,33.6f,.5f},{1.65f,2.3f,1.9f}),.4f);
     }
     void portal(Builder& b);                                         // in letters.h: it has a word to say
-    void shaft(){
+    // The map stores the surface as separate actors. Its opaque globe is
+    // removed at export so the spinning optic remains visible in both cuts.
+    void surface(const char* path){
+        std::ifstream in(path);
+        std::string tag;
+        int count;
+        if(!(in>>tag>>count)||tag!="coast1"||count<1||count>500000)
+            throw std::runtime_error("Expected a Lighthouse coast1 export");
+        Builder b(tower);
+        constexpr Mat materials[]={STONE,BRONZE,BRASS,PORTHOLE};
+        for(int i=0;i<count;i++){
+            int kind;
+            V v[3];
+            if(!(in>>kind)||kind<0||kind>3)throw std::runtime_error("Invalid coast finish");
+            for(V& p:v)
+                if(!(in>>p.x>>p.y>>p.z)||!(dot(p,p)<1000000))
+                    throw std::runtime_error("Invalid coast vertex");
+            b.mat=materials[kind];b.id=kind==3?1:40;
+            b.tri(v[0],v[1],v[2]);
+        }
+        // Close the missing wall surfaces behind the exterior posts.
+        b.mat=STONE;b.id=200;b.O={.65f,0,-2.6f};
+        b.prism(eight(45),-310,-160,.4f,38.f/45);
+        b.prism(eight(39),-162,-157,.3f,33.f/39);
+        b.prism(eight(50),-306,-303,.35f);
+        b.prism(eight(49),-407,-303,.5f);
+        // Landing below the four freestanding lamps on the stair approach.
+        b.box(43,72,-346,-342,-13,13,.45f);
+        b.mat=BRONZE;
+        for(float x:{56.5f,71.1f})for(float z:{-10.5f,10.8f})
+            b.box(x-1,x+1,-343,-339,z-1,z+1,.12f);
+    }
+    void shaft(bool imported=false){
         Builder b(tower);
         const float corner=1.0823922f,face=.41421356f;      // circumradius and half side of a unit octagon
         b.mat=STONE;b.id=40;
         // It stands as the lighthouse of Alexandria did: a square terrace of cut stone straight out of
         // the open sea, the eight-sided shaft on it, and a round lantern on top of that.
         const auto square=[](float h,float cut){return Builder::octagon(h,cut);};
-        b.prism(square(TERRACE+5,7),-420,-377,2.f);b.prism(square(TERRACE+2,6),-378,-364,1.6f);b.prism(square(TERRACE,5),-366,-352.4f,1.4f);
-        b.id=244;b.prism(square(TERRACE+3.2f,6),-357.5f,-352.8f,1.f);b.id=40;
-        b.prism(eight(62),-354,-350,1.f);
+        if(!imported){
+            b.prism(square(TERRACE+5,7),-420,-377,2.f);b.prism(square(TERRACE+2,6),-378,-364,1.6f);b.prism(square(TERRACE,5),-366,-352.4f,1.4f);
+            b.id=244;b.prism(square(TERRACE+3.2f,6),-357.5f,-352.8f,1.f);b.id=40;
+            b.prism(eight(62),-354,-350,1.f);
+        }
         for(int side=0;side<8;side++){
             // Piers that run on down into the dark.
             b.yaw(side*PI/4);b.id=60+side;
@@ -285,6 +321,7 @@ struct World {
         };
         b.prism(Builder::octagon(84,22),-900,-604,2);notched(84,22,-606,-440);
         b.prism(Builder::octagon(84,22),-432,-404,2);notched(90,24,-458,-436);
+        if(imported)return;
         // The landing: broad steps from the door down into the water, as wide as a launch is long, between
         // two walls with bollards on them. Boats tie up at these.
         b.mat=STONE;b.id=152;
@@ -522,6 +559,8 @@ struct World {
         b.id=901;b.k=.35f;b.O={0,-33.6f-59*b.k,.5f+34.6f*b.k};
         b.net(face,{-12.5f,56,-51},{12.5f,96,-20},.36f);
         b.k=1;b.O={};
+        // Keep the feathered silhouette close to the measured 36-unit span.
+        b.X.x=.83f;
         // Two wings leave the small of her back, swell past the shoulders and
         // close above the globe.
         for(int s:{-1,1}){
@@ -529,7 +568,7 @@ struct World {
             const V front={.16f*s,0,1};               // each lies on the next like a slate, thick at the rib
             const float root[][2]={{3.2f,-49},{3.8f,-52.5f},{4.3f,-55.6f},{4.7f,-58.4f},{4.9f,-61},{4.8f,-63.4f}};
             const float bend[][2]={{21,-15},{25,-19},{28,-24},{30,-30},{30.6f,-37},{29.6f,-44}};
-            const float tips[][2]={{3.0f,42},{7.0f,34},{10.6f,24.4f},{13.6f,13.6f},{16.0f,2},{17.2f,-10}};
+            const float tips[][2]={{3.0f,43.4f},{7.0f,34},{10.6f,24.4f},{13.6f,13.6f},{16.0f,2},{17.2f,-10}};
             for(int j=0;j<6;j++){b.id=910+j;feather(b,q(root[j][0],root[j][1],-3.6f-j*.45f),q(bend[j][0],bend[j][1],-17.f+j*.2f),q(tips[j][0],tips[j][1],-4.4f-j*.9f),2.35f-.05f*j,.95f,front);}
             // Coverts, in two shorter ranks that overlap like tiles.
             for(int j=0;j<6;j++){b.id=930+j;
@@ -1155,10 +1194,13 @@ struct World {
     // Only the shots that show the city pay for its million triangles.
     enum Part {COAST,TOWN};
     explicit World(Part part){
+        const char* coast=part==COAST?std::getenv("SECOND_SEA_LIGHTHOUSE"):nullptr;
+        const bool imported=coast&&*coast;
+        if(imported)surface(coast);
         #pragma omp parallel
         #pragma omp single
         if(part==COAST){
-            shaft();lantern();guardian();gate();casing();bell();winter();bergs();optic();bathysphere();cradle();
+            shaft(imported);lantern();if(!imported)guardian();gate();casing();bell();winter();bergs();optic();bathysphere();cradle();
             leaf(doorL,-1);leaf(doorR,1);
             Mesh* all[]={&tower,&rock,&lens,&pod,&line,&doorL,&doorR,&buoy,&tongue,&floe[0],&floe[1],&floe[2],&floe[3],&vessel[0],&vessel[1]};
             for(Mesh* m:all){

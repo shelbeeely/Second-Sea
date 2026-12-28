@@ -27,3 +27,22 @@ Reimport older scenes to get texture data. The reader validates mip dimensions a
 Use `layout.json` to inspect Diffuse, NormalMap, SpecularColorMap and Emissive references where present. Only diffuse images are sampled. Low-resolution mips cannot restore fine lettering. The unmodified final sign in the layout still ends at CIT. Production adds the Y.
 
 The 106 points in `routeGuide` are in director coordinates, from the centers of welded four-corner BatPath sections. The importer checks ring sizes and triangle continuity. This path includes the final upward bend. Use it for spatial comparisons only. The Havok BathyPath_Full and Full52a animation timing has yet to be decoded. The five-second preview is a straight test move, independent of the guide and the film.
+
+## Surface lighthouse in the film
+
+The production ray tracer accepts a private coast mesh for the surface shots. From the checkout root with the project requirements installed, use a fresh destination.
+
+```sh
+python -m director.coast local-assets/0-Lighthouse.bsm local-assets/coast.tri
+export SECOND_SEA_LIGHTHOUSE="$PWD/local-assets/coast.tri"
+build/renderer build/cache 960 324 420 456 > build/coast.rgb
+ffmpeg -f rawvideo -pixel_format rgb24 -video_size 960x408 -i build/coast.rgb build/coast-%02d.png
+```
+
+The last two commands require a built renderer and baked caches. With the prepared coast.tri, skip the Python step. Set the environment variable before starting a renderer or director process. Unset it to use the procedural tower. Keep the same setting on every render worker. Public CI has no private mesh.
+
+The 142/56 exporter places 65 exterior components using the map transforms. It keeps the wings, halo and stair assembly and removes the solid globe by connected component. The working lens, lamp cage, submerged lock and foundation stay in the renderer. A uniform fit places the globe at the film origin and the water surface at −368. This is a film scale estimate. The assembly faces the wing span toward the opening camera. The stairs face sideways relative to the statue.
+
+The renderer supplies missing wall backing, cornices, landing and lamp bases with procedural geometry. It assigns four existing surface finishes. This is an exterior approximation with no walkable interior. The separate inspection GLB has the solid globe, available small textures and nine reconstructed objects labeled by name. It is for inspection only.
+
+Compare frames 324, 420 and 456 at the same exposure in both modes. Check the optic, wing silhouette and entrance against gameplay before approving the shot.
