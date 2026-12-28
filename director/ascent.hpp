@@ -1,17 +1,18 @@
 #pragma once
+#include "cabin.hpp"
 namespace city {
 // Local clock starts after the final dark frame. It excludes the loading card.
 struct Ascent {
     double start=0, duration=0;
-    float begin=0, settle=0, height=0;
+    float begin=0, settle=0, height=0, climb=5;
     V from{},to{},aim{};
     void configure(const J &a,double last) {
         start=ceil(last*FPS)/FPS;
         duration=a.at("seconds").get<int>();
-        begin=a.at("rise"); settle=a.at("settle"); height=a.at("height");
+        begin=a.at("rise"); settle=a.at("settle"); height=a.at("height"); climb=a.value("climb",5.f);
         from=vec(a.at("wideFrom")); to=vec(a.at("wideTo")); aim=vec(a.at("wideAim"));
         require(a.at("seconds").is_number_integer() && duration>0 && duration<=60 &&
-                begin>=0 && begin<settle && settle<=duration && height>0 && height<=50,
+                begin>=0 && begin<settle && settle<=duration && height>0 && height<=50 && climb>0 && climb<=8,
                 "invalid station ascent");
     }
     bool active(double t) const { return duration && t>=start; }
@@ -19,59 +20,55 @@ struct Ascent {
     float fade(double t) const { return ss(duration-1./FPS,duration-1.4f,t-start); }
     float progress(double t) const { return ss(begin,settle,t-start); }
 
-    // Simplified view through the wet glass. Project the landing floor
-    // separately from the lamp wall so it recedes towards the rear doorway.
-    void draw(double time,int w,int h,vector<unsigned char>& rgb,bool port,float aspect) const {
-        float t=time-start, u=progress(time), light=ss(0,1,t);
-        float water=1-ss(.57f,.94f,u);
-        rgb.resize(w*h*3);
-        #pragma omp parallel for
-        for(int j=0;j<h;j++)for(int i=0;i<w;i++){
-            float x=(2.f*i-w)/h,y=2.f*j/h-1;
-            float wave=.012f*sinf(43*y+4*t+3*sinf(8*x+t))+.006f*cosf(91*y-6*t);
-            x+=wave*(.2f+water);
-            y+=.006f*sinf(35*x+3*t)*(water+.3f);
-            float a=abs(x),v=y+3.45f*(1-u),r=x*x+y*y;
-            float patina=.78f+.11f*sinf(19*x+6*sinf(11*v))+.08f*cosf(35*v+8*sinf(17*x));
-            V c=V{12,31,33}*patina;
-            if(v<1.85f){
-                c=V{48,77,70}*patina;
-                if(abs(v-1.76f)<.055f || abs(v-.64f)<.065f)c=V{89,72,45}*patina;
-                if(a>.86f)c=c*.28f;
-                float d=hypotf(a-.33f,v-1.16f);
-                c=c+V{170,133,62}*(.032f/(.032f+d*d));
-                if(d<.143f)c=d>.112f?V{64,52,29}:V{255,235,168};
-                if(abs(v-1.16f)<.018f && d<.16f)c=c*.28f;
-            }
-            if(v<.58f){
-                c=V{23,22,20}*patina;
-                if(a<.19f && v>-.94f)c=V{58,129,123}*(.92f+.07f*cosf(35*v));
-                if(abs(a-.215f)<.022f)c=V{90,77,44};
-                if(v>-.18f){
-                    float z=1/(v+.42f), p=x*z;
-                    float radius=hypotf(p,(z-1.3f)*.85f);
-                    float pool=expf(-.8f*p*p-.21f*(z-1.6f)*(z-1.6f));
-                    c=V{177,123,78}*(patina*(.14f+pool));
-                    if(abs(radius-.42f)<.035f || abs(radius-.52f)<.016f)c=V{209,170,105};
-                    if(radius<.39f)c=c*.47f;
-                    if(abs(sinf(8*p))<.025f || abs(sinf(8*z))<.024f)c=c*.48f;
+    // Up out of the lock, past the lamps in the marble, to the landing. A real room, seen from the passenger's place.
+    void draw(double time, int w, int h, vector<unsigned char> &rgb) const {
+        const float t = time - start, light = ss(0, 1, t) * fade(time);
+        const float eye = 1.25f - climb * (1 - progress(time));     // above the floor of the landing
+        const float wet = ss(-.9f, -.1f, eye);
+        const auto &frame = Room::frame(w, h);
+        rgb.assign(size_t(w) * h * 3, 0);
+        auto map = [&](V p) { p.y += eye - Room::EYE.y; return Room::landing(p); };
+        const V up{0, Room::EYE.y - eye, 0};
+        const Room::Light lights[] = {{V{-.42f, -1.02f, -1.0f} + up, V{.30f, .29f, .15f}}, {V{.42f, -1.02f, -1.0f} + up, V{.30f, .29f, .15f}},
+                                      {V{.2f, 3.4f, -2.9f} + up, V{3.0f, 1.8f, 1.0f} * wet}, {V{0, 2.6f, -10.4f} + up, V{1.6f, 3.6f, 3.1f}},
+                                      {V{-2.1f, 2.4f, -5.2f} + up, V{3.4f, 2.9f, 1.5f} * wet}, {V{2.1f, 2.4f, -5.2f} + up, V{3.4f, 2.9f, 1.5f} * wet}};
+        #pragma omp parallel for schedule(dynamic, 2)
+        for (int j = 0; j < h; j++) for (int i = 0; i < w; i++) {
+            const size_t at = size_t(j) * w + i;
+            if (frame.cover[at] >= 1) continue;
+            V sum{};
+            const int many = w <= 1440 ? 4 : 2;
+            for (int s = 0; s < many; s++) {
+                float u = (2 * (i + .25f + .5f * (s & 1)) - w) / h, v = 1 - 2 * (j + .25f + .5f * (many == 2 ? s & 1 : s >> 1)) / h;
+                // Water runs off the glass once the window is above it.
+                const float run = wet * ss(9.f, 5.f, t - begin - 3) * (Room::fbm(u * 9, v * 2.2f + t * 1.7f) - .5f);
+                const float ru = u + .05f * run + .006f * (1 - wet) * sinf(17 * v + 3 * t), rv = v + .03f * run;
+                const V d = norm(V{ru * Room::LENS, rv * Room::LENS, -1});
+                auto hit = Room::march(map, Room::EYE, d, 13, 120);
+                const V sea = V{.0035f, .020f, .020f} * mix(1.f, .14f, wet);
+                V c = sea;
+                if (hit.hit) {
+                    if (hit.mat == Room::BULB) c = V{1.5f, 1.25f, .70f} * (.7f + .5f * std::max(0.f, hit.n.z));
+                    else if (hit.mat == Room::SLIT) c = V{.085f, .27f, .24f} * (.75f + .35f * Room::fbm(hit.p.x * 5, (hit.p.y + eye) * 2)) * (fabsf(hit.p.y + eye - Room::EYE.y - 1.55f) < .05f ? .3f : 1.f);
+                    else {
+                        // The pattern belongs to the building, not to the window.
+                        V local = hit.p;
+                        hit.p.y += eye - Room::EYE.y;
+                        float shine;
+                        const V paint = Room::skin(hit.mat, hit.p, shine), flat = Room::skin(hit.mat, local, shine);
+                        hit.p = local;
+                        c = Room::lit(map, hit, Room::EYE, lights, 6, V{.030f, .045f, .045f});
+                        c = V{c.x * paint.x / std::max(flat.x, .004f), c.y * paint.y / std::max(flat.y, .004f), c.z * paint.z / std::max(flat.z, .004f)};
+                    }
+                    c = mix(sea, c, expf(-hit.t * mix(.22f, .035f, wet)));
                 }
-                // Paired swept bronze balustrades.
-                float rail=.4f+.47f*ss(-.36f,.56f,v);
-                if(a>rail && v>-.48f && a<rail+.37f){
-                    c=V{66,56,39}*(.5f+.44f*cosf(53*(a-rail)));
-                    if(a-rail<.024f)c=V{182,148,87};
-                }
-                if(a>1.15f)c=c*.3f;
+                sum += c + V{.05f, .06f, .06f} * std::max(0.f, run - .12f);
             }
-            if(a>1.32f)c=V{39,33,28}*(.6f+.36f*cosf(42*a));
-            c=mix(c,V{11,29,33},water*(.26f+.59f*ss(1.8f,3.1f,v)));
-            float mask=port?ss(1.03f,.98f,hypotf(x*h/w*aspect,y*.74f)):1;
-            c=c*(fade(time)*light*mask*(.99f+.01f*sinf(17*t))/(1+.36f*r));
-            auto byte=[](float f){return (unsigned char)std::clamp(f,0.f,255.f);};
-            auto p=&rgb[3*(j*w+i)];
-            p[0]=byte(c.x); p[1]=byte(c.y); p[2]=byte(c.z);
+            sum = sum * (light / many * (.99f + .01f * sinf(17 * t)));
+            const float v[] = {sum.x, sum.y, sum.z};
+            for (int q = 0; q < 3; q++) rgb[3 * at + q] = Room::byte(v[q]);
         }
+        Room::surround(rgb, w, h, .02f * light + .03f * wet * light);
     }
 };
 }

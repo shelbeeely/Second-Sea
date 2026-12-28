@@ -201,7 +201,7 @@ void Plate::skyline(const Scene* directed){
     vector<float> dockDepth(bubbles?img.size():0);
     vector<V> lamps(img.size());
     for(int j=first;j<h;j++)for(int i=0;i<w;i++){
-        if(j<surface[i])continue;
+        if(j<surface[i]||(!hidden.empty()&&hidden[size_t(j)*w+i]))continue;
         V light;
         uint32_t cell=hash32(i*73856093u^j*19349663u);
         float jitter=rnd(cell+c.tick*7717u),reach=0,shaftReach=0,through;

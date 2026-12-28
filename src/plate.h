@@ -175,6 +175,7 @@ struct Plate : Canvas {
     View cam;
     // Directed animals participate in the same nearest-hit test as the streets.
     int citySamples=5;
+    vector<char> hidden;          // what the cabin round a passenger's window covers. It is left black
     std::function<void(Scene&)> dressCity;
     std::function<bool(const Mesh*,const Hit&,V,V&)> animalHit;
 

@@ -6,7 +6,7 @@ correct the document in the same commit.
 
 ## The film
 
-There is **one film with one length: 4,279 frames, 178.29 s, 24 fps.** Two camera options share this timeline. Keep both `extended` (wide default) and `bathysphere` (passenger after the opening). No shorter edit or bottle.
+There is **one film with one length: 4,279 frames, 178.29 s, 24 fps.** Two camera options share this timeline. Keep both `extended` (wide default) and `bathysphere` (passenger after the opening, made after the owner's gameplay video 36692.mp4). No shorter edit or bottle.
 
 | Frames | Time | What |
 |---|---|---|
@@ -46,6 +46,7 @@ A movie of 63 or 143 seconds, or one that opens on the lighthouse, is an old ren
 | Times, lens and light of each shot | `src/cut.h` |
 | Whales, city, lighthouse, title, tagline | `src/cetacean.h`, `src/rapture.h` and `src/sights.h`, `src/model.h`, `src/title.h`, `src/tagline.h` |
 | Ride: keys, the film's own route, squid, tagline | `shots/arrival.json`, under `production.ride` |
+| The passenger's cabin, shaft, slides and landing | `director/cabin.hpp`, `boarding.hpp`, `slides.hpp`, `ascent.hpp` |
 | Camera and craft of the ride | `director/main.cpp`, `director/production.hpp` |
 | Sound | `score.py` |
 | Render parts, formats, checks of a movie | `deliver.py`, `.github/workflows/render.yml` |

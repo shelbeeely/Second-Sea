@@ -80,7 +80,14 @@ def costs():
     """What each frame costs, in core-seconds at 960 pixels, by the measured times."""
     at = [0, *(end for end, _ in MEASURED)]
     assert at[-1] == FRAMES
-    return [4*(960/1280)**2*seconds for (end, seconds), first in zip(MEASURED, at) for _ in range(first, end)]
+    seconds = [each for (end, each), first in zip(MEASURED, at) for _ in range(first, end)]
+    if CUT.name == "bathysphere":
+        # The cabin and the shaft, the slides, the city from close by, and the landing. Timed on another machine and scaled.
+        for first, end, each in ((CUT.opening, 690, 6), (690, 1080, 1.6), (1080, CUT.departs, .3), (FRAMES-CUT.ascent, FRAMES, 3)):
+            seconds[first:end] = [each]*(end-first)
+        city = slice(CUT.departs, FRAMES-CUT.ascent)
+        seconds[city] = [1.3*each for each in seconds[city]]
+    return [4*(960/1280)**2*each for each in seconds]
 
 
 def plan(quality):

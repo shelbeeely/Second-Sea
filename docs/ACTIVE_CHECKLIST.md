@@ -18,6 +18,7 @@ Kept current with every push. `[x]` is done and tested, `[~]` is begun, `[ ]` is
 On `main` and on the working branch `claude/dreamy-mccarthy-1pmfss`.
 
 - [x] **Two camera options, one timeline.** Restore `bathysphere` alongside the default `extended` in Render film. Both delivery plans cover 4,279 frames with boarding at frame 504 and the city at 2,208. The 63-second version and bottle remain retired.
+- [~] **The bathysphere view after the owner's gameplay video** ("This is what we are trying to replicate in the bathysphere", 2026-12-28). Done and compared with the video at 40 times: a modelled cabin with dome, benches, lever and hatch, the dock sinking away, the shaft with its bubbles, the marks 10 and 18, the statue and the fish, eight slides of our own, the hatch round the whole ride, greener water, the lamps of the lock, and the rise to the landing. To do, in this order: the entrance ring of white stone with its lettering (1:03 of the ride), the rock with crabs just after the slides, a steel statue instead of a pale one, the FINLEY sign and dark near towers at 5 to 15 s, weed, and the place of the signs at 42 to 50 s
 - [ ] Review the first full passenger export from Actions, including the cabin transition and platform fade.
 - [~] **One lighthouse, one shot at 0:15.** The close-up of the lamp is now the start of the storm shot: same tower, light, sea and weather, and the lens draws back without a cut. The change from frame to frame at the old cut fell from about 140 to 3.8. Joins and camera tests pass. The lightning tests pass, and the thin line at the bottom edge near frame 324 was only the hull of a trawler. It is in the one film now. To do: the owner's word on it
 - [x] **A giant squid in place of the loose tentacle.** It comes up out of the dark, takes hold of the bathysphere, lets go and swirls away downward. Looked at in stills. [descent.cpp](../tests/descent.cpp) checks that it never goes through the hull, never jumps, and is far off in the haze when it is last drawn
@@ -46,14 +47,15 @@ See the [district settings, assumptions and repeatable review](CITY_REBUILD.md).
 - [x] Synchronize the wide and passenger views across boarding, projection, city and docking. Share audio and PixelVFR cues.
 - [ ] Review the wide launch path for clearance, readability and pacing at full resolution.
 - [x] Restore the 71-second passenger lead-in and preserve exterior timing. See [passenger timing](DELIVERY.md#passenger-timing).
-- [ ] Refine the cabin, lever, shaft numbers and projector transitions against the capture. Review full-rate motion and sound through docking.
+- [x] Refine the cabin, lever, shaft numbers and projector transitions against the capture.
+- [ ] Review the passenger's motion at full rate and its sound through docking.
 - [x] Compare 41 passenger keys with the supplied gameplay and log differences in [Review Log](REVIEW_LOG.md).
 - [x] Review the rock reveal, taller glazed bridge, theater parapet, walking figure and dock lighting against 16 footage timestamps and four wide views.
 - [~] Match the opening silhouette, theater lettering and lock framing. Check path continuity at the rock and parapet in motion, including hull fittings.
 - [ ] Watch the complete Actions movie and check the sound against the ride.
 - [x] Build the first stepped tower group and glazed crossing along the shared route.
 - [x] Check the 1,735 sampled hull positions against the new arcade and towers with [check_district.py](../director/check_district.py).
-- [x] Default to full passenger framing and verify a temporary circular rim with [check_port.py](../director/check_port.py).
+- [x] Frame the ride with the cabin's hatch, and check the bare view for comparison with [check_port.py](../director/check_port.py).
 - [x] Review sign bearings at 42 and 47 s and test all four sign envelopes against the ride.
 - [x] Seat four sign trusses on independent piers and verify their bounds at two elevations with [mounts.cpp](../tests/mounts.cpp).
 - [x] Clear both side captions at 68 s with the local entrance mesh.

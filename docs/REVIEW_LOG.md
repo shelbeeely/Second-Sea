@@ -687,3 +687,13 @@ Looked at in stills at 320 to 960 pixels. Sound: −16.0 LUFS, −1.6 dBFS at th
 The Render film workflow selects one view per run. Both start on the whale at raw frame −1596. The cabin clock uses the boarding boundary at −1092 so the 504 opening frames do not advance the projector. Both views reach the city at delivery frame 2208 and use the same score, Pixel cadence and final fade. They keep their separate authored routes.
 
 Both camera choices passed delivery planning for all presets. Checked passenger stills at frames 504, 1500, 3000 and 4240. Local tests covered the boarding clock, projector, city splice and native sampling. Full passenger delivery on Actions remains open.
+
+### The bathysphere view after the gameplay video
+
+The owner sent 36692.mp4 again: "This is what we are trying to replicate in the bathysphere." Side by side, the first 71 seconds were furthest off. The cabin, shaft and landing were flat stripes, and the ride showed the whole city without a window.
+
+They are rooms now, built in metres and lit by their own lamps, on the same cues as the video. The hatch stays round the picture for the whole ride, as in the game. The slides are our own drawings on the same subjects. No footage or game file is used. Black no longer closes over the picture at the end of the ride: the craft climbs between the lamps until they are lost in the dark.
+
+[check_port.py](../director/check_port.py) used to demand the very same pixels in the middle with and without the mask. The picture is graded with the cabin now, so it asks that the view behind the glass still agrees with the bare one (correlation above 0.97).
+
+Still different: the entrance ring, the rock and crabs after the slides, the statue's metal, FINLEY and the dark towers near the start, weed, and some signs.

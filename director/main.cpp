@@ -463,8 +463,7 @@ struct Shot {
             double t = req.value("time", 0.);
             if (lift && !outside) {
                 require(op!="pick","station insert has no depth buffer");
-                ascent.draw(t,frame.w,frame.h,frame.image,req.value("port",production.ride.value("port",false)),
-                            production.ride.value("portWidth",1.16f));
+                ascent.draw(t,frame.w,frame.h,frame.image);
                 stats={{"renderer","ascent"}};
             } else if (lift) {
                 stats=production.draw(frame,1187,Framing(J::object()),req,.31f,1,&vehicle,false,ascent.fade(t));

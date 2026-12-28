@@ -34,7 +34,7 @@ The suite runs once alongside the frame workers and reuses their bake. It covers
 
 ### Passenger timing
 
-For local delivery run `SECOND_SEA_CUT=bathysphere python3 deliver.py fast`. Keep the same environment variable for every stage of a distributed render. Use a clean parts directory when switching cameras. The soundtrack is included in delivery. `build/director shots/arrival.json preview` and `raw` draw it, without sound. It begins on the approach to the open cabin in 36692.mp4, omits the loading screen and ends after the station lift. On this clock zero is 0:21 of the film. Cue times below are estimates from sampled gameplay. The interior is a procedural timing study.
+For local delivery run `SECOND_SEA_CUT=bathysphere python3 deliver.py fast`. Keep the same environment variable for every stage of a distributed render. Use a clean parts directory when switching cameras. The soundtrack is included in delivery. `build/director shots/arrival.json preview` and `raw` draw it, without sound. It begins on the approach to the open cabin in 36692.mp4, omits the loading screen and ends after the station lift. On this clock zero is 0:21 of the film. Cue times below are estimates from sampled gameplay. The interior is modelled after the capture.
 
 | Passenger clock | Capture | Event |
 |---|---|---|
@@ -42,17 +42,17 @@ For local delivery run `SECOND_SEA_CUT=bathysphere python3 deliver.py fast`. Kee
 | 0:05 | 3:24.3 | Gate and departure |
 | 0:06.7 | 3:26 | Bubbles and descending shaft |
 | 0:23.5 | 3:42.8 | Projector covers the window |
-| 0:25.5 | 3:44.8 | First of eight slides |
+| 0:24.9 | 3:44.2 | First of eight slides |
 | 1:11 | 4:30.3 | Resume the exterior shot at its original time zero |
 | 2:23.29 | 5:42.59 → 5:55 | Dark lock, skip the loading screen |
-| 2:25.69 | 5:57.4 | Begin the rise |
+| 2:26.09 | 5:57.8 | Begin the rise |
 | 2:31.29 | 6:03 | Pass the twin lamps |
-| 2:36.49 | 6:08.2 | Settle at the platform |
+| 2:36.69 | 6:08.4 | Settle at the platform |
 | 2:37.29 | 6:09 | End |
 
-Edit `production.ride.ascent` in arrival.json. The lift occupies `seconds` whole seconds. `rise` and `settle` are seconds after the dark lock. The estimated `height` of 35 city units is 3.5 m. The exterior camera travels between `wideFrom` and `wideTo` looking at `wideAim`. The passenger view uses a procedural insert with wet glass, a lamp wall and platform. It respects the optional port mask.
+Edit `production.ride.ascent` in arrival.json. The lift occupies `seconds` whole seconds. `rise` and `settle` are seconds after the dark lock. The estimated `height` of 35 city units is 3.5 m, for the craft as the wide view sees it. The passenger's room rises by `climb` metres. The exterior camera travels between `wideFrom` and `wideTo` looking at `wideAim`. The passenger view rises past marble and twin lamps to a modelled landing, seen through the hatch.
 
-Run `python3 director/import_projector.py /path/to/36692.mp4` to extract the eight stills under ignored `local-assets/projector/`. Without them the director generates skyline graphics. No capture audio is imported. Edit the cues in `production.ride.boarding` in arrival.json. Duration is in whole seconds. If changing it, shift the exterior PixelVFR cues by the same amount. The director session clock uses −71 through 0 for boarding and projection. The wide camera samples the lighthouse shot from `wideStart` to frame 612. The vehicle leaves the lock at `shaft` and curves toward the first city position with the Z offset controlled by `arc` in city units. Raw delivery starts at frame −1596: 504 of the story, then −1092 for the wait, which ends at frame 612. For example, `build/director build/trailer.json raw -1092 612 480` streams the 71 seconds of the wait in RGB24 at 480×204.
+Run `python3 director/import_projector.py /path/to/36692.mp4` to extract the eight stills under ignored `local-assets/projector/`. Without them the director draws eight slides of its own. No capture audio is imported. Edit the cues in `production.ride.boarding` in arrival.json. Duration is in whole seconds. If changing it, shift the exterior PixelVFR cues by the same amount. The director session clock uses −71 through 0 for boarding and projection. The wide camera samples the lighthouse shot from `wideStart` to frame 612. The vehicle leaves the lock at `shaft` and curves toward the first city position with the Z offset controlled by `arc` in city units. Raw delivery starts at frame −1596: 504 of the story, then −1092 for the wait, which ends at frame 612. For example, `build/director build/trailer.json raw -1092 612 480` streams the 71 seconds of the wait in RGB24 at 480×204.
 
 ### PixelVFR
 

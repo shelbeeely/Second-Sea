@@ -10,14 +10,14 @@
     "ride": {
       "view": "passenger",
       "ascent": {
-        "seconds": 14, "rise": 2.4, "settle": 13.2, "height": 35,
+        "seconds": 14, "rise": 2.8, "settle": 13.4, "height": 35, "climb": 5,
         "wideFrom": [-215, 277, -408], "wideTo": [-180, 320, -472],
         "wideAim": [-178, 284, -643]
       },
       "boarding": {
         "wideStart": 504, "arc": 180,
         "duration": 71, "gate": 5, "shaft": 6.7, "screen": 23.5,
-        "slides": [25.5, 27.7, 34.7, 41.5, 46.5, 50, 54.5, 60]
+        "slides": [24.9, 27.7, 34.7, 41.5, 46.5, 50, 54.5, 60]
       },
       "tagline": {
         "begins": 68.6,
@@ -47,7 +47,8 @@
         ]
       },
       "squid": {"time": 11, "at": [165, 450, 215], "from": [-0.5, -0.35, -0.55]},
-      "port": false,
+      "port": true,
+      "lock": 69.3,
       "walkway": [[-465, 365, -194], [76, 365, -194]],
       "signs": [[93, 511, 387], [-626, 452, -366], [-556, 342, -402], [-400, 272, -414]],
       "signYaw": [28, 62, 44, 54],
@@ -115,12 +116,7 @@
           {"from": 20, "to": 2, "elevation": 467, "service": false}
         ]
       },
-      "portWidth": 1.53,
-      "tint": [
-        0.52,
-        0.87,
-        1.23
-      ]
+      "tint": [0.66, 0.96, 1.02]
     }
   },
   "fps": 24,
@@ -167,8 +163,8 @@
     {"time": 65, "sourceFrame": 1080, "position": [-180.309, 291.68, -621], "target": [-161.655, 237, -798.755], "fov": 36, "exposure": 0.31, "shutter": 1, "roll": 0},
     {"time": 66, "sourceFrame": 1104, "position": [-173.173, 274.215, -689], "target": [-161.655, 225.248, -798.755], "fov": 32, "exposure": 0.34, "shutter": 1, "roll": 0},
     {"time": 68, "sourceFrame": 1152, "position": [-166.975, 245.191, -748.057], "target": [-161.568, 229.161, -799.578], "fov": 46, "exposure": 0.24, "shutter": 1, "roll": 0},
-    {"time": 69, "sourceFrame": 1172, "position": [-166.384, 242.951, -753.685], "target": [-161.568, 229.161, -799.578], "fov": 46, "exposure": 0.24, "shutter": 0.9, "roll": 0},
-    {"time": 70.6, "sourceFrame": 1181, "position": [-166.187, 242.204, -755.561], "target": [-161.568, 229.161, -799.578], "fov": 46, "exposure": 0.06, "shutter": 0, "roll": 0},
-    {"time": 72.283333, "sourceFrame": 1187, "position": [-166.187, 242.204, -755.561], "target": [-161.568, 229.161, -799.578], "fov": 46, "exposure": 0.06, "shutter": 0, "roll": 0}
+    {"time": 69, "sourceFrame": 1172, "position": [-166.384, 242.951, -753.685], "target": [-161.568, 229.161, -799.578], "fov": 46, "exposure": 0.24, "shutter": 1, "roll": 0},
+    {"time": 70.6, "sourceFrame": 1181, "position": [-166.187, 242.204, -755.561], "target": [-161.568, 229.161, -799.578], "fov": 46, "exposure": 0.2, "shutter": 1, "roll": 0},
+    {"time": 72.283333, "sourceFrame": 1187, "position": [-166.187, 242.204, -755.561], "target": [-161.568, 229.161, -799.578], "fov": 46, "exposure": 0.2, "shutter": 1, "roll": 0}
   ]
 }

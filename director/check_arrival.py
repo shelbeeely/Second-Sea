@@ -2,6 +2,7 @@
 from pathlib import Path
 import json
 import subprocess as sp
+import numpy as np
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -25,7 +26,10 @@ for camera in (shot, observer):
     assert len(raw(start-lead, start-lead+1, camera)) == stride
     assert len(raw(start-1, start+1, camera)) == 2*stride
     assert len(raw(resume-1, resume, camera)) == stride
-assert max(raw(start, start+1)) < 50 and max(raw(resume-1, resume)) < 50
+# The canvas hangs still over the change from the slides to the city, and the ride goes out in the dark.
+canvas = [np.frombuffer(raw(i, i+1), np.uint8).astype(int) for i in (start-1, start)]
+assert max(canvas[0].max(), canvas[1].max()) < 70 and abs(canvas[0]-canvas[1]).mean() < 2
+assert max(raw(resume-1, resume)) < 50
 
 tail = config["production"]["ride"]["ascent"]["seconds"] * film.FPS
 assert tail == 336
@@ -60,7 +64,6 @@ print("Original film camera and passenger POV share the story and the lift")
 
 # In the film the bathysphere has a way of its own: it goes at an even pace, looks where it is going,
 # and clears every tower by more than its hull.
-import numpy as np
 way = config["production"]["ride"]["film"]
 place, ahead = (np.array([w["vehicle"][k] for w in views[:lead+count]]) for k in ("position", "target"))
 t = np.arange(-lead, count) / film.FPS

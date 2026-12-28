@@ -5,6 +5,7 @@
 #include "entrance.hpp"
 #include "district.hpp"
 #include "tagline.h"
+#include "cabin.hpp"
 
 namespace city {
 // Compose after all authored layers have been drawn, before the optical print.
@@ -453,22 +454,19 @@ struct Production {
             if (composite)
                 plate.split(&extra);
             else {
+                if (riding() && !vehicle && req.value("port", ride.value("port", false)))
+                    plate.hidden = Room::behind(frame.w, frame.h, shutter);
                 plate.skyline(&extra);
                 plate.snow(800, .75f);
             }
         }
         if (riding() && !observer) {
-            const bool port = !vehicle && req.value("port", ride.value("port", false));
-            const float portWidth = ride.value("portWidth", 1.16f);
             V tint = ride.contains("tint") ? vec(ride.at("tint")) : V{1,1,1};
             for (int y = 0; y < plate.h; y++)
                 for (int x = 0; x < plate.w; x++) {
-                    float u = 2 * (x + .5f) / plate.w - 1, v = 2 * (y + .5f) / plate.h - 1;
-                    float radius = sqrtf(sq(u * portWidth) + sq(v * .74f));
-                    float rim =
-                        port ? ss(1.03f, .98f, radius) * (.65f + .35f * ss(.985f, .85f, radius)) : 1;
+                    const float v = 2 * (y + .5f) / plate.h - 1;
                     plate.img[y * plate.w + x] = plate.img[y * plate.w + x] * tint *
-                        exposure * rim * ss(1.05f - shutter * 2.1f - .05f, 1.05f - shutter * 2.1f + .05f, v);
+                        exposure * ss(1.05f - shutter * 2.1f - .05f, 1.05f - shutter * 2.1f + .05f, v);
                 }
         }
         crop.apply(plate);
@@ -481,6 +479,8 @@ struct Production {
                           {line.at("middle")[0].get<float>(), line.at("middle")[1].get<float>()}, line.at("wide"));
         }
         plate.print(frame.image.data());
+        if (riding() && !vehicle && !observer && req.value("port", ride.value("port", false)))
+            Room::window(frame.image, frame.w, frame.h, req.value("time", 0.f), shutter, ride.value("lock", 1e9f));
         return {{"renderer", "production"},
                 {"mode", mode},
                 {"frame", index},
