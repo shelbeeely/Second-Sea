@@ -81,7 +81,7 @@ Set `composite` to false for isolated underwater exploration and ray picking. Th
 
 ## The film's own ride
 
-[The arrival shot](../shots/arrival.json) runs 3,775 frames at 24 fps for either camera, from boarding to the platform of the Welcome Center. The film shows it in the wide view, after 504 frames of the story.
+[The arrival shot](../shots/arrival.json) runs 3,775 frames at 24 fps for either camera, from boarding to the platform of the Welcome Center. Both deliveries include the same 504 opening frames. Select `bathysphere` for the passenger lens from boarding onward or `extended` for the wide camera.
 
 | Film frames | Director time | Wide view | Passenger view |
 |---|---|---|---|
@@ -98,6 +98,7 @@ make director bake
 python3 director/trailer.py
 build/director build/trailer.json preview build/wide.ppm 36
 build/director shots/arrival.json preview build/passenger.ppm 36
+SECOND_SEA_CUT=bathysphere python3 film.py movie --width 640 -o build/passenger.mp4
 make trailer TRAILER_WIDTH=640
 python3 director/check_arrival.py
 ```
@@ -112,7 +113,7 @@ Both views use the same walkway, sign placements and entrance asset.
 
 `make trailer` regenerates `build/trailer.json` with `production.ride.view` set to `film`. The original film renderer keeps its own lens, split waterline, whale animation, atmosphere and title. The keyed `sourceFrame` is sampled in fractions, so nothing is held. Sea, sky and weather go by the time that really passes (`Cut::now`), not by the keyed one, and so do the whales, the second bathysphere and the sign (`Cut::ride`). The score follows the same curve and is not stretched. `ride.tagline` says when the words under the sign begin, how fast they are written, and where.
 
-The director's `sample` result includes the shared `vehicle` pose and active `view`. The film camera reports the lighthouse lens in city coordinates and its off-axis center. Use the passenger configuration for ray picking. Optional `exteriors` intervals are scouting tools only. The trailer ignores them. The route, lens angles and scale are estimates from the supplied gameplay. Optional private stills supply the eight passenger projector slides.
+The director's `sample` result includes the selected route’s `vehicle` pose and active `view`. The film camera reports the lighthouse lens in city coordinates and its off-axis center. Use the passenger configuration for ray picking. Optional `exteriors` intervals are scouting tools only. The trailer ignores them. The route, lens angles and scale are estimates from the supplied gameplay. Optional private stills supply the eight passenger projector slides.
 
 ### Check the ride against the capture
 

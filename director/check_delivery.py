@@ -1,4 +1,7 @@
 """Run with python3 -m director.check_delivery."""
+import json
+from unittest.mock import patch
+from director.delivery import Cut
 import deliver as d
 import film
 
@@ -43,3 +46,11 @@ for quality in d.PRESETS:
         ticks = [i for a, b in spans for i in range(d.output_tick(a, 60), d.output_tick(b, 60))]
         assert ticks == list(range(10698))
 print(d.FRAMES, "frames, all delivery plans passed")
+
+# Exercise both camera choices even when CI was dispatched for only one.
+for name, view in (("extended", "film"), ("bathysphere", "passenger")):
+    with patch.dict("os.environ", SECOND_SEA_CUT=name):
+        cut = Cut()
+    assert json.loads(cut.shot.read_text())["production"]["ride"]["view"] == view
+    assert (cut.frames, cut.offset, cut.opening, cut.departs, cut.audio) == (4279, -1596, 504, 2208, d.AUDIO)
+    assert cut.raw(0, cut.frames, 160)[3:5] == [first, last]

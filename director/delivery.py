@@ -1,16 +1,22 @@
 """The film from its first frame to its last: which frames the director draws, and the sound cut to fit."""
 import json
+import os
+from pathlib import Path
 import film
 from director.trailer import trailer
 
 
 class Cut:
-    """There is one film. It opens on the story's first 21 seconds (src/core.h). The storm sea then runs on into the
-    wait at the lighthouse, the ride and the lift, as shots/arrival.json has them, without a cut."""
-    def __init__(self):
-        self.shot = trailer()
+    """Both cameras share the opening, edit boundaries and soundtrack."""
+    def __init__(self, name=None):
+        self.name = os.environ.get("SECOND_SEA_CUT", "extended") if name is None else name
+        if self.name not in ("extended", "bathysphere"):
+            raise ValueError(f"Unknown cut: {self.name}")
+        self.shot = Path("shots/arrival.json") if self.name == "bathysphere" else trailer()
         config = json.loads(self.shot.read_text())
         ride = config["production"]["ride"]
+        if ride["view"] != ("passenger" if self.name == "bathysphere" else "film"):
+            raise ValueError("Wrong camera for selected cut")
         self.start, self.ride = film.ride_edit(config)
         self.opening = ride["boarding"]["wideStart"]
         self.boarding = ride["boarding"]["duration"] * film.FPS

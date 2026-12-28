@@ -12,7 +12,7 @@ struct Shot {
     int lead = 0;
     // The whole film opens on the whale, her eye and the lamp, and the storm sea runs on into the ride
     // without a cut. This many frames of it come before the wait at the lighthouse.
-    int opening() const { return lead && production.filmRide() ? cabin.cues.at("wideStart").get<int>() : 0; }
+    int opening() const { return lead ? cabin.cues.at("wideStart").get<int>() : 0; }
     static J settings(const fs::path &file, bool preview) {
         J config = read(file);
         if (!preview || !config.contains("production")) return config;
@@ -583,7 +583,7 @@ int main(int argc, char **argv) {
                     require(bool(std::cout),"encoder closed");
                 } else if (shot.lead && !prod.filmRide() && authored<begin) {
                     vector<unsigned char> pixels;
-                    shot.cabin.draw((authored-earliest)/FPS,w,h,pixels);
+                    shot.cabin.draw((authored-boards)/FPS,w,h,pixels);
                     std::cout.write(reinterpret_cast<const char*>(pixels.data()),pixels.size());
                     require(bool(std::cout),"encoder closed");
                 } else {

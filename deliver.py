@@ -434,7 +434,7 @@ def assemble_pixel(folder, quality, joined=False):
     shutil.copyfile("DISCLAIMER.md", folder/"DISCLAIMER.md")
     (folder/"Pixel-Validation.json").write_text(json.dumps(report, indent=2)+"\n")
     baked = json.loads(PLAN.read_text()) if joined else {"revision": revision(), "blender": blender()}
-    metadata = {"revision": baked["revision"], "workflow_revision": os.getenv("GITHUB_SHA"),
+    metadata = {"cut": CUT.name, "revision": baked["revision"], "workflow_revision": os.getenv("GITHUB_SHA"),
                 "preset": quality, "width": width, "height": dimensions(width, True)[1],
                 "internal_width": internal, "fps": rate, "source_fps": rate,
                 "frames_verified": len(frames), "parts": machines,
@@ -447,7 +447,7 @@ def assemble_pixel(folder, quality, joined=False):
     (folder/"SHA256SUMS").write_text("".join(lines))
     if os.getenv("GITHUB_STEP_SUMMARY"):
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as out:
-            print(f"## The Second Sea · Pixel 10 · {rate} fps\n\n"
+            print(f"## The Second Sea · {CUT.name} · Pixel 10 · {rate} fps\n\n"
                   f"{width} × {dimensions(width, True)[1]} · HDR10 PQ · HEVC Main 10\n\n"
                   f"Verified {report['frames']:,} frames, {len(report['audio'])} audio track(s) and {FRAMES/film.FPS:.3f} seconds.\n",
                   file=out)
@@ -499,7 +499,7 @@ def assemble(folder, quality, joined=False):
             shutil.copyfile(source, folder/name)
     shutil.copyfile("DISCLAIMER.md", folder/"DISCLAIMER.md")
     baked = json.loads(PLAN.read_text()) if joined else {"revision": revision(), "blender": blender()}
-    metadata = {"revision": baked["revision"],
+    metadata = {"cut": CUT.name, "revision": baked["revision"],
                 "workflow_revision": os.getenv("GITHUB_SHA"), "preset": quality, "width": width,
                 "height": width*816//1920, "internal_width": internal, "samples": SAMPLES if quality == "proofs" else (),
                 "films": [m.name for m in (*movies.values(), *homes) if m.exists()],
@@ -512,7 +512,7 @@ def assemble(folder, quality, joined=False):
     (folder/"SHA256SUMS").write_text("".join(lines))
     if os.getenv("GITHUB_STEP_SUMMARY"):
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as out:
-            print(f"## The Second Sea · {quality}\n\n{width} × {width*816//1920}"
+            print(f"## The Second Sea · {CUT.name} · {quality}\n\n{width} × {width*816//1920}"
                   + ("" if frames else f" · {len(SAMPLES)} stills")+"\n", file=out)
             if frames:
                 print(f"Verified {FRAMES:,} frames at 24 fps and both {FRAMES/film.FPS:g}-second streams.\n", file=out)
