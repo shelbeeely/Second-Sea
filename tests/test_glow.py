@@ -1,34 +1,41 @@
-"""The light of the city on the whale, before the city is seen."""
+"""The crash replaces the whale belly. Check the fire and the city behind Jack."""
 import unittest
+
+import numpy as np
 
 from tests.test_film import render_raw
 
 
-def green(frame, y0, y1, x0, x1):
-    # How far green stands above blue there, in levels of 255.
-    box = frame[y0:y1, x0:x1].astype(float)
-    return box[..., 1].mean()-box[..., 2].mean()
-
-
 class Glow(unittest.TestCase):
-    def test_her_belly_and_the_low_water_turn_green(self):
-        first, late = render_raw([34, 78], 2)
-        # Under her chin as she comes in, and low on her belly when she has turned up.
-        self.assertGreater(green(late, 180, 200, 250, 320), green(first, 172, 198, 80, 145)+4)
-        self.assertGreater(green(late, 180, 200, 250, 320), 3)
-        # The same corner of open water both times. It is lit, and still dark.
-        self.assertGreater(green(late, 150, 200, 425, 475), green(first, 150, 200, 425, 475)+2)
-        self.assertLess(late[150:200, 425:475].mean(), 45)
+    def test_fuel_and_reflections(self):
+        surface, later = render_raw([60, 103], 2).astype(float)
+        for frame in (surface, later):
+            red, green, blue = frame.transpose(2, 0, 1)
+            # The line of fire and the broken reflections below it.
+            self.assertGreater((red[70:110] > 215).mean(), .05)
+            self.assertGreater((red[118:170] - blue[118:170] > 60).mean(), .035)
+            self.assertGreater(green[70:110].mean(), green[:25].mean() + 25)
+        self.assertGreater(np.abs(surface - later).mean(), 10)
 
-    def test_the_light_holds_over_the_cut_to_her_eye(self):
-        # Low on her belly in both: no greener light may be lost, and none may flash up.
-        under, eye, later = render_raw([107, 108, 148], 3)
-        a, b, c = green(under, 150, 198, 340, 400), green(eye, 130, 175, 330, 460), green(later, 130, 175, 330, 460)
-        self.assertGreater(b, a)
-        self.assertLess(b, a+6)
-        level = [box[..., 1].mean() for box in (under[150:198, 340:400], eye[130:175, 330:460])]
-        self.assertAlmostEqual(level[1]/level[0], 1, delta=.06)     # as bright a green on both sides
-        self.assertGreater(c, b)                    # and it goes on growing with the city
+    def test_slick_can_be_rendered_in_parts(self):
+        ids = [0, 31, 60, 61, 62, 63, 107]
+        frames = render_raw(ids, 1, 320)
+        np.testing.assert_array_equal(frames, render_raw(ids[::-1], 4, 320)[::-1])
+        # Smoke moves above the fuel while local flicker stays local.
+        smoke = frames[1:, :36].astype(float)
+        self.assertGreater(np.abs(smoke[0] - smoke[-1]).mean(), 3)
+        self.assertLess(np.abs(np.diff(frames[2:6].mean(axis=(1, 2, 3)))).max(), 1.5)
+
+    def test_jack_over_the_city(self):
+        early, broadside = render_raw([149, 185], 2).astype(float)
+        # Green water on both sides of the silhouetted torso. The city
+        # must still resolve as pools of light beyond the right shoulder.
+        chest = broadside[95:117, 255:289, 1]
+        for water in (broadside[45:70, 225:295], broadside[151:180, 218:293]):
+            self.assertGreater(water[..., 1].mean(), water[..., 0].mean() + 20)
+            self.assertGreater(water[..., 1].mean(), chest.mean() + 15)
+        self.assertGreater(broadside[:, 370:450, 1].std(), 12)
+        self.assertGreater(np.abs(early - broadside).mean(), 10)
 
 
 if __name__ == "__main__":

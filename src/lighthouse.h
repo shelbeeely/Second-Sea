@@ -20,10 +20,6 @@ void Plate::stage(){
             Sights::squid(beast,dive.at,off,Sights::BELOW,World::HULL,true,c.t-Sights::TOUCH);put(beast);
         }
     }
-    if(c.shot==6){   // The launch behind the tower rides the same swell.
-        const V at=World::BERTH;const float a=ocean.height({at.x-30,at.z},14),e=ocean.height({at.x+30,at.z},14);
-        put(w.launch,at+V{0,.5f*(a+e)*.6f+1,0},0,.6f*(e-a)/60);
-    }
     if(moored()){
         // The solver's anchor rides the same swell. Position is fixed at sea.
         auto motion=readData<float>(cache+"/buoy.bin",252*4);
@@ -95,8 +91,6 @@ void Plate::lighthouse(){
         const float far=dot(f.at-o,cam.fwd);if(far<120)continue;
         Ice q;q.one.all.push_back(i);q.at=cam.project(i.at);q.far=far;q.wide=62*f.size*c.lens/far;q.tall=.8f*q.wide;if(q.at.x>-q.wide&&q.at.x<WIDTH+q.wide)ice.push_back(q);
     }
-    // Bergs, and the ships. A quarter of a mile off lie the platform ships, with the winches and hoists that
-    // lower the city's parts. The sentry launches are tied up behind the lighthouse, and trawlers go their rounds.
     for(const auto& f:World::afloat(c.now)){
         const float pitch=ocean.height({f.at.x+f.size*.4f,f.at.z},14)-ocean.height({f.at.x-f.size*.4f,f.at.z},14),lift=ocean.height({f.at.x,f.at.z},14);
         Instance i=Instance::turned(world().vessel[f.kind],f.at+V{0,lift*min(1.f,120/f.size),0},f.turn,min(.7f*pitch/max(80.f,f.size*.8f),.12f)*min(1.f,260/f.size));

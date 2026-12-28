@@ -606,6 +606,18 @@ def render(cache, output, welcome=None):
         events.append(dict(source="Welcome to Rapture", start=start / SR, end=start / SR + 110, midi=None))
         del music, cue, raw, blend, t
 
+    # The burning slick cuts to the muffled impact at film frame 108.
+    crash = np.random.default_rng(1960)
+    t = clock(4.5)
+    flames = noise(len(t), 70, 690, crash) + .26 * noise(len(t), 1500, 6800, crash)
+    flames *= smooth(t / .28) * smooth((4.5 - t) / .14) * (.8 + .19 * np.sin(8 * t))
+    place("Burning fuel", 10.5, flames, .044, .16, .08, near=.85)
+    thump("Fuselage", 10.98, 148, 31, .14, pan=.32, dice=crash)
+    thump("Submersion", 22.5, 82, 28, .16, decay=1.45, dice=crash)
+    t = clock(3.2)
+    place("Wreck turbulence", 22.5, noise(len(t), 58, 510, crash) * smooth(t / .06)
+          * np.exp(-1.45 * t) * smooth((3.2 - t) / .5), .092, -.35, .12, None, .7)
+
     # ---- Voices -----------------------------------------------------------
     whale("Mother", 11.0, [(0, 62), (.9, 118), (2.0, 146), (2.8, 139), (3.9, 74)], .080, -.25, 210)
     whale("Mother sings the signal", 23.55, [(0, 130), (.40, 218), (1.08, 220), (1.24, 292), (2.45, 293.7),

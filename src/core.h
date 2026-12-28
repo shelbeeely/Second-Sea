@@ -32,7 +32,7 @@ constexpr int WIDE=720;                         // the storm sea and the descent
 // The lamp is where that take opens. Its strikes and its notes keep the clock they were written on, but the sea,
 // the weather and the camera run straight on from it into the wide shot: there it is this many frames later.
 constexpr int CALL=144, OPENS=WIDE-108-CALL;
-constexpr Piece EDIT[]={{252,108},{540,144},{CALL,108},{WIDE,COUNT-WIDE}};     // whale, her eye, the lamp, and the rest
+constexpr Piece EDIT[]={{252,108},{540,144},{CALL,108},{WIDE,COUNT-WIDE}};     // crash, Jack and the eye, the lamp, and the rest
 constexpr int frames(){int n=0;for(const Piece& p:EDIT)n+=p.count;return n;}
 constexpr int FRAMES=frames();
 constexpr int onClock(int frame){for(const Piece& p:EDIT){if(frame<p.count)return p.from+frame;frame-=p.count;}return COUNT;}
