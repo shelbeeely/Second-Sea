@@ -275,6 +275,14 @@ class Edit(unittest.TestCase):
         """Eighteen machines take the next part as they get free. One of them is seven times slower than
         the rest, and what it does not finish in time is drawn again. Core-hours are those of the last full render."""
         cost = deliver.costs()
+        if deliver.CUT:
+            # Two hours are for the 63-second edit. The long cuts have over ten times the work. There every
+            # part has to fit the limit by the measured times, with a fifth to spare and three minutes to set up.
+            for quality, rate in (("pixel24", 1), ("pixel60", 2.5)):
+                scale = rate*(deliver.PRESETS[quality][1]/960)**2/4/60
+                longest = max(sum(cost[slice(*map(int, p.split("-")))])*scale for p in deliver.plan(quality))
+                self.assertLess(3+1.2*longest, deliver.limit(quality), quality)
+            return
         for quality, hours in (("pixel24", 12.2), ("pixel60", 8.)):
             work = [sum(cost[slice(*map(int, p.split("-")))])/sum(cost)*hours*60 for p in deliver.plan(quality)]
             free, again = [0.]*deliver.MACHINES, []

@@ -55,8 +55,9 @@ MACHINES, WORTHWHILE = 18, 240          # machines at a time, and core-seconds t
 
 
 # Seconds a frame of the long cuts took at 1280 pixels on the machines of GitHub Actions, one value
-# for every 191 frames (run 52183521768). The ascent is taken to be as slow as what comes before it.
-MEASURED = (1.5, 2.7, 3.4, 6.9, 7.3, 9.7, 9.6, 12.6, 8.8, 11.3, 8.2, 13.1, 12.3, 13.4, 11.9, 12.0, 10.4, 13.1)
+# for each eighteenth of the film (run 52191629476). The last one, with the ascent, ran out of time
+# there. It was timed beside the one before it on another machine.
+MEASURED = (1.8, 2.2, 4.4, 7.8, 6.6, 10.4, 9.8, 11.2, 12.8, 11.1, 8.4, 11.8, 10.4, 13.7, 15.2, 13.3, 16.8, 18.0)
 
 
 def schedule(quality):
@@ -90,7 +91,7 @@ def costs():
     out.append(points[-1][1])
     if CUT:
         # The same unit as film.COST: core-seconds at 960 pixels, on four cores.
-        return [4*(960/1280)**2*MEASURED[min(i//191, len(MEASURED)-1)] for i in range(CUT.frames)]
+        return [4*(960/1280)**2*MEASURED[i*len(MEASURED)//CUT.frames] for i in range(CUT.frames)]
     return out
 
 
