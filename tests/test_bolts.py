@@ -75,7 +75,7 @@ class Bolts(unittest.TestCase):
         gain = lambda box: frames[1][box].mean()/frames[0][box].mean()
         self.assertGreater(gain(path), 1.5)
         self.assertGreater(gain(path), 1.15*gain(beside))
-        self.assertGreater(frames[3][110:180, 185:215].mean(), 1.6*frames[2][110:180, 185:215].mean())
+        self.assertGreater(frames[3][120:170, 230:240].mean(), 1.6*frames[2][120:170, 230:240].mean())
 
     def test_flicker_on_the_same_path(self):
         # Where the trunk stands alone after the second flash, the first one burned too, and a

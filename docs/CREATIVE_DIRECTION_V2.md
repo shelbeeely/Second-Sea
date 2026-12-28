@@ -14,7 +14,7 @@ The current master is a technical baseline, not an approved creative final. The 
 
 - Primary reference is **BioShock 1 / BioShock 2 Rapture**, not Columbia.
 - Draw from 1930s–1950s Art Deco, Streamline Moderne, underwater industrial engineering, period maritime hardware, aged brass, oxidized bronze, dark iron, smoked glass, limestone and warm incandescent light.
-- Use the BioShock fonts reference as a research index, not as proof that any one typeface is the official game logo font. Typography should evoke the era without copying the BioShock wordmark, logos, UI, exact signage or protected game artwork. The owner chose the four names on the neon signs in shot 07. They are lettered from scratch and must not be made to look like the game's own signs.
+- Use the BioShock fonts reference as a research index, not as proof that any one typeface is the official game logo font. Typography should evoke the era without copying the BioShock wordmark, logos, UI, exact signage or protected game artwork. The owner chose the four names on the neon signs in shot 04. They are lettered from scratch and must not be made to look like the game's own signs.
 - No recognizable game characters, plot exposition, logos or game UI without separate approval.
 - This remains an unofficial, non-profit fan work. Do not imply endorsement by 2K Games, Irrational Games or Take-Two Interactive. Do not sell or monetize it in any form. The wording to use is in [DISCLAIMER.md](../DISCLAIMER.md).
 
@@ -99,7 +99,7 @@ Do not change timings just to fit the old score. If the new composition needs a 
 2. **Creative preproduction:** typography specimen, score section map and motif sketches, revised storyboard notes, final-shot composition study.
 3. **Proof pass:** render representative stills and short audio excerpts; compare old/new. No full master yet.
 4. **Implementation:** integrate typography and new score, update code and tests, keep all renders deterministic.
-5. **Shot review:** review all six shots at delivery resolution; specifically inspect established regression frames and every cut boundary.
+5. **Shot review:** review all five shots at delivery resolution; specifically inspect established regression frames and every cut boundary.
 6. **Audio review:** review isolated score, Foley, ambience and final mix on headphones and speakers.
 7. **Master:** only after creative gates pass, run full render, decode, frame hashes, checksum package and human sign-off.
 
@@ -111,7 +111,7 @@ A new master is approved only when all are true:
 - [ ] The score is a substantially new composition and timbral design, not a re-export or mix revision.
 - [ ] Old/new audio A/B evidence and a cue sheet are included.
 - [ ] The lighthouse, guardian, whale/calf and Rapture lock satisfy the Visual Bible.
-- [ ] All six shots and cut transitions receive human visual review.
+- [ ] All five shots and cut transitions receive human visual review.
 - [ ] Audio receives human listening review on two playback contexts.
 - [ ] Tests, deterministic render checks, decode, timing and hashes pass.
 - [x] Asset and font provenance/licensing is documented.

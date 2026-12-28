@@ -19,7 +19,7 @@ preview:
 	python3 film.py movie --width 960 -o build/preview.mp4
 
 # The parts do not depend on each other: `make -j4 test` runs them side by side.
-CHECKS = glow blocking lighthouse lanes sign descent bottle storm scatter
+CHECKS = mounts glow blocking lighthouse lanes sign descent bottle storm scatter
 .PHONY: unit $(CHECKS:%=check-%)
 test: unit $(CHECKS:%=check-%)
 
@@ -39,3 +39,24 @@ sheet: movie
 .PHONY: inspector
 inspector: bake
 	python3 inspect_film.py
+
+# Optional city toolchain. The trailer build has no JSON dependency.
+JSON_INCLUDE ?= $(shell python3 -c 'import nlohmann_json; print(nlohmann_json.get_include())' 2>/dev/null)
+.PHONY: director test-director
+director: build/director
+build/director: director/main.cpp director/*.hpp src/*.h
+	mkdir -p build
+	$(CXX) $(CXXFLAGS) $(ARCH) -pthread -Isrc $(if $(JSON_INCLUDE),-I$(JSON_INCLUDE)) $< -o $@
+test-director: director
+	python3 director/check.py
+
+.PHONY: test-director-film
+test-director-film: director bake
+	python3 director/check_film.py
+
+# The original film camera observes the gameplay-timed vehicle.
+TRAILER_WIDTH ?= 1920
+.PHONY: trailer
+trailer: director
+	python3 director/trailer.py
+	python3 film.py movie --shot build/trailer.json --width $(TRAILER_WIDTH) -o build/Second-Sea-Trailer.mp4

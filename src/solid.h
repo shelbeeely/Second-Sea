@@ -3,6 +3,7 @@
 #include "model.h"
 #include "cut.h"
 #include "entrance.h"
+#include "placard.h"
 // Materials and light transport for traced geometry. One key light with a
 // shadow ray, a sky dome with ambient occlusion, the lamp itself and, under
 // water, light falling from the surface and rising from the city.
@@ -12,6 +13,16 @@ struct Rig {
     float neon=1,mark[2]={.07f,.07f};                       // the signs, in the order they come on; the lamps on the depth plates
     float arch[5]={.8f,.8f,.8f,.8f,1};                     // the entrance: the words on its four arches; its lamps
     V spot,beam,at;                                       // the searchlight: its colour, where it points, where it is
+    int reflections=0;
+    float inscription[4]={1,1,1,1}; // ride-clock fade, independent of the lamp drum
+    float arrival=0;
+    float stationPower=1, sculptureLight=0;
+    bool dockArt=false;
+    const DockPrint* print=nullptr;
+    float dockTime=0,bubblePower=0,pixelAngle=.001f;
+    float galleryLight=1;
+    float waterDepth=0,beamPower=1,dockLight=0;
+    float floorPitch=0;
     bool under=false;
     bool dry=false;                                       // no rain on the lamp glass
 };
@@ -29,6 +40,26 @@ struct Shader {
         // Rough metal never mirrors a hard horizon.
         V c=mix(g.ground,mix(g.skyline,g.zenith,powf(max(0.f,d.y),.6f)),ss(-.16f,.13f,d.y));
         return c+g.key*(1.4f*powf(clamp(dot(d,g.dir)),14));
+    }
+    // One glossy bounce. Fixed disk samples avoid sparkle between frames.
+    V reflected(V from,V mirror,V flat,float power,int depth){
+        if(!g.reflections||depth>=2||dot(mirror,flat)<=0)return env(mirror);
+        V x=norm(cross(mirror,abs(mirror.y)>.99f?V{1,0,0}:V{0,1,0})),y=cross(mirror,x),sum{};
+        for(int i=0;i<g.reflections;++i){
+            float a=2.399963f*i,r=sqrtf(i/(g.reflections*(power+2.f)));
+            V ray=norm(mirror+(x*cosf(a)+y*sinf(a))*r);
+            Hit h;h.t=g.under?2400:6000;
+            V sky=env(ray);
+            if(dot(ray,flat)>0 && scene.nearest(from,ray,h)){
+                Shader bounce{scene,g,seed,0};
+                V light=bounce.shade(from,ray,h,2);
+                float k=h.t*(g.under?.0012f:g.thin);
+                V trans={expf(-k*(g.under?2.4f:1)),expf(-k),expf(-.85f*k)};
+                sky+=(light-sky)*trans;
+            }
+            sum+=sky;
+        }
+        return sum/float(g.reflections);
     }
     static float beads(P p,float seconds,P& bend){
         // Rain on the glazing: static beads and a few that run.
@@ -88,7 +119,7 @@ struct Shader {
         V d={h.at[1]-a,h.at[2]-a,h.at[3]-a};
         return norm(n-(d-n*dot(d,n))*(amount/e));
     }
-    V shade(V o,V d,Hit h,int depth=0){
+    V shade(V o,V d,Hit h,int depth=0,float *galleryReach=nullptr){
         V glare,tint={1,1,1};
         float past=0;
         for(int pass=0;pass<3;pass++){
@@ -103,10 +134,23 @@ struct Shader {
             V p=o+d*h.t,q=I.in(p);
             P uv=s.uv[0]*w0+s.uv[1]*h.u+s.uv[2]*h.v;
             Mat m=s.mat;
+            if(m==ARCADE_GLASS&&pass<2){
+                const float grazing=1-clamp(abs(dot(flat,d)));
+                const float weight=mix(.0035f,1.f,powf(grazing,5));
+                glare+=tint*reflected(p+flat*.03f,d-flat*(2*dot(d,flat)),flat,600,depth)*weight;
+                tint=tint*V{.85f,.95f,.97f}*(1-weight);
+                past+=h.t;o=p+d*.03f;h=Hit{};
+                const bool found=scene.nearest(o,d,h);
+                // Keep surface depth for reflections, but let backlight cross both panes.
+                if(galleryReach) *galleryReach=found ? past+h.t : 3600.f;
+                if(!found)return glare+tint*env(d);
+                continue;
+            }
             if(m==PANE&&pass<2){
                 n=I.out(norm(q));if(dot(n,flat)<0)n=n*-1;      // a true ball: no facets in its highlight
                 float c1=abs(dot(n,d)),fr=.04f+.96f*powf(1-c1,5);
-                glare+=tint*env(d-n*(2*dot(d,n)))*(fr*.9f);
+                if(g.reflections&&g.under)fr=mix(.0035f,1.f,powf(1-c1,5));
+                glare+=tint*reflected(p+flat*.03f,d-n*(2*dot(d,n)),flat,850,depth)*(fr*.9f);
                 P bend;const float drop=g.dry?0:beads({atan2f(q.x,q.z)*World::GLOBE,q.y},g.seconds,bend);
                 V side=norm(cross({0,1,0},n));
                 if(drop>0&&dot(n,d)<0){
@@ -133,7 +177,10 @@ struct Shader {
             if(m==CLEARDOME&&pass<2){
                 const V mid={World::HEART.x,150,World::HEART.y};const float c1=abs(dot(n,d)),fr=.04f+.96f*powf(1-c1,5),line=clamp((past+h.t)/9000)*.5f;
                 const float x=abs(fract(uv.x/15.5f)-.5f)*15.5f,y=abs(fract(uv.y/15)-.5f)*15,bar=1-ss(.35f,.9f+line*2,min(x,y));
-                glare+=tint*(V{.05f,.20f,.24f}*(fr*1.4f)+V{.10f,.42f,.44f}*(.05f+.22f*powf(clamp(dot(n,norm(V{-.35f,.8f,.45f}))),24)))*g.city;
+                if(g.reflections){
+                    float weight=mix(g.under?.0035f:.04f,1.f,powf(1-c1,5));
+                    glare+=tint*reflected(p+flat*.03f,d-n*(2*dot(d,n)),flat,720,depth)*weight;
+                }else glare+=tint*(V{.05f,.20f,.24f}*(fr*1.4f)+V{.10f,.42f,.44f}*(.05f+.22f*powf(clamp(dot(n,norm(V{-.35f,.8f,.45f}))),24)))*g.city;
                 tint=tint*V{.80f,.93f,.92f}*((1-.6f*fr)*(1-.75f*bar));
                 if(dot(o+d*h.t-mid,d)<0||pass==0){                   // the way through the air inside
                     const V l=p-mid;const float bq=dot(l,d),R=196,in=max(0.f,-bq+sqrtf(max(0.f,bq*bq-dot(l,l)+R*R)));const float low=expf(-max(0.f,p.y+d.y*in*.5f-150)/70);
@@ -158,6 +205,8 @@ struct Shader {
         return hue*(g.city*(.12f+.55f*heart(p))*pools*expf(-max(0.f,p.y)/27))+upper;
     }
     V surface(V p,V q,V d,V n,V flat,P uv,Mat m,uint32_t id,const Instance& I,float dist,int depth){
+        const bool stepped=(m==DECO_WALL||m==FACADE_GLASS)&&g.floorPitch>0;
+        if(m==DECO_WALL)m=CITY;
         V base,emit;float metal=0,gloss=0,power=24;
         float up=clamp(flat.y);
         switch(m){
@@ -280,26 +329,38 @@ struct Shader {
             base=V{.17f,.16f,.135f}*(1+.5f*fbm3(q*.4f,3));gloss=.12f;power=20;
             if(g.under)emit=V{1,.54f,.19f}*(g.gate*g.berth*.55f*(.7f+.6f*fbm3(q*.3f,2)));
             break;
-        case CITY:{
+        case DECO_WALL:case FACADE_GLASS:case CITY:{
             // Rows of rooms round a pipe. About a third are lit, warmer toward
             // the heart; too far to resolve, they settle to their average.
             uint32_t k=hash32(id);
-            float cw=3.4f+1.5f*rnd(k),ch=6.2f+2.f*rnd(k+1),near=heart(p);
+            P grid=roomGrid(id,stepped?g.floorPitch:0);float cw=grid.x,ch=grid.y,near=heart(p);
             float U=uv.x/cw,W=uv.y/ch;int i=int(floorf(U)),j=int(floorf(W));
             float fx=fract(U),fy=fract(W),edge=clamp(dist/2600);
-            float glass=ss(.16f,.27f+edge,fx)*ss(.88f,.77f-edge*.4f,fx)*ss(.16f,.26f+edge,fy)*ss(.94f,.84f-edge*.4f,fy);
+            float glass=m==FACADE_GLASS?1.f:ss(.16f,.27f+edge,fx)*ss(.88f,.77f-edge*.4f,fx)*ss(.16f,.26f+edge,fy)*ss(.94f,.84f-edge*.4f,fy);
+            if(stepped&&m==CITY){
+                float blur=min(.15f,.014f+dist/12000);
+                glass=ss(.31f+blur,.31f-blur,abs(fx-.5f)*2)*ss(.34f+blur,.34f-blur,abs(fy-.5f)*2);
+            }
             uint32_t w=hash32(id*97+i*7919+j*104729);
             const float high=ss(330,600,p.y);        // the tall houses keep their lights on all the way up
             float quarter=.5f+.5f*field.n(i*.31f+id%64,j*.23f),share=(.10f+.54f*quarter)*(.56f+.66f*near+.55f*high);
             float on=rnd(w)<share?.30f+1.35f*sq(rnd(w+5)):0.f;
-            if(j%8==5){on=0;glass=0;}               // string courses
+            if(j%8==(stepped?3:5)){on=0;glass=0;}               // string courses
             V hue=mix(V{.06f,.95f,.50f},V{.40f,1,.70f},rnd(w+1));
             if(rnd(k+4)<.22f)hue=mix(hue,V{.25f,.85f,1},.6f);
             if(rnd(w+2)<.07f+.53f*powf(near,3))hue=mix(V{1,.72f,.32f},V{1,.50f,.17f},rnd(w+6));
             if(rnd(k+8)<.07f&&rnd(w+7)<.6f)hue=V{.62f,.95f,1};            // some houses burn white
+            // Amber rooms in the upper theater district, stable across camera cuts.
+            if(g.waterDepth>0 && stepped && p.z<-140 && p.z>-740 && p.x>-740 && p.x<110 &&
+               rnd(w+11)<.65f*ss(320,440,p.y)){
+                hue=mix(V{1,.55f,.16f},V{1,.85f,.42f},rnd(w+12));
+                on*=2.2f;
+            }
             float flick=rnd(w+3)<.02f?(.6f+.4f*sinf(g.seconds*9+rnd(w+4)*40)):1,far=ss(2000,3800,dist);
             emit=hue*(mix(on*glass*flick,share*.27f,far)*(1.75f+1.7f*near+2.6f*high)*g.city)+flood(p,flat);
-            base=V{.046f,.060f,.056f}*(1+.6f*fbm3(q*.05f,3))*(j%8==5?1.5f:1.f);
+            // Bring close panes down from skyline exposure to reveal the transom.
+            if(m==FACADE_GLASS)emit*=mix(.16f,1.f,ss(30,110,dist/I.mesh->facadeScale));
+            base=V{.046f,.060f,.056f}*(1+.6f*fbm3(q*.05f,3))*(j%8==(stepped?3:5)?1.5f:1.f);
             base*=1-.6f*glass;gloss=.08f*glass;power=40;
             break;}
         case BEACON:{
@@ -312,9 +373,30 @@ struct Shader {
             // lamps are thrown on the stone round them, and forward along the steel.
             const V to=q-Entrance::RIM;const float far=sqrtf(dot(to,to)),open=g.arch[4],wear=fbm3(q*.35f,3);
             const V thrown=V{.62f,.80f,.34f}*(open*.55f*expf(-far/46))+V{.05f,.30f,.21f}*(open*.42f*expf(-far/150));
-            if(id<4){base=V{.20f,.19f,.15f};emit=V{1,.90f,.56f}*(2.7f*g.arch[id])+V{.020f,.030f,.026f};}
+            if(g.arrival&&id==3){
+                // The last brass letters lose power as the port approaches.
+                float x=dot(to,Entrance::side()),y=dot(to,Entrance::top());
+                float spark=bell((g.seconds-57.46f)*11)*bell((x-34)/7)*bell((y-54)/8);
+                base={.12f,.16f,.13f};
+                emit=V{1.f,.91f,.49f}*(.05f+2.1f*g.arch[3]*g.inscription[3])+V{.35f,.80f,1}*(12*spark);
+            }
+            else if(id<4){base=V{.20f,.19f,.15f};emit=V{1,.90f,.56f}*(2.7f*g.arch[id]*g.inscription[id])+V{.020f,.030f,.026f};}
             else if(id<14){base=V{.085f,.10f,.10f}*(1+.5f*wear);metal=.5f;gloss=.6f;power=30;emit=V{.42f,.72f,.60f}*(.20f*g.arch[id-10]*(.4f+.6f*abs(dot(n,d))))+thrown*.35f;}
             else if(id==14){base=V{.022f,.026f,.026f};gloss=.25f;emit=thrown*.18f;}
+            else if(id==Entrance::DOOR){
+                float x=abs(dot(to,Entrance::side())),y=dot(to,Entrance::top());
+                float flute=.72f+.28f*sq(cosf(x*3.2f));
+                float glow=bell((x-5)/6)*bell((y+36)/15);
+                emit=V{.86f,1.f,.55f}*(open*flute*(1.3f+7.f*glow)*(.85f+.35f*wear));
+            }
+            else if(id==Entrance::TRIM){
+                base=V{.42f,.24f,.07f};metal=.86f;gloss=.8f;power=55;
+                float patina=ss(.43f,.78f,wear);
+                float glint=powf(1-clamp(abs(dot(n,d))),3.f);
+                emit=mix(V{1.f,.65f,.21f},V{.11f,.35f,.24f},patina)
+                     *(open*(.16f+.50f*abs(n.x)+.22f*wear+1.7f*glint));
+            }
+            else if(id==Entrance::SEAL_LIGHT)emit=V{.48f,1.f,.72f}*(open*10.f);
             else if(id==15){base=V{.16f,.175f,.165f}*(1+.7f*wear);emit=thrown*((.07f+.42f*abs(n.z))*(1+.8f*wear));gloss=.12f;}
             else if(id==16){base=V{.34f,.36f,.32f};metal=.4f;gloss=.5f;emit=thrown*.7f+V{.34f,.42f,.32f}*open;}
             else if(id==23){base=V{.34f,.25f,.11f};metal=.8f;gloss=.7f;power=30;emit=V{.30f,.21f,.075f}*(open*(.30f+.45f*clamp(n.z)+.25f*wear));}
@@ -339,14 +421,60 @@ struct Shader {
                 lit=mix(lit,mix(V{.12f,1.02f,.60f},V{.95f,1.05f,.28f},ss(.15f,.5f,wear+.25f*sinf(a*3)))*(1-.88f*rib),vault);
                 if(u.y<-34)lit=V{.30f,.030f,.020f}*(1+.5f*wear);          // the red carpet
                 emit=lit*(open*(1-.4f*ss(.4f,1,abs(n.x))));base=V{.03f,.06f,.05f};}
+            else if(g.dockArt && id<34){
+                const P xy={dot(to,Entrance::side())-(int(id)-32)*Entrance::AD_OFFSET,
+                            dot(to,Entrance::top())+(id==32?29.f:16.f)};
+                if(id==32 && g.print){
+                    float incidence=max(.1f,abs(dot(d,n)));
+                    V ink=g.print->sample(.5f+xy.x/22,.5f-xy.y/(22.f*4/3),
+                                          dist*g.pixelAngle*768/(22*incidence));
+                    float wash=bell((xy.y+12)/6)*bell(xy.x/9);
+                    emit=ink*V{1.28f,1.f,.81f}*(open*(1.05f+wash)*(.93f+.17f*wear));
+                    metal=.12f;gloss=.43f;power=54;
+                }else emit=lockPrint(xy,id==32,wear)*(id==32?V{1.5f,.75f,.34f}:V{.78f,.77f,.68f})*open;
+            }
             else if(id<34){                                      // a poster: a sun, a sea and a strip where words would be
-                const P u={dot(to,Entrance::side())-(int(id)-32)*30.f,dot(to,Entrance::top())+(id==32?29.f:27.f)};const float sun=ss(4.6f,3.8f,len(u-P{0,4})),ray=ss(0,.35f,sinf(atan2f(u.x,u.y-4)*12))*ss(9,5,len(u-P{0,4}));
+                const P u={dot(to,Entrance::side())-(int(id)-32)*30.f,dot(to,Entrance::top())+(id==32?29.f:16.f)};const float sun=ss(4.6f,3.8f,len(u-P{0,4})),ray=ss(0,.35f,sinf(atan2f(u.x,u.y-4)*12))*ss(9,5,len(u-P{0,4}));
                 if(id!=32){emit=V{.62f,.050f,.030f}*(open*(.55f+.45f*abs(sinf(u.x*.9f)))*(.7f+.6f*ss(-20,16,u.y)));break;}       // a red hanging
                 V ink=mix(V{.10f,.86f,.44f},V{.72f,1,.40f},max(sun,.6f*ray));if(u.y<-4)ink=V{.05f,.36f,.27f}*(1+.5f*sinf(u.y*2.2f+sinf(u.x*.6f)));if(abs(u.y+9.5f)<1.3f)ink=V{.75f,.95f,.55f};
                 emit=ink*(1.15f*open);}
+            else if(id==35)emit=V{.92f,.71f,.36f}*(open*.95f);
             else if(id<40)emit=V{.86f,1,.34f}*(2.6f*open);
             else if(id==40)emit=V{.93f,1,.56f}*(4.6f*open);         // pale yellow with a breath of green
             else emit=V{1,.70f,.32f}*(1.1f+1.6f*open);
+            if(g.arrival>0){
+                if(id==16||id==20||id==22)emit+=V{.043f,.105f,.082f}*g.arrival;
+                if(id==13){
+                    // Only the recessed seals share the green dock light. The
+                    // outer lettering hoop has the same material ID.
+                    float depth=dot(to,Entrance::ahead());
+                    if(depth<0)emit+=V{.51f,1.f,.69f}*(g.arrival*open*3.8f*expf(depth/14));
+                }
+                if(id==16)emit*=1-.88f*g.arrival;
+                if(id==30)emit*=1-.85f*g.arrival;
+                if(id>=31&&id<40)emit*=1+g.arrival*1.7f;
+                if(id==40)emit=mix(emit,V{1.f,.81f,.34f}*(open*(4.8f+wear)),g.arrival);
+                if(id==15||id==16){
+                    float axial=dot(to,Entrance::ahead());
+                    float radius=sqrtf(max(0.f,far*far-axial*axial));
+                    // Spill from the inner seal across the raised bronze lip.
+                    emit+=V{.48f,1.f,.65f}*(g.arrival*open*1.6f*expf(-sq((radius-39)/6)-sq((axial-5)/14)));
+                }
+                if(id==14||id==3){
+                    float dx=dot(to,Entrance::side())-34,dy=dot(to,Entrance::top())-54;
+                    emit+=V{.22f,.62f,1}*(g.arrival*1.8f*bell((g.seconds-57.46f)*11)*bell(dx/9)*bell(dy/11));
+                }
+            }
+            if((id==30 || id==20 || id==16) && g.dockLight>0){
+                const float x=dot(to,Entrance::side()),y=dot(to,Entrance::top());
+                const float z=dot(to,Entrance::ahead());
+                // Reflected light breaks across the tile joints below the coffee panel.
+                const float pool=expf(-sq(x/16)-sq((y+46)/15)-sq((z+151)/60));
+                const float seam=ss(.01f,.06f,abs(fract((y+z)/7)-.5f));
+                emit+=V{.63f,1.f,.81f}*(pool*open*g.dockLight*(.6f+.4f*seam)*(.9f+.3f*wear));
+            }
+            // Approach relay controls the lamps, never visibility of the mesh.
+            emit*=g.stationPower;
             break;}
         case CLEARDOME:emit=V{.05f,.30f,.28f}*g.city;break;         // seen through too many panes to matter
         case GARDEN:{
@@ -384,6 +512,7 @@ struct Shader {
             static const V gas[]={{1,.50f,.09f},{1,.58f,.16f},{1,.24f,.62f},{.10f,1,.56f}},tube[]={{},{.06f,.92f,.50f},{1,.52f,.10f},{1,.10f,.035f},{1,.36f,.05f},{.52f,.40f,1},{1,.84f,.62f},{1,.66f,.22f}};
             const int ink=id/64;const float lone=!ink?3.4f:ink==6?1.75f:2.3f;
             emit=(ink?tube[ink%8]:gas[word])*(lone*on*(.72f+.28f*abs(dot(n,d))));base=V{.05f,.06f,.06f};gloss=.5f;power=70;
+            if(I.mesh->facadeScale>0)emit*=.62f*ss(240,175,dist/I.mesh->facadeScale);
             break;}
         case BOARD:{
             // The fronts the tubes stand on: glass lit from inside, or enamel that
@@ -418,14 +547,19 @@ struct Shader {
                 {.74f,1,.86f},{1,.64f,.26f},{1,.17f,.022f},{.95f,1,.56f},{.30f,1,.62f},{1,.12f,.05f},{1,.72f,.36f},{1,.56f,.20f}};
             static const float power_[]={3.0f,4.6f,2.6f,1,1.9f,4.0f,2.0f,.6f, 1.5f,1.7f,5.2f,4.2f,1.7f,1.7f,2.6f,.8f};
             emit=ink[id%16]*power_[id%16];
+            if(id==21)emit=V{.18f,.62f,1.f}*3.6f; // blue art dealer lettering
             if(id==10)emit*=.70f+.45f*field.n(p.x*.09f+g.seconds*.7f,p.y*.09f-g.seconds*1.9f);
             if(id<2)emit*=g.city;                            // street lamps and the lantern go on with the rest
             if(id==3)emit*=.72f*(.10f+.75f*sq(clamp(.5f+.5f*n.y))+.35f*powf(1-min(1.f,abs(dot(n,d))),2))*(.35f+.65f*ss(2,42,q.y));   // by its own lamp, from above
             base=V{.03f,.04f,.04f};gloss=.3f;power=50;
             break;}
         case SKIN:
+            if(id==2){                                                   // the eye: black, with a rim of gold
+                base={.012f,.011f,.010f};gloss=.9f;power=90;emit=V{.50f,.34f,.10f}*(.10f*powf(1-clamp(-dot(n,d)),2.f));break;}
             base=id?V{.52f,.36f,.27f}:mix(V{.23f,.060f,.055f},V{.40f,.17f,.10f},ss(-.1f,.5f,fbm3(q*.16f,3)));
             emit=(base+V{.02f,.02f,.01f})*V{1,.56f,.24f}*(1.5f*expf(-dot(p-g.at,p-g.at)/sq(38)));    // the window lights what lies across it
+            // Living skin: patches of it pale and darken, and its edges give a cold light of their own.
+            emit+=(base*V{1.05f,1.05f,.95f}+V{.030f,.095f,.098f}*powf(1-abs(dot(n,d)),1.6f))*(.55f+.45f*fbm3(V{q.x*.07f,q.y*.07f,q.z*.07f+g.seconds*.8f},3));
             gloss=.55f;power=30;n=bump(n,q,.7f,.07f);
             break;
         case STATUE:{
@@ -436,6 +570,16 @@ struct Shader {
             const float rake=clamp(dot(n,up_)),side=clamp(dot(n,fill)),gold=clamp(dot(n,lamp/sqrtf(r2)));
             emit=base*(V{1,.86f,.56f}*(6.5f*rake*sqrtf(rake)*expf(-max(0.f,p.y-World::PLINTH)/260))+V{.22f,.60f,.56f}*(1.5f*side*side)
                 +V{1,.52f,.17f}*((id?8.f:15.f)*gold/(1+r2/2600)))*(shown*(id?1.25f:1-.55f*ss(.1f,-.35f,drip)));
+            if(id && g.sculptureLight>0){
+                // Cool grazing lamps on either side of the plinth pick out relief.
+                emit*=.14f;
+                base=V{.115f,.16f,.17f}*(1+.2f*age);
+                const float left=clamp(dot(n,norm(V{-.87f,-.42f,.32f})));
+                const float right=clamp(dot(n,norm(V{.92f,-.32f,.21f})));
+                const float focus=ss(32,11,abs(p.x-World::COLOSSUS.x))*ss(41,15,abs(p.y-352));
+                emit+=(V{.45f,.78f,.86f}*sq(left)+V{.27f,.49f,.56f}*sq(right))*(.35f+.65f*focus)
+                    *(g.sculptureLight*g.city*ss(245,325,p.y));
+            }
             gloss=.3f;power=22;n=bump(n,q,.4f,id?.02f:.08f);
             break;}
         case PLATE:                                             // the skin of the airliner, dull after years
@@ -478,7 +622,7 @@ struct Shader {
             // Lamplight along the avenue.
             emit+=V{.62f,.42f,.17f}*(g.city*.30f*expf(-sq((q.x-World::HEART.x)/46))*ss(-330,-130,q.z)*(1-steep)*(.55f+.45f*bell((fract((q.z-World::HEART.y-258)/58+.5f)-.5f)*4)));
             break;}
-        case PANE:base=V{.02f,.03f,.03f};gloss=.5f;power=90;break;
+        case ARCADE_GLASS:case PANE:base=V{.02f,.03f,.03f};gloss=.5f;power=90;break;
         }
         if(dot(n,d)>0)n=norm(n-d*(1.02f*dot(n,d)));
         V eye=d*-1,from=p+flat*.03f,mirror=d-n*(2*dot(n,d));
@@ -529,6 +673,19 @@ struct Shader {
                 spec+=w*(.35f*powf(clamp(dot(mirror,l)),power*.6f)*(power+8)*.08f);
             }
         }
+        // A soft wash from the street and a cool rim from above. Test
+        // local shadowing so raised reliefs and pipe clamps read in silhouette.
+        if(I.mesh->facadeScale>0&&(m==BRONZE||m==BRASS||m==IRON)){
+            V l=norm(V{.48f,.81f,.35f});
+            float lit=clamp(dot(n,l));
+            V wash=V{.42f,.28f,.14f}*(g.city*(.3f+.7f*clamp(-n.y)));
+            color+=wash;
+            if(lit>0&&!scene.blocked(from,l,12)){
+                V blue=V{.31f,.64f,.74f}*g.city;
+                color+=blue*lit;
+                spec+=blue*(powf(clamp(dot(mirror,l)),power)*.8f);
+            }
+        }
         if(g.city>0&&(m==CITY||m==CONCRETE||m==SEABED||m==TUBE||m==PLATE||(m==BASALT&&g.lamp<=0&&g.key.x<=0))&&id!=1){
             // The bell is the brightest thing down here and models its neighbours.
             V to=V{World::HEART.x,170,World::HEART.y}-p;float l2=dot(to,to),c=clamp(.12f+.88f*dot(n,to)/sqrtf(l2));
@@ -547,7 +704,8 @@ struct Shader {
             const V to=g.at-p;const float l2=dot(to,to),r=sqrtf(l2);const V l=to/r;const float c=.12f+.88f*clamp(dot(n,l));
             const float on=dot(l*-1,g.beam),cone=.70f*ss(.950f,.985f,on)+.30f*ss(.35f,.98f,on)+.010f;
             if(l2<700*700&&dot(n,l)>0&&!scene.blocked(from,l,r-6)){
-                const V w=g.spot*(cone*c*150000/(l2+5200)*expf(-r/420));
+                const float meter=g.waterDepth>0 ? mix(.09f,1.f,ss(70,195,r)) : 1.f;
+                const V w=g.spot*(meter*g.beamPower*cone*c*150000/(l2+5200)*expf(-r/420));
                 color+=w;spec+=w*(powf(clamp(dot(mirror,l)),power)*(power+8)*.05f);
             }
         }
@@ -566,13 +724,16 @@ struct Shader {
         V result=base*color*(1-.85f*metal)+emit;
         if(leaf)result+=Scatter::LEAF*behind;
         if(metal>0||gloss>.3f){
-            V e=env(mirror);
-            if(depth==0&&metal>.5f){Hit h;h.t=60;if(scene.blocked(from,mirror,46))e=e*.25f+color*base*.5f;}
+            V e=reflected(from,mirror,flat,power,depth);
+            if(!g.reflections&&depth==0&&metal>.5f){Hit h;h.t=60;if(scene.blocked(from,mirror,46))e=e*.25f+color*base*.5f;}
             V f0=mix(V{.04f,.04f,.04f},base,metal);
             result+=(f0+(white-f0)*(fres*.7f))*(e*mix(.35f,1.f,open));
             result+=spec*mix(V{.05f,.05f,.05f},base,metal)*1.6f;
         }else{
-            result+=env(mirror)*(fres*gloss*2.0f*mix(.3f,1.f,open));
+            if(g.reflections&&(m==CITY||m==FACADE_GLASS)&&gloss>0){
+                float weight=mix(.0035f,1.f,powf(1-facing,5))*clamp(gloss/.08f);
+                result=mix(result,reflected(from,mirror,flat,400,depth),weight);
+            }else result+=env(mirror)*(fres*gloss*2.0f*mix(.3f,1.f,open));
             result+=spec*gloss*.5f;
         }
         return result;

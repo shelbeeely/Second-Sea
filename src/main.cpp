@@ -1,42 +1,4 @@
-#include "sky.h"
-#include "lighthouse.h"
-#include "sea.h"
-#include "abyss.h"
-#include "cetacean.h"
-#include "weather.h"
-#include "title.h"
-#include "bottle.h"
-#include "optics.h"
-#include "options.h"
-#include "storm.h"
-#include <omp.h>
-#include <unistd.h>
-#include <chrono>
-
-// One function per shot layer, in depth order. Nothing is cached between
-// frames, so any frame can be rendered alone.
-void Plate::draw(){
-    switch(c.shot){
-    case 2:abyss();whale(c.whales[0]);snow(900,1);break;
-    case 4:abyss();whale(c.whales[0]);focus(c.iris,300,1150,11*(1-c.near));snow(700,1-c.near);becomes();kindle();break;
-    case 6:split();kindle();break;
-    case 7:bottle();break;
-    }
-}
-// She sings, and it is the lamp that answers. Her iris has already turned into the lamp's glass,
-// of the same size and in the same place: see Rorqual::eye(). What is round it changes here,
-// in the few frames in which the flash comes up.
-void Plate::becomes(){
-    const int left=Cut::marks[5]-c.frame;const float k=ss(OVER+1,4,left);if(left>OVER)return;
-    Plate lamp(Cut::marks[1]-left,w,cache,false,oy!=0,true);lamp.split();
-    for(size_t i=0;i<img.size();i++)img[i]=mix(img[i],lamp.img[i],k);
-}
-// The flash: light from the middle of the lamp, bright there and faint at the edges of the frame.
-void Plate::kindle(){
-    if(c.kindle<.003f)return;
-    const V light=V{1,.60f,.26f}*c.kindle;
-    box(0,0,WIDTH,HEIGHT,[&](V& p,float x,float y){const float d=len(P{x-960,y-418});p+=light*(1.5f*expf(-sq(d/330))+.24f*expf(-sq(d/900)));});
-}
+#include "pipeline.h"
 int main(int argc,char** argv){
 #ifdef __AVX2__
     if(!__builtin_cpu_supports("avx2")){fprintf(stderr,"This renderer was built for AVX2. Rebuild it here with make -B ARCH=\n");return 4;}
@@ -50,7 +12,7 @@ int main(int argc,char** argv){
             Cut c(onClock(f));
             printf("{\"frame\":%d,\"seconds\":%.6f,\"shot\":\"%s\",\"local\":%.6f,"
                    "\"horizon\":%.3f,\"clouds_x\":%.3f,\"lamp_xy\":[%.3f,%.3f],\"power\":%.4f,\"rain\":%.4f,"
-                   "\"tower_scale\":%.4f,\"rotation\":%.5f,\"call\":%.5f,\"reply\":%.5f,\"sun_xy\":[%.3f,%.3f],\"sun_radius\":%.3f,\"mist_clearance\":%.4f,\"fade\":%.4f,\"storm\":%.4f,\"whales\":[",f,f/float(FPS),Cut::names[c.opens?1:c.shot],c.opens?c.beat-6:(c.frame-Cut::marks[c.shot])/float(FPS),c.horizon,c.skyX+c.local*5,c.lamp.x,c.lamp.y,c.power,c.rain,c.size,c.turn,c.flash,c.answer,c.sun.x,c.sun.y,c.radius,c.clear,c.fade(),stormlight(c.beat));
+                   "\"tower_scale\":%.4f,\"rotation\":%.5f,\"call\":%.5f,\"reply\":%.5f,\"sun_xy\":[%.3f,%.3f],\"sun_radius\":%.3f,\"mist_clearance\":%.4f,\"fade\":%.4f,\"storm\":%.4f,\"whales\":[",f,f/float(FPS),c.name(),c.opens?c.beat-6:(c.frame-Cut::marks[c.shot])/float(FPS),c.horizon,c.skyX+c.local*5,c.lamp.x,c.lamp.y,c.power,c.rain,c.size,c.turn,c.flash,c.answer,c.sun.x,c.sun.y,c.radius,c.clear,c.fade(),stormlight(c.beat));
             for(size_t i=0;i<c.whales.size();i++){
                 Whale a=c.whales[i];
                 printf("%s{\"nose\":[%.3f,%.3f],\"length\":%.3f,\"pitch\":%.5f,\"phase\":%.5f}",i?",":"",a.nose.x,a.nose.y,a.length,a.pitch,a.phase);

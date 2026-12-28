@@ -2,6 +2,7 @@
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 import hashlib
+import math
 import json
 import os
 from pathlib import Path
@@ -162,7 +163,45 @@ def width_arg(value):
     return w
 
 
-def render(first, end, width, internal, out, still=False, pixel=False):
+def ride_edit(config):
+    prod = config.get("production", {})
+    if "ride" not in prod:
+        return None
+    start = prod.get("start", 0)
+    length = math.ceil(config["keys"][-1]["time"] * FPS)
+    if not 360 <= start < 1188 or length < 1 or prod.get("mode") != "city":
+        raise ValueError("Invalid ride edit")
+    return start, length
+
+
+def score_graph(first, end, edit=None):
+    """Conform the score once before trimming so partial exports stay in sync."""
+    prefix = "[1:a]"
+    if edit:
+        start, length = edit
+        tempo = (1188 - start) / length
+        filters = []
+        while tempo < .5:
+            filters.append("atempo=0.5")
+            tempo *= 2
+        while tempo > 2:
+            filters.append("atempo=2")
+            tempo /= 2
+        filters.append(f"atempo={tempo:.12f}")
+        a, b, n = start * 2000, 1188 * 2000, length * 2000
+        fade = min(480, n // 2)
+        prefix = (
+            "[1:a]asplit=3[open][ride][tail];"
+            f"[open]atrim=end_sample={a},afade=t=out:ss={a-fade}:ns={fade}[pre];"
+            f"[ride]atrim=start_sample={a}:end_sample={b},asetpts=PTS-STARTPTS,"
+            f"{','.join(filters)},apad=whole_len={n},atrim=end_sample={n},asetpts=N/SR/TB,"
+            f"afade=t=in:ns={fade},afade=t=out:ss={n-fade}:ns={fade}[mid];"
+            f"[tail]atrim=start_sample={b},asetpts=PTS-STARTPTS,afade=t=in:ns={fade}[post];"
+            "[pre][mid][post]concat=n=3:v=0:a=1[extended];[extended]")
+    return prefix + f"atrim=start_sample={first*2000}:end_sample={end*2000},asetpts=PTS-STARTPTS[a]"
+
+
+def render(first, end, width, internal, out, still=False, pixel=False, shot=None, edit=None, score=None, input_fps=FPS, timing=None, shot_offset=0):
     """Write directly to the encoder. Never stage a sequence of input images."""
     out.parent.mkdir(parents=True, exist_ok=True)
     height = round(width * 1080 / 2424) if pixel else width * 816 // 1920
@@ -170,7 +209,7 @@ def render(first, end, width, internal, out, still=False, pixel=False):
     size = f"{internal}x{internal_height}"
     resize = f"scale={width}:{height}:flags=lanczos+accurate_rnd,format=rgb24"
     command = ["ffmpeg", "-nostdin", "-v", "error", "-y", "-f", "rawvideo",
-               "-pix_fmt", "rgb24", "-s", size, "-framerate", str(FPS), "-i", "pipe:0"]
+               "-pix_fmt", "rgb24", "-s", size, "-framerate", str(input_fps), "-i", "pipe:0"]
     if still:
         command += ["-vf", resize, "-frames:v", "1", "-threads", "1", "-update", "1", str(out)]
     else:
@@ -180,9 +219,10 @@ def render(first, end, width, internal, out, still=False, pixel=False):
         rate = 14*(width/1920)**1.7
         graph = (f"[0:v]{resize},split=2[scene][checks];"
                  "[scene]scale=in_range=pc:out_range=tv:out_color_matrix=bt709,format=yuv420p[film];"
-                 f"[1:a]atrim=start_sample={first*2000}:end_sample={end*2000},asetpts=PTS-STARTPTS[a]")
-        command += ["-i", str(BUILD/"score.wav"), "-filter_complex_threads", "2",
+                 + score_graph(first, end, edit))
+        command += ["-i", str(score or BUILD/"score.wav"), "-filter_complex_threads", "2",
                     "-filter_complex", graph, "-map", "[film]", "-map", "[a]",
+                    *(timing.mux_args() + ["-fps_mode:v", "passthrough"] if timing else []),
                     "-c:v", "libx264", "-threads", "5", "-crf", "16", "-preset", "medium",
                     "-maxrate", f"{rate:.1f}M", "-bufsize", f"{rate*11/7:.1f}M", "-colorspace", "bt709",
                     "-color_primaries", "bt709", "-color_trc", "bt709", "-c:a", "aac",
@@ -191,6 +231,8 @@ def render(first, end, width, internal, out, still=False, pixel=False):
                     str(out), "-map", "[checks]", "-c:v", "rawvideo", "-threads", "1",
                     "-f", "framehash", "-hash", "sha256", str(out.with_suffix(".frames"))]
     args = [str(RENDERER), str(CACHE), str(internal)] + (["--shape", "pixel"] if pixel else []) + [str(i) for i in range(first, end)]
+    if shot is not None:
+        args = ["build/director", str(shot), "raw", str(first+shot_offset), str(end+shot_offset), str(internal)]
     with sp.Popen(args, stdout=sp.PIPE) as renderer:
         try:
             run(*command, stdin=renderer.stdout)
@@ -209,16 +251,17 @@ def cli():
     inspect.add_argument("frame", type=checked_index)
     for mode in ("movie", "frame"):
         job = sub.add_parser(mode)
+        job.add_argument("--shot", type=Path, help="Use a production director JSON with absolute film frames")
         job.add_argument("--width", type=width_arg, default=1920, help="Output width")
         job.add_argument("--internal", type=width_arg, help="Supersampling width. Defaults to 2560 at 1920")
         job.add_argument("-o", "--output", type=Path)
         job.add_argument("--shape", choices=("cinema", "pixel"), default="cinema",
                          help="Use the native 2424:1080 Pixel 10 frame instead of the cinema frame")
         if mode == "frame":
-            job.add_argument("frame", type=checked_index)
+            job.add_argument("frame", type=int)
         else:
-            job.add_argument("--start", type=checked_index, default=0, help="First included frame")
-            job.add_argument("--end", type=int, default=FRAMES, help="First excluded frame")
+            job.add_argument("--start", type=int, default=0, help="First included frame")
+            job.add_argument("--end", type=int, help="First excluded frame")
     args = parser.parse_args()
     if args.command == "inspect":
         run("make", "-s", RENDERER, stdout=sp.DEVNULL)
@@ -230,14 +273,39 @@ def cli():
         return
     scale = args.internal or (2560 if args.width == 1920 else args.width)
     still = args.command == "frame"
-    first, end = (args.frame, args.frame+1) if still else (args.start, args.end)
-    if not first < end <= FRAMES:
-        parser.error(f"Choose an end after the first frame, up to {FRAMES}")
+    config = json.loads(args.shot.read_text()) if args.shot else {}
+    edit = ride_edit(config)
+    limit = sum(edit) + FRAMES - 1188 if edit else FRAMES
+    journey = None
+    if edit and "boarding" in config["production"]["ride"]:
+        from director.delivery import Cut
+        view = config["production"]["ride"]["view"]
+        journey = Cut("extended" if view == "film" else "bathysphere", args.shot)
+        limit = journey.frames
+    first, end = (args.frame, args.frame+1) if still else (args.start, limit if args.end is None else args.end)
+    if not 0 <= first < end <= limit:
+        parser.error(f"Choose a valid frame range up to {limit} exclusive")
     out = args.output or BUILD / (f"frame-{first:04d}.png" if still else "The-Second-Sea.mp4")
     if out.suffix.lower() != (".png" if still else ".mp4"):
         parser.error("Use a .png for a frame or .mp4 for a movie")
+    if args.shot:
+        production = config.get("production", {})
+        if args.shape != "cinema" or production.get("mode") not in ("film", "city", "match"):
+            parser.error("--shot needs cinema framing and production mode film, match or city")
+        origin = production.get("start", 0)
+        if production["mode"] == "match" and end > 360:
+            parser.error("match supports frames 0 through 359")
+        if not edit and (first < origin or (production["mode"] == "city" and (first < 360 or (end > 1188 and not production.get("composite"))))):
+            parser.error("choose valid production frames (isolated city supports 360 through 1187)")
+        run("make", "-s", "director")
     bake()
-    render(first, end, args.width, scale, out, still, args.shape == "pixel")
+    if journey:
+        if not still:
+            journey.conform(speakers_only=True)
+        render(first, end, args.width, scale, out, still, shot=args.shot,
+               score=journey.audio/"score.wav", shot_offset=journey.offset)
+    else:
+        render(first, end, args.width, scale, out, still, args.shape == "pixel", args.shot, edit)
 
 
 if __name__ == "__main__":

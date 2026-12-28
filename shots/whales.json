@@ -1,0 +1,9 @@
+{
+  "production": {"mode": "city", "start": 960, "composite": false},
+  "fps": 24,
+  "render": {"width": 960, "height": 408},
+  "keys": [
+    {"time": 0, "position": [-635, 463, 70], "target": [-635, 445, -440], "fov": 29},
+    {"time": 3, "position": [-340, 400, -75], "target": [-270, 460, -440], "fov": 31}
+  ]
+}

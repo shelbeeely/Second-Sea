@@ -170,17 +170,23 @@ struct Murk {
     }
 };
 
-void Plate::skyline(){
-    if(c.shot<6||c.line>HEIGHT+90)return;
+void Plate::addSkyline(Scene& streets)const{
     const World& built=town();
-    Scene streets;
     streets.all.push_back(Instance::turned(built.city));
     streets.all.push_back(Instance::turned(built.spire,World::SPIRE));
     sights().far(streets.all,built);sights().put(streets.all,c.t);
+    if(dressCity)dressCity(streets);
+}
+
+void Plate::skyline(const Scene* directed){
+    if(c.shot<6||c.line>HEIGHT+90)return;
+    Scene streets;
+    if(directed)streets=*directed;
+    addSkyline(streets);
     Rig g=rig;g.under=true;g.lamp=0;g.gate=0;g.dir={0,1,0};g.key={};
     g.zenith=V{.004f,.020f,.030f};g.ground=V{.006f,.120f,.055f}*c.city;g.city=c.city;g.song=c.flash;g.neon=c.neon;
     // The bathysphere is drawn with the lighthouse, but its light falls on the city too.
-    if(c.shot==6){const Dive d(c.t);g.spot=d.glow()*3.4f;g.beam=d.beam;g.at=d.head+Dive::CITY;}
+    if(c.shot==6){const Dive& d=dive;g.spot=d.glow()*(3.4f*(1-g.arrival));g.beam=d.beam;g.at=d.head+Dive::CITY;}
     const float lift=1.45f;                // the wide needs more light to read
     g.city*=lift;
     // While the walls come in, the lens draws back much further than one could see in this water.
@@ -190,20 +196,23 @@ void Plate::skyline(){
     murk.day=day;murk.lights();
     fore.assign(img.size(),0);hid.assign(img.size(),0);
     const float among=c.whales.size()>1?c.whales[1].among:0;
-    const int spp=5;
+    const int spp=citySamples;
     int first=max(0,int((c.line-(c.held?90:24))*s));
     vector<int> surface(w,0);
     for(int i=0;i<w;i++)surface[i]=max(0,int(lap((i+.5f)*px)*s)-1);
+    g.pixelAngle=px/c.town.F;
+    const bool bubbles=g.bubblePower>0 && g.dockTime>62 && g.arrival>.1f;
+    vector<float> dockDepth(bubbles?img.size():0);
     vector<V> lamps(img.size());
     for(int j=first;j<h;j++)for(int i=0;i<w;i++){
         if(j<surface[i])continue;
         V light;
         uint32_t cell=hash32(i*73856093u^j*19349663u);
-        float jitter=rnd(cell+c.frame*7717u),reach=0,through;
+        float jitter=rnd(cell+c.frame*7717u),reach=0,shaftReach=0,through;
         for(int k=0;k<spp;k++){
             float jx=fract(rnd(cell)+.7548777f*(k+1)),jy=fract(rnd(cell+7)+.5698403f*(k+1));
             V d=c.town.ray((i+jx)*px,(j+jy)*px);Hit hit;
-            if(!streets.nearest(c.town.eye,d,hit)){reach+=3600;continue;}
+            if(!streets.nearest(c.town.eye,d,hit)){reach+=3600;shaftReach+=3600;continue;}
             // The mountain is drawn after the city, as part of the coast. What stands well
             // south of it, Hephaestus most of all, is in front of it. She goes behind that
             // too, and behind every name in neon, so that they shine before her dark side.
@@ -211,20 +220,85 @@ void Plate::skyline(){
             if(name||c.town.eye.z+d.z*hit.t>-440)fore[size_t(j)*w+i]+=1.f/spp;
             if(name||c.town.eye.z+d.z*hit.t>among)hid[size_t(j)*w+i]+=1.f/spp;
             Shader sh{streets,g,cell+k*977u,0};
-            V col=sh.shade(c.town.eye,d,hit,1)*expf(-hit.t*murk.sigma*.85f);
+            V col;
+            float opaque=hit.t;
+            if(!animalHit||!animalHit(m,hit,d,col))col=sh.shade(c.town.eye,d,hit,1,&opaque);
+            shaftReach+=opaque;
+            col*=expf(-hit.t*murk.sigma*.85f);
+            // Long sightlines lose warm detail first. Keep the near glass clear.
+            if(g.waterDepth>0){
+                const float path=max(0.f,hit.t-110)*g.waterDepth;
+                // Brighter upper water scatters the distant skyline behind the rock.
+                const float veil=ss(335,530,c.town.eye.y)*ss(110,450,c.town.eye.z)*ss(900,650,c.town.eye.z);
+                const float scatter=veil*(1-expf(-max(0.f,path-160)*.0036f));
+                col=mix(col,V{.065f,.29f,.32f}*(.65f+.35f*ss(-.35f,.10f,d.y)),scatter);
+                col=col*V{expf(-path*.00068f),expf(-path*.00019f),expf(-path*.00008f)};
+            }
             float peak=max({col.x,col.y,col.z});col*=min(1.f,5/(peak+1e-5f));
             light+=col;reach+=hit.t;
         }
         const V d=c.town.ray((i+.5f)*px,(j+.5f)*px);
+        if(bubbles)dockDepth[j*w+i]=shaftReach*dot(d,c.town.fwd)/spp;
         lamps[size_t(j)*w+i]=light/spp;pix(i,j)=light/spp+murk.along(c.town.eye,d,reach/spp,through,jitter);
+        if(g.waterDepth>0){
+            // Integrate a vertical shaft of scattered light behind the gallery.
+            // Stop at the first opaque surface to keep the bridge in silhouette.
+            const V delta=V{-285,0,-300}-c.town.eye;
+            const float h2=max(.001f,d.x*d.x+d.z*d.z);
+            const float along=min(shaftReach/spp,max(0.f,(delta.x*d.x+delta.z*d.z)/h2));
+            const float radial=sq(delta.x-along*d.x)+sq(delta.z-along*d.z);
+            const float height=c.town.eye.y+along*d.y;
+            const float shaft=expf(-radial/5200)*ss(85,235,along)*ss(680,290,along)
+                *ss(110,390,height)*g.waterDepth;
+            pix(i,j)+=V{.06f,.24f,.22f}*(shaft*g.galleryLight);
+            float haze=1-expf(-max(0.f,reach/spp-130)*.0007f*g.waterDepth);
+            pix(i,j)+=mix(V{.009f,.064f,.085f},V{.029f,.18f,.185f},ss(900,650,c.town.eye.z))*(haze*day*ss(-.8f,.14f,d.y));
+        }
+    }
+    // Independent rising streams along both jambs. Keep their paths fixed in
+    // world space, and test each pixel against the visible opaque surface.
+    if(bubbles){
+        const float t=g.dockTime, strength=g.bubblePower*ss(62,65,t);
+        for(int i=0;i<1600;i++){
+            uint32_t seed=hash32(27391u+i);
+            float radius=.07f+.42f*sq(rnd(seed+1));
+            float phase=fract(rnd(seed+2)+t*(5.f+radius*18.f)/94.f);
+            float y=-58+94*phase;
+            float x=(i%2?1:-1)*(13+17*rnd(seed+3)+1.6f*sinf(y*.2f+6*rnd(seed+4)+t));
+            float z=-148+38*rnd(seed+5)+1.1f*cosf(.27f*y+t);
+            V point=Dive::CITY+Entrance::place(x,y,z);
+            V local=c.town.local(point-c.town.eye);
+            if(local.z<4)continue;
+            P center=c.town.project(point)*s;
+            float r=c.town.F*s*radius/local.z, bound=r+1;
+            float fade=strength*ss(0,.09f,phase)*ss(1,.85f,phase)*ss(4,15,local.z);
+            for(int j=max(first,int(center.y-bound));j<=min(h-1,int(center.y+bound));j++)
+                for(int k=max(0,int(center.x-bound));k<=min(w-1,int(center.x+bound));k++){
+                    if(j<surface[k] || local.z>dockDepth[j*w+k])continue;
+                    float dx=k+.5f-center.x,dy=j+.5f-center.y;
+                    float dist=sqrtf(dx*dx+dy*dy);
+                    float edge=bell((dist-r)/max(.56f,.17f*r));
+                    float glint=bell((dx+.32f*r)/max(.6f,.28f*r))*bell((dy+.66f*r)/max(.6f,.24f*r));
+                    float alpha=clamp(fade*min(1.f,r*r));
+                    V& bg=pix(k,j);
+                    bg=bg*(1-.19f*alpha*ss(r+.45f,r-.45f,dist))
+                       +V{.55f,.89f,1.f}*(alpha*(.33f*edge+1.7f*glint));
+                }
+        }
     }
     // Forward scattering: each lamp blooms into the water around it.
     Pyramid soft;soft.build(lamps,w,h,s,8);
+    // Keep short-range highlights from filling in shadow detail.
+    float scatter = 1-.7f*g.arrival;
+    if(g.sculptureLight>0){
+        const V delta=c.town.eye-World::COLOSSUS-V{0,352,0};
+        scatter*=1-.78f*ss(380,160,sqrtf(dot(delta,delta)))*clamp(g.sculptureLight);
+    }
     for(int j=first;j<h;j++)for(int i=0;i<w;i++){
         if(j<surface[i])continue;
         float x=(i+.5f)*px,y=(j+.5f)*px;
         V halo=soft.tap(3,x,y)*.26f+soft.tap(4,x,y)*.28f+soft.tap(5,x,y)*.30f+soft.tap(6,x,y)*.34f+soft.tap(7,x,y)*.28f;
-        pix(i,j)+=halo;
+        pix(i,j)+=halo*scatter;
     }
     // Last light from the surface.
     const P source={c.lamp.x+140,c.line-760};const float y0=c.line;

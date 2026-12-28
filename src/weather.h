@@ -31,7 +31,7 @@ void Plate::rain(){
         }else{
             if(x< -72||x>WIDTH+120||y< -5||y>HEIGHT+106)continue;
             P movement={d.vel.x*mag-(x-960)*d.vel.y/z,-d.vel.z*mag-(y-horizon)*d.vel.y/z};
-            P a={x,y},b=a-movement*.0191f;
+            P a={x,y},b=a-movement*(.0191f*shutterScale);
             line(a,b,.34f+r*.62f+near*.85f,tint,alpha*(1-.62f*near),true,.55f);
         }
     }

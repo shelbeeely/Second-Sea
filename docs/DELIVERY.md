@@ -1,0 +1,150 @@
+# Trailer delivery
+
+[Back to the project](../README.md) · [Render film](https://github.com/shelbeeely/Second-Sea/actions/workflows/render.yml) · [Workflow source](../.github/workflows/render.yml)
+
+## Choose a render
+
+Choose the camera and edit independently of the quality preset.
+
+| Cut | View | Runtime at 24 fps |
+|---|---|---|
+| `extended` (default) | Wide lighthouse and city camera from boarding through the station lift | 157.29 s · 3,775 frames |
+| `bathysphere` | Boarding, enclosed descent, projector, city and station lift | 157.29 s · 3,775 frames |
+
+Both use [the arrival route](../shots/arrival.json). Frame 1,704 marks the projector blackout in both cuts. Switching views preserves the presentation time, vehicle pose and soundtrack. The city section keeps the same music sync. A filtered loop from the opening score covers the enclosed ride. The archive remains on `original-cut`. The standard 63-second edit remains available locally. CI uses the procedural entrance when the private OBJ is absent. See [gameplay comparison](DIRECTOR.md#passenger-viewport) for the local review process.
+Pushes to `main` default to `fast`. A commit subject starting with `[pixel24]`, `[pixel60]` or `[pixelvfr]` selects that preset instead. Pushes for different presets can run together. A newer push for the same preset replaces its earlier run. Pull requests render proofs. Changes confined to Markdown and `review/` skip automatic runs.
+
+**Run full tests** defaults to off for manual renders. Enable it to require the [regression workflow](../.github/workflows/test.yml) before packaging. Pushes and pull requests select the suite for changes to engine or director code, Python scripts, tests, build files, dependencies, the inspector template or workflows. Shot-only edits skip it. If the previous revision is unavailable in the shallow checkout, automatic runs include the suite.
+
+The suite runs once alongside the frame workers and reuses their bake. It covers both delivery plans, C++ and Python checks, and native 60 fps motion. A failed requested suite blocks packaging. Every movie still goes through frame, timing, stream and duration checks, plus HDR metadata and variable timestamp checks where applicable.
+
+| Quality | Output | Internal render |
+|---|---|---|
+| `proofs` | Twelve PNGs, and no film | 1280 × 544 |
+| `fast` | The whole film at 1280 × 544. The usual choice | 1280 × 544 |
+| `master` | The whole film at 1920 × 816 | 2560 × 1088 |
+| `uhd` | The whole film at 3840 × 1632 | 3840 × 1632 |
+| `all` | Eight files: the whole film in four sizes, each as an `.mp4` and for a home cinema | 3840 × 1632 |
+| `pixel24` | Pixel 10 HDR at 2424 × 1080, 24 fps | 4848 × 2060 |
+| `pixel60` | Pixel 10 HDR at 2424 × 1080, native 60 fps | 3640 × 1547 |
+| `pixelvfr` | Native variable 24/60/120 fps HDR | 2560 × 1088 |
+
+### Passenger timing
+
+Use `SECOND_SEA_CUT=bathysphere python3 deliver.py fast` after the normal build and bake. The cut begins on the approach to the open cabin in 36692.mp4 and omits the loading screen and ends after the station lift. Cue times below are estimates from sampled gameplay. The interior is a procedural timing study.
+
+| Passenger clock | Capture | Event |
+|---|---|---|
+| 0:00 | 3:19.3 | Enter the cabin |
+| 0:05 | 3:24.3 | Gate and departure |
+| 0:06.7 | 3:26 | Bubbles and descending shaft |
+| 0:23.5 | 3:42.8 | Projector covers the window |
+| 0:25.5 | 3:44.8 | First of eight slides |
+| 1:11 | 4:30.3 | Resume the exterior shot at its original time zero |
+| 2:23.29 | 5:42.59 → 5:55 | Dark lock, skip the loading screen |
+| 2:25.69 | 5:57.4 | Begin the rise |
+| 2:31.29 | 6:03 | Pass the twin lamps |
+| 2:36.49 | 6:08.2 | Settle at the platform |
+| 2:37.29 | 6:09 | End of both views |
+
+Edit `production.ride.ascent` in arrival.json. The lift occupies `seconds` whole seconds. `rise` and `settle` are seconds after the dark lock. The estimated `height` of 35 city units is 3.5 m. The exterior camera travels between `wideFrom` and `wideTo` looking at `wideAim`. The passenger view uses a procedural insert with wet glass, a lamp wall and platform. It respects the optional port mask. A filtered score bed accompanies the lift while the preceding music stays in sync.
+
+Run `python3 director/import_projector.py /path/to/36692.mp4` to extract the eight stills under ignored `local-assets/projector/`. Without them the director generates skyline graphics. No capture audio is imported. Edit the cues in `production.ride.boarding` in arrival.json. Duration is in whole seconds. If changing it, shift the exterior PixelVFR cues by the same amount. The director session clock uses −71 through 0 for boarding and projection. The wide camera samples the lighthouse shot from `wideStart` to frame 612. The vehicle leaves the lock at `shaft` and curves toward the first city position with the Z offset controlled by `arc` in city units. Raw delivery starts at frame −1092 to preserve the existing frame 612 splice. For example, `build/director shots/arrival.json raw -1092 612 480` streams the 71-second opening in RGB24 at 480×204.
+
+### PixelVFR
+
+Choose `pixelvfr` in Render film for either cut. The output is `The-Second-Sea-Pixel-VFR.mp4`, a 2424 × 1080 HEVC Main 10 HDR10 movie with one compensated phone-speaker track (24-bit stereo FLAC at 48 kHz).
+
+Edit [pixelvfr.json](../shots/pixelvfr.json) without recompiling. Both cuts read the same `journey` list of up to 64 cues. Start times are seconds from the beginning of that cut. Start at zero and switch on a whole frame of the preceding cadence. Use 24, 60 or 120 fps. The final cue must fill the remaining duration exactly. The legacy list supports local renders without a named cut.
+
+The shared schedule renders 7,717 pictures per view, with 60 fps during launch, 24 fps through projection and 60 or 120 fps through the main city movement before the 24 fps dock approach. The director samples the scene at every presentation tick and scales rain streak exposure with frame duration. Physics still uses the existing bake. There is no optical flow or automatic motion analysis.
+
+The lossless parts carry pictures in sequence. PixelVFR converts their full-range RGB directly to HDR10 PQ, checks decoded RGB hashes during encoding and verifies every final packet timestamp and duration on a 120 Hz clock. It skips the intermediate H.264/AAC movie, contact sheet and extra audio exports. The shared bake still produces surround for tests. Render workers skip the baked audio download. The smaller internal image reduces supersampling, so inspect fine lettering and railings for shimmer. The audio timeline stays continuous. Rebuild all parts after editing cues. Test sustained 120 fps decoding, frame pacing and power use on the target phone before treating this as a delivery master.
+
+```sh
+python3 director/trailer.py
+SECOND_SEA_CUT=extended python3 deliver.py pixelvfr --plan
+SECOND_SEA_CUT=extended python3 deliver.py pixelvfr
+```
+
+### Native Pixel60
+
+The edit and audio cues remain on the 24 fps authoring timeline. For each half-open job interval, convert both endpoints to 60 Hz ticks with ceiling division. Adjacent jobs share the same boundary. The extended cut renders 6,678 frames and the passenger cut renders 4,338. The last picture extends 1/120 second beyond the soundtrack because both cuts contain an odd number of 24 fps ticks.
+
+The director renders each tick directly. Its camera, lighting and procedural animation use fractional time. The existing ocean and buoy bakes supply adjacent physics states, with rain advanced using its velocity. The solver still runs at the original cadence. The HDR encoder rejects a 24 fps input for Pixel60. Render artifacts from older interpolated runs cannot be mixed with these jobs.
+
+`all` draws every frame once, in 4K, and makes the other sizes from that:
+
+| Size | `.mp4`, plays everywhere | `.mkv`, for a home cinema |
+|---|---|---|
+| 4K · 3840 × 1632 | Stereo and 5.1, to be chosen in the player | Dolby Digital 5.1, DTS 5.0 and stereo, to be chosen in the player |
+| 1440p · 2560 × 1088 | The same two | The same three |
+| 1080p · 1920 × 816 | The same two | The same three |
+| 720p · 1280 × 544 | The same two | The same three |
+
+The two files of a size show the very same pictures. The 5.1 mix is a mix of its own, not stereo spread out: the sea is all round the listener until the bottle closes over it. DTS is in 5.0 because the free encoder spoils the subwoofer channel. The front speakers have that sound instead, and a receiver sends it on to the subwoofer. `theatre()` in [deliver.py](../deliver.py) has the details. DTS-HD, DTS:X and Dolby Atmos cannot be made with free tools.
+
+## Choosing the sound
+
+Each standard MP4 has two sound tracks, and whoever is watching picks one in the player's menu for audio:
+
+| Track | For |
+|---|---|
+| **Stereo** | Any speakers and headphones. It is the one that is on at first |
+| **5.1 Surround** | Spatial Audio on a phone, or six speakers |
+
+In VLC the menu is **Audio → Audio track**. A player without such a menu, like most web browsers, plays the stereo track. A website that takes an upload may keep only one of the two.
+
+## Spatial Audio on a Pixel phone
+
+The phone turns the 5.1 track into a room round the listener.
+
+| Earbuds | What the phone does with it |
+|---|---|
+| Pixel Buds 2a | Spatial Audio without head tracking, which Google calls stereo Spatial Audio |
+| Pixel Buds Pro, Pixel Buds Pro 2 | Spatial Audio, and with head tracking the sound stays with the screen when the head turns |
+
+Both need a Pixel 6, Pixel 6 Pro or newer. Switch it on under **Settings → Connected devices →** the earbuds **→ Spatial Audio**. **Head tracking** is a switch of its own there, and is off at first. [Google's page](https://support.google.com/googlepixelbuds/answer/12921041) has the details.
+
+Then choose **5.1 Surround** in the player. Apps built on Android's own player take that track by themselves while Spatial Audio is on. The app has to pass 5.1 on to the phone. Google names streaming apps such as YouTube for this and says nothing about files of one's own, so not every player may do it. None of this has been tried on a phone yet.
+
+## Versions for a Samsung TV and a Pixel 10
+
+Of these two device targets, Actions currently supports only the Pixel 10. They use static HDR10 metadata. Full-length validation and physical playback checks remain open. The table describes delivery targets. Native 60 fps rendering is still planned.
+
+| | Samsung TV | Pixel 10 |
+|---|---|---|
+| Picture | 3840 × 2160, of which the film fills 3840 × 1608 | 2424 × 1080. Drawn larger and scaled down: at 24 fps from 4848 × 2060, at 60 fps from 3640 × 1547 |
+| Shape | 2.39:1, 12 lines trimmed at the top and at the bottom | 2.2444:1. The director frame is center-cropped horizontally before resizing |
+| Frame rate | 24 and 60, 180° shutter | Native 24, 60 or variable 24/60/120 fps |
+| Video | HEVC Main 10, HDR10, CRF 14–16, peak 50 Mbps | HEVC Main 10, HDR10, CRF 14–16, peak 45 Mbps |
+| Colour | P3 within BT.2020, PQ, 300 nits | P3 within BT.2020, PQ, 2,000 nits |
+| Sound tracks | Soundbar in FLAC 24/48, the same in AAC, Stereo, 5.1 in Dolby Digital | Compensated phone speakers in FLAC 24/48, headphones in FLAC 24/48, 5.1 AAC-LC 48 kHz for Android Spatial Audio |
+| File | `.mkv` | `.mp4` |
+
+The planned presets are `tv24`, `tv60`, `archive` (12-bit 4:4:4 PQ), `tv-test` and `pixel-test`. Use the playback notes below when testing on hardware.
+
+### Playing the TV file
+
+1. Copy the `.mkv` to a USB stick formatted as exFAT or NTFS, and put it into the TV.
+2. On the TV, choose the picture mode **Filmmaker** or **Movie**.
+3. Switch motion smoothing off, for 24 and for 60 fps. Samsung calls it **Auto Motion Plus** or **Picture Clarity**. Otherwise the TV invents pictures of its own, and the difference between the two rates is lost.
+4. Set the digital sound output to **PCM** for the Soundbar track, and switch off any 3D or surround mode on the bar. That track already holds its own.
+5. Pick the sound track in the player's menu. If the FLAC track is silent, take the AAC one.
+
+### Playing the Pixel file
+
+1. Open the `.mp4` in VLC, and hold the phone sideways, full screen.
+2. Switch **Smooth Display** on. For the brightest highlights switch adaptive brightness off and turn the brightness up.
+3. PixelVFR uses the phone speakers mix. For Pixel24 and Pixel60 choose among **Phone speakers**, **Headphones**, or **5.1** with Pixel Buds and [Spatial Audio](#spatial-audio-on-a-pixel-phone).
+4. If the picture looks flat and grey, the player has turned HDR into ordinary video. Try another player.
+
+These are settings to try. Nobody here has tested them on the devices. The names in the menus differ between Samsung's model years.
+
+## Local packages and checksums
+
+The workflow keeps movie artifacts or a proof ZIP for 30 days. For local director movies, follow [the director commands](DIRECTOR.md). The legacy source inspector and cue list use the 63-second clock and are excluded from director packages.
+
+For a legacy local package run `make test && python3 deliver.py fast`. Package contents vary by preset. It writes the video, the disclaimer, a contact sheet, a pre-encode hash for every frame, the source inspector, twelve separately rendered PNGs, the WAVs in stereo and 5.1, cue list, tool versions and checksums to `build/delivery/`. With `proofs` there is no video, contact sheet or list of hashes. Each success replaces the previous package. To spread a render over your own machines, see the notes at the top of [deliver.py](../deliver.py).
+
+To check a download, compare its `sha256sum` with the one in the run summary. To check a local package, run `sha256sum -c SHA256SUMS` inside `build/delivery/`.

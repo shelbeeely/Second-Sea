@@ -1,0 +1,21 @@
+{
+  "legacy": [
+    {"start": 0, "fps": 24},
+    {"start": 10.5, "fps": 60},
+    {"start": 15, "fps": 120},
+    {"start": 18, "fps": 60},
+    {"start": 55, "fps": 24}
+  ],
+  "journey": [
+    {"start": 0, "fps": 60},
+    {"start": 23.5, "fps": 24},
+    {"start": 74, "fps": 60},
+    {"start": 95.5, "fps": 120},
+    {"start": 99, "fps": 60},
+    {"start": 104, "fps": 120},
+    {"start": 107.5, "fps": 60},
+    {"start": 113, "fps": 120},
+    {"start": 119.5, "fps": 60},
+    {"start": 137.5, "fps": 24}
+  ]
+}

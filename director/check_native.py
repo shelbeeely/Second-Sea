@@ -1,0 +1,36 @@
+"""Smoke-test the production clock after make director bake and director/trailer.py."""
+import subprocess as sp
+from pathlib import Path
+
+stride = 160 * 68 * 3
+
+def render(shot, first, count, mode="raw60"):
+    data = sp.check_output(["build/director", shot, mode, str(first), str(first+count), "160"])
+    assert len(data) == count * stride
+    return [data[i:i+stride] for i in range(0, len(data), stride)]
+
+wide = Path("build/trailer.json")
+for shot, tick in [(wide, 120), (wide, 1000), (wide, 4050), ("shots/arrival.json", 4050), (wide, -2400)]:
+    frames = render(shot, tick, 5)
+    assert len(set(frames)) == 5, (shot, tick, "held pictures")
+    assert frames[2:] == render(shot, tick+2, 3), (shot, tick, "part boundary")
+    print(shot, tick, "five distinct renders, split matches", flush=True)
+assert render(wide, 120, 1) == render(wide, 48, 1, "raw")
+for tick in (1530, 5868, 6708):
+    render(wide, tick-2, 2 if tick==6708 else 4)
+print("Native clock, both splices and last frame passed")
+
+# Passenger boarding starts 71 seconds before the first city frame.
+passenger = "shots/arrival.json"
+for first in (-2730, -2400, -1200):
+    frames = render(passenger, first, 5)
+    assert len(set(frames)) == 5
+    assert frames[2:] == render(passenger, first+2, 3)
+# The exterior opens on a held dark frame. Verify both sides by timestamp.
+join = render(passenger, 1528, 5)
+assert join[:2] == render(passenger, 1528, 2)
+assert join[2:] == render(passenger, 1530, 3)
+assert join[1] != join[2]
+vfr = sp.check_output(["build/director", passenger, "rawvfr", "3055", "3065", "160", "[3055,3060]"])
+assert len(vfr)==2*stride and vfr[:stride] == render(passenger, 611, 1, "raw")[0]
+print("Passenger boarding, closed shaft, projection and city splice passed")

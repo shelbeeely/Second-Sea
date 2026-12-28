@@ -114,6 +114,16 @@ Shot 07 must visibly communicate all of the following in a single continuous com
 
 ## 7. Palette and lighting
 
+**Persephone lighting target.** Let broad, uneven curtains of light rise from the [Luminescent Biomass](RAPTURE_MAP.md#persephone-and-the-luminescent-biomass). From the prison windows, the light should reveal the far cavern wall and silhouette the suspension structure. During the bathysphere approach, keep the source behind rock. Keep this light distinct from the hot lava channels feeding Hephaestus.
+
+**View from Fontaine Futuristics ([REF-22](ASSET_REGISTER.md)).** The brightest water sits low on both sides of the city. Start with a broad cyan and sea-green glow along the seabed. Within it, let narrow, nearly white folds rise into taller translucent blue veils. Vary their width and spacing. A few wisps reach above the rooftops and fade into deep navy water.
+
+Keep the central towers dark enough to pick out bridges, cables and isolated lit windows. Let the glow show through gaps between buildings and catch the edges of distant facades. At thumbnail size the towers should form one dark group between two bright flanks. This composition applies to the headquarters viewpoint. The reference does not establish the extent of the glow from other districts.
+
+**Rapture from above ([REF-23](ASSET_REGISTER.md), 5.7–6.4 s).** Look down at an angle that shows both the roofs and the long faces of the towers. Dark foreground structures frame a dense cluster of staggered silhouettes. Fish cross close to the lens. Leave open water between them so the viewer can follow the diagonal glass passage into the city.
+
+The brightest turquoise light fills the gaps low between buildings. Narrow white beams fan upward through the haze. Keep the upper water dark green and let distant towers lose contrast. A single amber-lit crown right of centre draws the eye among scattered yellow-green windows. The clip does not identify the source of the diffuse light. Reserve the tall paired curtains of REF-22 for the Fontaine view.
+
 | Element | Palette direction | Use |
 |---|---|---|
 | Atlantic night | deep navy, blue-black, slate | dominant environment |
@@ -175,7 +185,7 @@ No gratuitous handheld shake. Motion blur must not destroy the eye, fluke tips, 
 
 ## 10. Typography and graphics — revision-1 continuity notes
 
-The title is the owner's logo, a brass and verdigris sign hauled out of the sea in shot 05. It stays up over the water and ends inside the bottle in shot 06. There is only the one. What else is written on screen belongs to the place: RAPTURE METRO at the dock, two depth plates, 10 FATHOMS and 18 FATHOMS, four inscriptions over the way in, the names of the districts, and four names in neon, FINLEY, BELLA MIA'S, SIR PRIZE and FLEET HALL. The owner chose the names. The letters are drawn stroke by stroke in `src/letters.h`. The one mark of the games is the badge on the bottle. The staging still needs the owner's approval. Follow [Creative Direction V2](CREATIVE_DIRECTION_V2.md) for real licensed typefaces, font-engine integration, title composition, tests and provenance. Lettering must not obscure the guardian, optic, whale eye or bathysphere.
+The title is the owner's logo, a brass and verdigris sign hauled out of the sea in shot 04. It sinks before the bottle encloses the scene in shot 05. There is only the one. What else is written on screen belongs to the place: RAPTURE METRO at the dock, two depth plates, 10 FATHOMS and 18 FATHOMS, four inscriptions over the way in, the names of the districts, and four names in neon, FINLEY, BELLA MIA'S, SIR PRIZE and FLEET HALL. The owner chose the names. The letters are drawn stroke by stroke in `src/letters.h`. The one mark of the games is the badge on the bottle. The staging still needs the owner's approval. Follow [Creative Direction V2](CREATIVE_DIRECTION_V2.md) for real licensed typefaces, font-engine integration, title composition, tests and provenance. Lettering must not obscure the guardian, optic, whale eye or bathysphere.
 
 ## 11. Sound identity — revision-1 motif continuity
 

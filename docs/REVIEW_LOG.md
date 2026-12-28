@@ -1,5 +1,74 @@
 # Render Review Log and Acceptance Gates
 
+## Replacement gameplay reference, 26 December 2026
+
+Use the full 1440p, 60 fps recording `36692.mp4` for subsequent comparisons. The earlier trimmed capture is historical. The estimated offset is 270.3 s, aligned on the opening shutter, the statue at 293 s and closing door near 341 s. The [comparison command](DIRECTOR.md#check-the-ride-against-the-capture) applies this offset to the recording only.
+
+The gold oval reads Bella Mia’s. The new mounted sign replaces both the speculative Fort Frolic label and the duplicate fan sign. A smaller Pharaoh’s Fortune panel sits on the left of Fleet Hall. At 42 and 47 ride seconds the first support blocked part of Sir Prize. Moving the oval left and revising the bearings brought the names back into view. The left edge of the smaller panel remains hard to read. The large Collection board on the right of the capture at 315 s and the lower storefronts are still missing.
+
+Inspect ten passenger samples from ride 26–51 s and the corresponding wide camera at 28, 33, 42 and 47 s. The camera and vehicle keys are unchanged. The smallest Fleet Hall assembly gap is 7.74 m across 1,735 samples, including the extension on the left.
+
+## Crossing and theater framing, 26 December 2026
+
+Compared the capture with the previous and revised passenger views at 26, 28, 31, 33, 35, 39, 42, 45, 47 and 51 seconds. Review the wide lens at 28, 33, 42 and 47 s separately. The comparison uses 480 × 204 engine frames with two samples per pixel and a 16:9 center crop. The motion check samples the 26–51 s interval at 4 fps. It cannot establish delivery-rate smoothness.
+
+- Towers now frame the central glazed bays. The original path positions, clock and field of view are retained. Eight revised targets change the passenger aim and the direction of the searchlight. The bridge still reads darker than the footage, especially under the deck at 35 s.
+- The first Fort Frolic marquee overlapped Bella Mia’s. Moving Bella Mia’s farther left separates them at 42 and 47 s. A cantilever shifts the walking figure’s supports to the right of the Fleet Hall lettering. The theater composition is still an approximation. Check the right-hand sign scale and walking figure timing in the next pass.
+- Across 1,735 hull positions the smallest sampled gaps are 1.47 m to the walkway assembly and 13.44 m to the marquee envelope. These checks exclude external fittings and do not certify clearance between frames.
+
+## City reveal and docking pass, 26 December 2026
+
+Compared the capture with the previous and revised passenger frames at 1.8, 4.1, 10, 16, 22.7, 28, 33, 39, 42, 47, 51, 54, 57.4, 60.4, 65 and 68 seconds. The engine inspection uses a center crop of 400 × 170 previews. Compare the wide camera separately at 4.1, 33, 47 and 65 s. The first haze pass also affected that distant camera, so the upper-water scattering now tapers off beyond the descent corridor.
+
+- The foreground rock and six additional towers delay the skyline reveal. The opening still needs the overhead structure seen in the capture.
+- The glazed crossing has a taller roof and bronze knee braces. Finley moved toward the opening district. A walking figure now occupies the right of the theater view. The parapet hides part of the station until the vehicle rises. Some of the arch remains visible earlier than in the capture.
+- The old horizontal plinth intersected the sloping chamber floor. Lowering it exposes the light beneath the posters. The light is a shader approximation. Check its brightness and the size of the lamp ring in motion.
+- Sampled hull gaps to the new rock and theater bounds are 0.47 m and 0.66 m. These are hull-only checks at 24 fps. The path and both lenses are unchanged.
+
+## Gameplay comparison and delivery, 26 December 2026
+
+Reviewed the 41 passenger keys and an additional 47 s still against the local 72.283 s capture. The review uses a 16:9 center crop, reduced sampling and the local entrance mesh. The gameplay includes the port while the passenger render leaves it off. Compare the center landmarks first.
+
+| Ride time | Remaining differences |
+|---|---|
+| 1.8–16 s | The rock face and near buildings should hide the city until the reveal. The current skyline is too distant and dark. |
+| 22.7–35 s | The statue arrives on cue. The bridge needs a larger glazed opening and more depth behind it. |
+| 39–51 s | The station appears behind the signs too soon. At 47 s Fleet Hall is near the right height but too frontal. Finley occupies the area of the walking figure. |
+| 54–63 s | The letters and lamps need more contrast. Match ring diameter and speed through the threshold. |
+| 65–69 s | The bright patch on the floor beneath the central advertisement is missing. |
+
+The workflow now selects the wide trailer or the passenger interval of the same ride. Local checks covered all preset plans and the exact stereo and 5.1 sample counts for each cut. Full-length encode and playback remain open.
+
+## Theater supports and dock sightlines, 26 December 2026
+
+The old supports retained the leg lengths of the original skyline. Each new truss meets a stepped deck above the district foundation. The nearest of the four sign boxes is Finley, with 4.49 m of hull clearance across 1,735 samples. This uses tighter measured bounds than the previous review. The difference in reported gap does not measure a change in vehicle position.
+
+The two [support views](../shots/mount-review.jsonl) reveal overlapping Fleet Hall and Neptune’s Bounty lettering from below and a foreground truss in front of Fleet Hall from the Finley pier. Inspect those angles again before choosing exterior shots. At 47 s the passenger can still see Fleet Hall. At 68 s both SHAKE captions clear the jambs after shifting each panel, frame and print 0.5 m outward. These are 640 × 272 previews with the local mesh. Delivery-resolution motion and the dock floor remain open.
+
+## Passenger framing and theater district, 26 December 2026
+
+At 47 s the full frame reveals the sides of the station. The opt-in rim preserves the center pixels and clears on the next session request. The passenger and film paths still agree at all 1,735 vehicle samples.
+
+The first rotation hid the end of Sir Prize behind a tower. Moving the board forward exposed the last letter from the passenger and side cameras. The smallest sampled sign envelope gap is 3.67 m at Finley. Check roof mounts separately. The 640 × 272 review shows less blue on the arms at 22.7 s. At 65–68 s the cup and side prints are visible, but the uprights obscure part of each side caption on the close approach. Compare the dock floor and poster composition against the capture again before approval.
+
+## Statue and station lighting, 26 December 2026
+
+Compared the previous and revised passenger frames against the local capture at 22.7, 34, 47, 57 and 60.4 seconds. The earlier milky wash obscured the relief around the eyes and nose. The revised statue reads more clearly, with stronger blue highlights on the arms than in the reference. The lamp circle and lettering no longer shine through the gallery at 34 seconds or compete with the signs at 47 seconds. They return for the station approach. The geometry, camera positions and timing of the vehicle remain unchanged.
+
+The [lighting controls](CITY_REBUILD.md#lighting-the-approach) are in the shared district JSON. A short onboard motion study samples 21–25 s and 50–58 s at 8 fps. This is a timing review. Full-resolution motion approval remains open.
+
+## Arrival network, 26 December 2026
+
+Reviewed seven synced pairs at 480 × 204, the 47-second wide view at 960 × 408, and freecam angles at 640 × 272. The camera and vehicle keys are unchanged. The new crossings read most clearly beside the glass gallery and between the eastern towers. The main view keeps the city above and behind the craft. At 34 seconds the entrance is still visible through the arcade earlier than in the capture. Some oblique theater views overlap the signs. These are open items in the [checklist](ACTIVE_CHECKLIST.md).
+
+The [network test](../director/check_district.py) reached all twelve towers, with 8.23 m minimum sampled clearance to the 13 additional spans at 23.667 s on link 5–1. The primary arcade and tower groups still have 1.47 m and 0.91 m minimum clearance respectively. Use the [review commands](CITY_REBUILD.md#reproduce-the-review) for subsequent passes.
+
+## Arrival district review, 26 December 2026
+
+The original split-water camera remains the trailer view. Reviewed seven 480 × 204 pairs with two city samples and one reflection sample against the local capture. The [district notes](CITY_REBUILD.md) give times and reproduction commands. The added towers break up the skyline. The crossing now shows a ribbed silhouette where the old tube glowed uniformly. The station remains visible through the crossing earlier than in the reference. The statue still needs better facial definition, and the docking poster remains a placeholder.
+
+The first diagonal brace intruded into the flight corridor. Removed center braces, adjusted the right landing and shifted the approach away from the bridge. The final onboard aim rises across the span at 33–35 s. The minimum sampled hull gaps are 1.47 m at 35.750 s for the arcade and 0.91 m at 23.208 s for the new tower bounds. Both cameras returned identical vehicle poses on all 1,735 frames. The splice and stereo checks passed before the final bridge aim adjustment. Review of the complete moving shot is open.
+
 ## One scale, a crater, and a winter sea — 25 December 2026
 
 | Asked for by the owner | Now |
@@ -71,7 +140,7 @@ To be filled in when the branches are together:
 Still open:
 
 - **The owner's verdict on all of it, in motion and with sound.**
-- Nobody here can see the TV or the phone, or hear their speakers. The test clips are for that. How to play them is in the [README](../README.md#versions-for-a-samsung-tv-and-a-pixel-10).
+- Nobody here can see the TV or the phone, or hear their speakers. The test clips are for that. How to play them is in the [README](DELIVERY.md#versions-for-a-samsung-tv-and-a-pixel-10).
 - Whether the TV plays FLAC from a file, and whether VLC on the phone keeps HDR. The clips show both.
 - The full versions wait until the owner asks for them.
 
@@ -459,3 +528,131 @@ Found afterwards: a fixed speck of froth right of the A, caused by a distance sh
 | Picture / delivery status | PASS |
 | Audio technical status | PASS |
 | Subjective listening status | IN REVIEW |
+
+### Elevated walkway approach • 36692.mp4
+
+Compared ride seconds 26, 28, 31, 33 and 35 against capture seconds 296.3 through 305.3. The old crossing filled the frame too early and the camera looked steeply up under the deck. Moved the 54.1 m span 2.3 m farther along negative Z and 1.1 m lower, shifted the west landing tower to meet it, and increased the bay count from 17 to 28. Lowered the shared aim at 33 and 35 s while preserving vehicle positions and timestamps.
+
+The deck sits closer to the reference at 28 s and more ribs remain visible at 35 s. The glass still needs a brighter background and the sign cluster still sits too low. The sampled arcade clearance is 0.85 m at 36.583 s across 1,735 poses. This check covers the spherical hull at output frames. Review fittings and motion between frames before locking the approach.
+
+### Gallery backlight • 36692.mp4
+
+The first glass intersection cut off the light shaft even where the city was visible through both panes. The shaft now uses the distance to the next obstruction after transmission. The original first hit still controls surface attenuation and foreground masks. Shaft depth is averaged over pixel samples, so thin edges remain an approximation.
+
+Compared passenger previews at 26, 28, 31, 33 and 35 seconds with the previous build and the capture at ride time plus 270.3 seconds. At 33–35 seconds the arches now silhouette against brighter water. The central marquee is still too low and warm windows are sparse. Camera and vehicle keys are unchanged.
+
+### Hotel frontage • 36692.mp4
+
+At capture 301.3 s the vertical HOTEL lettering rises above the oval amid narrow warm windows. Added a projecting sign on two brackets, 36 paired window bays on the east abutment and a warmer mix of lit rooms on upper theater towers. Occupancy uses a fixed seed so the same windows remain lit across both views. Only the clearly legible HOTEL portion is modeled.
+
+Compared 28, 31, 33, 35, 39, 42, 45 and 47 ride seconds. The first trial stacked the oval directly above Sir Prize. Moved the mast farther left to separate them. The amber windows now show through the crossing, but the oval remains outside the early passenger framing. Revisit the street alignment and turn together before locking the shot. The gameplay footage also shows a large red and blue sign where the walking figure currently dominates.
+
+### Theater storefronts • 36692.mp4
+
+The gameplay shows a storefront through the bridge, then a separate view of a hotel sign during the turn. The production uses two placements of the same oval design. Matching the sign from both angles is no longer a requirement. No vehicle or camera keys changed.
+
+The first Collection panel covered the walking figure. The second pass scales the panel to 82% of that trial and turns it on steel brackets. The figure is 72% of its former scale. Fleet Hall rises 1.7 m with the new tobacconist and lounge below it. Reduced gallery light from 4.5 to 3.3 and softened its short-distance contribution.
+
+Checked the 1,735 output poses against the added geometry. Minimum sampled hull gaps were 1.66 m at the approach sign and 0.57 m at the art dealer. The Fleet Hall assembly test includes the new shop panels at both foundation depths.
+
+Compared passenger frames at 28, 31, 33, 35, 39, 42, 45 and 47 seconds with the new capture and the hotel pass. Checked the station approach at 51, 54 and 57 seconds and the wide film camera at 31, 39, 47 and 54 seconds. The revised turn shows more of the lower shops and less blue wash. Collection remains more frontal than the reference. Small lettering needs a full-resolution review.
+
+### Collection lettering and bearing • 36692.mp4
+
+Compared the old and revised passenger views at ride seconds 39, 42, 45, 47, 51 and 54 against the full capture with a 270.3 s offset. Also checked exterior views at 42 and 47. Changed the sign from a nearly frontal view to an oblique view with a rising baseline. Blue lettering uses thinner tubes and wider spacing. The board occupies less of the left edge on the station approach. The reference sweeps past the sign earlier and shows more of the walking figure at 47 seconds.
+
+A single box covering all possible panel orientations overlapped the sampled hull. The clearance test now projects the panel bounds at the configured yaw and checks the steel supports separately. At −20° the minimum sampled gap is 0.37 m at 56.833 s. This is a frame sample of a spherical hull. The director rejected a 61° test setting.
+
+At 1920 × 816 both Collection lines are legible at 42 seconds. The top trim clips the frame and foreground supports cross the end of Fleet Hall and part of the smaller lettering. The single-frame proof used two city samples and zero reflection samples. Master supersampling and motion remain unverified.
+
+### Fleet Hall and the turn • 36692.mp4
+
+Moved the frontage clear of the walking figure’s supports and the Sir Prize piers. The first placement made Fleet Hall too large. The theater variant now uses scale 0.44 instead of 0.72 and a 54° bearing. Foundation heights still use the configured world elevation. The sign mesh test checks the reduced envelope at two elevations. The district check reports 13.01 m minimum sampled hull clearance for this assembly.
+
+Narrowed the passenger field of view at 45 and 48 seconds and lowered the aim through 51 seconds. At 47 seconds the Collection lettering has left the top of the frame and the figure’s legs remain visible. Compared with the previous pass, all 1,735 positions and source frames are identical. The revised passenger and wide cuts share all 1,735 vehicle poses.
+
+Reviewed passenger frames at 39, 42, 45, 47, 51 and 54 seconds and wide views at 42 and 47 seconds. The station already fills the center at 54 seconds, while the capture at 324.3 seconds still shows open water with the entrance in the distance. The low inspection view of Neptune’s Bounty remains a separate check.
+
+The 1920 × 816 passenger proof at 42 seconds shows unobstructed lettering for Fleet Hall, Pharaoh’s Fortune, Robertson’s Tobaccoria and Cocktail Lounge. A diagonal brace clips an outer stripe. Reviewed a 10-second comparison from 42–52 seconds sampled at 4 fps. The capture passes closer to Collection at 45 seconds. These reduced-sample checks do not verify master motion or reflections.
+
+### Render workflow #117 • extended fast
+
+All 18 render jobs succeeded. Four failures in the test job blocked packaging. The queue simulation and coverage checks compared the 2,671-frame extended schedule with the 1,512-frame original cost table. The audio tests redirected film.BUILD after deliver.AUDIO had already been bound, so FFmpeg looked for a conformed mix instead of the temporary fixture.
+
+The planner and tests now share one cost per output frame. The two codec tests redirect deliver.AUDIO to their own fixtures. Compared partition lists before and after for all quality presets across both named cuts and the original timeline. All lists were identical. The four failing tests passed locally with SECOND_SEA_CUT=extended and QUALITY=fast. Recheck both named cuts with `python3 director/trailer.py && python3 -m director.check_delivery`.
+
+### Native Pixel60
+
+Replaced motion interpolation with a 60 Hz director clock. Sampled five consecutive distinct pictures at ticks 120, 1000, 4050 and 6240, including the passenger view at 4050. Re-rendering the final three pictures independently matched each sequence byte for byte. Checked the ride splices at 1530 and 5868 and the last two pictures. The final ride key is rounded to microseconds, so the director holds its pose for the fraction of the final tick up to the splice.
+
+Tested two independently rendered ranges spanning 13 edit frames, using a 160-pixel internal width for speed and the full 2424 × 1080 output path. The joined reference, HDR10 encode and decoded file retained all 33 pictures and three audio tracks. Removing the shortest-stream cutoff fixed the missing last frame. This tests timing and packaging. The full-resolution extended run and device playback remain open.
+
+### PixelVFR cadence checks
+
+Verified the 6,667 presentation times and durations of the extended schedule using a small synthetic MP4. A two-part production test used a 160-pixel internal render and 2424 × 1080 output. The 31-picture sequence switched from 24 to 60 to 120 and back to 24 fps. The joined reference and HDR10 encode retained every timestamp, with two stereo FLAC tracks and 5.1 AAC. The passenger camera produced five distinct native pictures for ticks 8100–8104 at the start of the 42-second turn. Full production rendering and hardware playback remain unverified.
+
+### PixelVFR single-track delivery
+
+A two-part bathysphere smoke test at 320 pixels internal width delivered 31 pictures at 2424 × 1080. RGB hashes matched across the join. Packet timing passed through 24, 60, 120 and 24 fps. The decoded MP4 passed HDR10 PQ, BT.2020, 2,000-nit mastering and single default 24-bit 48 kHz stereo FLAC checks. The test used a short excerpt of the score. The 2560 × 1088 production setting cuts internal pixel count by 50.5% from 3640 × 1547. End-to-end speed and full-size edge quality remain unmeasured.
+
+### Regression scheduling
+
+The reusable test workflow shares the render bake. Local checks covered both manual choices and eight file categories for both push and pull request events. Both cut plans passed. A dry run of Make confirmed that the regression job skips the bake prerequisite. Confirm both package gates on hosted runners.
+
+### Station framing and director previews
+
+Compared the passenger camera at 51, 54, 55.8, 56 and 57.4 ride seconds with 36692.mp4 at +270.3 seconds. Also checked a 26-frame 4 fps comparison and six wide frames from 53.5 to 56 s. The new 54 s target and 99° vertical lens put the first inscription right of center and leave more room for Fleet Hall. The arch still spans too much of the image. Collection and the walker linger on the left, a dark foreground block occludes the approach around 52 s, and the rendered water has less depth separation than the capture. Review the wide lens distortion in a full-size pass. Vehicle position, source clock and wide lens are unchanged. The vehicle turns with the new passenger aim. District clearance results were identical over 1,735 samples. This pass used procedural assets.
+
+Measured eight warm session frames from just after 54 s with seven OpenMP threads. Geometry averaged 15.3 fps visible and 16.3 fps hidden after bypassing the unused caustics map. Two warm draft frames with signs hidden averaged 3.1 fps. Startup took about 3 s for geometry and 10.5 s for draft. These short headless measurements exclude GUI costs. The preview smoke test confirmed sign visibility changes and identical raw frame 1908 with and without preview variables.
+
+### Entrance scale and inscription sequence
+
+Compared eight passenger keys from 51 to 60.4 s against 36692.mp4 at +270.3 s and six wide frames at 320 × 136. The first arch projected span at 54 s fell from about 134 to 67 pixels in the 242-pixel center crop (ring centerline projection). It still looks slightly larger than the reference. Kept the original path to avoid a reversal, lowered the aim near 56 s and widened the next approach. The four phrases now hand off on the ride clock. The left Collection sign and the blue cast of the final dock remain visible differences.
+
+The procedural station triangle check measured 0.455 m minimum clearance at 65.15 s over 2,554 positions at 120 Hz. The district and legacy entrance tests passed. The external lettering, hull fittings and full-resolution delivery still need review.
+
+### Collar crossing and storefront clearance
+
+Compared passenger keys across 39–55.8 and 60.4–68 s with 36692.mp4 at +270.3 s. Checked the 61–68 s interval at 4 fps and nine wide frames at 320 × 136. Moving Collection off the approach increased the estimated minimum sign gap from 0.37 to 0.88 m. Its bearing at 45 s still differs from the reference.
+
+The first delayed path left only 0.205 m of hull clearance. Centering the approach on the lock axis increased it to 0.918 m over 2,554 samples. The collar crossing is at 65.342 s. The green bevel and warm lamps now frame the approach at 64 s. In the capture, the bright door occupies more of the bore at 65 s and the center poster rises above it. The procedural version still has a static panel. The district, legacy entrance, station clearance and lighting checks passed during this pass. Full-resolution footage and imported lettering remain unverified.
+
+### Backlit door and moving advertisement
+
+Compared the previous revision (3134877) and the revised passenger shot against 36692.mp4 at 335.3–339.3 s. Used five 640 × 272 previews with two city samples, one reflection sample and extra façade geometry off. The comparisons crop both renders to 484 × 272 without adding a viewport mask. Checked a 4 fps motion comparison from 63 to 70 s and wide frames at 64–69 s. The wide camera retains its title sequence.
+
+The backlit glass, fan-shaped bronze rails and moving advertisement replace the static center print. The 1.5 m lift over 64.6–67.5 s is an artistic interpretation of the reveal. The lens narrows at 65 and 66 s without moving the vehicle. The final poster still crops differently from the reference. The door also needs more weathering, bubble detail and localized glare. No local OBJ was used.
+
+The legacy entrance test passed. The 120 Hz approach check retained 0.918 m minimum station clearance and at least 1.069 m to the moving panel along the lock axis. The collar crossing remained at 65.342 s.
+
+### 2026-12-27 · Bathysphere arrival artwork
+
+Compared ride 65–69 s to gameplay 335.3–339.3 s with a center crop of 640×272 director previews, two city samples and one reflection sample. The local Telekinesis print replaces the raised coffee illustration. Warm uplight catches the lower edge and brass surround. Reduced the bubble brightness to 0.38 after the first pass obscured the side signs. The streams use scene depth. The ride path and optional viewport mask are unchanged.
+
+Station checks sampled 2,554 positions with 0.918 m minimum clearance and 1.080 m minimum axial gap to the panel. The dock test covers local and missing prints, malformed input and deterministic bubble timing. The gameplay has a darker outer collar, stronger glare below the print and more weathered side panels. Check those differences and the final crop at delivery resolution.
+
+### 2026-12-27 · Boarding through the end of the ride
+
+The previous passenger export began at capture 270.3 s. Start at 199.3 s, approaching the threshold, and stop at the dark lock before the loading card. The added 1,704 frames precede the existing 1,735 exterior frames. Passenger playback now lasts 143.291667 s at 24 fps. The extended cut stays at 2,671 frames.
+
+Compared the full timing study against the supplied capture. The opening uses a procedural cabin and shaft with eight privately extracted projector stills. The review video samples the opening at 24 fps and the exterior at 2 fps, holding each exterior image for 12 frames. At passenger 75 s the capture already shows towers while the engine still shows rock and open water. Keep the projector splice at 71 s and refine the sightline out of the shaft. The cabin turn, lever interaction, depth markers, slide transitions and sound remain approximate. The preview uses the filtered opening score and existing city mix.
+
+Both conformed mixes contain 6,878,000 samples per channel at 48 kHz. Verified the native 60 fps boarding segments across independent jobs, the VFR splice and the 24 fps delivery plan. The city opens on a brief dark hold.
+
+### PixelVFR · extended run 123
+
+[Packaging](https://github.com/shelbeeely/Second-Sea/actions/runs/52059400429/job/161085316923) finished encoding 6,667 pictures and failed the combined sequence and duplicate check. Render retries recovered the missing parts. The original 60-minute render window now matches the 75-minute retry window for PixelVFR.
+
+Reproduced with the extended schedule and 96 synthetic Ut Video parts. Matroska millisecond rounding accumulated over the concat boundaries. Indexing frame hashes by those timestamps yielded 6,522 indices. Assigning consecutive 120 Hz transport ticks before the hash and HDR split yielded 6,667. The MP4 still uses the scheduled presentation timestamps and durations. Keep the RGB hash comparison, duplicate limit and packet checks. The partition cap is independent of cadence and is not a codec requirement.
+
+### 2026-12-27 · One journey, two cameras
+
+Both named cuts start on boarding, use frame 1704 for the projector blackout and stop at the same dark lock before loading. The wide camera stays on the lighthouse and waterline as the hull leaves the cradle. The separate bottle epilogue remains available in the original film. The shared launch curve and projector clock live in arrival.json. Both cuts use the journey schedule in pixelvfr.json.
+
+Compared eight paired frames from 0 to 143 s. The two directors reported identical vehicle poses and source clocks at all 3,439 edit frames. The stereo and 5.1 outputs matched byte for byte. Both delivery plans have 8,598 native 60 fps pictures or 7,381 PixelVFR pictures with identical presentation ticks. The wide lighthouse framing initially hides the hull below the surface. The interpolated launch path still needs a clearance review. These timing checks do not establish final visual fidelity.
+
+### 2026-12-27 · Welcome Center ascent
+
+Appended capture 355–369 s as a timing reference after the dark lock. The passenger insert is procedural. No loading card or gameplay pixels are in this insert. A comparison showed the lamps passing late, so the rise now begins at 2.4 s and settles at 13.2 s. The exterior camera cuts to the illuminated station collar and moves closer as the sphere rises inside. The 3.5 m rise is an estimate. The platform still needs more detailed railings, darker materials and stronger lamp glare.
+
+Both views run 3,775 edit frames, including 336 new frames. The 120 Hz station sweep covered 4,235 poses with 0.918 m minimum hull clearance. The moving poster gap remained at least 1.080 m. Stereo and surround each run 7,550,000 samples per channel at 48 kHz.

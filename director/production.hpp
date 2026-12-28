@@ -1,0 +1,456 @@
+#pragma once
+#include "render.hpp"
+#include "match.hpp"
+#include "facades.hpp"
+#include "entrance.hpp"
+#include "district.hpp"
+
+namespace city {
+// Compose after all authored layers have been drawn, before the optical print.
+// Values are in fractions of the final image so master and proofs agree.
+struct Framing {
+    float zoom, x, y, exposure, roll;
+    explicit Framing(const J &k)
+        : zoom(k.value("zoom", 1.f)), x(k.value("panX", 0.f)), y(k.value("panY", 0.f)),
+          exposure(k.value("exposure", 1.f)), roll(k.value("roll", 0.f)) {
+        require(zoom >= 1 && zoom <= 16 && exposure > 0 && exposure <= 64 && abs(x) < .5f &&
+                    abs(y) < .5f && abs(roll) <= 3600,
+                "invalid film framing");
+    }
+    void apply(Plate &plate) const {
+        if (zoom == 1 && !x && !y && !roll) {
+            if (exposure != 1)
+                for (auto &p : plate.img)
+                    p *= exposure;
+            return;
+        }
+        float a = roll * PI / 180, c = cosf(a) / zoom, s = sinf(a) / zoom;
+        float w = plate.w, h = plate.h;
+        require(abs(x) * 2 + abs(c) + abs(s) * h / w <= 1.00001f &&
+                    abs(y) * 2 + abs(c) + abs(s) * w / h <= 1.00001f,
+                "framing leaves the plate, increase zoom or reduce pan/roll");
+        vector<V> result(plate.img.size());
+        for (int j = 0; j < plate.h; j++)
+            for (int i = 0; i < plate.w; i++) {
+                float u = i + .5f - w / 2, v = j + .5f - h / 2;
+                float px = (.5f + x) * w + c * u - s * v, py = (.5f + y) * h + s * u + c * v;
+                result[j * plate.w + i] =
+                    plate.sample(px * plate.px, py * plate.px - plate.oy) * exposure;
+            }
+        plate.img.swap(result);
+    }
+};
+
+struct Production {
+    string mode;
+    int first, returnFrames, reflectionSamples;
+    bool composite, importedLetters=false, hideSigns=false, geometryPreview=false;
+    float facadeScale, floorHeight;
+    J ride;
+    DockPrint artwork;
+    ::Mesh bridge, station, poster, mounted[4];
+    vector<FacadeWall> districtWalls;
+    int samples;
+    bool riding() const { return !ride.is_null(); }
+    bool filmRide() const { return riding() && ride.value("view", "passenger") == "film"; }
+    std::map<std::pair<string, std::array<float, 3>>, ::Mesh> geometry;
+
+    explicit Production(const J &scene, const fs::path &root) {
+        auto p = scene.value("production", J::object());
+        mode = p.value("mode", "layout");
+        hideSigns = p.value("hideSigns", false);
+        geometryPreview = p.value("geometryPreview", false);
+        reflectionSamples = p.value("reflectionSamples", mode == "city" || mode == "match" ? 1 : 0);
+        require(reflectionSamples >= 0 && reflectionSamples <= 8, "reflectionSamples must be 0..8");
+        floorHeight = p.value("floorHeightMetres", 3.2f);
+        require(floorHeight >= 2.4f && floorHeight <= 5.f, "floorHeightMetres must be 2.4..5");
+        facadeScale = p.value("facadeScale", 1.f);
+        require(facadeScale >= 0 && facadeScale <= 2, "facadeScale must be 0..2");
+        samples = p.value("citySamples", 5);
+        require(samples >= 1 && samples <= 16, "citySamples must be 1..16");
+        ride = p.value("ride", J(nullptr));
+        first = p.value("start", 0);
+        returnFrames = p.value("returnFrames", 24);
+        require(returnFrames >= 0 && returnFrames <= 828, "invalid returnFrames");
+        composite = p.value("composite", false);
+        if (p.contains("intoCityObj")) {
+            require(mode == "city" && !composite, "entrance lettering requires isolated city mode");
+            auto path = root / p.at("intoCityObj").get<string>();
+            if (fs::exists(path))
+                buildEntrance(station, path);
+            else
+                require(p.value("allowProceduralEntrance", false), "missing entrance OBJ " + path.string());
+        }
+        importedLetters = !station.face.empty();
+        if (riding()) {
+            require(ride.is_object() && mode == "city" && !composite && !scene.contains("lock"),
+                    "ride requires an isolated city camera");
+            require(filmRide() || ride.value("view", "passenger") == "passenger", "unknown ride view");
+            if (!importedLetters && ride.contains("district") && ride.at("district").value("reveal",false)) {
+                // CI has no private OBJ. Keep the same lock and generate the lettering.
+                Builder lock(station);
+                Entrance::build(lock, true, true);
+                station.build();
+            }
+            if (!station.face.empty()) {
+                Builder panel(poster);
+                // Resolve from the repository root like build/cache, including generated shots.
+                const string print=p.value("dockPoster", "");
+                if(!print.empty() && fs::exists(print))artwork.load(print);
+                Entrance::coffeePanel(panel,!artwork.levels.empty());
+                poster.build();
+            }
+            if (ride.contains("walkway")) {
+                auto ends = ride.at("walkway");
+                V a = vec(ends.at(0)), b = vec(ends.at(1));
+                require(length(a - b) > 1 && length(a - b) < 2000, "invalid walkway span");
+                Builder builder(bridge);
+                if (ride.contains("district")) {
+                    buildArcade(builder, a, b, ride.at("district").value("reveal", false));
+                    builder.walls = &districtWalls;
+                    buildDistrict(builder, ride.at("district"), !hideSigns);
+                } else {
+                    ::World::transit(builder, a, b, 803);
+                }
+                bridge.build();
+            }
+            if (ride.contains("signs")) {
+                require(ride.at("signs").is_array() && ride.at("signs").size() == 4,
+                        "expected four signs");
+                if (ride.contains("signYaw")) {
+                    const auto &angles = ride.at("signYaw");
+                    require(angles.is_array() && angles.size()==4, "expected four sign bearings");
+                    for (auto &angle : angles)
+                        require(angle.is_number() && abs(angle.get<float>())<=180, "invalid sign bearing");
+                }
+                for (auto &v : ride.at("signs"))
+                    (void)vec(v);
+                if (!hideSigns && ride.contains("signBaseY")) {
+                    float bases[4];
+                    for (int k=0;k<4;k++) {
+                        bases[k]=ride.at("signBaseY").get<float>()-vec(ride.at("signs")[k]).y;
+                        require(bases[k] < -160 && bases[k] > -2000, "invalid sign foundation depth");
+                    }
+                    const bool theater = ride.value("theater", false);
+                    Sights::neon(mounted, bases, theater);
+                    if (theater) {
+                        Builder oval(mounted[1]);
+                        theaterMarquee(oval, bases[1]);
+                    }
+                    for (auto &board : mounted) board.build();
+                }
+            }
+        }
+        require(!composite || mode == "city", "composite requires city mode");
+        require(mode == "layout" || mode == "film" || mode == "city" || mode == "match",
+                "unknown production mode");
+        if (mode == "layout")
+            return;
+        require(scene.at("fps") == FPS && first >= 0 && first < FRAMES,
+                "production uses 24 fps and a valid start frame");
+        if (mode == "film" || mode == "match")
+            require(scene.value("assets", J::array()).empty(), "use city mode for imported geometry");
+        else
+            for (auto &a : scene.value("assets", J::array()))
+                require(!a.value("replace", false),
+                        "film landmarks are baked into the city mesh, use additive assets");
+    }
+
+    // Reuse BVHs across identical placements. The movie has its own city and
+    // named landmarks, so only explicitly placed meshes cross from layout.
+    Scene streets(Plate &p, const World &world, Stream &stream, float far) {
+        Scene extra;
+        if (!composite)
+            for (auto i : p.set.all) {
+                if (riding() && i.mesh == &::world().pod)
+                    continue;
+                if (!station.face.empty() && i.mesh == &sights().mouth)
+                    i.mesh = &station;
+                i.at += Dive::CITY;
+                extra.all.push_back(i);
+            }
+        vector<string> wanted;
+        for (auto &o : world.objects)
+            if (!o.asset.empty() && o.bounds().distance(p.c.town.eye) <= far &&
+                std::find(wanted.begin(), wanted.end(), o.asset) == wanted.end())
+                wanted.push_back(o.asset);
+        stream.update(wanted, true);
+        for (auto it = geometry.begin(); it != geometry.end();)
+            if (!stream.ready.count(it->first.first))
+                it = geometry.erase(it);
+            else
+                ++it;
+        for (auto &o : world.objects) {
+            if (o.asset.empty() || !stream.ready.count(o.asset) ||
+                o.bounds().distance(p.c.town.eye) > far)
+                continue;
+            auto [it, build] = geometry.try_emplace(
+                std::make_pair(o.asset, std::array<float, 3>{o.scale.x, o.scale.y, o.scale.z}));
+            if (build) {
+                const auto &source = stream.ready.at(o.asset);
+                for (auto f : source.faces) {
+                    V a = source.points[f.a] * o.scale, b = source.points[f.b] * o.scale,
+                      c = source.points[f.c] * o.scale;
+                    V n = norm(cross(b - a, c - a));
+                    it->second.tri(a, b, c, n, n, n, BRONZE);
+                }
+                it->second.build();
+            }
+            auto i = ::Instance::turned(it->second, o.base, o.yaw);
+            extra.all.push_back(i);
+        }
+        return extra;
+    }
+
+    J draw(Frame &frame, double index, const Framing &crop, const J &req, float exposure = 1,
+           float shutter = 1, const Camera *vehicle = nullptr, bool observer = false) {
+        require(index >= 0 && index < FRAMES, "outside the film timeline");
+        require(frame.w >= 160 && frame.w <= 7680 && frame.w % 8 == 0 &&
+                    frame.h == int(roundf(frame.w * float(HEIGHT) / WIDTH)),
+                "production needs cinema aspect, e.g. 320x136 or 960x408");
+        require(mode != "city" || (index >= 360 && (composite || index < 1188)),
+                "city needs frames 360..1187 or the composite bottle continuation");
+        require(mode != "match" || index < 360, "match requires film frames 0..359");
+        const string cache = "build/cache";
+        require(fs::exists(cache + "/solver.id") && fs::exists(cache + "/sky.bin"),
+                "run make bake first");
+        if (cloud.data.empty())
+            cloud.data = readData<V>(cache + "/sky.bin", Cloud::W * Cloud::H);
+        const bool geometryOnly = geometryPreview && !observer && mode=="city" && !composite &&
+                                  req.at("op") != "pick" && req.at("op") != "raw";
+        Plate plate(sampleClock(index), frame.w, cache, false, false, -1, !geometryOnly);
+        plate.shutterScale = req.value("shutterScale", 1.f);
+        plate.rig.dockArt = !station.face.empty();
+        plate.rig.reflections = reflectionSamples;
+        Facades detail;
+        if (riding()) {
+            // Both lenses sample the very same pose. The film set uses lighthouse coordinates.
+            auto &d = plate.dive;
+            const Camera &pose = vehicle ? *vehicle : frame.cam;
+            const double rideTime=req.value("time",0.);
+            if (rideTime<0 && ride.contains("boarding")) {
+                const auto &b=ride.at("boarding");
+                const float elapsed=rideTime+b.at("duration").get<double>();
+                const float gate=ss(b.at("gate"),b.at("shaft"),elapsed);
+                plate.rig.gate=plate.c.gate=gate;
+                for(auto &i:plate.set.all) {
+                    if(i.mesh==&::world().doorL)i.at.x=::World::GATE.x-31*gate;
+                    if(i.mesh==&::world().doorR)i.at.x=::World::GATE.x+31*gate;
+                }
+                d.seconds=40.5f-.5f*(1-gate);
+            }
+            V old = d.at;
+            d.at = pose.eye - Dive::CITY;
+            d.z = norm(pose.target - pose.eye);
+            V right = norm(cross(abs(d.z.y) > .99999f ? V{0,0,1} : V{0,1,0}, d.z));
+            float roll = pose.roll * PI / 180;
+            d.x = right * cosf(roll) - cross(d.z, right) * sinf(roll);
+            d.y = cross(d.z, d.x);
+            d.beam = d.z;
+            auto hull = d.stand(::world().pod);
+            d.head = d.at + hull.out(::World::SEEK);
+            for (int i = 0; i < 2; ++i) d.lamp[i] = d.at + hull.out(::World::LAMP[i]);
+            for (auto &bubble : d.bubble) bubble += d.at - old;
+            for (auto &instance : plate.set.all) {
+                if (instance.mesh == &::world().pod) instance = hull;
+                if (!station.face.empty() && instance.mesh == &sights().mouth) {
+                    plate.entranceOverride = &station;
+                    instance.mesh = &station;
+                }
+            }
+            // The squid of the short film waits for the craft on the old route. Here it comes up ahead of
+            // the passenger, looks the craft over and is off, on the clock of the ride.
+            auto &set = plate.set.all;
+            set.erase(std::remove_if(set.begin(), set.end(), [&](const ::Instance &i) { return i.mesh == &plate.beast; }), set.end());
+            if (ride.contains("squid")) {
+                const auto &squid = ride.at("squid");
+                const float q = rideTime - squid.at("time").get<float>();
+                if (::Sights::prowling(q)) {
+                    const V at = vec(squid.at("at")) - Dive::CITY, off = vec(squid.value("off", squid.at("at"))) - Dive::CITY;
+                    plate.beast = {};
+                    ::Sights::squid(plate.beast, at, off, norm(vec(squid.at("from"))), 0, false, q);
+                    set.push_back(::Instance::turned(plate.beast));
+                }
+            }
+            if (!poster.face.empty()) {
+                const J controls = ride.value("district",J::object());
+                float start=controls.value("posterStart",64.6f), end=controls.value("posterEnd",67.5f);
+                require(start>=0 && end>start,"invalid dock poster timing");
+                float lift=15.f*ss(start,end,req.value("time",0.f));
+                plate.set.all.push_back(::Instance::turned(poster,Entrance::top()*lift));
+                plate.posterOverride=&poster;
+                if(!artwork.levels.empty())plate.rig.print=&artwork;
+                plate.rig.dockTime=req.value("time",0.f);
+                plate.rig.bubblePower=controls.value("dockBubbles",0.f);
+                require(plate.rig.bubblePower>=0 && plate.rig.bubblePower<=3,"invalid dockBubbles");
+            }
+            if (ride.contains("district")) {
+                const auto &district = ride.at("district");
+                const float start = district.value("stationStart", 51.f);
+                const float end = district.value("stationFull", 55.f);
+                const float key = district.value("statueLight", 1.f);
+                require(start >= 0 && end > start && key >= 0 && key <= 8,
+                        "invalid station timing or statue light");
+                plate.rig.stationPower = ss(start, end, req.value("time", 0.f));
+                // Crossfade only the words. Keep the steel, dock and searchlight independent.
+                if (district.contains("archCues")) {
+                    const auto &cues = district.at("archCues");
+                    require(cues.is_array() && cues.size()==Entrance::ARCHES, "expected four arch cues");
+                    const float t = req.value("time", 0.f);
+                    float previous = -1.f;
+                    for (int k=0; k<Entrance::ARCHES; ++k) {
+                        const float cue = cues.at(k);
+                        require(cue >= 0 && cue > previous+.4f, "arch cues must advance by over 0.4 s");
+                        const float weight = ss(cue-.2f, cue+.2f, t);
+                        if (k) plate.rig.inscription[k-1] *= 1-weight;
+                        plate.rig.inscription[k] = weight * (k==0 ? 1.65f : 1.f);
+                        previous = cue;
+                    }
+                }
+                plate.rig.sculptureLight = key;
+                plate.rig.dockLight = district.value("dockLight",0.f);
+                require(plate.rig.dockLight>=0 && plate.rig.dockLight<=20,"invalid dock light");
+                plate.rig.galleryLight = district.value("galleryLight",1.f);
+                require(plate.rig.galleryLight>=0 && plate.rig.galleryLight<=8,"invalid gallery light");
+                plate.rig.waterDepth = district.value("depth", 1.f);
+                plate.rig.beamPower = district.value("beamPower", 1.f);
+                require(plate.rig.waterDepth >= 0 && plate.rig.waterDepth <= 3 &&
+                        plate.rig.beamPower >= 0 && plate.rig.beamPower <= 4, "invalid district lighting");
+                // Meter the searchlight against the face as it crosses the beam.
+                V face = Dive::STATUE - d.head;
+                float onFace = ss(.80f, .98f, dot(face, d.beam) / max(.001f, length(face))) * ss(340, 200, length(face));
+                plate.rig.beamPower *= 1 - .85f * onFace * clamp(key);
+            }
+            plate.citySamples = samples;
+            plate.rig.floorPitch = floorHeight * 10;
+            if (!observer) plate.c.neon = 1;
+            plate.dressCity = [&](Scene &s) {
+                if (!bridge.face.empty())
+                    s.all.push_back(::Instance::turned(bridge));
+                if (hideSigns) {
+                    s.all.erase(std::remove_if(s.all.begin(), s.all.end(), [](const ::Instance &i) {
+                        for (const auto &word : sights().word)
+                            if (i.mesh == &word) return true;
+                        return false;
+                    }), s.all.end());
+                } else if (ride.contains("signs"))
+                    for (auto &i : s.all)
+                        for (int k = 0; k < 4; k++)
+                            if (i.mesh == &sights().word[k])
+                                i = ::Instance::turned(mounted[k].face.empty() ? *i.mesh : mounted[k], vec(ride.at("signs").at(k)),
+                                    ride.contains("signYaw") ? ride.at("signYaw").at(k).get<float>()*PI/180 : 0.f);
+                if (observer) detail.build(s, plate.c.town.eye, facadeScale, plate.rig.floorPitch, districtWalls);
+            };
+        }
+        if (observer) {
+            require(req.at("op") != "pick", "pick from the passenger or an explicit city camera");
+            plate.draw();
+        } else if (mode == "match") {
+            require(req.at("op") != "pick", "match has no city depth buffer");
+            match(plate, lens(frame, plate.s));
+        } else if (mode == "film" ||
+                   (mode == "city" && (index >= 1188 || (composite && returnFrames && index == 1187)))) {
+            require(req.at("op") != "pick", "film composites have no single depth buffer");
+            plate.draw();
+        } else {
+            // Film city coordinates. Move coast instances into the same space
+            // so foreground and skyline intersect the very same camera ray.
+            auto &view = plate.c.town;
+            const auto authored = view;
+            view = lens(frame, plate.s);
+            if (composite && returnFrames > 0)
+                view = dock(view, authored, ss(1187 - returnFrames, 1187, index));
+            if (!composite)
+                plate.c.line = -100;
+            auto extra = streets(plate, frame.world, frame.stream, frame.far);
+            plate.citySamples = samples;
+            if (!station.face.empty()) {
+                const V toPort = view.eye - Dive::CITY - Entrance::RIM;
+                float reach = dot(toPort, Entrance::ahead());
+                plate.rig.arrival = ss(530, 440, length(toPort)) * ss(.60f, .90f, -dot(view.fwd, Entrance::ahead()));
+                if (plate.rig.arrival) {
+                    for (int k = 0; k < 4; ++k)
+                        plate.rig.arch[k] = mix(.8f, ss(205, 130, reach - (k == Entrance::ARCHES - 1 ? Entrance::EXPORT_DEPTH : Entrance::AHEAD[k])), plate.rig.arrival);
+                    plate.rig.arch[4] = mix(1.f, .35f + .65f * ss(370, 290, reach), plate.rig.arrival);
+                }
+            }
+            if (riding() && vehicle) {
+                auto hull = plate.dive.stand(::world().pod);
+                hull.at += Dive::CITY;
+                extra.all.push_back(hull);
+            }
+            plate.rig.floorPitch = floorHeight * 10;
+            detail.build(extra, view.eye, facadeScale, plate.rig.floorPitch, districtWalls);
+            Pod pod;
+            pod.place(plate, extra);
+            // Inspect the same BVHs as picking, without the lighting or post passes.
+            if (geometryOnly) {
+                plate.addSkyline(extra);
+                #pragma omp parallel for schedule(dynamic, 2)
+                for (int y=0; y<frame.h; ++y) for (int x=0; x<frame.w; ++x) {
+                    V ray = view.ray((x+.5f)*plate.px, (y+.5f)*plate.px);
+                    Hit hit;
+                    V color{10,24,34};
+                    if (extra.nearest(view.eye, ray, hit)) {
+                        const auto &obj = extra.all[hit.inst];
+                        const auto &skin = obj.mesh->skin[hit.tri];
+                        V normal = obj.grown(skin.n[0]*(1-hit.u-hit.v)+skin.n[1]*hit.u+skin.n[2]*hit.v);
+                        float light = .24f + .76f*abs(dot(normal,V{.36f,.80f,.48f}))/max(.0001f,length(normal));
+                        V base = skin.mat==NEON || skin.mat==GLOW ? V{250,190,90} : V{170,218,230};
+                        color = mix(color,base*light,500.f/(500.f+hit.t));
+                    }
+                    size_t i = 3*(y*frame.w+x);
+                    frame.image[i]=color.x; frame.image[i+1]=color.y; frame.image[i+2]=color.z;
+                }
+                return {{"renderer","geometry"}, {"frame",index}};
+            }
+            if (req.at("op") == "pick") {
+                require(!composite, "pick requires an isolated city camera");
+                int x = req.at("x"), y = req.at("y");
+                require(x >= 0 && x < frame.w && y >= 0 && y < frame.h, "outside image");
+                plate.addSkyline(extra);
+                V ray = view.ray((x + .5f) * plate.px, (y + .5f) * plate.px);
+                Hit hit;
+                if (!extra.nearest(view.eye, ray, hit))
+                    return nullptr;
+                const auto *mesh = extra.all[hit.inst].mesh;
+                string subject = vehicle && mesh == &::world().pod ? "bathysphere" : (mesh == &station || mesh == &poster) ? "entrance" : (mesh == &detail.mesh ? "facade" : pod.name(mesh));
+                return {{"point", xyz(view.eye + ray * hit.t)},
+                        {"distance", hit.t},
+                        {"instance", hit.inst},
+                        {"triangle", hit.tri},
+                        {"subject", subject}};
+            }
+            if (composite)
+                plate.split(&extra);
+            else {
+                plate.skyline(&extra);
+                plate.snow(800, .75f);
+            }
+        }
+        if (riding() && !observer) {
+            const bool port = !vehicle && req.value("port", ride.value("port", false));
+            const float portWidth = ride.value("portWidth", 1.16f);
+            V tint = ride.contains("tint") ? vec(ride.at("tint")) : V{1,1,1};
+            for (int y = 0; y < plate.h; y++)
+                for (int x = 0; x < plate.w; x++) {
+                    float u = 2 * (x + .5f) / plate.w - 1, v = 2 * (y + .5f) / plate.h - 1;
+                    float radius = sqrtf(sq(u * portWidth) + sq(v * .74f));
+                    float rim =
+                        port ? ss(1.03f, .98f, radius) * (.65f + .35f * ss(.985f, .85f, radius)) : 1;
+                    plate.img[y * plate.w + x] = plate.img[y * plate.w + x] * tint *
+                        exposure * rim * ss(1.05f - shutter * 2.1f - .05f, 1.05f - shutter * 2.1f + .05f, v);
+                }
+        }
+        crop.apply(plate);
+        plate.print(frame.image.data());
+        return {{"renderer", "production"},
+                {"mode", mode},
+                {"frame", index},
+                {"facades", detail.stats()},
+                {"dockPoster", artwork.levels.empty()?"procedural":"local"},
+                {"entrance", importedLetters ? "INTO_CITY" : "procedural"},
+                {"shot", plate.c.name()}};
+    }
+};
+} // namespace city

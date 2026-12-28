@@ -1,0 +1,601 @@
+#include "production.hpp"
+#include "boarding.hpp"
+#include "ascent.hpp"
+namespace city {
+struct Shot {
+    J scene;
+    World world;
+    Stream stream;
+    Production production;
+    Boarding cabin;
+    Ascent ascent;
+    int lead = 0;
+    static J settings(const fs::path &file, bool preview) {
+        J config = read(file);
+        if (!preview || !config.contains("production")) return config;
+        auto &prod = config["production"];
+        if (prod.value("mode", "") != "city") return config;
+        if (const char *quality = std::getenv("SECOND_SEA_PREVIEW")) {
+            string preset(quality);
+            require(preset == "draft" || preset == "geometry", "expected draft or geometry");
+            prod["citySamples"] = 1;
+            prod["reflectionSamples"] = 0;
+            prod["facadeScale"] = 0;
+            prod["geometryPreview"] = preset == "geometry";
+            int width = preset == "geometry" ? 160 : 320;
+            config["render"]["width"] = width;
+            config["render"]["height"] = width * 408 / 960;
+        }
+        if (const char *hide = std::getenv("SECOND_SEA_HIDE_SIGNS"))
+            prod["hideSigns"] = string(hide) == "1";
+        return config;
+    }
+    explicit Shot(fs::path file, bool preview)
+        : scene(settings(file, preview)), world(scene, file.parent_path()), production(scene, file.parent_path()) {
+        if (production.mode != "layout") {
+            auto &r = scene.at("render");
+            // Production uses the original light rig and geometry, not layout shading.
+            scene["lighting"] = {{"water", {0, 0, 0}}, {"density", 0}, {"exposure", 1}};
+            r["distance"] = r.value("distance", 4000.f);
+            r["lod"] = 1;
+            r["rooms"] = false;
+        }
+        if (production.riding() && production.ride.contains("boarding")) {
+            cabin.cues = production.ride.at("boarding");
+            const auto &b = cabin.cues;
+            require(b.at("duration").is_number_integer() && b.at("duration")<=600 &&
+                    b.at("gate")>0 && b.at("gate")<b.at("shaft") && b.at("shaft")<b.at("screen") &&
+                    b.at("screen")<b.at("duration") && b.at("wideStart")>=360 &&
+                    b.at("wideStart")<production.first,"invalid boarding timeline");
+            lead = b.at("duration");
+            if (production.ride.contains("ascent"))
+                ascent.configure(production.ride.at("ascent"),scene.at("keys").back().at("time"));
+        }
+        auto &keys = scene.at("keys");
+        require(keys.is_array() && !keys.empty(), "empty keys");
+        double last = -1, prevFrame = -1;
+        for (auto &k : keys) {
+            if (production.mode == "film") {
+                Framing crop(k);
+            } else {
+                Camera camera(k);
+            }
+            string mode = k.value("ease", "smooth");
+            require(mode == "linear" || mode == "smooth" || mode == "hold", "unknown easing");
+            double t = k.at("time");
+            require(t >= 0 && t > last && t < 86400, "key times must increase");
+            if (production.riding()) {
+                double f = k.at("sourceFrame");
+                require(f >= 360 && f <= 1187 && f >= prevFrame,
+                        "ride sourceFrame must advance in 360..1187");
+                prevFrame = f;
+                float shutter = k.value("shutter", 1.f), exposure = k.value("exposure", 1.f);
+                require(shutter >= 0 && shutter <= 1 && exposure >= 0 && exposure <= 10,
+                        "invalid ride optics");
+            }
+            last = t;
+        }
+        if (production.riding() && production.ride.contains("exteriors")) {
+            const auto &cuts = production.ride.at("exteriors");
+            require(cuts.is_array(), "expected exterior cuts");
+            double previous = 0;
+            for (const auto &cut : cuts) {
+                double start = cut.at("start"), end = cut.at("end");
+                require(start >= previous && start < end && end <= last, "invalid exterior interval");
+                previous = end;
+                V aim = vec(cut.at("aim"));
+                V a = vec(cut.at("from")), delta = vec(cut.at("to")) - a;
+                float u = clamp(-dot(a, delta) / max(.00001f, dot(delta, delta)));
+                require(length(a + delta * u) > 35 && length(aim) < 35, "unsafe exterior offset");
+                float f = cut.at("fov");
+                require(f > 1 && f < 175, "invalid exterior lens");
+            }
+        }
+        require(keys.front().at("time") == 0, "start at zero");
+        require(scene.at("fps").is_number_integer() && scene.at("fps") > 0 && scene.at("fps") <= 240,
+                "bad fps");
+    }
+    Framing framing(double time) {
+        const auto &keys = scene.at("keys");
+        for (size_t i = 1; i < keys.size(); i++) {
+            const auto &a = keys[i - 1];
+            const auto &b = keys[i];
+            double t0 = a.at("time"), t1 = b.at("time");
+            if (time > t1)
+                continue;
+            float t = clamp((time - t0) / (t1 - t0));
+            string ease = a.value("ease", "smooth");
+            if (ease == "smooth")
+                t = smooth(t);
+            if (ease == "hold" && t < 1)
+                t = 0;
+            Framing x(a), y(b);
+            for (auto f : {&Framing::zoom, &Framing::x, &Framing::y, &Framing::roll, &Framing::exposure})
+                x.*f = mix(x.*f, y.*f, t);
+            return x;
+        }
+        return Framing(keys.back());
+    }
+    // Monotone cubic Hermite segments preserve speed through ordinary
+    // keys and stop at reversals without overshooting the source clock.
+    double curve(double time, const char *field, double fallback, int axis = -1) const {
+        if (time < 0 && lead) {
+            require(time>=-lead,"before boarding");
+            if (string(field)=="sourceFrame") {
+                double start=cabin.cues.at("wideStart");
+                return start+(production.first-start)*(time+lead)/lead;
+            }
+            return curve(0,field,fallback,axis);
+        }
+        const auto &keys = scene.at("keys");
+        auto t = [&](int i) { return keys[i].at("time").get<double>(); };
+        auto v = [&](int i) {
+            return axis < 0 ? keys[i].value(field, fallback) : keys[i].at(field).at(axis).get<double>();
+        };
+        int last = int(keys.size()) - 1;
+        if (ascent.duration && time>t(last) && time<=ascent.start+ascent.duration)
+            time=t(last);
+        require(time >= 0 && time <= t(last), "outside ride duration");
+        int i = 0;
+        while (i < last && time > t(i + 1))
+            i++;
+        if (i == last)
+            return v(i);
+        auto rate = [&](int j) { return (v(j + 1) - v(j)) / (t(j + 1) - t(j)); };
+        auto slope = [&](int j) {
+            if (j == 0 || j == last)
+                return 0.;
+            double a = rate(j - 1), b = rate(j);
+            return a * b <= 0 ? 0. : 2 * a * b / (a + b);
+        };
+        double h = t(i + 1) - t(i), u = (time - t(i)) / h;
+        return v(i) + (v(i + 1) - v(i)) * u * u * (3 - 2 * u) +
+               h * u * (1 - u) * ((1 - u) * slope(i) - u * slope(i + 1));
+    }
+    Camera sample(double time) {
+        if (production.riding()) {
+            if (time<0 && lead) {
+                const auto &b=cabin.cues;
+                const float t=time+lead;
+                require(t>=0,"before boarding");
+                Camera city=sample(0);
+                // Follow the launch cradle until clear of the lock.
+                float travel=ss(b.at("shaft"),b.at("screen"),t);
+                auto launch=track().stand(mix(Track::LOCK,180.f,travel));
+                float u=ss(b.at("screen").get<float>()-3,lead,t);
+                V point=mix(launch.at+Dive::CITY,city.eye,u);
+                point.z+=4*u*(1-u)*b.at("arc").get<float>();
+                V ahead=norm(mix(launch.z,norm(city.target-city.eye),u));
+                city.target=point+ahead*length(city.target-city.eye);
+                city.eye=point;
+                return city;
+            }
+            if (ascent.active(time)) {
+                require(time<=ascent.start+ascent.duration,"after ascent");
+                Camera pose=sample(scene.at("keys").back().at("time"));
+                float u=ascent.progress(time);
+                pose.eye.y+=ascent.height*u;
+                pose.target.y+=ascent.height*u+13.f*u;
+                return pose;
+            }
+            auto vectorAt = [&](const char *name) {
+                return J::array(
+                    {curve(time, name, 0, 0), curve(time, name, 0, 1), curve(time, name, 0, 2)});
+            };
+            return Camera(J{{"position", vectorAt("position")},
+                            {"target", vectorAt("target")},
+                            {"fov", curve(time, "fov", 60)},
+                            {"roll", curve(time, "roll", 0)}});
+        }
+        if (production.mode == "film")
+            return Camera(J{{"position", {0, 0, 0}}, {"target", {0, 0, -1}}, {"fov", 45}});
+
+        auto &keys = scene.at("keys");
+        size_t i = 1;
+        while (i < keys.size() && keys[i].at("time").get<double>() < time)
+            i++;
+        if (i == keys.size())
+            return Camera(keys.back());
+        auto &a = keys[i - 1];
+        auto &b = keys[i];
+        double start = a.at("time"), end = b.at("time");
+        float t = clamp((time - start) / (end - start));
+        string ease = a.value("ease", "smooth");
+        require(ease == "linear" || ease == "smooth" || ease == "hold", "unknown easing");
+        if (ease == "smooth")
+            t = smooth(t);
+        if (ease == "hold" && t < 1)
+            t = 0;
+        Camera p(a), q(b);
+        return Camera(J{{"position", xyz(mix(p.eye, q.eye, t))},
+                        {"target", xyz(mix(p.target, q.target, t))},
+                        {"fov", mix(p.fov, q.fov, t)},
+                        {"roll", mix(p.roll, q.roll, t)}});
+    }
+    J inspect(int i) {
+        auto &o = world.objects.at(i);
+        auto b = o.bounds();
+        return {{"id", o.id},
+                {"position", xyz(o.base)},
+                {"center", xyz(b.center())},
+                {"bounds", {xyz(b.lo), xyz(b.hi)}},
+                {"asset", o.asset},
+                {"medium", o.medium},
+                {"low", o.low},
+                {"yaw", o.yaw * 180 / PI},
+                {"prototype", o.style}};
+    }
+    Camera mount(Camera cam, const J &lock, double time) const {
+        require(production.mode == "city" && !production.composite, "locks require isolated city mode");
+        require(time >= 0 && time < FRAMES / double(FPS), "invalid lock time");
+        int frame = production.first + int(std::round(time * FPS));
+        require(frame >= 360 && frame < 1188, "lock outside city interval");
+        auto id = lock.at("subject").get<string>();
+        auto mode = lock.value("mode", "track");
+        require(mode == "track" || mode == "follow" || mode == "pov", "unknown lock mode");
+        V at, up{0, 1, 0}, ahead{0, 0, -1};
+        float clearance = 0;
+        if (id == "bathysphere") {
+            Dive d(onClock(frame) / float(FPS));
+            at = d.at + Dive::CITY;
+            ahead = d.z;
+            up = d.y;
+            clearance = ::World::HULL + 7;
+        } else if (id == "mother" || id == "calf") {
+            Cut c(onClock(frame));
+            size_t i = id == "calf";
+            require(i < c.whales.size() && c.whales[i].gone < 1, "whale unavailable at this time");
+            auto &a = c.whales[i];
+            at = Swimmer::anchor(a);
+            ahead = Swimmer::flip(Rorqual::orient(a, {-1, 0, 0}));
+            up = Swimmer::flip(Rorqual::orient(a, {0, -1, 0}));
+            clearance = 6;
+        } else {
+            require(world.places.count(id), "unknown lock subject");
+            at = world.places.at(id);
+        }
+        V right = norm(cross(ahead, up));
+        auto local = [&](V v) { return right * v.x + up * v.y + ahead * v.z; };
+        if (mode != "track")
+            cam.eye = at + local(vec(lock.value("offset", mode == "pov" ? J::array({0, 0, clearance})
+                                                                        : J::array({0, 35, -140}))));
+        cam.target = (mode == "pov" ? cam.eye + ahead * 100 : at) +
+                     local(vec(lock.value("aim", J::array({0, 0, 0}))));
+        if (mode == "pov" && lock.value("bank", true)) {
+            V f = norm(cam.target - cam.eye);
+            V side = norm(cross(f, abs(f.y) > .99999f ? V{0, 0, 1} : V{0, 1, 0}));
+            cam.roll += atan2f(-dot(side, up), dot(cross(side, f), up)) * 180 / PI;
+        }
+        return Camera(cam.json());
+    }
+    bool exterior(Camera &cam, double time) const {
+        if (!production.riding() || !production.ride.contains("exteriors")) return false;
+        for (const auto &cut : production.ride.at("exteriors")) {
+            double start = cut.at("start"), end = cut.at("end");
+            if (time < start || time >= end) continue;
+            float u = ss(start, end, time);
+            cam.target = cam.eye + vec(cut.at("aim"));
+            cam.eye += mix(vec(cut.at("from")), vec(cut.at("to")), u);
+            cam.fov = cut.at("fov");
+            cam.roll = 0;
+            return true;
+        }
+        return false;
+    }
+    J execute(const J &req, bool live = false) {
+        string op = req.at("op");
+        Camera cam = req.contains("camera") ? Camera(req.at("camera")) : sample(req.value("time", 0.));
+        const Camera vehicle = production.riding() ? sample(req.value("time", 0.)) : cam;
+        double seconds=req.value("time",0.);
+        bool lift=ascent.active(seconds);
+        if(lift && production.filmRide() && !req.contains("camera")){
+            cam.eye=mix(ascent.from,ascent.to,float((seconds-ascent.start)/ascent.duration));
+            cam.target=ascent.aim;
+        }
+        const bool observer = production.filmRide() && !req.contains("camera") && !lift;
+        const bool outside = !observer && production.riding() &&
+            (req.contains("camera") || (lift && production.filmRide()) || exterior(cam, req.value("time", 0.)));
+        J lock =
+            req.value("lock", req.contains("camera") ? J(nullptr) : scene.value("lock", J(nullptr)));
+        require(!production.riding() || lock.is_null(), "ride already controls the camera");
+        if (!lock.is_null())
+            cam = mount(cam, lock, req.value("time", 0.));
+        if (production.mode == "film") {
+            require(!req.contains("camera") && op != "live" && op != "compose" && op != "near",
+                    "use city mode for a 3D camera");
+            if (op == "sample") {
+                auto f = framing(req.value("time", 0.));
+                return {{"panX", f.x},
+                        {"panY", f.y},
+                        {"zoom", f.zoom},
+                        {"roll", f.roll},
+                        {"exposure", f.exposure}};
+            }
+        }
+        if (op == "sample" && production.riding()) {
+            double t = req.value("time", 0.);
+            J info = cam.json();
+            info["view"] = observer ? "film" : outside ? "exterior" : "passenger";
+            if (observer) {
+                Cut cut(onClock(int(std::round(curve(t, "sourceFrame", 0)))));
+                auto lens = cut.view();
+                info["position"] = xyz(lens.eye + Dive::CITY);
+                info["target"] = xyz(lens.eye + Dive::CITY + lens.fwd * 100);
+                info["roll"] = 0;
+                info["fov"] = 360 * atan(.5 * HEIGHT / lens.F) / PI;
+                info["center"] = {lens.center.x, lens.center.y};
+            }
+            info["exterior"] = outside;
+            info["vehicle"] = vehicle.json();
+            info["sourceFrame"] = curve(t, "sourceFrame", 0);
+            info["exposure"] = curve(t, "exposure", 1);
+            info["shutter"] = curve(t, "shutter", 1);
+            return info;
+        }
+        if (op == "sample")
+            return cam.json();
+        if (production.mode != "layout" && op == "inspect") {
+            auto name = req.at("id").get<string>();
+            require(world.places.count(name), "production inspect accepts named anchors only");
+            return {{"id", name}, {"anchor", xyz(world.places.at(name))}};
+        }
+        if (op == "list") {
+            J list = J::object();
+            for (auto &[id, p] : world.places)
+                list[id] = xyz(p);
+            if (production.mode != "layout")
+                return {{"places", list}, {"mode", production.mode}};
+            return {
+                {"places", list}, {"cells", world.cells.size()}, {"instances", world.objects.size()}};
+        }
+        if (production.mode != "layout" && op == "near")
+            throw std::runtime_error("near queries layout bounds only, use city pick");
+        if (op == "near") {
+            J rows = J::array();
+            float radius = req.at("radius");
+            for (size_t i = 0; i < world.objects.size(); i++)
+                if (world.objects[i].bounds().distance(cam.eye) <= radius)
+                    rows.push_back(inspect(i));
+            return rows;
+        }
+        if (op == "inspect" || op == "compose") {
+            for (size_t i = 0; i < world.objects.size(); i++)
+                if (world.objects[i].id == req.at("id")) {
+                    auto &o = world.objects[i];
+                    if (op == "inspect") {
+                        J info = inspect(i);
+                        if (!o.asset.empty())
+                            stream.update({o.asset}, true);
+                        const Mesh &m = !o.asset.empty() ? stream.ready.at(o.asset)
+                                        : o.style == 6   ? world.link
+                                                         : world.towers[o.style][0];
+                        info["vertices"] = m.points.size();
+                        info["triangles"] = m.faces.size();
+                        return info;
+                    }
+                    cam.target = o.bounds().center();
+                    cam.eye = cam.target + vec(req.at("offset"));
+                    return Camera(cam.json()).json();
+                }
+            throw std::runtime_error("unknown id");
+        }
+        require(op == "preview" || op == "pick" || op == "live" || op == "raw", "unknown operation");
+        Frame frame(world, stream, scene, cam);
+        J stats;
+        if (production.mode != "layout") {
+            double t = req.value("time", 0.);
+            if (lift && !outside) {
+                require(op!="pick","station insert has no depth buffer");
+                ascent.draw(t,frame.w,frame.h,frame.image,req.value("port",production.ride.value("port",false)),
+                            production.ride.value("portWidth",1.16f));
+                stats={{"renderer","ascent"}};
+            } else if (lift) {
+                stats=production.draw(frame,1187,Framing(J::object()),req,.31f,1,&vehicle,false);
+            } else if (t<0 && lead && !observer && !outside) {
+                require(op!="pick","boarding insert has no depth buffer");
+                cabin.draw(t+lead,frame.w,frame.h,frame.image);
+                stats={{"renderer","boarding"}};
+            } else if (production.riding()) {
+                const double source = curve(t, "sourceFrame", 0);
+                stats = production.draw(frame, (t<0 || req.value("native60", false)) ? source : std::round(source),
+                                        Framing(J::object()), req, curve(t, "exposure", 1),
+                                        curve(t, "shutter", 1), outside || observer ? &vehicle : nullptr, observer);
+            } else {
+                require(t >= 0 && t < FRAMES / double(FPS), "invalid film time");
+                stats =
+                    production.draw(frame, production.first + (req.value("native60", false) ? t*FPS : std::round(t*FPS)),
+                                    production.mode == "film" ? framing(t) : Framing(J::object()), req);
+            }
+            if (op == "pick")
+                return stats;
+        } else if (op == "pick") {
+            frame.geometry(true);
+            int x = req.at("x"), y = req.at("y");
+            require(x >= 0 && x < frame.w && y >= 0 && y < frame.h, "outside image");
+            auto p = frame.pixels[y * frame.w + x];
+            if (!p.inv)
+                return nullptr;
+            J hit = p.id >= 0 ? inspect(p.id) : J{{"id", p.id == -2 ? "cluster" : "seabed"}};
+            hit["point"] = xyz(cam.eye + frame.ray(x, y) / p.inv);
+            hit["normal"] = xyz(p.normal);
+            return hit;
+        } else {
+            frame.render(!live);
+            stats = frame.stats();
+        }
+        if (op == "raw") {
+            std::cout.write(reinterpret_cast<const char *>(frame.image.data()), frame.image.size());
+            require(bool(std::cout), "encoder closed");
+            return stats;
+        }
+        if (live) {
+            frame.write(std::cout);
+            std::cout.flush();
+        } else {
+            std::ofstream out(req.at("output").get<string>(), std::ios::binary);
+            frame.write(out);
+        }
+        return stats;
+    }
+};
+} // namespace city
+int main(int argc, char **argv) {
+    using namespace city;
+    try {
+        if (argc < 3 || string(argv[1]) == "--help") {
+            std::cout << "director SHOT.json list|inspect ID|near RADIUS [T]|compose ID DX DY DZ|sample "
+                         "T|pick X Y [T]|preview OUT.ppm [T]|sequence DIR|session|live|rawvfr FIRST END WIDTH TICKS\n";
+            return argc == 2 ? 0 : 1;
+        }
+        string cmd = argv[2];
+        Shot shot(argv[1], cmd == "preview" || cmd == "live" || cmd == "session" || cmd == "pick");
+        auto arg = [&](int i) {
+            require(i < argc, "missing argument");
+            return string(argv[i]);
+        };
+        auto num = [&](int i) {
+            auto n = J::parse(arg(i));
+            return n.get<double>();
+        };
+        if (cmd == "raw" || cmd == "raw60" || cmd == "rawvfr") {
+            const bool variable = cmd == "rawvfr";
+            const bool native = cmd != "raw";
+            const int rate = variable ? 120 : native ? 60 : FPS;
+            const auto boundary = [rate](int n) { return (n*rate + FPS-1)/FPS; };
+            require(shot.production.mode != "layout", "choose film or city for production");
+            int first = std::stoi(arg(3)), end = std::stoi(arg(4)), w = std::stoi(arg(5));
+            const auto &prod = shot.production;
+            const int begin = prod.first;
+            const int earliest=shot.lead ? begin-shot.lead*FPS : 0;
+            const int rideEnd =
+                prod.riding()
+                    ? begin + int(ceil(shot.scene.at("keys").back().at("time").get<double>() * FPS))
+                    : 0;
+            const int limit = shot.lead ? rideEnd+int(shot.ascent.duration*FPS) : prod.riding() ? rideEnd + FRAMES - 1188 : FRAMES;
+            require(first >= (prod.riding() ? earliest*rate/FPS : boundary(begin)) && first < end && end <= boundary(limit) && w >= 160 &&
+                        w <= 7680 && w % 8 == 0,
+                    "invalid frame range or width");
+            shot.scene["render"]["width"] = w;
+            int h = int(roundf(w * float(HEIGHT) / WIDTH));
+            shot.scene["render"]["height"] = h;
+            if ((prod.riding() || native) && cloud.data.empty())
+                cloud.data = readData<V>("build/cache/sky.bin", Cloud::W * Cloud::H);
+            // A part carries absolute 120 Hz presentation ticks. The final
+            // boundary is exclusive and supplies the last exposure interval.
+            vector<int> ticks;
+            if (variable) {
+                ticks = J::parse(arg(6)).get<vector<int>>();
+                require(!ticks.empty() && ticks.front()==first && ticks.back()<end,
+                        "invalid VFR endpoints");
+                ticks.push_back(end);
+                for (size_t i=1;i<ticks.size();++i)
+                    require(ticks[i]>ticks[i-1] && ticks[i]<=end && ticks[i]-ticks[i-1]<=5,
+                            "invalid VFR interval");
+            }
+            for (int f=first, i=0; f<end; f=variable ? ticks[++i] : f+1) {
+                const float shutterScale = variable ? (ticks[i+1]-f)*FPS/120.f : 1.f;
+                const double authored = double(f)*FPS/rate;
+                if (shot.lead && !prod.filmRide() && authored<begin) {
+                    vector<unsigned char> pixels;
+                    shot.cabin.draw((authored-earliest)/FPS,w,h,pixels);
+                    std::cout.write(reinterpret_cast<const char*>(pixels.data()),pixels.size());
+                    require(bool(std::cout),"encoder closed");
+                } else if (!shot.lead && prod.riding() && (authored < begin || authored >= rideEnd)) {
+                    Plate plate(sampleClock(authored < begin ? authored : 1188 + authored - rideEnd), w, "build/cache");
+                    plate.shutterScale = shutterScale;
+                    plate.draw();
+                    vector<unsigned char> pixels(w * h * 3);
+                    plate.print(pixels.data());
+                    std::cout.write(reinterpret_cast<const char *>(pixels.data()), pixels.size());
+                } else {
+                    double time = (authored - begin) / FPS;
+                    // The last key can be rounded to microseconds. Hold its state
+                    // until the edit boundary without extending the ride.
+                    if (native && prod.riding() && !shot.ascent.active(time))
+                        time = std::min(time, shot.scene.at("keys").back().at("time").get<double>());
+                    shot.execute({{"op", "raw"}, {"native60", native}, {"shutterScale", shutterScale}, {"time", time}});
+                }
+            }
+            return 0;
+        }
+        if (cmd == "key") {
+            auto key = read(arg(4));
+            if (shot.production.mode == "film") {
+                Framing crop(key);
+            } else if (shot.production.riding()) {
+                Camera camera(key);
+                double at = num(3);
+                for (auto field : {"sourceFrame", "shutter", "exposure"})
+                    if (!key.contains(field))
+                        key[field] = shot.curve(at, field, 1);
+            } else
+                key = Camera(key).json();
+            double t = num(3);
+            require(t >= 0 && t < 86400, "invalid key time");
+            key["time"] = t;
+            auto &keys = shot.scene["keys"];
+            auto it = std::find_if(keys.begin(), keys.end(),
+                                   [&](const J &k) { return k.at("time").get<double>() >= t; });
+            if (it != keys.end() && it->at("time") == t) {
+                key["ease"] = it->value("ease", "smooth");
+                *it = key;
+            } else
+                keys.insert(it, key);
+            std::cout << shot.scene.dump(2) << std::endl;
+            return 0;
+        }
+        if (cmd == "session" || cmd == "live") {
+            string line;
+            while (std::getline(std::cin, line)) {
+                try {
+                    auto result = shot.execute(J::parse(line), cmd == "live");
+                    if (cmd == "session")
+                        std::cout << result.dump() << std::endl;
+                } catch (const std::exception &e) {
+                    if (cmd == "live")
+                        throw;
+                    std::cout << J{{"error", e.what()}}.dump() << std::endl;
+                }
+            }
+            return 0;
+        }
+        if (cmd == "sequence") {
+            fs::path dir = arg(3);
+            fs::create_directories(dir);
+            int rate = shot.scene.at("fps");
+            double end = shot.scene.at("keys").back().at("time");
+            int count = max(1, int(ceil(end * rate)));
+            for (int i = 0; i < count; i++) {
+                char name[40];
+                snprintf(name, sizeof(name), "%06d.ppm", i);
+                shot.execute(
+                    {{"op", "preview"}, {"output", (dir / name).string()}, {"time", double(i) / rate}});
+            }
+            std::cout << J{{"frames", count}, {"fps", rate}}.dump() << std::endl;
+            return 0;
+        }
+        J r = {{"op", cmd}};
+        if (cmd == "compose" || cmd == "inspect")
+            r["id"] = arg(3);
+        if (cmd == "compose")
+            r["offset"] = {num(4), num(5), num(6)};
+        if (cmd == "near")
+            r["radius"] = num(3);
+        if (cmd == "preview")
+            r["output"] = arg(3);
+        if (cmd == "sample")
+            r["time"] = num(3);
+        if (cmd == "pick") {
+            r["x"] = int(num(3));
+            r["y"] = int(num(4));
+            if (argc > 5)
+                r["time"] = num(5);
+        }
+        if ((cmd == "preview" || cmd == "near") && argc > 4)
+            r["time"] = num(4);
+        std::cout << shot.execute(r).dump() << std::endl;
+    } catch (const std::exception &e) {
+        std::cerr << J{{"error", e.what()}}.dump() << std::endl;
+        return 1;
+    }
+}

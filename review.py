@@ -48,12 +48,14 @@ def verify(ref, frames):
     return 0
 
 
-def sheet(movie, output):
+def sheet(movie, output, count=film.FRAMES):
     # Thirty-two positions, three or four to a shot and fourteen down the long ride
     # of the second sea, preserving the film aspect ratio. Keep this proof outside the
     # source tree, just like the rendered master.
     frames = (41, 85, 128, 153, 183, 219, 262, 300, 330, 353, 375, 415, 456,
               515, 597, 680, 750, 790, 830, 860, 890, 940, 990, 1030, 1060, 1080, 1174, 1240, 1300, 1340, 1420, 1478)
+    if count != film.FRAMES:
+        frames = [round((i+.5)*count/32) for i in range(32)]
     expr = "+".join(f"eq(n\\,{i})" for i in frames)
     vf = f"select={expr},scale=480:204,tile=4x8:padding=4:margin=4:color=0x07101c"
     output.parent.mkdir(parents=True, exist_ok=True)

@@ -119,20 +119,28 @@ static void entrance(){
     assert(near>World::HULL&&fabsf(past)<5&&gone>0&&gone<59.5f);
     (void)t;
 }
-// It touches the ball and never goes through it, comes from nowhere in view and
-// is gone again before the sign is up.
+// The squid comes up out of the haze, holds the ball without ever going through it, and swims off into the
+// haze again: it is far out when it is first built and when it is last, and never jumps on the way.
 static void touch(){
-    typedef Sights S;assert(!S::reaching(S::REACH-.1f)&&!S::reaching(S::GONE+.1f));
-    float least=1e9f,held=0;V was;int n=0;
-    for(float t=S::REACH+.04f;t<S::GONE;t+=1.f/FPS){
-        Mesh m;const Dive d(t);S::arm(m,d,t);assert(m.face.size()>400);
-        float near=1e9f;V mid;for(const Mesh::Face& q:m.face){near=min(near,apart(d.at,q));mid+=q.a*(1.f/m.face.size());}
-        assert(near>World::HULL-1);least=min(least,near);
-        if(t>S::TOUCH&&t<S::LEAVE){held=max(held,near);assert(near<World::HULL+8);}
-        if(n++){const V go=mid-was;assert(sqrtf(dot(go,go))<8);}
-        was=mid;
+    typedef Sights S;assert(!S::prowling(S::COMES-.01f)&&!S::prowling(S::GONE+.01f));
+    const V off=Dive(S::TOUCH+S::HELD).at,from=S::BELOW;
+    const float a=S::TOUCH+S::COMES,b=S::TOUCH+S::GONE;const int N=int((b-a)*FPS);
+    vector<V> mid(N);vector<float> close(N);vector<size_t> faces(N);
+    #pragma omp parallel for schedule(dynamic,1)
+    for(int i=0;i<N;i++){
+        const float t=a+(i+.5f)/FPS;Mesh m;const Dive d(t);S::squid(m,d.at,off,from,World::HULL,true,t-S::TOUCH);
+        float near=1e9f;V sum;for(const Mesh::Face& q:m.face){near=min(near,apart(d.at,q));sum+=q.a*(1.f/m.face.size());}
+        mid[i]=sum;close[i]=near;faces[i]=m.face.size();
     }
-    printf("The arm comes within %.1f of the middle of the ball and stays within %.1f; the hull is %.1f.\n",least,held,World::HULL);
+    float least=1e9f,held=0,fast=0;
+    for(int i=0;i<N;i++){
+        const float q=S::COMES+(i+.5f)/FPS;assert(faces[i]>4000&&faces[i]==faces[0]);least=min(least,close[i]);
+        if(q>0&&q<S::HELD)held=max(held,close[i]);
+        if(i){const V go=mid[i]-mid[i-1];fast=max(fast,sqrtf(dot(go,go)));}
+    }
+    const V out=mid[N-1]-Dive(b).at;const float away=sqrtf(dot(out,out));
+    printf("The squid comes within %.1f of the middle of the ball and stays within %.1f; the hull is %.1f. It moves %.1f in a frame at most and ends %.0f away at a height of %.0f.\n",least,held,World::HULL,fast,away,mid[N-1].y);
+    assert(least>World::HULL-1&&held<World::HULL+8&&fast<14&&away>300&&mid[N-1].y<Dive(b).at.y-150);
 }
 // The second bathysphere keeps clear of the roofs, the bell and the first, and
 // the whale is long gone when it comes.
@@ -226,7 +234,39 @@ static void named(){
     }
     for(const Word& w:word)assert(w.least>.90f);              // a wire of a mast may slip past
 }
+// director/check_station.py supplies city-space poses from the actual ride spline.
+static void stationClearance(){
+    Mesh station;
+    Builder builder(station);
+    Entrance::build(builder,true,true);
+    vector<V> points;
+    V p;
+    while(scanf("%f%f%f",&p.x,&p.y,&p.z)==3)points.push_back(p-Dive::CITY);
+    assert(!points.empty() && !station.face.empty());
+    // The poster moves parallel to the face of the door. Its frontmost
+    // axial coordinate bounds clearance for every lift setting.
+    Mesh panel;
+    Builder panelBuilder(panel);
+    Entrance::coffeePanel(panelBuilder,true);
+    assert(!panel.face.empty());
+    auto axial=[](V v){return dot(v-Entrance::RIM,Entrance::ahead());};
+    float front=-1e9f;
+    for(const auto& f:panel.face)
+        front=max({front,axial(f.a),axial(f.a+f.e),axial(f.a+f.f)});
+    float panelGap=1e9f;
+    for(V point:points)panelGap=min(panelGap,axial(point)-front-World::HULL);
+    printf("Moving poster axial gap at least %.3f m\n",panelGap/10);
+    assert(panelGap>0);
+    float gap=1e9f;
+    #pragma omp parallel for reduction(min:gap)
+    for(int i=0;i<int(points.size());++i)
+        for(const auto& face:station.face)
+            gap=min(gap,apart(points[i],face)-World::HULL);
+    printf("Station clearance over %zu samples: %.3f m\n",points.size(),gap/10);
+    assert(gap>0);
+}
 int main(int argc,char** argv){
+    if(argc==2 && !strcmp(argv[1],"station")){stationClearance();return 0;}
     setvbuf(stdout,nullptr,_IOLBF,0);cloud.data=readData<V>("build/cache/sky.bin",Cloud::W*Cloud::H);
     const struct {const char* name;void (*run)();} all[]={{"berth",berth},{"searchlight",searchlight},{"fathoms",fathoms},{"reveal",reveal},{"entrance",entrance},{"touch",touch},{"rounds",rounds},{"mapped",mapped},{"named",named}};
     for(const auto& q:all){bool on=argc<2;for(int i=1;i<argc;i++)on|=!strcmp(argv[i],q.name);if(on)q.run();}

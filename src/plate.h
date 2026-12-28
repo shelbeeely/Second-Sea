@@ -1,4 +1,5 @@
 #pragma once
+#include <functional>
 #include "cut.h"
 #include "volume.h"
 #include "solid.h"
@@ -162,6 +163,7 @@ struct Caustics {
 
 struct Plate : Canvas {
     Cut c;
+    float shutterScale=1;
     std::string cache;
     struct Drop {V pos,vel;float radius;};
     vector<Drop> drops;
@@ -170,7 +172,14 @@ struct Plate : Canvas {
     Pyramid air;                  // sky without foreground, for reflections
     Pyramid behind;               // the sea and the city with nothing in front, for the rock to fade into
     View cam;
-    Mesh limb;                    // the arm that reaches for the bathysphere, built for its frame
+    // Directed animals participate in the same nearest-hit test as the streets.
+    int citySamples=5;
+    std::function<void(Scene&)> dressCity;
+    std::function<bool(const Mesh*,const Hit&,V,V&)> animalHit;
+
+    Mesh beast;                   // the squid that comes up to the bathysphere, built for its frame
+    const Mesh* entranceOverride=nullptr;
+    const Mesh* posterOverride=nullptr;
     Scene set;                    // lighthouse, optic, reef, buoy
     Rig rig;
     Dive dive;                    // the bathysphere, on its way
@@ -179,18 +188,28 @@ struct Plate : Canvas {
     V dark=rgb(0x06111d),haze;
     float squall;                 // how much light the storm throws on everything just now
     Pyramid arc,halo;             // the channel of the strike that burns now, alone, and its glow in the cloud
-    Plate(int f,int width,const std::string& dir,bool sea=false,bool pixel=false,bool lamp=false):Canvas(width,pixel),c(f,sea,lamp),cache(dir),dive(c.t){
+    Plate(float sample,int width,const std::string& dir,bool sea=false,bool pixel=false,int as=-1,bool caustics=true):Canvas(width,pixel),c(sample,sea,as),cache(dir),dive(c.t){
+        const int f=c.frame;
+        const float phase=c.clockFrame-f;
         char buf[64];
         if(!c.under()&&c.shot!=7){
             snprintf(buf,sizeof buf,"/rain%03d.bin",(c.frame-864+78+288)%288);
             drops=readData<Drop>(cache+buf);
+            if(phase>0)for(auto &d:drops)d.pos+=d.vel*(phase/FPS);
         }
         if(c.shot!=4&&c.shot!=7){
-            snprintf(buf,sizeof buf,"/sea%04d.bin",c.frame);
-            ocean.load(readData<V>(cache+buf,65536),c.t);
+            snprintf(buf,sizeof buf,"/sea%04d.bin",f);
+            auto surface=readData<V>(cache+buf,65536);
+            // Sample baked displacement, never the shaded pixels. Stop at cache boundaries.
+            if(phase>0 && (f<359 || (f>=603 && f<1655))){
+                snprintf(buf,sizeof buf,"/sea%04d.bin",f+1);
+                auto next=readData<V>(cache+buf,65536);
+                for(size_t i=0;i<surface.size();++i)surface[i]=mix(surface[i],next[i],phase);
+            }
+            ocean.load(surface,c.t);
         }
         squall=stormlight(c.beat);
-        net.build(c.t*.9f);
+        if(caustics)net.build(c.t*.9f);
         if(c.size>0)cam=c.view();
         if(c.shot==6)day=mix(1.f,.26f,ss(36.6f,39,c.t)*ss(56.5f,52,c.t));
         stage();
@@ -202,7 +221,7 @@ struct Plate : Canvas {
     void scene();                  // sky, sea and tower
     // What stands before her when she turns up: the city itself, all of it, for her eye.
     static const Pyramid& before(const std::string& cache);
-    void split();                  // the second sea: air above the line, city below it
+    void split(const Scene* directed=nullptr);                  // the second sea: air above the line, city below it
     void sky();
     void span(int k,P& top,P& foot)const;
     void channel(int k);          // see bolt.h
@@ -218,7 +237,8 @@ struct Plate : Canvas {
     void water();
     void rain();void spray();
     void abyss();
-    void skyline();
+    void addSkyline(Scene& streets)const;
+    void skyline(const Scene* directed=nullptr);
     void snow(int count,float light);
     void shoal(P at,float size,int count,uint32_t seed,V tint,float heading);
     void meniscus();

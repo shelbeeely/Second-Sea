@@ -82,29 +82,81 @@ struct Sights : Letters {
     static constexpr float SINKS=47;
     bool sinking(float t)const{return t>SINKS-1&&t<56;}
     Instance sink(float t)const{return Instance::turned(diver,{-538+9*sinf(t*.7f),-470-58*(t-SINKS),70},.35f*sinf(t*.5f),.07f*sinf(t*1.3f));}
-    // An arm out of the dark under the line. It feels its way up to the window,
-    // draws across the glass and lets go. Built afresh for every frame.
-    static constexpr float REACH=44.6f,TOUCH=45.75f,LEAVE=46.5f,GONE=47.6f;
-    static bool reaching(float t){return t>REACH&&t<GONE;}
-    static void arm(Mesh& m,const Dive& d,float t){
-        const float q=ss(REACH,TOUCH,t)*ss(GONE,LEAVE,t),hull=26.2f;
-        const V root={-172+3*sinf(t),-832,186},rest={-222+9*sinf(t*1.7f),-752+7*sinf(t*2.3f),286};
-        const float low=-1.15f+.30f*ss(TOUCH,LEAVE,t),high=.75f+.55f*ss(TOUCH-.3f,LEAVE,t);      // where on the round it lies
-        vector<V> path;vector<float> r;
-        auto cling=[&](float a,float thick){return d.at+(d.z*cosf(a)+d.y*sinf(a))*(hull+thick)+d.x*(3*sinf(a*2+t));};
-        const V in=mix(rest,cling(low,3.8f),q),away=norm(d.z*1.0f+V{0,-.8f,0}),bend={-34+9*sinf(t*1.3f),84,64};
-        const int N=22,K=11;
-        for(int i=0;i<N;i++){const float u=float(i)/N,v=1-u;const V a=root,b=root+bend,c=in+away*(52-18*(1-q));
-            path.push_back(a*(v*v*v)+b*(3*v*v*u)+c*(3*v*u*u)+in*(u*u*u)+V{3.5f*sinf(u*9-t*3),0,3*cosf(u*7-t*2.4f)}*(4*u*v));}
-        for(int i=0;i<=K;i++){const float u=float(i)/K,thick=mix(3.8f,1.0f,u);const V on=cling(mix(low,high,u),thick);
-            const float curl=u*4.4f;const V loose=in+V{-11*sinf(curl),13*(1-cosf(curl))*.8f+5*u,4*u};path.push_back(mix(loose,on,q));}
-        const int n=int(path.size());for(int i=0;i<n;i++)r.push_back(mix(11.f,.9f,powf(float(i)/(n-1),.85f)));
-        for(int i=0;i<n;i++){const V o=path[i]-d.at;const float far=sqrtf(dot(o,o)),least=hull+r[i];if(far<least)path[i]=d.at+o*(least/far);}   // it slides off, never through
-        Builder b(m);b.mat=SKIN;b.id=0;
-        for(int i=1;i<n;i++)b.tube({path[i-1],path[i]},r[i-1],r[i],10);
-        for(int i=1;i<n-1;i++)b.ball(path[i],r[i]*.995f,10);
-        b.id=1;for(int i=3;i<n-1;i++){const V along=norm(path[i+1]-path[i-1]);V face=norm(d.at-path[i]);face=norm(face-along*dot(face,along));const V side=cross(along,face);
-            for(int s:{-1,1})b.ball(path[i]+face*(r[i]*.80f)+side*(s*r[i]*.42f),r[i]*.34f,7);}
+    // A giant squid, eighteen metres of it with its tentacles. It comes up out of the dark arms first, looks the bathysphere over with
+    // its arms about the window, lets go, and is off tail first on a spiral that winds down into the haze. All of
+    // it lies along one line in the water: that is why it swirls, and nothing of it is ever lost on the way.
+    // `q` counts seconds from the touch. Built afresh for every frame.
+    static constexpr float TOUCH=45.75f,HELD=.85f,COMES=-4.2f,GONE=6.6f;
+    // From below, on the side the bathysphere leaves behind it, so that nothing of either goes through the other.
+    inline static const V BELOW{.512f,-.742f,.432f};
+    static bool prowling(float q){return q>COMES&&q<GONE;}
+    // It comes to `at` from the side of `from` and lets go at `off`. With `hold` it lies on a hull of that size,
+    // without it stays clear with its arms open.
+    static void squid(Mesh& m,V at,V off,V from,float hull,bool hold,float q){
+        constexpr float STEP=3;constexpr int BACK=50,AHEAD=300;
+        const float grip=ss(-.75f,0,q)*ss(HELD+.75f,HELD-.05f,q),free=ss(HELD-.1f,HELD+.9f,q);
+        const V home=mix(at,off,free);
+        // Where its head is on the line, counted from the middle of what it came for.
+        const float come=sq(clamp(-q/-COMES)),away=max(0.f,q-HELD+.1f)/(GONE-HELD),near=hull+(hold?10.f:26.f);
+        const float head=near+440*come+840*away*away*(1.55f-.55f*away)+3*sinf(q*7)*free*(1-away);
+        // The line: straight at first, then round and round, and down. It winds tighter once it is on its way.
+        vector<V> line(BACK+AHEAD+1);
+        {const float turn=atan2f(from.z,from.x),dip=asinf(from.y),wind=mix(.35f,1.f,ss(-1.f,.4f,q));V p=home-from*(BACK*STEP);float angle=turn;
+        for(int i=0;i<int(line.size());i++){
+            const float s=(i-BACK)*STEP;line[i]=p;angle+=STEP*wind/44*ss(hull+30,hull+150,s);
+            p+=V{cosf(dip)*cosf(angle),sinf(dip),cosf(dip)*sinf(angle)}*STEP;
+        }}
+        auto on=[&](float s){const float x=clamp(s/STEP+BACK,0,line.size()-1.001f);const int i=int(x);return mix(line[i],line[i+1],x-i);};
+        struct Frame {V o,t,a,b;};
+        auto frame=[&](float s){Frame f;f.o=on(s);f.t=norm(on(s+2)-on(s-2));f.a=norm(cross(V{.05f,1,.02f},f.t));f.b=cross(f.t,f.a);return f;};
+        auto round=[](const Frame& f,float a){return f.a*cosf(a)+f.b*sinf(a);};
+        Builder b(m);b.mat=SKIN;
+        auto skin=[&](int rows,int cols,const std::function<V(int,int)>& at){
+            vector<V> p((rows+1)*(cols+1));for(int i=0;i<=rows;i++)for(int j=0;j<=cols;j++)p[i*(cols+1)+j]=at(i,j);
+            auto P_=[&](int i,int j){return p[std::clamp(i,0,rows)*(cols+1)+std::clamp(j,0,cols)];};
+            auto N=[&](int i,int j){const V u=P_(i+1,j)-P_(i-1,j),v=P_(i,j+1)-P_(i,j-1),n=cross(v,u);return n/(sqrtf(dot(n,n))+1e-9f);};
+            for(int i=1;i<=rows;i++)for(int j=1;j<=cols;j++){
+                b.smoothTri(P_(i-1,j-1),P_(i-1,j),P_(i,j),N(i-1,j-1),N(i-1,j),N(i,j));b.smoothTri(P_(i-1,j-1),P_(i,j),P_(i,j-1),N(i-1,j-1),N(i,j),N(i,j-1));}
+        };
+        // Mantle and head. It fills and empties: that is what drives it.
+        const float breath=1+(.05f+.06f*free*(1-away))*sinf(q*7);constexpr float NECK=10,LONG=52;b.id=0;
+        skin(40,20,[&](int i,int j){const float x=i/40.f;const Frame f=frame(head+NECK+x*LONG);
+            const float r=10.8f*breath*powf(max(0.f,1-powf(x,1.9f)),.80f)*(1-.16f*expf(-x*14))+.05f;return f.o+round(f,TAU*j/20)*r;});
+        skin(14,18,[&](int i,int j){const float x=i/14.f;const Frame f=frame(head-4+x*(NECK+6));
+            const float r=7.f*sqrtf(clamp(1-sq(1.12f*x-.45f)))+.2f;return f.o+round(f,TAU*j/18)*r;});
+        // Two fins at the end of the mantle, a wave running along each.
+        for(int s:{-1,1})for(int face:{-1,1})skin(16,8,[&](int i,int j){
+            const float x=i/16.f,v=j/8.f;const Frame f=frame(head+NECK+LONG*(1.02f-.46f*x));const float w=(face*s>0?v:1-v);
+            const float r=1.9f+3.8f*x+w*19.5f*sinf(PI*powf(x,.72f)),flap=5.8f*w*w*sinf(q*5.5f-x*4+s*.5f);
+            return f.o+f.a*(s*r)+f.b*(flap+face*.45f*(1-w));});
+        // An eye on either side, as large as a plate.
+        {const Frame f=frame(head+3);for(int s:{-1,1}){b.id=0;b.ball(f.o+f.a*(s*5.6f),3.4f,14);b.id=2;b.ball(f.o+f.a*(s*6.6f),2.8f,14);}}
+        // Eight arms, and two tentacles more than twice as long with a club at the end of each.
+        for(int k=0;k<10;k++){
+            const bool far=k>7;const float angle=far?PI*(k-8)+.35f:TAU*(k+.5f)/8,longer=far?124.f:58.f+6*sinf(k*2.4f);const int n=far?46:28;
+            vector<V> path;vector<float> thick;
+            const float open=(1-free)*(hold?mix(.55f,.2f,grip):.42f)+free*(.30f*(1-ss(0,.25f,away))+.045f);
+            for(int i=0;i<=n;i++){
+                const float u=float(i)/n,s=head-2-u*longer;const Frame f=frame(s);
+                const float r=far?1.4f*(1-.35f*u)+2.9f*bell((u-.94f)/.045f)*ss(1.02f,.96f,u):2.7f*powf(1-u,.72f)+.28f;
+                // Loose, they open like a flower and close behind it like a shuttlecock, twisted round one another.
+                const float a=angle+u*(1.6f*free+.5f*sinf(q*1.1f+k))+free*q*1.3f*u,wave=(2.2f+4.5f*u)*u*sinf(u*7-q*4.5f+k*1.7f);
+                V p=f.o+round(f,a)*(3.9f+longer*open*u*(1-.35f*u)+wave);
+                if(hold&&grip>0){
+                    // Holding on, each lies along the round of the hull, and feels its way over it.
+                    const Frame h=frame(near);const float down=u*longer/(hull+r)*(far?.62f:.92f)+.10f,b_=angle+.35f*u*sinf(q*1.7f+k*2);
+                    p=mix(p,at+(h.t*cosf(down)+round(h,b_)*sinf(down))*(hull+r+.4f+5*sq(1-u)*ss(.3f,0,u)),grip*ss(0,.22f,u));
+                }
+                const V o=p-at;const float d=sqrtf(dot(o,o)),least=hull+1.25f*r+.8f;if(d<least)p=at+o*(least/d);         // it slides off, never through
+                path.push_back(p);thick.push_back(r);
+            }
+            b.id=0;vector<Frame> along(n+1);V ref=frame(head).a;
+            for(int i=0;i<=n;i++){Frame& f=along[i];f.o=path[i];f.t=norm(path[min(i+1,n)]-path[max(i-1,0)]);f.a=norm(ref-f.t*dot(ref,f.t));f.b=cross(f.t,f.a);ref=f.a;}
+            skin(n,9,[&](int i,int j){return along[i].o+round(along[i],-TAU*j/9)*thick[i];});
+            b.id=1;const V middle=hold&&grip>.5f?at:frame(head-longer*.5f).o;
+            for(int i=far?int(n*.84f):4;i<n;i++){const Frame& f=along[i];V in=middle-path[i];in=in-f.t*dot(in,f.t);in=in/(sqrtf(dot(in,in))+1e-6f);const V side=cross(f.t,in);
+                for(int s:{-1,1})b.ball(path[i]+in*(thick[i]*.80f)+side*(s*thick[i]*.42f),thick[i]*.36f,6);}
+        }
         m.build();
     }
     // ---- In the city ------------------------------------------------------
@@ -147,9 +199,12 @@ struct Sights : Letters {
     enum Enamel {OXBLOOD,ROSE,FAN,NAVY,STEEL,TEAL,SCARLET};
     static vector<P> arc(P o,float rx,float ry,float from,float to,int n){
         vector<P> p;for(int i=0;i<=n;i++){const float a=mix(from,to,float(i)/n);p.push_back({o.x+rx*sinf(a),o.y+ry*cosf(a)});}return p;}       // 0 is up, and round to the right
-    void neon(){
+    static void neon(Mesh* boards, const float* bases=nullptr, bool theater=false){
         for(int k=0;k<4;k++){
-            const Sign& s=SIGNS[k];Builder b(word[k]);b.k=SIZE;const float ground=-s.at.y/SIZE;
+            if(theater && k==1)continue; // The director builds the illuminated oval.
+            const Sign& s=SIGNS[k];Builder b(boards[k]);
+            // Keep the theater frontage below Sir Prize and clear of the walker supports.
+            b.k=theater && k==3 ? .44f : SIZE;
             // A tube bent through these points; the lower the slot the sooner it lights.
             auto tube=[&](const vector<P>& p,Gas gas,int slot,float r,float z){
                 b.mat=NEON;b.id=gas*64+k*16+slot;
@@ -218,14 +273,67 @@ struct Sights : Letters {
                 for(int i=0;i<3;i++){const float x=w+30-19*i,yy=-37-8.f*i;tube({{-x,yy},{x,yy}},CYAN,9+i,1.6f,-3.5f);for(int e:{-1,1}){b.ball({e*x,yy,-3.5f},2.8f,8);}}
                 for(int e:{-1,1})for(int i=0;i<3;i++)tube({{e*(w+6),12.f-9*i},{e*(w+34-8*i),12.f-9*i}},i==1?GOLD:RED,12,1.4f,-3);
                 b.mat=BOARD;b.id=k*16+SCARLET;const uint32_t red=b.id;b.Z={0,0,.35f};write(b,s.text,{0,0,-2},s.cap,5.6f,red,0);b.Z={0,0,1};
+                if(theater){
+                    // Two lower shop fronts hang from the same cross rail.
+                    b.mat=IRON;b.id=0;
+                    for(float x:{-w-77,0.f}){
+                        b.box(x-3,x+3,-149,-34,-20,-14);
+                        b.box(x-50,x+50,-140,-79,-15,-7,2);
+                    }
+                    b.mat=GLOW;
+                    write(b,"ROBERTSON'S",{-w-77,-97,-5},8,.88f,8,0);
+                    write(b,"TOBACCORIA",{-w-77,-119,-5},10,1.f,5,0);
+                    write(b,"COCKTAIL",{0,-96,-5},10,.95f,12,0);
+                    write(b,"LOUNGE",{0,-119,-5},13,1.1f,8,0);
+                    b.id=12;
+                    for(float y:{-135.f,-84.f})b.tube({{-48,y,-5},{48,y,-5}},1,1,7);
+                    // The smaller red panel hangs beside the auditorium sign.
+                    b.mat=IRON;b.id=0;
+                    b.box(-w-134,-w-20,-54,4,-14,-6,1);
+                    b.box(-w-120,-w+16,-37,-32,-18,-13,.5f);
+                    b.mat=BOARD;b.id=OXBLOOD;
+                    b.box(-w-128,-w-26,-49,-1,-7,-4,.6f);
+                    b.mat=GLOW;
+                    write(b,"PHARAOH'S",{-w-77,-15,-2},10,.95f,11,0,false,.16f);
+                    write(b,"FORTUNE",{-w-77,-34,-2},11,.95f,11,0,false,.16f);
+                    b.id=9;
+                    for(float y:{-46.f,-4.f})b.tube({{-w-128,y,-2},{-w-26,y,-2}},.95f,.95f,8);
+                }
                 low=-59;wide=w-26;
             }
             b.mat=NEON;write(b,s.text,{0,k==2?5.5f:0.f,2.2f},s.cap,s.r,uint32_t((k%2?IVORY*64:0)+k*16),1,s.down,.26f,k==2?11*sq(half/(half+15)):0);
+            // District signs stand on ribbed piers. Keep the original film trusses intact.
+            const float ground=bases?low-52:-s.at.y/b.k;
+            if(bases){
+                const float base=bases[k]/b.k;
+                b.mat=CONCRETE;b.id=0;
+                b.box(-wide-3,wide+3,ground-7,ground,-29,-6,1);
+                const int count=s.down?1:3;
+                for(int j=0;j<count;j++){
+                    const float x=count==1?0:(j-1)*wide*.77f;
+                    b.mat=CONCRETE;
+                    b.box(x-11,x+11,base,ground-6,-32,-9,1.5f);
+                    b.box(x-16,x+16,ground-16,ground-7,-34,-7,1);
+                    b.mat=BRONZE;
+                    for(int r=-1;r<=1;r++)
+                        b.box(x+6*r-1,x+6*r+1,base,ground-16,-10,-7,.4f);
+                    for(float y=ground-20;y>base+5;y-=54)
+                        b.box(x-12,x+12,y-2,y,-33,-6,.5f);
+                }
+                b.box(-wide-4,wide+4,ground-5,ground-3,-30,-5,.4f);
+            }
             // What holds it up: rails behind it and legs down to the roofs.
             b.mat=IRON;b.id=0;const V o={0,0,-16};
             for(float y:{low+6,low+30})b.tube({o+V{-wide,y,0},o+V{wide,y,0}},1.5f,1.5f,6);
+            if(bases){
+                // Tie the top rail to the back of the enamel without crossing the face.
+                for(int side:{-1,1}){
+                    const float x=side*.52f*wide,y=low+30;
+                    b.box(x-2,x+2,y-3,y+3,-17,k==3?-7.f:-4.f,.35f);
+                }
+            }
             const int legs=s.down?2:5;for(int i=0;i<legs;i++){const float x=mix(-wide*.94f,wide*.94f,float(i)/(legs-1));b.tube({o+V{x,low+30,0},o+V{x,ground,0}},1.5f,1.5f,6);
-                if(i+1<legs){const float z=mix(-wide*.94f,wide*.94f,float(i+1)/(legs-1));for(float y=low+6;y>ground+40;y-=58){b.tube({o+V{x,y,0},o+V{z,y-58,0}},.8f,.8f,5);b.tube({o+V{z,y,0},o+V{x,y-58,0}},.8f,.8f,5);}}}
+                if(i+1<legs){const float z=mix(-wide*.94f,wide*.94f,float(i+1)/(legs-1));for(float y=low+6;y>ground+40;y-=58){b.tube({o+V{x,y,0},o+V{z,bases?max(ground,y-58):y-58,0}},.8f,.8f,5);b.tube({o+V{z,y,0},o+V{x,bases?max(ground,y-58):y-58,0}},.8f,.8f,5);}}}
         }
     }
     // The air scrapers, their crowns just under the surface, and the northern end of the city.
@@ -307,7 +415,7 @@ struct Sights : Letters {
         Instance i;i.mesh=&world().pod;i.at=o;i.z=norm(z);i.x=norm(cross(V{0,1,0},i.z));i.y=cross(i.z,i.x);return i;
     }
     Sights(){
-        plates();crabs();suit();statue();stops();kelp();neon();
+        plates();crabs();suit();statue();stops();kelp();neon(word);
         {Builder b(quarter);Landmarks::all(b);}
         {Builder b(north);Landmarks::prometheus(b);}
         {Builder b(mouth);Entrance::build(b);}

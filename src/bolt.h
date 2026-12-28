@@ -94,7 +94,7 @@ void Plate::channel(int k){
     for(int j=0;j<H;j++)for(int i=0;i<W;i++)for(const P wide:{P{26,.20f},P{85,.40f},P{270,.75f}}){
         const float l=arc.depth(wide.x*.5f);float sum=0,all=0;
         for(int n=0;n<N;n++){const float q=powf((n+.5f)/N,.7f),a=n*2.39996f,share=q*expf(-2.5f*q*q);all+=share;sum+=share*arc.blend(i*8+4+1.7f*wide.x*q*cosf(a),j*8+4+1.7f*wide.x*q*sinf(a),l).x;}
-        soft[j*W+i]+=V{.36f,.62f,.98f}*((k==3?.6f:1.f)*wide.y*sum/all);
+        soft[j*W+i]+=V{.36f,.62f,.98f}*((k==3?.36f:1.f)*wide.y*sum/all);
     }
     halo.build(soft,W,H,1/8.f,1);
 }

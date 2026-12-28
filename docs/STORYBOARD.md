@@ -78,7 +78,7 @@ The view does not change. The lens never follows the bathysphere and never goes 
   8. The room is on the south shore of Long Island, close to Jones Beach, New York (40°35' N 73°30' W). Through the window: surf, a boardwalk with its lamps, dunes, and the water tower of 1930. No whale shows out there any more.
   9. 1491–1511: Fade to black, the lamp last.
 - **Sound:** One thin violin note, sinking, with almost nothing under it. Surf and city go small behind the glass. Then it is almost silent, under a last chord without a third. No thunder here: there is no bolt in the bottle.
-- **Acceptance gate:** Played at speed, the join at 1187/1188 cannot be seen. The bottle stands upright. At 50% scale the held frame must show the ocean, the lighthouse, the sign, the city and the mountain as things inside one bottle. The four names and the four inscriptions must be readable at full size while the lens rests close (1320–1373). They are too small for that at the end, and need not be.
+- **Acceptance gate:** Played at speed, the join at 1187/1188 cannot be seen. The bottle stands upright. At 50% scale the held frame must show the ocean, the lighthouse, the city and the mountain as things inside one bottle. The four names and the four inscriptions must be readable at full size while the lens rests close (1320–1373). They are too small for that at the end, and need not be.
 - **Review frames:** 1187, 1188, 1232, 1251, 1260, 1294, 1320, 1340, 1373, 1420, 1457, 1458, 1478, 1500.
 
 ## Storyboard review protocol

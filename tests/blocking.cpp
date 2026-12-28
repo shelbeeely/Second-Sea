@@ -18,7 +18,11 @@ void continuous(const Cut& a,const Cut& b){
     }
     if(a.shot==6)assert(fabsf(b.line-a.line)<14&&fabsf(b.horizon-a.horizon)<10);
     // The storm sea and the descent are one take: neither the tower nor the light on it may jump.
-    if(a.shot==6&&b.t<39)assert(len(b.lamp-a.lamp)<12&&fabsf(b.size/a.size-1)<.006f&&fabsf(b.lens-a.lens)<4&&
+    // From the lamp the lens draws back faster, but as steadily: its pace never jumps either.
+    const bool back=a.shot==6&&b.t<32.6f;
+    if(back)assert(len(b.lamp-a.lamp)<8&&b.size<=a.size*1.001f&&b.size>a.size*.955f&&fabsf(b.lens-a.lens)<8&&fabsf(b.skyX-a.skyX)<3&&b.rain>.95f&&b.cover==1);
+    if(back&&a.t>25.6f&&b.t<32.3f){const float s=logf(b.size/a.size);static float was=0,at=0;if(at>0&&fabsf(b.t-at-1.f/FPS)<1e-4f)assert(fabsf(s-was)<.0012f);was=s;at=b.t;}
+    if(a.shot==6&&!back&&b.t<39)assert(len(b.lamp-a.lamp)<12&&fabsf(b.size/a.size-1)<.006f&&fabsf(b.lens-a.lens)<4&&
         fabsf(b.rain-a.rain)<.02f&&fabsf(b.gale-a.gale)<.02f&&fabsf(b.skyX-a.skyX)<2&&fabsf(b.cover-a.cover)<.03f);
 }
 // Never a flat cut-out sliding across the frame: she turns as she goes by.
@@ -78,10 +82,10 @@ int main(){
     attitude();tableau();
     for(int i=0;i<FRAMES;i++){
         const int f=onClock(i);Cut cut(f);
-        if(f)continuous(Cut(f-1),cut);
+        if(i)continuous(Cut(onClock(i-1)),cut);
         assert(*Cut::names[cut.shot]&&cut.shot!=0);     // nothing in the film comes from a stretch without a name
-        assert(cut.u>=0 && cut.u<1 && cut.power>=0);
-        assert(cut.whales.size()==size_t(f<252||cut.shot==7?0:f<WIDE?1:2));
+        assert((cut.opens||cut.u>=0) && cut.u<1 && cut.power>=0);
+        assert(cut.whales.size()==size_t(cut.shot==7?0:cut.shot==6?2:1));
         if(f<864||f>=1044+RIDE*FPS)continue;
         Plate plate(f,320,"build/cache");
         Rorqual adult(plate,cut.whales[0]),calf(plate,cut.whales[1]);

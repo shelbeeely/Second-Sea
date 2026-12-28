@@ -88,9 +88,10 @@ struct Pull {
 };
 struct View {
     V eye={},right={1,0,0},fwd={0,0,-1};
+    V up={0,1,0};
     float F=1600;P center={960,400};
-    V ray(float x,float y)const{return norm(right*((x-center.x)/F)+V{0,(center.y-y)/F,0}+fwd);}
-    V local(V d)const{return{dot(d,right),d.y,dot(d,fwd)};}
+    V ray(float x,float y)const{return norm(right*((x-center.x)/F)+up*((center.y-y)/F)+fwd);}
+    V local(V d)const{return{dot(d,right),dot(d,up),dot(d,fwd)};}
     P project(V p)const{V q=local(p-eye);q.z=max(q.z,1.f);return{center.x+F*q.x/q.z,center.y-F*q.y/q.z};}
 };
 struct Cut {
@@ -100,6 +101,7 @@ struct Cut {
     bool opens;                                     // the lamp, close up: the storm sea before the lens has drawn back
     int frame,shot;                                 // for the lamp, those of the take it opens
     float beat;                                     // the clock of the strikes and the notes. It is `t` everywhere but at the lamp
+    float clockFrame;                               // the same with its fraction
     bool held=false;                                // the farewell still running, for the inside of the glass
     float t,u,local,late,close;                     // `late` leaves the ride out: the clock of the sign. `close` is that of the last seconds
     float skyX=0,skyY=0,horizon=560;
@@ -127,15 +129,16 @@ struct Cut {
     float day=0;                                    // the grey light of a winter's day over the sea
     float wind=0;                                   // cold wind, that takes the tops off the waves
     float gale=0;                                   // how much of the storm is left over the wide sea
+    const char* name()const{return names[opens?1:shot];}
     bool under()const{return shot==2||shot==4;}
     // The optic turns one panel per beat. A panel is square-on to the lens at
     // every note of the call, so the flash is the mechanism, not an overlay.
     // The lamp has one of its lenses square on us when its scene begins, and holds it there until then.
     // `OPENS` is a whole number of beats, so the notes fall on the same panels by either clock.
     float spin()const{return yaw+(max(t,25.5f)-6.75f)/.75f*PI/3;}
-    // `early` asks for the lamp before its scene begins: her eye turns into it.
-    Cut(int f,bool sea=false,bool early=false):opens(early||(f>=marks[1]&&f<marks[2])),frame(f+(opens?OPENS:0)),shot(0),beat(f/float(FPS)),t(frame/float(FPS)),late(t-RIDE),close(late-DRAW),pull(t){
-        while(shot<7&&frame>=marks[shot+1])shot++;
+    // `as` is 1 for the lamp before its scene begins: her eye turns into it.
+    Cut(float f,bool sea=false,int as=-1):opens(as==1||(f>=marks[1]&&f<marks[2])),frame(int(f)+(opens?OPENS:0)),shot(0),beat(f/float(FPS)),clockFrame(f+(opens?OPENS:0)),t(clockFrame/float(FPS)),late(t-RIDE),close(late-DRAW),pull(t){
+        while(shot<7&&clockFrame>=marks[shot+1])shot++;
         if(opens)shot=6;
         if(shot==4||opens){
             // In frames from the join. It is up in five frames and gone before the first bolt.
@@ -143,7 +146,7 @@ struct Cut {
         }
         if(sea&&shot==7){held=true;shot=6;}
         local=shot==6?t-36:t-marks[shot]/float(FPS);
-        u=(frame-marks[shot])/float(marks[shot+1]-marks[shot]);
+        u=(clockFrame-marks[shot])/float(marks[shot+1]-marks[shot]);
         flash=note(6.75f)+note(7.5f)+note(9,.73f)+note(37.5f)+note(38.25f)+note(39.75f,.7f)+note(46.5f+RIDE+DRAW)+note(47.25f+RIDE+DRAW)+note(48.75f+RIDE+DRAW,.7f);
         // Her answer swells into each note and out of it. An iris is not a shutter.
         auto swell=[&](float onset,float sustain){return ss(onset-.30f,onset+.02f,beat)*ss(onset+sustain+.45f,onset+sustain-.11f,beat);};

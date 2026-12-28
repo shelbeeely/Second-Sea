@@ -107,7 +107,7 @@ void Plate::water(){
             float dx=mirrorRay.x,dz=mirrorRay.z,q=dx*dx+dz*dz+1e-6f;
             float f=-(p.x*dx+p.z*dz)/q;
             float miss=len(P{p.x+dx*f,p.z+dz*f});
-            if(f>0&&miss<150&&(c.gale<=0||f<9000)){
+            if(rig.reflections||(f>0&&miss<150&&(c.gale<=0||f<9000))){
                 V sum;float got=0;const int rays=c.shot==6?3:1;
                 for(int k=0;k<rays;k++){
                     uint32_t seed=hash32(i*83492791u^j*73856093u^uint32_t(c.frame)*19349663u)+k*977+pass*7001;

@@ -1,0 +1,16 @@
+{
+  "fps": 24,
+  "seed": 42,
+  "render": {
+    "width": 960, "height": 408, "distance": 1800,
+    "lod": 1, "rooms": true, "occlusion": true
+  },
+  "lighting": {
+    "water": [0.004, 0.061, 0.068], "density": 0.0036, "exposure": 1.15
+  },
+  "assets": [],
+  "keys": [
+    {"time": 0, "position": [65, 265, 128], "target": [-178, 45, -315], "fov": 46, "roll": -3, "ease": "smooth"},
+    {"time": 5, "position": [-125, 145, -135], "target": [-178, 110, -650], "fov": 55, "roll": 0}
+  ]
+}

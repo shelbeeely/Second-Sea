@@ -35,6 +35,11 @@ constexpr Piece EDIT[]={{252,108},{540,144},{CALL,108},{WIDE,COUNT-WIDE}};     /
 constexpr int frames(){int n=0;for(const Piece& p:EDIT)n+=p.count;return n;}
 constexpr int FRAMES=frames();
 constexpr int onClock(int frame){for(const Piece& p:EDIT){if(frame<p.count)return p.from+frame;frame-=p.count;}return COUNT;}
+// Resolve the edit before adding the fractional time, so cuts never blend.
+inline float sampleClock(double frame){
+    const int base=int(frame);
+    return onClock(base)+float(frame-base);
+}
 constexpr float sq(float x){return x*x;}
 inline float clamp(float x,float lo=0,float hi=1){return min(hi,max(lo,x));}
 inline float smooth(float x){x=clamp(x);return x*x*(3-2*x);}

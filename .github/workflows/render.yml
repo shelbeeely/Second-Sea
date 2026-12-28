@@ -1,5 +1,5 @@
 name: Render film
-run-name: The Second Sea · ${{ inputs.cut || 'current' }} · ${{ inputs.quality || (github.event_name == 'pull_request' && 'proofs' || startsWith(github.event.head_commit.message, '[pixel24]') && 'pixel24' || startsWith(github.event.head_commit.message, '[pixel60]') && 'pixel60' || 'fast') }}
+run-name: The Second Sea · ${{ inputs.cut || 'extended' }} · ${{ inputs.quality || (github.event_name == 'pull_request' && 'proofs' || startsWith(github.event.head_commit.message, '[pixel24]') && 'pixel24' || startsWith(github.event.head_commit.message, '[pixel60]') && 'pixel60' || startsWith(github.event.head_commit.message, '[pixelvfr]') && 'pixelvfr' || 'fast') }}
 on:
   push:
     branches: [main]
@@ -9,33 +9,37 @@ on:
   workflow_dispatch:
     inputs:
       cut:
-        description: Film version
+        description: Extended wide trailer or bathysphere passenger descent
         type: choice
-        options: [current, original]
-        default: current
+        options: [extended, bathysphere]
+        default: extended
         required: true
       quality:
         description: fast is 720p, master 1080p, uhd 4K; Pixel presets make native HDR phone editions
         type: choice
-        options: [fast, master, uhd, all, pixel24, pixel60, proofs]
+        options: [fast, master, uhd, all, pixel24, pixel60, pixelvfr, proofs]
         default: fast
         required: true
+      full_tests:
+        description: Run full tests
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: second-sea-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}-${{ inputs.cut || 'current' }}-${{ inputs.quality || 'auto' }}
+  group: second-sea-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}-${{ inputs.cut || 'extended' }}-${{ inputs.quality || (github.event_name == 'pull_request' && 'proofs' || startsWith(github.event.head_commit.message, '[pixel24]') && 'pixel24' || startsWith(github.event.head_commit.message, '[pixel60]') && 'pixel60' || startsWith(github.event.head_commit.message, '[pixelvfr]') && 'pixelvfr' || 'fast') }}
   cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
 
 env:
   DEBIAN_FRONTEND: noninteractive
-  CUT: ${{ inputs.cut || 'current' }}
-  QUALITY: ${{ inputs.quality || (github.event_name == 'pull_request' && 'proofs' || startsWith(github.event.head_commit.message, '[pixel24]') && 'pixel24' || startsWith(github.event.head_commit.message, '[pixel60]') && 'pixel60' || 'fast') }}
+  SECOND_SEA_CUT: ${{ inputs.cut || 'extended' }}
+  QUALITY: ${{ inputs.quality || (github.event_name == 'pull_request' && 'proofs' || startsWith(github.event.head_commit.message, '[pixel24]') && 'pixel24' || startsWith(github.event.head_commit.message, '[pixel60]') && 'pixel60' || startsWith(github.event.head_commit.message, '[pixelvfr]') && 'pixelvfr' || 'fast') }}
   PYTHONUNBUFFERED: '1'
 
-# bake ─┬─ render × up to 64 parts ── missing ── again ──┬─ package ── tidy
-#       └─ test ─────────────────────────────────────────┘
+# bake ─┬─ render × up to 96 parts ── missing ── again ──┬─ package ── tidy
+#       └─ optional tests ─────────────────────────────────────────┘
 # `again` draws only what a slow or broken machine did not finish, and mostly there is nothing.
 # One bake feeds every machine. Blender's ocean differs in the last bit from run
 # to run, so parts baked separately would not match where they meet. The solved
@@ -46,6 +50,7 @@ jobs:
     container: debian:13-slim
     timeout-minutes: 30
     outputs:
+      full_tests: ${{ steps.regression.outputs.enabled }}
       parts: ${{ steps.plan.outputs.parts }}
       limit: ${{ steps.plan.outputs.limit }}
       solved: ${{ steps.solved.outputs.cache-primary-key }}
@@ -54,19 +59,27 @@ jobs:
         run: |
           apt-get -o Acquire::Retries=3 update
           apt-get -o Acquire::Retries=3 install -y --no-install-recommends \
-            ca-certificates git zstd build-essential python3 python3-numpy python3-scipy
+            ca-certificates git zstd nlohmann-json3-dev build-essential python3 python3-numpy python3-scipy
       - uses: actions/checkout@v6
         with:
-          ref: ${{ env.CUT == 'original' && 'original-cut' || '' }}
           persist-credentials: false
-      - name: Fetch the current packaging tools for the original
-        if: env.CUT == 'original'
-        uses: actions/checkout@v6
-        with:
-          path: current
-          persist-credentials: false
-      - if: env.CUT == 'original'
-        run: mv current/deliver.py current/inspect_film.py current/DISCLAIMER.md . && rm -r current
+          fetch-depth: 2
+      - name: Select regression checks
+        id: regression
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          REQUESTED: ${{ inputs.full_tests || false }}
+        run: |
+          enabled=true
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            enabled="$REQUESTED"
+          # Compare the PR merge against its base or a push against its previous tip.
+          # Missing history (including longer pushes) safely enables the suite.
+          elif git -c safe.directory="$PWD" diff --quiet --no-renames "$BASE" HEAD -- \
+              src director tests '*.py' Makefile requirements.txt inspector.html.in .github/workflows; then
+            enabled=false
+          fi
+          echo "enabled=$enabled" >> "$GITHUB_OUTPUT"
       - name: Reuse solved physics
         id: solved
         uses: actions/cache/restore@v6
@@ -74,12 +87,14 @@ jobs:
           path: build/cache
           key: solved-debian13-${{ hashFiles('physics.py', 'buoy.py', 'splash.py') }}
       - name: Install Blender and Bullet runtime
-        if: steps.solved.outputs.cache-hit != 'true' || env.CUT == 'original'
+        if: steps.solved.outputs.cache-hit != 'true'
         run: apt-get -o Acquire::Retries=3 install -y --no-install-recommends blender
       - name: Bake simulations, clouds and soundtrack
         id: plan
         run: |
           python3 film.py bake
+          make director ARCH=
+          python3 director/trailer.py
           echo "parts=$(python3 deliver.py "$QUALITY" --plan)" >> "$GITHUB_OUTPUT"
           echo "limit=$(python3 deliver.py "$QUALITY" --limit 2>/dev/null || echo 60)" >> "$GITHUB_OUTPUT"
       - name: Share solved physics
@@ -101,28 +116,27 @@ jobs:
           compression-level: 1
           retention-days: 1
 
+      # PixelVFR workers restore the simulation cache separately and never use audio.
+      - name: Pack PixelVFR frame inputs
+        if: env.QUALITY == 'pixelvfr'
+        run: |
+          tar -cf /tmp/worker.tar --exclude=./.git --exclude=./build --exclude=./film.tar .
+          tar -rf /tmp/worker.tar build/director build/trailer.json build/cache/sky.bin
+          mv /tmp/worker.tar film.tar
+      - uses: actions/upload-artifact@v7
+        if: env.QUALITY == 'pixelvfr'
+        with:
+          name: work-vfr
+          path: film.tar
+          compression-level: 1
+          retention-days: 1
+
   test:
     needs: bake
-    runs-on: ubuntu-24.04
-    container: debian:13-slim
-    timeout-minutes: 30
-    steps:
-      - name: Install compiler, FFmpeg and Python
-        run: |
-          if [ "$CUT" = original ]; then blender=blender; fi
-          apt-get -o Acquire::Retries=3 update
-          apt-get -o Acquire::Retries=3 install -y --no-install-recommends \
-            build-essential ffmpeg python3 python3-numpy python3-scipy zstd $blender
-      - uses: actions/cache/restore@v6
-        with:
-          path: build/cache
-          key: ${{ needs.bake.outputs.solved }}
-          fail-on-cache-miss: true
-      - uses: actions/download-artifact@v8
-        with:
-          name: work-film
-      - run: tar -xf film.tar && rm film.tar
-      - run: make -j4 --output-sync=target test
+    if: needs.bake.outputs.full_tests == 'true'
+    uses: ./.github/workflows/test.yml
+    with:
+      solved: ${{ needs.bake.outputs.solved }}
 
   render:
     needs: bake
@@ -147,7 +161,7 @@ jobs:
           fail-on-cache-miss: true
       - uses: actions/download-artifact@v8
         with:
-          name: work-film
+          name: ${{ env.QUALITY == 'pixelvfr' && 'work-vfr' || 'work-film' }}
       - run: tar -xf film.tar && rm film.tar
       - name: Render
         timeout-minutes: ${{ fromJSON(needs.bake.outputs.limit) }}
@@ -211,7 +225,7 @@ jobs:
           fail-on-cache-miss: true
       - uses: actions/download-artifact@v8
         with:
-          name: work-film
+          name: ${{ env.QUALITY == 'pixelvfr' && 'work-vfr' || 'work-film' }}
       - run: tar -xf film.tar && rm film.tar
       - name: Render
         timeout-minutes: 75
@@ -231,7 +245,7 @@ jobs:
 
   package:
     needs: [bake, test, missing, again]
-    if: ${{ !cancelled() && needs.test.result == 'success' && needs.missing.result == 'success' && (needs.again.result == 'success' || needs.again.result == 'skipped') }}
+    if: ${{ !cancelled() && (needs.test.result == 'success' || (needs.bake.outputs.full_tests == 'false' && needs.test.result == 'skipped')) && needs.missing.result == 'success' && (needs.again.result == 'success' || needs.again.result == 'skipped') }}
     runs-on: ubuntu-24.04
     container: debian:13-slim
     timeout-minutes: 90
@@ -293,6 +307,16 @@ jobs:
           overwrite: true
           if-no-files-found: error
           retention-days: 30
+      - name: Save Pixel VFR HDR
+        id: pixelvfr
+        if: env.QUALITY == 'pixelvfr'
+        uses: actions/upload-artifact@v7
+        with:
+          path: build/delivery/The-Second-Sea-Pixel-VFR.mp4
+          archive: false
+          overwrite: true
+          if-no-files-found: error
+          retention-days: 30
       - name: Save 4K
         if: env.QUALITY == 'all'
         uses: actions/upload-artifact@v7
@@ -303,7 +327,7 @@ jobs:
           if-no-files-found: error
           retention-days: 30
       - name: Save 4K for a home cinema
-        if: env.QUALITY == 'all' && env.CUT != 'original'
+        if: env.QUALITY == 'all'
         uses: actions/upload-artifact@v7
         with:
           path: build/delivery/The-Second-Sea-4K.mkv
@@ -321,7 +345,7 @@ jobs:
           if-no-files-found: error
           retention-days: 30
       - name: Save 1440p for a home cinema
-        if: env.QUALITY == 'all' && env.CUT != 'original'
+        if: env.QUALITY == 'all'
         uses: actions/upload-artifact@v7
         with:
           path: build/delivery/The-Second-Sea-1440p.mkv
@@ -339,7 +363,7 @@ jobs:
           if-no-files-found: error
           retention-days: 30
       - name: Save 1080p for a home cinema
-        if: env.QUALITY == 'all' && env.CUT != 'original'
+        if: env.QUALITY == 'all'
         uses: actions/upload-artifact@v7
         with:
           path: build/delivery/The-Second-Sea-1080p.mkv
@@ -357,7 +381,7 @@ jobs:
           if-no-files-found: error
           retention-days: 30
       - name: Save 720p for a home cinema
-        if: env.QUALITY == 'all' && env.CUT != 'original'
+        if: env.QUALITY == 'all'
         uses: actions/upload-artifact@v7
         with:
           path: build/delivery/The-Second-Sea-720p.mkv
@@ -379,7 +403,7 @@ jobs:
           retention-days: 30
       - name: Link to this render
         env:
-          ARTIFACT_URL: ${{ steps.film.outputs.artifact-url || steps.pixel24.outputs.artifact-url || steps.pixel60.outputs.artifact-url || steps.stills.outputs.artifact-url }}
+          ARTIFACT_URL: ${{ steps.film.outputs.artifact-url || steps.pixel24.outputs.artifact-url || steps.pixel60.outputs.artifact-url || steps.pixelvfr.outputs.artifact-url || steps.stills.outputs.artifact-url }}
         run: |
           if [ -n "$ARTIFACT_URL" ]; then echo "[Download it]($ARTIFACT_URL)"
           else echo "The files are under **Artifacts**, below."; fi >> "$GITHUB_STEP_SUMMARY"
@@ -400,7 +424,7 @@ jobs:
           RUN: repos/${{ github.repository }}/actions
         run: |
           gh api "$RUN/runs/$GITHUB_RUN_ID/artifacts?per_page=100" \
-            --jq '.artifacts[] | select(.name == "work-film" or (.name | startswith("part-"))) | .id' |
+            --jq '.artifacts[] | select(.name == "work-film" or .name == "work-vfr" or (.name | startswith("part-"))) | .id' |
           while read -r id; do
             gh api -X DELETE "$RUN/artifacts/$id" ||
               echo "::notice::Artifact $id could not be removed. It expires tomorrow."

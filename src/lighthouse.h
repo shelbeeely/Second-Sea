@@ -15,7 +15,10 @@ void Plate::stage(){
         const Sights& s=sights();put(s.gauge);put(s.mouth);
         s.perched(set.all,c.t);
         if(s.sinking(c.t))set.all.push_back(s.sink(c.t));
-        if(Sights::reaching(c.t)){Sights::arm(limb,dive,c.t);put(limb);}
+        if(Sights::prowling(c.t-Sights::TOUCH)){
+            static const V off=Dive(Sights::TOUCH+Sights::HELD).at;
+            Sights::squid(beast,dive.at,off,Sights::BELOW,World::HULL,true,c.t-Sights::TOUCH);put(beast);
+        }
     }
     if(c.shot==6){   // The launch behind the tower rides the same swell.
         const V at=World::BERTH;const float a=ocean.height({at.x-30,at.z},14),e=ocean.height({at.x+30,at.z},14);
@@ -24,7 +27,10 @@ void Plate::stage(){
     if(moored()){
         // The solver's anchor rides the same swell. Position is fixed at sea.
         auto motion=readData<float>(cache+"/buoy.bin",252*4);
-        const float* q=motion.data()+std::clamp(c.frame-(WIDE-108),0,251)*4;
+        const int i=std::clamp(c.frame-(WIDE-108),0,251);
+        const float* q=motion.data()+i*4;
+        if(i<251 && c.clockFrame>c.frame)
+            for(int k=0;k<4;k++)motion[i*4+k]=mix(q[k],q[4+k],c.clockFrame-c.frame);
         V at=World::MOORED;
         float swell=ocean.height({at.x,at.z},14);
         at=at+V{q[0]*World::BUOY,swell-3.2f,0};
@@ -152,6 +158,14 @@ void Plate::drowned(){
     const float k=c.size;const int spp=6;
     // The rock dissolves into the water itself, never into the streets behind.
     int a=max(0,int((c.lamp.x-640*k)*s)),b=min(w,int((c.lamp.x+760*k)*s)+1),top=max(0,int((c.line-(c.held?90:30))*s));
+    // The gameplay route can leave the old lighthouse crop. Include the whole hull.
+    const V localPod=cam.local(dive.at-cam.eye);
+    if(localPod.z>40){
+        const float x=cam.project(dive.at).x;
+        const float radius=40*(cam.F+abs(x-cam.center.x))/(localPod.z-40);
+        a=min(a,max(0,int((x-radius)*s)));
+        b=max(b,min(w,int((x+radius)*s)+1));
+    }
     for(int j=top;j<h;j++)for(int i=a;i<b;i++){
         if((j+.5f)*px<lap((i+.5f)*px))continue;
         V sum,mist=behind.tap(6,(i+.5f)*px,(j+.5f)*px);float cover=0;
@@ -168,8 +182,8 @@ void Plate::drowned(){
             // Water between here and there, thicker toward the bottom.
             float T=.93f*expf(-(SEA-p.y)/900)*ss(-1010,-700,p.y),solid=ss(-1090,-930,p.y)*mix(ss(352,262,abs(p.x)+34*field.n(p.y*.035f,p.x>0?3.f:9.f)),1.f,ss(-860,-690,p.y));solid*=1-(fore.empty()?0.f:fore[size_t(j)*w+i]);
             // The bathysphere goes on past the rock, and the entrance stands clear of it: both are seen as far as the roofs.
-            const Mesh* m=set.all[hit.inst].mesh;const bool way=m==&sights().mouth;
-            if(way||m==&world().pod){T=max(T,.80f*ss(-1130,-960,p.y));solid=max(solid,ss(-1130,-1010,p.y));}
+            const Mesh* m=set.all[hit.inst].mesh;const bool way=m==&sights().mouth||m==entranceOverride||m==posterOverride;
+            if(way||m==&world().pod||m==&beast){T=max(T,.80f*ss(-1130,-960,p.y));solid=max(solid,ss(-1130,-1010,p.y));}
             sum+=(col*(min(1.f,14/(peak+1e-5f))*T)+mist*(1-T))*solid;cover+=solid;
         }
         if(cover>0){V& p=pix(i,j);p=p*(1-cover/spp)+sum/spp;}
@@ -177,7 +191,7 @@ void Plate::drowned(){
     // Its lamps burn into the silt.
     {
         const P o=cam.project(dive.head);
-        box(o.x-300,o.y-150,o.x+300,o.y+330,[&](V& p,float x,float y){if(y>lap(x))p+=dive.light(cam.eye,cam.ray(x,y),stop[&p-img.data()]);});
+        box(o.x-300,o.y-150,o.x+300,o.y+330,[&](V& p,float x,float y){if(y>lap(x))p+=dive.light(cam.eye,cam.ray(x,y),stop[&p-img.data()],g.beamPower);});
     }
     if(sights().sinking(c.t)){                                   // the diver's lamp in the murk
         const Instance i=sights().sink(c.t);const P o=cam.project(i.at+i.y*(47*Sights::DIVER));const float on=ss(-1000,-760,i.at.y);

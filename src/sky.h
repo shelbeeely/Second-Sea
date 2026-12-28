@@ -13,7 +13,7 @@ void Plate::sky(){
     // cloud round their own channel.
     const int now=striking(c.beat);P top,foot,arm[14];
     if(now>=0){channel(now);span(now,top,foot);for(int k=0;k<14;k++){const float r=STAND[now].soft*sqrtf((k+.5f)/14),q=k*2.39996f;arm[k]={r*cosf(q),r*sinf(q)};}}
-    const P heart=mix(top,foot,.3f),wide={380,190};const float all=now==3?.30f:.05f,near=mix(2.2f,1.1f,c.gale);
+    const P heart=mix(top,foot,.3f),wide={380,190};const float all=now==3?.18f:.05f,near=now==3?.20f:mix(2.2f,1.1f,c.gale);
     box(0,0,WIDTH,floor,[&](V& out,float x,float y){
         float v=x+sx,a=y-sy;
         float f=field.f(v*.89f+c.t*3,a*1.14f),g=field.f(v*.25f,a*.48f+.8f*c.t);

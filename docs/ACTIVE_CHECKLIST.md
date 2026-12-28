@@ -1,14 +1,98 @@
 # Active Production Checklist
 
 **Branch:** `main`  
-**Project state:** The 63-second trailer remains in V2 creative redevelopment; a separate approximately five-minute narrative short is in story development. No final master is approved.  
+**Project state:** The extended trailer is in city reconstruction. Actions offers the extended wide trailer and the passenger descent. The 63-second edit remains available locally. No final master is approved.
+
 **Rule:** Keep this checklist current in the same commit as meaningful production changes. A checked item needs a verifiable artifact or human approval; code existing by itself is not proof.
 
-This is the live execution checklist. [Creative Direction V2](CREATIVE_DIRECTION_V2.md) defines the target for the existing trailer; [Robotics Bible](ROBOTICS_BIBLE.md) and [Five-Minute Short Film Brief](SHORT_FILM_BRIEF.md) govern the wider setting and planned narrative short. [Logo Inspiration](LOGO_INSPIRATION.md) records the poster reference and design guardrails; [Production Status](PRODUCTION_STATUS.md) is the concise status summary; [Review Log](REVIEW_LOG.md) records evidence and decisions. What the renderer is to learn next is in the [Roadmap](ROADMAP.md), not here.
+This is the live execution checklist. [Creative Direction V2](CREATIVE_DIRECTION_V2.md) defines the target for the existing trailer. [Logo Inspiration](LOGO_INSPIRATION.md) records the poster reference and design guardrails; [Production Status](PRODUCTION_STATUS.md) is the concise status summary; [Review Log](REVIEW_LOG.md) records evidence and decisions. What the renderer is to learn next is in the [Roadmap](ROADMAP.md), not here.
 
 ## 0. What is being worked on now
 
 Kept current with every push. `[x]` is done and tested, `[~]` is begun, `[ ]` is not begun. The work goes on in a cloud session, so every change is pushed at once, to the working branch first.
+
+### What the owner asked for last
+
+On the working branch `claude/dreamy-mccarthy-1pmfss`, not on `main` yet, unless a line says otherwise.
+
+- [~] **One lighthouse, one shot at 0:15.** The close-up of the lamp is now the start of the storm shot: same tower, light, sea and weather, and the lens draws back without a cut. The change from frame to frame at the old cut fell from about 140 to 3.8. Joins and camera tests pass. To do: the last lightning test (light on the stone), a look at a thin line at the bottom edge near frame 324, a fast film for the owner
+- [~] **A giant squid in place of the loose tentacle.** It comes up out of the dark, takes hold of the bathysphere, lets go and swirls away downward. In the 63-second edit, the wide cut and the passenger cut, looked at in stills. To do: one arm still goes about 3 units (30 cm) into the hull as it lets go, in two frames
+- [ ] **Whales after the owner's three pictures.** Large and easy to see over the lit city, pale grooved belly, light flippers, light on the edge. Planned; today she is about 206 pixels long and nearly black
+- [~] **`pixel24` and `pixel60` fail.** Cause found in the logs: every frame was drawn, then the last check refused the file because its sound tracks seemed to have no names. `main` has a changed check since; to be proved on a short clip
+- [~] **`pixelvfr` fails.** Cause found: 15 of 96 parts ran into the 60-minute limit. `main` allows 75 since, but the film has grown from 2,671 to 3,775 frames. To do: share the work by measured times and in smaller parts
+- [~] **Bring this branch and `main` together.** All conflicts settled with `main` at `014ab41`; both renderers build. To do: the whole test suite, then `main`
+- [ ] Fast film with all of this, shown to the owner, then `main`
+
+### City reconstruction
+
+- [x] Reproduce run #117’s delivery test failures and verify the four corrected tests with the extended fast settings. See [review log](REVIEW_LOG.md).
+
+**Gameplay review for every visual pass** — Run `python3 director/compare_arrival.py /path/to/36692.mp4 --width 320` with the local assets. Inspect the affected timestamps against the capture, log remaining differences and review the corresponding wide shot. Use `--motion` for timing changes. Keep the footage and comparison images local.
+
+See the [district settings, assumptions and repeatable review](CITY_REBUILD.md).
+
+- [x] Append the 14-second Welcome Center ascent to both views and skip the loading card. Check the lamp timing, terminal pose and hull clearance.
+- [ ] Refine the platform railings, wet wall texture, lamp glare and final light change against 5:55–6:09 in the capture.
+- [x] Synchronize the wide and passenger views across boarding, projection, city and docking. Share audio and PixelVFR cues.
+- [ ] Review the wide launch path for clearance, readability and pacing at full resolution.
+- [x] Restore the 71-second passenger lead-in and preserve exterior timing. See [passenger timing](DELIVERY.md#passenger-timing).
+- [ ] Refine the cabin, lever, shaft numbers and projector transitions against the capture. Review full-rate motion and sound through docking.
+- [x] Compare 41 passenger keys with the supplied gameplay and log differences in [Review Log](REVIEW_LOG.md).
+- [x] Review the rock reveal, taller glazed bridge, theater parapet, walking figure and dock lighting against 16 footage timestamps and four wide views.
+- [~] Match the opening silhouette, theater lettering and lock framing. Check path continuity at the rock and parapet in motion, including hull fittings.
+- [ ] Verify both complete Actions movies and check the stretched sound against the ride.
+- [x] Build the first stepped tower group and glazed crossing along the shared route.
+- [x] Check the 1,735 sampled hull positions against the new arcade and towers with [check_district.py](../director/check_district.py).
+- [x] Default to full passenger framing and verify a temporary circular rim with [check_port.py](../director/check_port.py).
+- [x] Review sign bearings at 42 and 47 s and test all four sign envelopes against the ride.
+- [x] Seat four sign trusses on independent piers and verify their bounds at two elevations with [mounts.cpp](../tests/mounts.cpp).
+- [x] Clear both side captions at 68 s with the local entrance mesh.
+- [x] Frame the walkway with towers, add curved supports and check the Bella Mia’s marquee against the hull path.
+- [x] Compare five approach frames from 36692.mp4 with the revised 28-bay walkway and check hull clearance.
+- [x] Trace gallery backlight through the glazing and compare the approach at 26, 28, 31, 33 and 35 s.
+- [x] Add individually lit theater windows and a vertical HOTEL blade above Bella Mia’s.
+- [x] Give the walkway a smaller Bella Mia’s wall sign independent of the hotel mast.
+- [x] Reduce the walking figure, add Collection, Fine Art and two lower storefronts, and reduce short-range haze.
+- [x] Refine Collection yaw and inspect its lettering at 1920 × 816 at 42 seconds.
+- [x] Check the turn timing at 45–47 s and clear supports from Fleet Hall and smaller storefront lettering at 42 s.
+- [x] Check the revised 51–56 s passenger aim and lens against five gameplay keys and inspect the wide camera at six times.
+- [~] Match the station reveal at 54 s. The approach rings have been resized. The first still reads slightly large at 54 s. Collection clears the approach but sits too far left at 45 s. Check against local sign assets when available.
+- [x] Benchmark the [geometry and draft previews](DIRECTOR.md#fast-city-previews) and inspect the ride with the district signs hidden.
+- [x] Keep the illuminated collar visible at 64 s and verify the crossing time and hull gap at 120 Hz.
+- [x] Build the illuminated double door, sliding coffee advertisement and stepped brass trim. Compare five passenger frames from 65–69 s, the motion and six wide frames.
+- [x] Fit the supplied Telekinesis artwork to the moving panel, check the procedural fallback and compare the lit approach at 65–69 s with depth-tested bubbles.
+- [ ] Compare dock surface wear, bubbles, lettering and lamp glare at delivery resolution. Refine the last poster crop.
+- [~] Refine the entrance. Check collar depth, the illuminated inscription and docking artwork with and without local assets.
+- [~] Tune distance haze and searchlight output. Check the light in motion at delivery resolution.
+- [x] Delay station illumination until the approach. Verify the off, ramp and full states in [check_lighting.py](../director/check_lighting.py).
+- [~] Refine the statue lighting at 22.7 s. Side lighting and beam metering are in place. Check the narrower fill on the arms and compare the face with the reference at delivery resolution.
+- [x] Connect 21 arrival towers with 22 additional spans. Check connectivity and hull bounds in `director/check_district.py`.
+- [x] Review the crossing, eastern towers and theater from [four repeatable freecam views](../shots/district-review.jsonl).
+- [~] Map the legacy tube network and tower footprints outside the arrival district.
+- [ ] Check span-to-span and span-to-building intersections and inspect the ends of each crossing. Check pier intersections with the streets and resolve the Fleet Hall and Neptune’s Bounty overlap from the low inspection view.
+- [x] Check 120 Hz hull clearance against the procedural station mesh and rings with [check_station.py](../director/check_station.py).
+- [ ] Extend clearance checks to exact sign support meshes, legacy streets, imported letters and hull fittings.
+- [ ] Review a continuous full-resolution pass for window shimmer, beam clipping, depth separation and the apparent size of the craft.
+
+**City director**
+
+- [x] Fit the local [Lighthouse entrance lettering](DIRECTOR.md#lighthouse-entrance) to the final ring and exercise its procedural fallback in `make test-director-film`.
+
+- [x] Add a separate [extended arrival edit](DIRECTOR.md#extended-arrival) and check frame boundaries and stereo sample counts in [check_arrival.py](../director/check_arrival.py).
+- [ ] Review the extended cut at delivery resolution and retime individual sound cues.
+
+- [x] Add [distance-based exterior detail](DIRECTOR.md#exterior-detail) to procedural stepped towers and exercise the [HOTEL approach](../shots/facade.json) in the production tests.
+- [x] Match paired window proportions to the hotel pass and expose floor pitch in [the director shot](../shots/facade.json).
+- [ ] Verify absolute floor, walkway and utility dimensions against a known-size reference.
+
+- [x] Exercise the [bathysphere mount](../shots/bathysphere.json), track and follow overrides, scene reflections, whale picks and the [eye-to-lamp match](../shots/match.json) in [the production tests](../director/check_film.py).
+
+- [x] Use the production renderer for director shots. Compare neutral framing to all five trailer shots and exercise both 3D city views with `make test-director-film`.
+- [ ] Review the city camera against authored foreground layers over the full descent. Check alignment of the whales, lock and bathysphere.
+
+- [x] Native CLI, JSON shots, procedural exterior layout, shared meshes, hierarchical LOD, occlusion and streaming verified by `make test-director`. See the [director guide](DIRECTOR.md).
+- [ ] Check interactive navigation on a desktop display and review LOD switches on a representative flight.
+- [ ] Verify scale and orientation with local BioShock building exports. The automated fixture uses generated geometry.
 
 **Film**
 
@@ -20,12 +104,12 @@ Kept current with every push. `[x]` is done and tested, `[~]` is begun, `[ ]` is
 - [x] The real city mirrored in the whale's eye
 - [x] The sign sinks before the glass comes, so it is not drawn in the bottle
 - [x] The lighthouse straight out of open water on its shaft: square terrace, landing steps, air intakes (the mirrors came off again on the owner's word)
-- [~] The foot of the lighthouse as the owner described it: steps out of the sea, round copper Securis door, two chromium men with raised arms who carry the lintel, WELCOME TO RAPTURE in metal, launches and a dinghy tied up behind. Built, all tests passed and a fast film sent on 2026-12-25 ([run 51714344039](https://github.com/shelbeeely/Second-Sea/actions/runs/51714344039)); waits for the owner's word, then `main`
-- [~] The lighthouse after the ink drawing the owner sent: harder taper, pale stone ribs and ledges, bronze lattice in the slots, a sunburst over the welcome, caged lamps at the steps. Mirrors removed. The entrance after their three pictures: gilded double doors with a figure, the round disc over them, columns, a high base, sloping walls. After their poster: two broad beams, one to each side, and floodlights on the tower. All tests passed and the fast film is with the owner ([run 51724814143](https://github.com/shelbeeely/Second-Sea/actions/runs/51724814143)). To be shown, then `main`
+- [x] The foot of the lighthouse as the owner described it: steps out of the sea, copper door, two chromium men who carry the lintel, WELCOME TO RAPTURE in metal, launches tied up behind. On `main` since `d61df8f`
+- [x] The lighthouse after the owner's ink drawing, entrance pictures and poster: harder taper, stone ribs, bronze lattice, gilded doors, two broad beams. Mirrors removed. On `main` since `d61df8f`, fast film drawn ([run 51729876519](https://github.com/shelbeeely/Second-Sea/actions/runs/51729876519))
 - [x] The North Atlantic in winter: silver overcast, slanting sun in place of the moon, spray, breakers, ice, icebergs (one knocks against the tower), platform ships, sentry launches, trawlers
 - [x] All checks run on the new geometry, and a fast film drawn with them: [run 51703823953](https://github.com/shelbeeely/Second-Sea/actions/runs/51703823953) of `9d3827a`, 1,512 frames, −16.0 LUFS, peak −1.6 dBFS
 - [x] The other documents brought up to date with all of this
-- [x] The owner has seen all of that in a fast film and said yes: `main` is `88640cd` since 2026-12-25
+- [x] The owner has seen all of that in a fast film and said yes: reviewed revision `88640cd` on 2026-12-25
 
 **Samsung 55" Crystal UHD and the soundbar: not finished**
 
@@ -33,7 +117,7 @@ Kept current with every push. `[x]` is done and tested, `[~]` is begun, `[ ]` is
 - [x] Sound mix for the soundbar (unit 10): merged on the working branch, tested, not yet heard on the soundbar
 - [~] Brightness and colour scene by scene in HDR (unit 7): built, to be finished on the new order
 - [~] Air and haze, motion (units 4, 6): built, tests to come
-- [~] True 60 fps (unit 8): moments between frames are built, tests to come
+- [~] Native 60 fps director sampling and Pixel60. Validate the complete render on hardware.
 - [~] The files for the USB stick, 24 and 60 fps (unit 12): begun
 - [ ] Short test clip for the television, seen by the owner
 - [ ] Full 24 and 60 fps versions, when the owner asks for them
@@ -45,7 +129,7 @@ Kept current with every push. `[x]` is done and tested, `[~]` is begun, `[ ]` is
 - [~] Phone picture and phone sound (units 9, 11): built, to be joined with what is on `main`
 - [ ] True 60 fps and brightness scene by scene in place of the present shortcuts
 - [ ] `pixel60` through the same small parts and queue, tested on a clip
-- [ ] A full `pixel24` render that passes
+- [ ] A full `pixel24` render that passes. None of the three Pixel versions has ever finished a run
 
 ## 1. Creative and production foundation
 
@@ -54,46 +138,17 @@ Kept current with every push. `[x]` is done and tested, `[~]` is begun, `[ ]` is
 - [x] Preserve the previous master as a comparison baseline.
 - [ ] Complete a fresh end-to-end repository audit against the V2 brief.
 - [ ] Resolve every documentation/code mismatch found in that audit.
-- [x] Separate the existing 63-second trailer from the planned five-minute narrative short in project documentation.
-- [x] Establish the initial robotics bible and siphonophore-inspired biomechanical Big Daddy concept.
 
-## 2. Five-minute narrative short
-
-- [ ] Approve the one-paragraph synopsis.
-- [ ] Choose the human viewpoint character and settlement.
-- [ ] Choose the foreground robot cast (maximum three primary designs).
-- [ ] Lock the central conflict and emotional resolution.
-- [ ] Lock the role and reveal of MRI-BD-08-B PHYSALIA.
-- [ ] Produce a timed 5:00 beat sheet (approximately 7,200 frames at 24 fps).
-- [ ] Create storyboard and animatic for the five-minute short.
-- [ ] Define which trailer assets/environments can be reused and what must be built separately.
-- [ ] Create a separate render, audio, review and delivery plan for the short.
-
-## 3. Robotics worldbuilding and design
-
-- [x] Establish McClendon Robotics Industries as the independent pre-collapse robotics origin.
-- [x] Establish MAIA as genuinely conscious, adaptive and individually instantiated.
-- [x] Establish central manufacturing plus distributed workshops.
-- [x] Establish mechanical and biomechanical Big Daddy branches.
-- [x] Establish the initial siphonophore-inspired PHYSALIA concept.
-- [x] Establish family codes, model designations and initial catalog.
-- [ ] Define MAIA's discovery/origin and McClendon's fate.
-- [ ] Define pre-collapse production scale and which models reached mass production.
-- [ ] Design the mechanical Big Daddy silhouettes and shared chassis language.
-- [ ] Design the PHYSALIA colony/chassis interface and zooid visual language.
-- [ ] Decide the consciousness relationship between MAIA and the living colony.
-- [ ] Develop factory floor plan, workshop types and production history in visual form.
-
-## 4. Trailer logo and key art
+## 2. Trailer logo and key art
 
 - [x] Choose the logo. The owner supplied it on 2026-12-22 ([OWNER-01](ASSET_REGISTER.md)).
-- [x] Build it into shot 05 from its own outlines and formulas (`src/sign.h`, `src/title.h`, `tests/sign.cpp`).
+- [x] Build it into shot 04 from its own outlines and formulas (`src/sign.h`, `src/title.h`, `tests/sign.cpp`).
 - [ ] Owner confirms where the image that the outlines were traced from came from.
 - [ ] Owner approves how the sign is staged.
 - [ ] Develop poster/key-art composition centred on the lighthouse and mother/calf.
 - [ ] Approve scalable logo variants (transparent, one-colour, stacked and small-size).
 
-## 5. Trailer typography
+## 3. Trailer typography
 
 No typeface is on screen now: the title is the owner's logo, and the line under it was removed at the owner's request. The finished items below describe the font it used.
 
@@ -105,7 +160,7 @@ No typeface is on screen now: the title is the owner's logo, and the line under 
 - [ ] Produce title proofs at delivery size and review spacing, hierarchy, legibility and safe areas.
 - [x] Verify required glyph coverage and that no system-font fallback occurs.
 
-## 6. Trailer score and sound design
+## 4. Trailer score and sound design
 
 - [x] Replace the legacy harmonic progression with the V2 composition prototype.
 - [x] Introduce the first muted-brass / tuned-metal and low-string / bowed-brass patches.
@@ -122,7 +177,12 @@ No typeface is on screen now: the title is the owner's logo, and the line under 
 - [ ] Listen on headphones and ordinary speakers; record review notes and revisions.
 - [ ] Approve the final mix only after the listening review.
 
-## 7. Trailer picture and sequence
+## 5. Trailer picture and sequence
+
+- [ ] Build the [Persephone cavern](RAPTURE_MAP.md#persephone-and-the-luminescent-biomass) beneath Fontaine Futuristics. Check in section that the prison hangs over open water with bedrock above it.
+- [ ] Compare the prison, headquarters and approach views. Check full cavern illumination at Persephone. At Fontaine Futuristics, match [REF-22](ASSET_REGISTER.md) with bright cyan flanks, pale vertical folds and a readable dark skyline. Keep the source itself hidden on approach.
+- [ ] Review the high-angle city reveal against [REF-23](ASSET_REGISTER.md) at 5.7–6.4 s. At thumbnail size, check for separate dark foreground silhouettes, luminous gaps between towers and a warm focal point.
+
 
 - [x] Render representative proof frames for all eight shots at delivery aspect ratio.
 - [ ] Review lighthouse silhouette, Fresnel lens, materials, weather and lighting.
@@ -133,7 +193,7 @@ No typeface is on screen now: the title is the owner's logo, and the line under 
 - [x] Rebuild the tower, guardian and globe after the owner's pictures of the game's lighthouse.
 - [x] Rebuild the whale to the species of the owner's reference model.
 - [x] End the film on the ocean, the lighthouse and the city in an upright bottle.
-- [x] Play out the bathysphere's way down in shot 05, from outside. It swims free: the track and the bridges are gone, at the owner's request.
+- [x] Play out the bathysphere's way down in shot 04, from outside. It swims free: the track and the bridges are gone, at the owner's request.
 - [x] Lay the city out after the owner's map, on a volcanic seamount ([plan](RAPTURE_MAP.md)).
 - [x] Begin the way down at the dock in the lighthouse and end it at the arches of the Bathysphere Station.
 - [x] Give the bottle the owner's proportions and the BIOSHOCK badge on its neck.
@@ -150,14 +210,20 @@ No typeface is on screen now: the title is the owner's logo, and the line under 
 - [ ] Owner approves the tower, the whale and the ending.
 - [ ] Complete a full-sequence human review; record findings in the Review Log.
 
-## 8. Pixel 10 cinematic delivery
+## 6. Pixel 10 cinematic delivery
 
 - [x] Add a native 2424 × 1080 renderer canvas that expands vertical field rather than stretching or cropping.
 - [x] Add Pixel-specific 24 fps and 60 fps delivery presets and distributed render parts.
 - [x] Add dedicated phone-speaker compensation and a separate headphone stereo track.
 - [x] Add HEVC Main 10 / HDR10 PQ encoding with BT.2020 signalling and mastering-display metadata.
+- [x] Separate regressions from movie validation and check automatic and manual test selection locally.
+- [ ] Confirm packaging with **Run full tests** off and on in Actions.
+- [x] Add native PixelVFR cadence schedules and verify 24/60/120 fps timestamps in a short HDR encode.
+- [x] Verify direct lossless-to-HDR10 delivery with one compensated FLAC track on a short two-part passenger clip.
+- [ ] Inspect fine edges and lettering at the reduced PixelVFR render width.
+- [ ] Verify full PixelVFR delivery, 120 fps playback and power use on Pixel 10.
 - [ ] Pass the complete GitHub Actions Pixel 24 fps render, encode and validation.
-- [ ] Pass the complete GitHub Actions Pixel 60 fps render, interpolation and validation.
+- [ ] Pass the complete GitHub Actions native Pixel60 render and HDR validation.
 - [ ] Inspect actual encoded luminance, colour metadata, frame count, audio layout and synchronization.
 - [ ] Play both files on the physical Pixel 10 in VLC and verify HDR presentation.
 - [ ] Listen to the phone-speaker mix and the headphone mix on the Pixel 10.
@@ -165,7 +231,7 @@ No typeface is on screen now: the title is the owner's logo, and the line under 
 - [ ] Decide whether HDR10+ dynamic metadata is worth adding after HDR10 playback is confirmed.
 - [ ] Render and review the separate 120 fps water experiment.
 
-## 9. Trailer technical verification and delivery
+## 7. Trailer technical verification and delivery
 
 - [ ] Run the complete automated test suite on the cut with the storm: `TODO(measure)`, the run. The cut before passed in [run 51478010905](https://github.com/shelbeeely/Second-Sea/actions/runs/51478010905).
 - [ ] Generate a fresh proof package and inspect its images, audio and cue data.
@@ -175,7 +241,7 @@ No typeface is on screen now: the title is the owner's logo, and the line under 
 - [x] Put stereo and 5.1 into every film, for the viewer to choose, tested.
 - [ ] Hear it on a Pixel phone with Pixel Buds 2a, and with Pro or Pro 2 and head tracking.
 - [ ] Render `all`, the eight files, when the owner asks for it.
-- [ ] Render the test clips, `tv-test` and `pixel-test`, and check every value in them ([presets](../README.md#versions-for-a-samsung-tv-and-a-pixel-10)).
+- [ ] Render the test clips, `tv-test` and `pixel-test`, and check every value in them ([presets](DELIVERY.md#versions-for-a-samsung-tv-and-a-pixel-10)).
 - [ ] Owner plays the TV clip on the Samsung with the soundbar: which tracks can be heard, at 24 and at 60 fps, and whether HDR10+ makes a difference.
 - [ ] Owner plays the Pixel clip in VLC: whether HDR stays HDR, the passage with and without speaker compensation, and the water at 120 fps.
 - [ ] Render `tv24`, `tv60` and `archive`, each only when the owner asks for it.
@@ -187,25 +253,15 @@ No typeface is on screen now: the title is the owner's logo, and the line under 
 - [ ] Watch and listen to the complete master; document final approval.
 - [ ] Archive the approved trailer, review materials, tool versions and checksums.
 
-## 9. Release gate — 63-second trailer
+## 8. Release gate — 63-second trailer
 
 - [x] The disclaimer is in the README, the video file, the download package and the inspector, and a test checks the wording.
 - [ ] Every page that shows the film carries the disclaimer, and monetization is off on each platform.
 - [ ] Typography is licensed, integrated, deterministic and approved.
-- [ ] All six shots pass human visual review.
+- [ ] All five shots pass human visual review.
 - [ ] Score and sound design pass A/B and listening review.
 - [ ] Automated technical verification passes on the exact release commit.
 - [ ] Final trailer master and delivery package are independently inspected.
 - [ ] Review Log records creative and technical release approval.
 
 **Do not call the trailer complete until every release-gate item above is checked.** A successful CI run or render is technical evidence, not creative approval.
-
-## 10. Five-minute short release gate
-
-- [ ] Story synopsis, character choices and ending are approved.
-- [ ] Timed beat sheet and animatic total approximately 5:00.
-- [ ] Robotics designs and continuity are checked against the Robotics Bible.
-- [ ] Picture and sound receive separate human review.
-- [ ] Final five-minute master is independently inspected and archived.
-
-The trailer and narrative short are separate deliverables and require separate acceptance.
