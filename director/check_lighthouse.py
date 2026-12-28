@@ -3,9 +3,15 @@ import sys
 from pathlib import Path
 
 import numpy as np
-from director.lighthouse import decode, rotation
+from director.lighthouse import decode, rotation, dxt1, path_centers
 
-actors, meshes, materials = decode(Path(sys.argv[1]).read_bytes())
+textures = {}
+actors, meshes, materials = decode(Path(sys.argv[1]).read_bytes(), textures)
+assert len(textures) == 160
+assert textures[4788][:2] == (64, 64)
+assert textures[4177][:2] == (64, 128)
+assert materials[4788]["NormalMap"]["name"] == "Tunnel_P_NORM"
+assert dxt1(bytes.fromhex("00f8e007e4e4e4e4"), 4, 4) == bytes.fromhex("ff000000ff00aa550055aa00") * 4
 assert len(actors) == 910 and len(meshes) == 259
 assert sum(a["mesh"] in meshes for a in actors) == 909
 assert sum(bool(a["skins"]) for a in actors) == 104
@@ -17,6 +23,8 @@ for actor in actors:
         continue
     name, _, _, faces, parts = meshes[actor["mesh"]]
     assert sum(p["faces"] for p in parts) == len(faces)
+    if name == "BatPath":
+        assert path_centers(meshes[actor["mesh"]][1], faces).shape == (106, 3)
     if name in ("ALL_GOOD", "THIS_EARTH", "Flow", "INTO_CITY"):
         assert "green" in materials[parts[0]["material"]]["name"].lower()
         signs.append((actor["location"][0], name))

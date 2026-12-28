@@ -19,6 +19,7 @@ struct Pixel {
     V normal;
     Finish mat = Rock;
     int id = -1;
+    V albedo{-1,0,0};
 };
 struct Frame {
     World &world;
@@ -26,7 +27,7 @@ struct Frame {
     Camera cam;
     int w, h;
     float focal, far, falloff, exposure, lod;
-    bool rooms, cull;
+    bool rooms, cull, detailed;
     V fog;
     V right, up, forward;
     vector<Pixel> pixels;
@@ -42,6 +43,7 @@ struct Frame {
         focal = h * .5f / tanf(cam.fov * PI / 360);
         far = r.at("distance");
         lod = r.at("lod");
+        detailed = r.value("surfaceDetail", true);
         rooms = r.at("rooms");
         cull = r.value("occlusion", true);
         auto &l = scene.at("lighting");
@@ -99,7 +101,7 @@ struct Frame {
         hidden++;
         return false;
     }
-    void triangle(V a, V b, V c, Pixel face) {
+    void triangle(V a, V b, V c, Pixel face, const Albedo *map, P ta, P tb, P tc) {
         int x0 = clamp(floorf(min(a.x, min(b.x, c.x))), 0, w),
             x1 = clamp(ceilf(max(a.x, max(b.x, c.x))), 0, w);
         int y0 = clamp(floorf(min(a.y, min(b.y, c.y))), 0, h),
@@ -122,6 +124,10 @@ struct Frame {
                 if (iz > p.inv && iz > 1 / far) {
                     p = face;
                     p.inv = iz;
+                    if (map) {
+                        P uv = (ta*((1-j-k)*a.z) + tb*(j*b.z) + tc*(k*c.z))/iz;
+                        p.albedo = map->sample(uv);
+                    }
                 }
             }
     }
@@ -142,20 +148,30 @@ struct Frame {
             if (dot(n, origin + rotate(q[f.a] * scale) - cam.eye) > 0)
                 n = n * -1;
             V poly[4];
+            P tex[4];
+            const Albedo *map = detailed && f.texture >= 0 ? &mesh.textures[f.texture] : nullptr;
+            P prevUV = map ? mesh.uv[f.c] : P{};
+            int corner = 0, indices[] = {f.a, f.b, f.c};
             int count = 0;
             V prev = c;
             for (V cur : {a, b, c}) {
+                P uv = map ? mesh.uv[indices[corner++]] : P{};
                 if ((prev.z < near) != (cur.z < near)) {
-                    V hit = mix(prev, cur, (near - prev.z) / (cur.z - prev.z));
+                    float t = (near - prev.z) / (cur.z - prev.z);
+                    tex[count] = mix(prevUV, uv, t);
+                    V hit = mix(prev, cur, t);
                     hit.z = near;
                     poly[count++] = project(hit);
                 }
-                if (cur.z >= near)
+                if (cur.z >= near) {
+                    tex[count] = uv;
                     poly[count++] = project(cur);
+                }
+                prevUV = uv;
                 prev = cur;
             }
             for (int i = 2; i < count; i++)
-                triangle(poly[0], poly[i - 1], poly[i], {0, n, f.mat, id});
+                triangle(poly[0], poly[i - 1], poly[i], {0, n, f.mat, id}, map, tex[0], tex[i-1], tex[i]);
         }
     }
     void geometry(bool wait) {
@@ -206,6 +222,21 @@ struct Frame {
             }
         }
         draw(world.terrain, -3);
+    }
+    // Only nearby geometry above the tangent plane contributes contact shadows.
+    float contact(int x, int y, V p, V n, float depth) const {
+        int step = int(clamp(2.5f*focal/depth, 1, 12));
+        float sum = 0;
+        for (int j=-1; j<=1; j++) for (int i=-1; i<=1; i++) {
+            int u=x+i*step, v=y+j*step;
+            if ((!i && !j) || u<0 || v<0 || u>=w || v>=h) continue;
+            float iz = pixels[v*w+u].inv;
+            if (iz <= 0) continue;
+            V delta = ray(u,v)/iz-p;
+            float dist = length(delta);
+            sum += clamp((dot(n,delta)-.04f)/(dist+.01f)) * ss(10,1,dist);
+        }
+        return expf(-.32f*sum);
     }
     V shade(int x, int y) const {
         auto &hit = pixels[y * w + x];
@@ -258,8 +289,26 @@ struct Frame {
         // Directional relief and light scattered through water near the streets.
         if (hit.mat != Light && hit.mat != GreenSign)
             col *= .22f + .4f * diffuse;
+        if (detailed && (hit.mat == Metal || hit.mat == Brass || hit.mat == Stone)) {
+            float facing = clamp(-dot(n,unit)), edge = powf(1-facing,5);
+            V mirror = unit + n*(2*facing);
+            V base = hit.albedo.x >= 0 ? hit.albedo : col;
+            float ao = contact(x,y,p-cam.eye,n,1/hit.inv);
+            float metal = hit.mat == Stone ? 0.f : hit.mat == Brass ? .84f : .55f;
+            V tint = mix(white*.04f, base, metal);
+            V fresnel = mix(tint,white,edge);
+            float sky = ss(-.35f,.95f,mirror.y);
+            float glint = powf(clamp(dot(mirror,{-.48f,.76f,.44f})),hit.mat==Brass ? 64.f : 24.f);
+            V reflected = V{.14f,.47f,.49f}*(.06f+.64f*sky) + V{1,.85f,.6f}*(2*glint);
+            col = (base*(.12f+.75f*diffuse)*(1-.65f*metal) + fresnel*reflected)*ao;
+        }
         float beam = powf(max(0.f, cosf(p.x * .074f + p.y * .02f + p.z * .013f)), 15);
         glow *= .65f + .62f * beam;
+        if (detailed) {
+            V trans{expf(-distance*falloff*1.85f),1-haze,expf(-distance*falloff*.86f)};
+            V scatter = water + glow*((1-haze)*1.25f);
+            return col*trans + scatter*(white-trans);
+        }
         return mix(col + glow * .13f, water + glow * (1 - haze) * 3.8f, haze);
     }
     void render(bool wait) {

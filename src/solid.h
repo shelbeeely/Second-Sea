@@ -374,15 +374,22 @@ struct Shader {
             // lamps are thrown on the stone round them, and forward along the steel.
             const V to=q-Entrance::RIM;const float far=sqrtf(dot(to,to)),open=g.arch[4],wear=fbm3(q*.35f,3);
             const V thrown=V{.62f,.80f,.34f}*(open*.55f*expf(-far/46))+V{.05f,.30f,.21f}*(open*.42f*expf(-far/150));
+            // Green enamel and luminous faces share the pulse and blackout of each arch.
+            const V inscription{.28f,1.f,.59f};
             if(g.arrival&&id==3){
                 // The last brass letters lose power as the port approaches.
                 float x=dot(to,Entrance::side()),y=dot(to,Entrance::top());
                 float spark=bell((g.story-57.46f)*11)*bell((x-34)/7)*bell((y-54)/8);
                 base={.12f,.16f,.13f};
-                emit=V{1.f,.91f,.49f}*(.05f+2.1f*g.arch[3]*g.inscription[3])+V{.35f,.80f,1}*(12*spark);
+                emit=inscription*(.05f+2.1f*g.arch[3]*g.inscription[3])+V{.35f,.80f,1}*(12*spark);
             }
-            else if(id<4){base=V{.20f,.19f,.15f};emit=V{1,.90f,.56f}*(2.7f*g.arch[id]*g.inscription[id])+V{.020f,.030f,.026f};}
-            else if(id<14){base=V{.085f,.10f,.10f}*(1+.5f*wear);metal=.5f;gloss=.6f;power=30;emit=V{.42f,.72f,.60f}*(.20f*g.arch[id-10]*(.4f+.6f*abs(dot(n,d))))+thrown*.35f;}
+            else if(id<4){base=V{.20f,.19f,.15f};emit=inscription*(2.7f*g.arch[id]*g.inscription[id])+V{.020f,.030f,.026f};}
+            else if(id<14){
+                float patina=ss(.35f,.72f,wear);
+                base=mix(V{.21f,.24f,.22f},V{.035f,.12f,.10f},patina);
+                metal=.8f-.45f*patina;gloss=.72f-.35f*patina;power=mix(64.f,18.f,patina);
+                float spill=g.arch[id-10]*g.inscription[id-10];
+                emit=inscription*(.16f*spill*(.4f+.6f*abs(dot(n,d))))+thrown*.35f;}
             else if(id==14){base=V{.022f,.026f,.026f};gloss=.25f;emit=thrown*.18f;}
             else if(id==Entrance::DOOR){
                 float x=abs(dot(to,Entrance::side())),y=dot(to,Entrance::top());
@@ -393,6 +400,8 @@ struct Shader {
             else if(id==Entrance::TRIM){
                 base=V{.42f,.24f,.07f};metal=.86f;gloss=.8f;power=55;
                 float patina=ss(.43f,.78f,wear);
+                base=mix(base,V{.055f,.16f,.13f},patina);
+                metal-=.5f*patina;gloss-=.36f*patina;power-=36*patina;
                 float glint=powf(1-clamp(abs(dot(n,d))),3.f);
                 emit=mix(V{1.f,.65f,.21f},V{.11f,.35f,.24f},patina)
                      *(open*(.16f+.50f*abs(n.x)+.22f*wear+1.7f*glint));

@@ -47,8 +47,35 @@ enum Finish { Stone, Glass, Brass, Light, Rock, Metal, GreenSign };
 struct Face {
     int a, b, c;
     Finish mat;
+    int texture = -1;
+};
+// Private Lighthouse OBJ extensions use the same index for UVs and positions.
+struct Albedo {
+    int w, h;
+    vector<V> texels;
+    explicit Albedo(std::istream &row) {
+        string hex;
+        require(bool(row >> w >> h >> hex) && w >= 4 && h >= 4 && w <= 256 && h <= 256 &&
+                hex.size() == size_t(6*w*h), "bad BSM texture dimensions");
+        auto digit = [](char c) {
+            if (c >= '0' && c <= '9') return c-'0';
+            require(c >= 'a' && c <= 'f', "bad BSM texture data");
+            return c-'a'+10;
+        };
+        auto channel = [&](int i) { return sq((16*digit(hex[i])+digit(hex[i+1]))/255.f); };
+        for (int i=0; i<6*w*h; i+=6)
+            texels.push_back({channel(i),channel(i+2),channel(i+4)});
+    }
+    V sample(P uv) const {
+        float x = w*fract(uv.x)-.5f, y = h*fract(1-uv.y)-.5f;
+        int a = int(floorf(x)), b = int(floorf(y));
+        auto at = [&](int i,int j) { return texels[((b+j+h)%h)*w+(a+i+w)%w]; };
+        return mix(mix(at(0,0),at(1,0),x-a),mix(at(0,1),at(1,1),x-a),y-b);
+    }
 };
 struct Mesh {
+    vector<P> uv;
+    vector<Albedo> textures;
     vector<V> points;
     vector<Face> faces;
     void box(V center, V size, Finish m) {
@@ -114,13 +141,23 @@ Mesh readObj(fs::path path, bool normalize) {
     require(bool(in), "cannot stream " + path.string());
     Mesh m;
     Bounds b;
+    int texture = -1;
     Finish finish = Metal;
     string line;
     while (std::getline(in, line)) {
         std::istringstream row(line);
         string tag;
         row >> tag;
+        if (tag == "vt") {
+            P uv;
+            if (row >> uv.x >> uv.y && dot(uv,uv) < 1e12f) m.uv.push_back(uv);
+        }
+        if (tag == "#bsm_rgb") {
+            texture = int(m.textures.size());
+            m.textures.emplace_back(row);
+        }
         if (tag == "usemtl") {
+            texture = -1;
             string material;
             row >> material;
             finish = Metal;
@@ -148,9 +185,10 @@ Mesh readObj(fs::path path, bool normalize) {
                 require(i >= 0 && i < n, "bad OBJ index");
                 ids.push_back(i);
             }
+            if (texture >= 0) require(m.uv.size() == m.points.size(), "BSM requires per-vertex UVs");
             require(ids.size() >= 3, "bad OBJ face");
             for (size_t i = 2; i < ids.size(); i++)
-                m.faces.push_back({ids[0], ids[i - 1], ids[i], finish});
+                m.faces.push_back({ids[0], ids[i - 1], ids[i], finish, texture});
         }
     }
     require(!m.faces.empty(), "empty OBJ " + path.string());
