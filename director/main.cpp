@@ -397,7 +397,7 @@ struct Shot {
                             production.ride.value("portWidth",1.16f));
                 stats={{"renderer","ascent"}};
             } else if (lift) {
-                stats=production.draw(frame,1187,Framing(J::object()),req,.31f,1,&vehicle,false);
+                stats=production.draw(frame,1187,Framing(J::object()),req,.31f,1,&vehicle,false,ascent.fade(t));
             } else if (t<0 && lead && !observer && !outside) {
                 require(op!="pick","boarding insert has no depth buffer");
                 cabin.draw(t+lead,frame.w,frame.h,frame.image);

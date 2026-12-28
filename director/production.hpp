@@ -203,7 +203,7 @@ struct Production {
     }
 
     J draw(Frame &frame, double index, const Framing &crop, const J &req, float exposure = 1,
-           float shutter = 1, const Camera *vehicle = nullptr, bool observer = false) {
+           float shutter = 1, const Camera *vehicle = nullptr, bool observer = false, float out = 1) {
         require(index >= 0 && index < FRAMES, "outside the film timeline");
         require(frame.w >= 160 && frame.w <= 7680 && frame.w % 8 == 0 &&
                     frame.h == int(roundf(frame.w * float(HEIGHT) / WIDTH)),
@@ -227,6 +227,7 @@ struct Production {
         }
         Plate plate(sampleClock(index), frame.w, cache, false, -1, !geometryOnly, passed);
         plate.shutterScale = req.value("shutterScale", 1.f);
+        plate.out = out;
         plate.rig.dockArt = !station.face.empty();
         plate.rig.reflections = reflectionSamples;
         Facades detail;

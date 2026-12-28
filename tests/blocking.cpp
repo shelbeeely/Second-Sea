@@ -1,7 +1,7 @@
 #include "abyss.h"
 #include "title.h"
 #include "lighthouse.h"
-#include "bottle.h"
+#include "descent.h"
 #include <cassert>
 #include <limits>
 // Blocking checks on the authored motion, before any pixel is shaded. They use
@@ -27,7 +27,7 @@ void continuous(const Cut& a,const Cut& b){
 }
 // Never a flat cut-out sliding across the frame: she turns as she goes by.
 void attitude(){
-    assert(Cut(1160).whales[0].tilt>.4f&&Cut(1420).whales[0].tilt<-.1f);    // from above her to below, as she goes by
+    assert(Cut(1160).whales[0].tilt>.4f&&Cut(1160).whales[0].tilt>Cut(1547).whales[0].tilt+.3f);    // from above her to below, as she goes by
     assert(Cut(1180).whales[0].yaw-Cut(1290).whales[0].yaw>.15f);            // and away
 }
 // The horizon sits above the lens waterline and both whales are under the line.
@@ -60,13 +60,13 @@ void tableau(){
         assert(a.nose.x>was.whales[1].nose.x+1.5f&&a.nose.y-.13f*a.length>c.line&&a.nose.y<c.town.project(Sights::SIGNS[1].at).y);
         assert(a.among<c.whales[0].among);
     }
-    assert(Cut(COUNT-1).fade()==0&&Cut(onClock(0)).fade()==0&&Cut(onClock(33)).fade()==1);
+    assert(Cut(COUNT-1).fade()==1&&Cut(onClock(0)).fade()==0&&Cut(onClock(33)).fade()==1);
 }
 // The film is made of whole pieces of the clock, and no picture of it comes twice.
 void edit(){
     vector<int> seen(COUNT);
     for(int i=0;i<FRAMES;i++)assert(++seen[onClock(i)]==1);
-    assert(FRAMES==1512&&onClock(504)==864&&onClock(FRAMES-1)==COUNT-1);
+    assert(FRAMES==1188&&onClock(504)==864&&onClock(FRAMES-1)==COUNT-1);
 }
 // At the end of her scene the iris stands where the lamp's glass begins the next, as large as that.
 void answer(){
@@ -85,7 +85,7 @@ int main(){
         if(i)continuous(Cut(onClock(i-1)),cut);
         assert(*Cut::names[cut.shot]&&cut.shot!=0);     // nothing in the film comes from a stretch without a name
         assert((cut.opens||cut.u>=0) && cut.u<1 && cut.power>=0);
-        assert(cut.whales.size()==size_t(cut.shot==7?0:cut.shot==6?2:1));
+        assert(cut.whales.size()==size_t(cut.shot==6?2:1));
         if(f<864||f>=1044+RIDE*FPS)continue;
         Plate plate(f,320,"build/cache");
         Rorqual adult(plate,cut.whales[0]),calf(plate,cut.whales[1]);

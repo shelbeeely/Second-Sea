@@ -4,7 +4,7 @@ from pathlib import Path
 import subprocess as sp
 from tempfile import TemporaryDirectory
 
-frames = [50, 198, 324, 400, 924, 1400]
+frames = [50, 198, 324, 400, 924, 1150]
 pixels = 320 * 136 * 3
 reference = sp.check_output(["build/renderer", "build/cache", "320", *map(str, frames)])
 with TemporaryDirectory() as folder:

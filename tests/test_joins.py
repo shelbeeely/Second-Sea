@@ -1,16 +1,25 @@
 """Where one scene goes over into the next: her eye becomes the lamp, and the storm sea
 goes down to the city in one take. See `EDIT` in src/core.h."""
+import subprocess as sp
 import unittest
 
 import numpy as np
 from scipy.io import wavfile
 from scipy.signal import butter, sosfilt
 
+import deliver
 import film
 import score
 from tests.test_film import render_raw
 
 TURN, CUT = range(196, 262), 252
+
+
+def of_the_film(first, end, width=160):
+    """Pictures as they are delivered: the story, and then the ride."""
+    film.run("make", "-s", "director")
+    raw = sp.check_output(list(map(str, deliver.CUT.raw(first, end, width))))
+    return np.frombuffer(raw, np.uint8).reshape(end-first, -1, width, 3).astype(float)
 
 
 class Picture(unittest.TestCase):
@@ -37,6 +46,29 @@ class Picture(unittest.TestCase):
         frames = render_raw(ids, 4, 160).astype(float)
         step = [np.abs(b-a).mean() for n, a, b in zip(ids, frames, frames[1:]) if n != 439]
         self.assertLess(max(step), 8)
+
+    def test_the_lens_comes_to_rest_without_a_cut(self):
+        # The storm sea runs on into the long wait, and that into the way down. Nothing jumps
+        # there, and the waves go on as fast as they did.
+        journey = deliver.CUT
+        for join in (journey.opening, journey.departs):
+            step = np.abs(np.diff(of_the_film(join-8, join+8), axis=0)).mean(axis=(1, 2, 3))
+            self.assertLess(step.max(), 1.35*np.median(step), (join, step))
+            self.assertGreater(step.min(), .6*np.median(step), (join, step))
+
+    def test_the_sea_goes_round_without_a_seam(self):
+        # The baked waves are used again after a while: frames 603+1000 of the clock and the 48 after it.
+        journey = deliver.CUT
+        for clock in (1603, 1651):
+            at = clock-360                                   # `Cut::now` is the time of the film and 15 seconds
+            step = np.abs(np.diff(of_the_film(at-6, at+6)[:, 40:], axis=0)).mean(axis=(1, 2, 3))
+            self.assertLess(step.max(), 1.35*np.median(step), (clock, step))
+
+    def test_it_opens_and_closes_on_black(self):
+        end = np.concatenate([of_the_film(deliver.FRAMES-k, deliver.FRAMES-k+1) for k in (36, 24, 16, 8, 4, 1)]).mean(axis=(1, 2, 3))
+        self.assertGreater(end[0], 9)
+        self.assertTrue((np.diff(end[1:]) < 0).all(), end)
+        self.assertEqual((end[-1], of_the_film(0, 1).max()), (0, 0))
 
     def test_the_sun_comes_out(self):
         wide, last = film.describe(400), film.describe(500)

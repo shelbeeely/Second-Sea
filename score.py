@@ -29,7 +29,7 @@ RIDE = 21                        # seconds of the bathysphere's way down, as in 
 WAIT, HOLD, BRAKE = 66.5, 200, 1.25
 LIFT = 14
 EDIT = [(10.5, 4.5), (22.5, 6), (6, 4.5), (30, 10.5), (HOLD, WAIT), (40.5, 24 + LIFT)]
-DURATION = sum(length for _, length in EDIT)
+DURATION = round(sum(length for _, length in EDIT))
 N = round(SR * DURATION)
 TAU = 2 * np.pi
 # The 5.1 mix: left, right, centre, subwoofer, left and right behind.

@@ -11,7 +11,7 @@ import film
 import score
 from tests.test_film import render_raw
 
-STRIKES = [round(score.film_time(at)*film.FPS) for at, *_ in score.STRIKES]
+STRIKES = [round(score.film_time(score.passing(at))*film.FPS) for at, *_ in score.STRIKES]
 
 
 def luminance(frames):

@@ -13,6 +13,5 @@ int main(){
         else if(c.shot!=4)assert(c.glow==c.city);
         if(c.under()&&i){const Cut was(onClock(i-1));assert(c.glow>=was.glow-1e-6f&&c.glow-was.glow<.012f);}
     }
-    for(int f=WIDE;f<Cut::marks[7];f+=9){const Cut c(f,true);assert(c.glow==c.city);}
-    const Cut held(Cut::marks[7]+20,true);assert(held.shot==6&&held.glow==held.city);          // the farewell inside the glass too
+    for(int f=WIDE;f<Cut::marks[7];f+=9){const Cut c(f);assert(c.glow==c.city);}
 }

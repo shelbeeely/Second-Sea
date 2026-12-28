@@ -52,14 +52,12 @@ void Plate::print(unsigned char* buf){
             }
         }
     }
-    const float fade=c.fade();
+    const float fade=c.fade()*out;
     for(int j=0;j<h;j++)for(int i=0;i<w;i++){
         float u=(i+.5f)/w-.5f,v=(j+.5f)/h-.5f;
         float dist=2.6f*u*u+1.54f*v*v;
         int id=j*w+i;
         V p=img[id]*(1.06f-.45f*dist);
-        // At the very end the lantern is the last thing to go out.
-        const float left=fade;
         float y=luma(p);
         p=mix(p,white*y,.035f+.2f*ss(.65f,7,y));
         float grain=(rnd(id+c.tick*187163u)+rnd(id+747399u+c.tick*467117u)-1)*(.009f+.009f*ss(0,.28f,y));
@@ -67,7 +65,7 @@ void Plate::print(unsigned char* buf){
             x=max(x,0.f);x=x*x/(x+.0050f);
             // Soft shoulder and raised toe. Keep the low end out of crushed black.
             float q=x*(1.34f*x+.76f)/(x*(1.34f*x+1.05f)+.66f);
-            return (unsigned char)(255*clamp((sqrtf(q+.0003f)+grain)*left)+.5f);
+            return (unsigned char)(255*clamp((sqrtf(q+.0003f)+grain)*fade)+.5f);
         };
         buf[3*id]=byte(p.x);buf[3*id+1]=byte(p.y);buf[3*id+2]=byte(p.z);
     }

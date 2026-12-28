@@ -15,6 +15,8 @@ struct Ascent {
                 "invalid station ascent");
     }
     bool active(double t) const { return duration && t>=start; }
+    // The film goes out with its last chord, and the last picture of it is black.
+    float fade(double t) const { return ss(duration-1./FPS,duration-1.4f,t-start); }
     float progress(double t) const { return ss(begin,settle,t-start); }
 
     // Simplified view through the wet glass. Project the landing floor

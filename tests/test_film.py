@@ -38,13 +38,13 @@ class Notice(unittest.TestCase):
 
 
 class Edit(unittest.TestCase):
-    def test_five_shots(self):
-        for n, name in zip((0, 108, 252, 360, 1188),
-                           ("Undertow", "Iris", "The call", "The second sea", "The bottle")):
+    def test_four_shots(self):
+        for n, name in zip((0, 108, 252, 360),
+                           ("Undertow", "Iris", "The call", "The second sea")):
             state = film.describe(n)
             self.assertEqual(state["shot"], name)
             self.assertEqual(state["local"], 0)
-            self.assertEqual(state["audio_samples"], [n*2000, (n+1)*2000])
+            self.assertEqual(state["audio_samples"], [n*2000, (n+1)*2000])          # they lie before the wait
             for path in state["sources"]:
                 self.assertTrue(Path(path).is_file())
 
@@ -65,13 +65,15 @@ class Edit(unittest.TestCase):
             self.assertGreater(tone(onset+.1, midi), 4*tone(onset-.65, midi), midi)
 
     def test_endpoints_and_range(self):
-        self.assertFalse(render_raw([0, film.FRAMES-1], 2).any())
+        first, last = render_raw([0, film.FRAMES-1], 2)
+        self.assertFalse(first.any())
+        self.assertGreater(last.std(), 9)
         for n in (-1, film.FRAMES):
             bad = sp.run([film.RENDERER, "--inspect", str(n)], stdout=sp.DEVNULL)
             self.assertNotEqual(bad.returncode, 0)
 
     def test_out_of_order_and_thread_count(self):
-        ids = [62, 163, 243, 291, 401, 740, 850, 924, 1030, 1232, 1360]
+        ids = [62, 163, 243, 291, 401, 740, 850, 924, 1030, 1187]
         chronological = render_raw(ids, 1)
         np.testing.assert_array_equal(chronological, render_raw(ids[::-1], 3)[::-1])
         for frame in chronological:
@@ -81,7 +83,7 @@ class Edit(unittest.TestCase):
 
     def test_every_shot_at_any_size(self):
         # A small proof has to be the same picture as a large one, glow included.
-        ids = [60, 170, 250, 330, 460, 770, 924, 1040, 1174, 1232, 1478]
+        ids = [60, 170, 250, 330, 460, 770, 924, 1040, 1174]
         self.assertGreater(render_raw(ids, 4, 160).std(), 9)
         small, large = render_raw(ids, 4, 320).astype(float), render_raw(ids, 4, 960).astype(float)
         large = large.reshape(len(ids), 136, 3, 320, 3, 3).mean(axis=(2, 4))
@@ -98,9 +100,8 @@ class Edit(unittest.TestCase):
     def test_exposure_is_continuous(self):
         # Away from cuts, notes and lightning, no shot may flicker. The turn from
         # her eye to the lamp has a test of its own: see test_joins. The lens of the
-        # lamp faces us at 306 and 324, and close up that shows. The last
-        # shot begins at 1188, and nothing may show there: no cut, no flash.
-        for first in (60, 160, 308, 380, 420, 480, 502, 532, 618, 700, 840, 912, 930, 970, 1020, 1122, 1154, 1184, 1186, 1224, 1272, 1468):
+        # lamp faces us at 306 and 324, and close up that shows.
+        for first in (60, 160, 308, 380, 420, 480, 502, 532, 618, 700, 840, 912, 930, 970, 1020, 1122, 1154, 1184):
             frames = render_raw(range(first, first+4), 4).astype(float)
             self.assertLess(abs(np.diff(frames.mean(axis=(1,2,3)))).max(), 1.5, first)
 
@@ -126,24 +127,6 @@ class Edit(unittest.TestCase):
         self.assertLess(ink[0], .01)
         self.assertGreater(ink[1], .15)
         self.assertAlmostEqual(ink[1], ink[2], delta=.03)
-
-    def test_world_in_a_bottle(self):
-        # The glass has closed, and everything is standing in it: a grey-blue sky with
-        # a warm lamp, over a green city (read clear of its lava), with blue water beside it.
-        # The sign has sunk: there is none in the bottle while the lens rests, and none on the desk.
-        before, after, held, frame = render_raw([1187, 1188, 1340, 1478], 4).astype(float)
-        self.assertLess(np.abs(after-before).mean(), 4)
-        self.assertLess(after.max(axis=2).mean(), 1.02*before.max(axis=2).mean())
-        night, city, water = frame[84:102, 184:198], frame[157:163, 184:198], frame[158:174, 201:207]
-        self.assertGreater(night[..., 2].mean(), 1.15*night[..., 0].mean())
-        self.assertGreater(city[..., 1].mean(), 1.1*city[..., 2].mean())
-        self.assertGreater(city[..., 1].mean(), 1.35*city[..., 0].mean())
-        self.assertGreater(water[..., 2].mean(), 1.08*water[..., 1].mean())
-        lamp, sign, desk = frame[142:149, 177:183], held[68:80, 188:262], frame[150:200, 268:378]
-        self.assertGreater(lamp[..., 0].mean(), 1.15*lamp[..., 2].mean())
-        brass = lambda box: ((box[..., 0] > 80) & (box[..., 0] > box[..., 2]+12)).mean()
-        self.assertLess(brass(sign), .02)
-        self.assertLess(brass(desk), .03)
 
     def test_the_way_down(self):
         # The city that shines in her eye is there when the lens sinks
@@ -177,7 +160,9 @@ class Edit(unittest.TestCase):
         # What is heard starts when it is seen.
         events = json.loads((film.BUILD/"score.json").read_text())
         first = lambda name: min(e["start"] for e in events if e["source"] == name and e["start"] > 23)
-        for name, at, by in (("Hydraulics", 39.2, .1), ("Low strings count", 40.5, .1), ("Depth plate", 42.75, .05), ("Crabs", 45.4, .2), ("Arm on the window", 45.75, .1),
+        opens = 21+json.loads(Path("shots/arrival.json").read_text())["production"]["ride"]["boarding"]["gate"]
+        self.assertAlmostEqual(first("Hydraulics"), opens, delta=.1)
+        for name, at, by in (("Low strings count", 40.5, .1), ("Depth plate", 42.75, .05), ("Crabs", 45.4, .2), ("Arm on the window", 45.75, .1),
                              ("Neon", 47.9, .1), ("Violins", 52.5, .1), ("Arches", 55.5, .05), ("Station", 57.6, .1)):
             self.assertAlmostEqual(first(name), score.film_time(at), delta=by, msg=name)
         self.assertEqual(sum(e["source"] == "Depth plate" for e in events), 2)
@@ -185,9 +170,9 @@ class Edit(unittest.TestCase):
         with wave.open(str(film.BUILD/"score.wav"), "rb") as wav:
             data = np.frombuffer(wav.readframes(wav.getnframes()), "<i2").reshape(-1, 2)/32768
         # Quiet while the violin is alone, but never lost; one great wave as the city
-        # lights up; then almost nothing while the lens draws back.
+        # lights up; then little more than the water at the station.
         level = lambda a, b: score.loudness(data[int(a*48000):int(b*48000)].T)
-        alone, wave_, back = level(27, 33), level(43, 48), level(51, 56)
+        alone, wave_, back = level(93.5, 99.5), level(109.5, 114.5), level(117.5, 122.5)
         self.assertGreater(alone, -23)
         self.assertGreater(wave_, alone+6)
         self.assertGreater(alone, back+2)
@@ -198,14 +183,14 @@ class Edit(unittest.TestCase):
         seen = re.findall(r"\{([\d.]+)f?,([\d.]+)f?\}", Path("src/storm.h").read_text().split("STORM[]=")[1])
         self.assertEqual([(float(a), float(b)) for a, b in seen], [strike[:2] for strike in score.STRIKES])
         for light, _, thunder in score.STRIKES:
-            self.assertLess(score.film_time(light), score.film_time(thunder))
+            self.assertLess(score.film_time(score.passing(light)), score.film_time(score.passing(thunder)))
 
     def test_pixel_shape_expands_the_vertical_field(self):
         # The Pixel canvas is taller than the 1920:816 cinema frame; it adds
         # vertical field instead of cropping or stretching the existing image.
         width = 160
         height = round(width * 1080 / 2424)
-        for frame in (60, 1287):
+        for frame in (60, 1187):
             raw = sp.check_output([str(film.RENDERER), str(film.CACHE), str(width),
                                    "--shape", "pixel", str(frame)], stderr=sp.DEVNULL)
             self.assertEqual(len(raw), width * height * 3)
@@ -226,22 +211,24 @@ class Edit(unittest.TestCase):
             done = sp.run([str(film.RENDERER), str(film.CACHE), "160", *wrong, "0"], capture_output=True)
             self.assertEqual((done.returncode, done.stdout), (2, b""), wrong)
 
-    def test_the_last_flashes_are_silent(self):
-        # The lamp in the bottle still flashes three times, and nothing is struck for it.
-        for cue, _ in score.KEPT:
-            onset = score.film_time(cue)
-            state = film.describe(round(onset*film.FPS))
-            self.assertGreater(state["call"], .6)
-            self.assertFalse([e["source"] for e in state["active_events"] if e["start"] == onset])
-
     def test_timeline(self):
         states = [json.loads(row) for row in sp.check_output(
             [film.RENDERER, "--timeline"], text=True).splitlines()]
         self.assertEqual([s["frame"] for s in states], list(range(film.FRAMES)))
-        self.assertEqual(sum(s["local"] == 0 for s in states), 5)
-        # The film takes the same pieces of the clock in picture and in sound: 63 seconds.
-        self.assertEqual((film.FRAMES, score.DURATION, len({s["shot"] for s in states})), (1512, 63, 5))
-        self.assertEqual([tuple(x*film.FPS for x in piece) for piece in score.EDIT], list(film.EDIT))
+        self.assertEqual(sum(s["local"] == 0 for s in states), 4)
+        self.assertEqual((film.FRAMES, len({s["shot"] for s in states})), (1188, 4))
+        # The film takes the same pieces of the clock in picture and in sound. The sound has the wait
+        # and the lift besides, and comes to the length of the film when the way down is drawn out.
+        self.assertEqual([tuple(x*film.FPS for x in piece) for piece in score.EDIT[:3]], list(film.EDIT[:3]))
+        journey = deliver.CUT
+        self.assertEqual((journey.frames, journey.departs), (4279, 2208))
+        self.assertEqual(score.film_time(40.5)*film.FPS, journey.departs)
+        self.assertEqual((score.DURATION-24)*film.FPS+journey.ride, journey.frames)
+        self.assertEqual((score.WAIT, score.LIFT*film.FPS), (film.HELD, journey.ascent))
+        # While the lens waits, the sound follows the picture.
+        told = lambda at: json.loads(sp.check_output(["build/director", journey.shot, "session"], text=True, input=json.dumps({"op": "sample", "time": at})+"\n"))["sourceFrame"]
+        for waited in (0, .5, 2, 10, 35, 60, 71):
+            self.assertAlmostEqual(told(waited-71)/film.FPS+15, float(score.story(21+waited)), delta=.01, msg=waited)
         begin = 0
         for (start, length), shot in zip(score.EDIT, ("Undertow", "Iris", "The call", "The second sea")):
             self.assertEqual((score.film_time(start), float(score.on_clock(begin+1))), (begin, start+1))
@@ -272,33 +259,18 @@ class Edit(unittest.TestCase):
                 self.assertLess(max(work), 1.25*sum(work)/len(work))
 
     def test_large_pictures_wait_in_one_queue(self):
-        """Eighteen machines take the next part as they get free. One of them is seven times slower than
-        the rest, and what it does not finish in time is drawn again. Core-hours are those of the last full render."""
+        """The machines take the next part as they get free. Every part has to fit the limit by the
+        measured times, with a fifth to spare and three minutes to set up."""
         cost = deliver.costs()
-        if deliver.CUT:
-            # Two hours are for the 63-second edit. The long cuts have over ten times the work. There every
-            # part has to fit the limit by the measured times, with a fifth to spare and three minutes to set up.
-            for quality, rate in (("pixel24", 1), ("pixel60", 2.5)):
-                scale = rate*(deliver.PRESETS[quality][1]/960)**2/4/60
-                longest = max(sum(cost[slice(*map(int, p.split("-")))])*scale for p in deliver.plan(quality))
-                self.assertLess(3+1.2*longest, deliver.limit(quality), quality)
-            return
-        for quality, hours in (("pixel24", 12.2), ("pixel60", 8.)):
-            work = [sum(cost[slice(*map(int, p.split("-")))])/sum(cost)*hours*60 for p in deliver.plan(quality)]
-            free, again = [0.]*deliver.MACHINES, []
-            for k, w in enumerate(work):
-                m = free.index(min(free))
-                took = 3+w*(7 if m == 5 else 1)
-                if took > deliver.limit(quality):
-                    again.append(w)
-                free[m] += min(took, deliver.limit(quality))
-            end = max(free)+max([3+1.5*w for w in again], default=0)
-            self.assertLess(end+30, 120, quality)            # with the bake before it and the packing after
+        for quality, rate in (("pixel24", 1), ("pixel60", 2.5)):
+            scale = rate*(deliver.PRESETS[quality][1]/960)**2/4/60
+            longest = max(sum(cost[slice(*map(int, p.split("-")))])*scale for p in deliver.plan(quality))
+            self.assertLess(3+1.2*longest, deliver.limit(quality), quality)
 
     def test_a_frame_alone_is_the_frame_of_the_film(self):
-        run = render_raw(range(1186, 1190), 2)
+        run = render_raw(range(1184, 1188), 2)
         for k in (0, 2, 3):
-            self.assertTrue((render_raw([1186+k], 2)[0] == run[k]).all())
+            self.assertTrue((render_raw([1184+k], 2)[0] == run[k]).all())
 
     def test_rgb_manifests(self):
         self.assertEqual(list(review.intervals([0, 1, 2, 10, 12, 13])), ["0–2", "10", "12–13"])
@@ -306,7 +278,7 @@ class Edit(unittest.TestCase):
         if ref.exists():
             hashes = film.frame_hashes(ref)
             self.assertEqual(list(hashes), list(range(film.FRAMES)))
-            self.assertEqual(hashes[0], hashes[film.FRAMES-1])
+            self.assertFalse(hashes[0] == hashes[film.FRAMES-1])
             self.assertGreater(len(set(hashes.values())), film.FRAMES-15)
 
 
@@ -330,7 +302,7 @@ class Solvers(unittest.TestCase):
         with wave.open(str(film.BUILD/"score.wav"), "rb") as wav:
             self.assertEqual(wav.getnchannels(), 2)
             self.assertEqual(wav.getframerate(), 48000)
-            self.assertEqual(wav.getnframes(), film.FRAMES*2000)
+            self.assertEqual(wav.getnframes(), score.DURATION*48000)
             data = np.frombuffer(wav.readframes(wav.getnframes()), "<i2").reshape(-1,2)/32768
         self.assertLess(np.max(np.abs(data)), .96)
         self.assertGreater(np.std(data[:,0]-data[:,1]), .009)
@@ -347,7 +319,7 @@ class Solvers(unittest.TestCase):
         rate, six = wavfile.read(film.BUILD/"surround.wav")
         six = six.T/2**31
         two = wavfile.read(film.BUILD/"score.wav")[1].T/2**15
-        self.assertEqual((rate, six.shape), (48000, (6, film.FRAMES*2000)))
+        self.assertEqual((rate, six.shape), (48000, (6, score.DURATION*48000)))
         self.assertLess(np.abs(six).max(), .96)
         self.assertAlmostEqual(score.loudness(score.around(six)), score.LOUDNESS, delta=.5)
         self.assertLess(np.abs(six[:, -100:]).max(), .005)
@@ -355,16 +327,16 @@ class Solvers(unittest.TestCase):
         down = score.folded(six)
         self.assertLess(np.abs(down).max(), 1)
         self.assertAlmostEqual(score.loudness(down), score.loudness(two), delta=1.2)
-        level = lambda x: 20*np.log10(x.reshape(-1, film.FRAMES//24, 48000).std((0, 2))+1e-6)
+        level = lambda x: 20*np.log10(x.reshape(-1, score.DURATION, 48000).std((0, 2))+1e-6)
         self.assertLess(np.abs(level(down)-level(two)).max(), 2.5)
         # The subwoofer has nothing but the deepest, and it is not left silent.
         power = np.abs(np.fft.rfft(six[3]))**2
-        self.assertGreater(power[:120*film.FRAMES//24].sum(), .98*power.sum())
+        self.assertGreater(power[:120*score.DURATION].sum(), .98*power.sum())
         self.assertGreater(np.abs(six[3]).max(), .05)
-        # The sea is behind the listener until the glass closes, and hardly after it.
+        # The sea is behind the listener all the way.
         behind = lambda a, b: np.std(six[4:, a*48000:b*48000])/np.std(six[:2, a*48000:b*48000])
         self.assertGreater(behind(26, 32), .65)
-        self.assertLess(behind(54, 59), .75*behind(26, 32))
+        self.assertGreater(behind(118, 128), .4)
 
     def test_a_film_for_the_home_cinema(self):
         # The same pictures, and 5.1 in both codecs, heard back and held against the source.
@@ -373,7 +345,7 @@ class Solvers(unittest.TestCase):
             film.render(0, 4, 480, 480, out)
             with mock.patch.object(deliver, "AUDIO", Path(temp)):
                 rate, six = wavfile.read("build/surround.wav")
-                wavfile.write(Path(temp)/"surround.wav", rate, six[40*rate:44*rate])
+                wavfile.write(Path(temp)/"surround.wav", rate, six[107*rate:111*rate])
                 self.assertEqual(deliver.theatre(out).name, "clip.mkv")
                 dolby, dts = deliver.validate_theatre(out)
         self.assertGreater(dolby, 25)
@@ -387,7 +359,7 @@ class Solvers(unittest.TestCase):
             before = deliver.sound(out)
             with mock.patch.object(deliver, "AUDIO", Path(temp)):
                 rate, six = wavfile.read("build/surround.wav")
-                wavfile.write(Path(temp)/"surround.wav", rate, six[40*rate:40*rate+4*rate//film.FPS])
+                wavfile.write(Path(temp)/"surround.wav", rate, six[107*rate:107*rate+4*rate//film.FPS])
                 deliver.choice(out)
                 self.assertGreater(deliver.validate_choice(out), 24)
                 np.testing.assert_array_equal(deliver.sound(out), before)

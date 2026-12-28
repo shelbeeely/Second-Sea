@@ -1,4 +1,4 @@
-#include "bottle.h"
+#include "descent.h"
 #include <cassert>
 #include <cmath>
 // The way down, as it is seen from outside: what the searchlight falls on, how
@@ -19,7 +19,7 @@ static float strikes(V from,V d,const vector<Instance>& also){
 }
 // In the lock and out over its sill the ball has water all round it: no part of the
 // tower or its shaft comes as near as its hull, or as the wheel on its
-// hatch. From where it is out, tests/bottle.cpp watches the rest of the way.
+// hatch.
 static void berth(){
     const int from=39*FPS,to=1043;float stone=1e9f,rock=1e9f,reach=0;
     for(const Mesh::Face& q:W.pod.face)reach=max(reach,q.a.y);
@@ -148,7 +148,7 @@ static void rounds(){
     float roof=1e9f,ball=1e9f,free=1e9f;const int N=38;
     #pragma omp parallel for schedule(dynamic,1) reduction(min:roof,ball,free)
     for(int k=0;k<N;k++){
-        const float t=55+k*.6f;const Instance i=sights().round(t);
+        const float t=55+k*.25f;const Instance i=sights().round(t);
         // The tower close to the lens is built about its own foot and stands at SPIRE.
         for(const Mesh* m:{&town().city,&town().spire,&town().heights,&sights().quarter}){
             const V at=m==&town().spire?i.at-World::SPIRE:i.at;
@@ -158,17 +158,8 @@ static void rounds(){
         for(int j=0;j<2;j++){const Instance a=Sights::afar(j,40+k);for(const Mesh* m:{&town().city,&town().heights,&sights().quarter})for(const Mesh::Face& q:m->face)if(fabsf(q.a.x-a.at.x)<90&&fabsf(q.a.z-a.at.z)<90)roof=min(roof,apart(a.at,q));}
         const Cut c(min(COUNT-1,int(t*FPS)));if(c.shot==6)ball=min(ball,len(c.town.project(i.at)-c.view().project(Dive(c.t).at)));
     }
-    // In the bottle the rock and the wall are close to the city.
-    float rock=1e9f,wall=1e9f,name=1e9f;const float half=54;
-    #pragma omp parallel for schedule(dynamic,1) reduction(min:rock,wall,name)
-    for(int f=1578;f<COUNT;f+=14){
-        const Cut c(f);Plate p(f,160,"build/cache");const Bottle B(p);const Instance i=sights().round(c.t);
-        const V g=i.at*B.KC+B.C;wall=min(wall,Flask::room(g)/B.KC);
-        for(const Instance& k:B.streets.all)for(const Mesh& m:sights().word)if(k.mesh==&m)for(const Mesh::Face& q:m.face){const V d=(k.grown(q.a)+k.at-i.at);name=min(name,sqrtf(dot(d,d)));}
-        for(const Instance& k:B.coast.all)if(k.mesh==&W.rock||k.mesh==&W.tower||k.mesh==&sights().gauge)for(const Mesh::Face& q:k.mesh->face){const V d=((k.out(q.a)+k.at)*B.KT+B.T-g)*(1/B.KC);rock=min(rock,sqrtf(dot(d,d)));}
-    }
-    printf("The second bathysphere is %.0f from anything of its own line in mid-water, passes %.0f from the nearest roof and %.0f px from the first; in the bottle %.0f from the rock, %.0f from the glass and %.0f from the names.\n",free,roof,ball,rock,wall,name);
-    assert(free>60&&roof>World::HULL*1.32f+4&&ball>60&&rock>half+10&&wall>half+10&&name>half+10);
+    printf("The second bathysphere is %.0f from anything of its own line in mid-water, passes %.0f from the nearest roof and %.0f px from the first.\n",free,roof,ball);
+    assert(free>60&&roof>World::HULL*1.32f+4&&ball>60);
 }
 // The city follows the owner's map. Whatever is further west or further north on that is
 // so here; the ends of the city are where the notes have them; and nobody walks from
@@ -203,8 +194,7 @@ static void mapped(){
     assert(std::size(R::WALK)<=5);
 }
 // Once a name is lit it can be read: no weed, no tower and no other name gets in front of
-// its letters, neither in the wide picture nor while the lens draws back and the walls come
-// in. (tests/bottle.cpp takes over when the bottle holds the real things.) The one thing that
+// its letters, in the wide picture. The one thing that
 // goes through them is the sign coming up, and she passes behind: see `skyline`.
 static void named(){
     typedef Rapture R;
@@ -222,9 +212,9 @@ static void named(){
     for(Word& w:word){
         assert(w.at.size()>40);
         #pragma omp parallel for schedule(dynamic,1)
-        for(int f=int(w.from*FPS);f<=int((RIDE+DRAW+45.6f)*FPS);f+=6){
-            const Cut c(f,true);if(c.pull.traced>=1)continue;
-            Scene s;s.all.push_back(Instance::turned(town().city));s.all.push_back(Instance::turned(town().spire,World::SPIRE));sights().far(s.all,town());sights().put(s.all,c.t);
+        for(int f=int(w.from*FPS);f<=COUNT-1;f+=6){
+            const Cut c(f);
+            Scene s;s.all.push_back(Instance::turned(town().city));s.all.push_back(Instance::turned(town().spire,World::SPIRE));sights().far(s.all,town());sights().put(s.all,c.t,c.now);
             if(w.place)s.all.erase(std::remove_if(s.all.begin(),s.all.end(),[](const Instance& i){return i.mesh==&W.pod;}),s.all.end());     // the second bathysphere may pass in front of a house
             int seen=0,all=0;for(size_t i=0;i<w.at.size();i+=1+w.at.size()/400){Hit h;h.t=.999f;all++;seen+=!s.nearest(c.town.eye,w.at[i]-c.town.eye,h);}
             #pragma omp critical

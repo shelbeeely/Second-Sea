@@ -22,7 +22,7 @@ class Thunder(unittest.TestCase):
         cls.two = wavfile.read(film.BUILD/"score.wav")[1].T/2**15
         cls.six = wavfile.read(film.BUILD/"surround.wav")[1].T/2**31
         storm = np.random.default_rng(1752)
-        cls.rolls = [(far, level*score.thunder(storm, at, length, far))
+        cls.rolls = [(far, level*score.thunder(storm, score.passing(at), length, far))
                      for (_, _, at), (far, length, level, _) in zip(score.STRIKES[1:], score.ROLLS)]
 
     def cut(self, a, b):
@@ -30,7 +30,7 @@ class Thunder(unittest.TestCase):
 
     def test_every_strike_is_heard_and_nothing_else(self):
         heard = {e["start"] for e in self.events if "thunder" in e["source"].lower()}
-        self.assertEqual(heard, {score.film_time(at) for _, _, at in score.STRIKES})
+        self.assertEqual(heard, {score.film_time(score.passing(at)) for _, _, at in score.STRIKES})
         self.assertEqual(len(score.ROLLS), len(score.STRIKES)-1)
 
     def test_the_lighthouse_is_silent(self):
@@ -65,11 +65,18 @@ class Thunder(unittest.TestCase):
         for a, b, least in ((11, 11.85, -25), (11.85, 15, -17), (22.5, 23.4, -27), (23.4, 26.5, -22)):
             self.assertGreater(score.loudness(self.cut(a, b)), least, a)
 
-    def test_the_bottle_ends_almost_silent(self):
-        # With the music box and the full chords these seconds were at -22.1 LUFS.
-        end = score.loudness(self.cut(58, 62.5))
-        self.assertLess(end, -24.5)
+    def test_the_wait_is_never_silent_and_never_loud(self):
+        # A minute with hardly a change in the picture: the sea, a few chords, and the thunder going away.
+        for a in range(24, 90, 6):
+            level = score.loudness(self.cut(a, a+6))
+            self.assertGreater(level, -31, a)
+            self.assertLess(level, -17, a)
+
+    def test_it_ends_at_the_station(self):
+        end = score.loudness(self.cut(score.DURATION-8, score.DURATION-2))
+        self.assertLess(end, -18)
         self.assertGreater(end, -32)
+        self.assertLess(np.abs(self.two[:, -200:]).max(), .003)
 
     def test_peaks_are_safe(self):
         for mix in (self.two, self.six):
