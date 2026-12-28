@@ -90,6 +90,12 @@ def costs():
         seconds[city] = [1.3*each for each in seconds[city]]
     if CUT.name == "follow":
         seconds[CUT.joins:CUT.departs] = [11]*(CUT.departs-CUT.joins)          # the city from close by, where the wide lens waits
+        # Behind the bathysphere, up to twice as dear as the wide lens. Timed in the whole render of 2026-12-28.
+        first = 2284
+        for end, each in ((2393, 13), (2536, 10), (2683, 19), (2782, 17), (2881, 23), (3116, 21), (3234, 15), (3379, 23),
+                          (3497, 26), (3590, 31), (3683, 15), (3776, 17), (3869, 20), (4145, 18.5), (FRAMES, 21)):
+            seconds[first:end] = [each]*(end-first)
+            first = end
     return [4*(960/1280)**2*each for each in seconds]
 
 
