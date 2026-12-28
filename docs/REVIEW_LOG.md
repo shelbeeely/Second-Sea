@@ -665,7 +665,7 @@ The bottle, its room, its badge and its sounds are gone from code, tests and doc
 
 - **Time.** The ride shows the story at a third of its pace and the wait at a sixteenth. Until now the waves slowed down with it. `Cut::now` keeps sea, sky, rain, ice and lightning at their own pace. The baked sea goes round after 44 seconds. The change from frame to frame there and at the joins at 503/504 and 2207/2208 stays within 1.35 of the median, checked in `tests/test_joins.py`.
 - **The lens** used to brake at once at 0:21. It now comes to rest over a few seconds.
-- **Sound.** The wait is in the score and not a loop laid under it. −16.0 LUFS and −1.6 dBFS at the peak in stereo, −16.0 and −2.2 in 5.1, before the way down is drawn out.
+- **Sound.** The wait is in the score and not a loop laid under it. As it goes out: −16.0 LUFS and −3.0 dBFS at the peak in stereo, −16.0 and −3.0 in 5.1. Drawing out the loud way down had raised the whole to −14.4, so `conform` now brings it back.
 - **The end** goes to black with the last chord.
 
 Looked at 36 stills across the whole film at 320 and 480 pixels. The film has not been watched in motion yet.

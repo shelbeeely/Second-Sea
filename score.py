@@ -84,15 +84,15 @@ CHORDS = [
     (36, 38, (45, 53, 57, 64), .54),             # the sun is out, and only the light is left
     (38.25, 34, (41, 50, 57, 62), .54),
     (39.75, 31, (43, 50, 58, 65), .52),
-    (HOLD + .75, 38, (45, 50, 57), .24),         # the long wait: a chord every ten beats, no pulse under it,
-    (HOLD + 8.25, 34, (41, 50, 57), .20),        # and nothing that would say how long it will take
-    (HOLD + 15.75, 31, (43, 50, 58), .22),
-    (HOLD + 23.25, 33, (45, 52, 57), .20),
-    (HOLD + 30.75, 38, (45, 52, 53), .20),
-    (HOLD + 38.25, 36, (43, 52, 55), .22),
-    (HOLD + 45.75, 34, (41, 50, 57), .24),
-    (HOLD + 53.25, 31, (43, 50, 58), .27),
-    (HOLD + 60.75, 33, (45, 52, 55, 62), .30),
+    (HOLD + .75, 38, (45, 50, 57), .43),         # the long wait: a chord every ten beats, no pulse under it,
+    (HOLD + 8.25, 34, (41, 50, 57), .36),        # and nothing that would say how long it will take
+    (HOLD + 15.75, 31, (43, 50, 58), .40),
+    (HOLD + 23.25, 33, (45, 52, 57), .36),
+    (HOLD + 30.75, 38, (45, 52, 53), .36),
+    (HOLD + 38.25, 36, (43, 52, 55), .40),
+    (HOLD + 45.75, 34, (41, 50, 57), .43),
+    (HOLD + 53.25, 31, (43, 50, 58), .49),
+    (HOLD + 60.75, 33, (45, 52, 55, 62), .54),
     (41.25, 38, (45, 50, 53), .15),              # off down the line. The bass goes down with it, half
     (43.5, 37, (45, 52, 55), .15),               # a step to a bar, and there is next to nothing above it
     (45.75, 36, (45, 50, 53), .16),
@@ -117,8 +117,8 @@ CHORDS = [
 MELODY = [
     (11.25, 1.4, 60, .30), (12.75, 1.4, 62, .36), (14.25, .8, 65, .46),
     (31.5, 2.6, 57, .30), (34.5, 1.6, 53, .24),
-    (HOLD + 5.25, 2.8, 57, .28), (HOLD + 12.75, 2.2, 60, .24), (HOLD + 20.25, 2.8, 62, .28),
-    (HOLD + 35.25, 2.8, 57, .26), (HOLD + 42.75, 2.4, 64, .26), (HOLD + 50.25, 2.8, 65, .32), (HOLD + 57.75, 2.6, 64, .28),
+    (HOLD + 5.25, 2.8, 57, .45), (HOLD + 12.75, 2.2, 60, .38), (HOLD + 20.25, 2.8, 62, .45),
+    (HOLD + 35.25, 2.8, 57, .42), (HOLD + 42.75, 2.4, 64, .42), (HOLD + 50.25, 2.8, 65, .51), (HOLD + 57.75, 2.6, 64, .45),
     (51, 1.4, 61, .40),
     (40.5 + RIDE, 1.4, 65, .44), (42 + RIDE, 1.45, 65, .50),
     (49.5 + RIDE, 2.1, 65, .26), (51.75 + RIDE, 2.1, 67, .26), (54 + RIDE, 2.6, 64, .24),
@@ -591,7 +591,7 @@ def render(cache, output):
     five[:2] += beds[:2] * np.sqrt(1 - .5 * .8 ** 2)
     five[3:] += beds[2:] * .8
     # Bubbles, thickest just after anything large has passed.
-    for start, length, count, level in ((10.6, 4.2, 70, .020), (22.6, 5.6, 40, .012), (HOLD + 2, 9, 110, .012), (43, 12, 60, .010)):
+    for start, length, count, level in ((10.6, 4.2, 70, .020), (22.6, 5.6, 40, .012), (HOLD + 2, 9, 110, .02), (43, 12, 60, .010)):
         for _ in range(count):
             t = clock(.09 + .10 * rng.random())
             f = rng.uniform(260, 980)

@@ -226,9 +226,11 @@ class Edit(unittest.TestCase):
         self.assertEqual((score.DURATION-24)*film.FPS+journey.ride, journey.frames)
         self.assertEqual((score.WAIT, score.LIFT*film.FPS), (film.HELD, journey.ascent))
         # While the lens waits, the sound follows the picture.
-        told = lambda at: json.loads(sp.check_output(["build/director", journey.shot, "session"], text=True, input=json.dumps({"op": "sample", "time": at})+"\n"))["sourceFrame"]
-        for waited in (0, .5, 2, 10, 35, 60, 71):
-            self.assertAlmostEqual(told(waited-71)/film.FPS+15, float(score.story(21+waited)), delta=.01, msg=waited)
+        waits = (0, .5, 2, 10, 35, 60, 71)
+        told = sp.check_output(["build/director", journey.shot, "session"], text=True,
+                               input="".join(json.dumps({"op": "sample", "time": w-71})+"\n" for w in waits))
+        for waited, line in zip(waits, told.splitlines()):
+            self.assertAlmostEqual(json.loads(line)["sourceFrame"]/film.FPS+15, float(score.story(21+waited)), delta=.01, msg=waited)
         begin = 0
         for (start, length), shot in zip(score.EDIT, ("Undertow", "Iris", "The call", "The second sea")):
             self.assertEqual((score.film_time(start), float(score.on_clock(begin+1))), (begin, start+1))
@@ -337,6 +339,21 @@ class Solvers(unittest.TestCase):
         behind = lambda a, b: np.std(six[4:, a*48000:b*48000])/np.std(six[:2, a*48000:b*48000])
         self.assertGreater(behind(26, 32), .65)
         self.assertGreater(behind(118, 128), .4)
+
+    def test_the_sound_as_it_goes_out(self):
+        # The way down is drawn out threefold. The whole is as long as the picture, and at its level.
+        journey = deliver.CUT
+        with tempfile.TemporaryDirectory() as temp, mock.patch.object(journey, "audio", Path(temp)):
+            journey.conform(speakers_only=True)
+            rate, two = wavfile.read(Path(temp)/"score.wav")
+            two = two.T/2**31
+        self.assertEqual((rate, two.shape), (48000, (2, journey.frames*2000)))
+        self.assertLess(score.loudness(two), score.LOUDNESS+.3)
+        self.assertLess(np.abs(two).max(), .85)
+        jump = np.abs(np.diff(two)).max(0)
+        for n in (journey.opening, journey.departs, journey.departs+journey.ride):
+            k = n*2000
+            self.assertLess(jump[k-100:k+2600].max(), 1.5*jump[k-24000:k+24000].max()+1e-3, n)
 
     def test_a_film_for_the_home_cinema(self):
         # The same pictures, and 5.1 in both codecs, heard back and held against the source.

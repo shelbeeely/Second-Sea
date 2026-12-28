@@ -5,7 +5,6 @@
 // station. All of it is worked out from the clock, in the lighthouse's own frame.
 struct Dive {
     static constexpr float LEAVE=40.4f;                     // the doors are open
-    static inline bool lit=true;                            // tests/bottle.cpp puts the lamps out, to see what they add
     static constexpr V CRABS={-62,-640,106};               // two rings of the shaft
     static constexpr V CITY={-578,1168,-900};               // what to add for the same place in the frame of the city, abyss.h
     static constexpr V STATUE={746,-816,600};                // the face of the great statue: {168,352,-300} in the city
@@ -55,10 +54,10 @@ struct Dive {
         return q;
     }
     // Its searchlight, pale and a little blue, for what it falls on.
-    V glow()const{return V{.62f,.88f,1.14f}*(lit?ss(40.0f,41,seconds):0);}
+    V glow()const{return V{.62f,.88f,1.14f}*ss(40.0f,41,seconds);}
     // What its lamps and its wake add along a ray, up to where the ray ends.
     V light(V o,V d,float far,float beamPower=1)const{
-        V sum;const float on=lit?ss(40.0f,41,seconds):0;if(on<=0)return sum;
+        V sum;const float on=ss(40.0f,41,seconds);if(on<=0)return sum;
         const V w=o-head;const float dw=dot(d,w),near=dot(w,w)-dw*dw;
         if(near>sq(420.f))return sum;
         auto spot=[&](V p,V ink,float core,float wide,float halo){

@@ -63,7 +63,7 @@ def most(quality):
     """How many parts at most. The large pictures go out as many small parts that wait in one queue:
     whichever machine is free takes the next, so a slow one holds up a few minutes and not the film."""
     if quality.startswith("pixel"):
-        return 240  # A matrix holds 256 jobs. Many small parts, or the slow ones run out of time.
+        return 250  # A matrix holds 256 jobs. Many small parts, or the slow ones run out of time.
     return 64 if PRESETS[quality][1] > 3000 else MACHINES
 
 

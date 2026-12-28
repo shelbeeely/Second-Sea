@@ -27,7 +27,7 @@ $(CHECKS:%=check-%): check-%: tests/%.cpp src/*.h | bake
 	$(CXX) $(CXXFLAGS) $(ARCH) -Isrc $< -o build/$*
 	build/$*
 
-unit: | bake
+unit: director | bake
 	python3 -m unittest discover -s tests -v
 
 verify:
