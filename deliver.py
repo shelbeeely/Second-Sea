@@ -65,7 +65,7 @@ def most(quality):
     whichever machine is free takes the next, so a slow one holds up a few minutes and not the film."""
     if quality.startswith("pixel"):
         return 250  # A matrix holds 256 jobs. Many small parts, or the slow ones run out of time.
-    return 64 if PRESETS[quality][1] > 3000 else MACHINES
+    return 64 if PRESETS[quality][1] > 3000 else 2*MACHINES          # two rounds of twenty minutes each for the fast film
 
 
 def limit(quality):

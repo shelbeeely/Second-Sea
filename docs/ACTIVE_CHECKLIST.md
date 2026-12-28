@@ -26,7 +26,7 @@ On `main` and on the working branch `claude/dreamy-mccarthy-1pmfss`.
 - [x] The fast render shares its work evenly: about 40 minutes a part, by the times of [run 52205861770](https://github.com/shelbeeely/Second-Sea/actions/runs/52205861770). There 17 of 18 parts and all tests passed, and the first part, with the lamp shot, ran out of time because it had been reckoned too cheap. Earlier, parts took 6 to 60 minutes and the one with the ascent ran out of time
 - [~] **The ride no longer looks and sounds like slow motion.** The story's clock creeps during the ride, and whales, snow, the second bathysphere and the sign went by it. They now go by the time that passes. The bathysphere has a route of its own at an even 2.7 m/s, and hull and light point where it goes, within 15 degrees. The old one stalled and went through three towers. The score is composed at its real length instead of being stretched threefold. [check_arrival.py](../director/check_arrival.py) and the sound tests check it. To do: the owner's word on the film
 - [x] The whale's far flipper hung loose under her belly at 0:04. It is attached now, looked at in stills
-- [~] **"Would you kindly" under the title**, from the owner's own animation. It begins when the sign is wholly out of the water and still. To do: the owner's word on it in motion
+- [~] **"Would you kindly" under the title**, from the owner's own animation. It begins when the sign is wholly out of the water and still, and stands above the waves with it. To do: the owner's word on it in motion
 - [x] [AGENTS.md](../AGENTS.md) and `.claude/CLAUDE.md`: one set of rules for all coding agents
 - [ ] A complete fast run on `main` with all of this
 

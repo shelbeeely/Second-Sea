@@ -9,8 +9,9 @@ struct Hoist {
     static constexpr float DEEP=-335;
     float t;
     // The haul, as speeds at given moments. It drags as the letters meet the
-    // surface, surges when the water lets go, overshoots and takes its own weight.
-    static constexpr float haul[][2]={{38.5f,0},{39.2f,190},{40.f,178},{40.34f,98},{40.56f,112},{40.80f,250},{41.04f,262},{41.42f,84},{41.62f,0},{41.80f,-36},{42.02f,0}};
+    // surface, surges when the water lets go, overshoots and takes its own weight. It goes
+    // so high that the words under it are clear of the water too.
+    static constexpr float haul[][2]={{38.5f,0},{39.2f,190},{40.f,178},{40.34f,98},{40.56f,112},{40.80f,345},{41.04f,490},{41.42f,232},{41.62f,0},{41.80f,-36},{42.02f,0}};
     static float lift(float t){
         float y=DEEP;
         for(size_t i=1;i<std::size(haul);i++){

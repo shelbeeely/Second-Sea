@@ -47,14 +47,14 @@ static void haul(){
     // the water before the title chord, and then only breathes. It is never let go.
     const float first=G::clears(76,-520),last=G::clears(76,500);
     assert(first>40.1f&&first<last&&last<40.6f);
-    for(float x:{-520.f,500.f})assert(fabsf(G::clears(-69,x)-41.1f)<.12f);
+    for(float x:{-520.f,500.f})assert(fabsf(G::clears(-69,x)-41.f)<.12f);
     // The water holds it back, then lets go. It swings past its rest and settles.
     assert(G::speed(40.36f)<.6f*G::speed(39.6f)&&G::speed(40.95f)>2*G::speed(40.45f));
     float top=0;for(int f=int(G::FROM*FPS);f<1008;f++)top=max(top,G::lift(f/float(FPS)));
     assert(top>G::lift(42.02f)+4&&top<G::lift(42.02f)+12);
     for(int f=int(G::FROM*FPS)+1;f<1044;f++)for(float x:{-560.f,0.f,560.f}){
         const float t=f/float(FPS),step=G::rise(x,t)-G::rise(x,t-1.f/FPS);
-        assert(step<13&&step>-2.5f);
+        assert(step<21&&step>-2.5f);
         if(t>42.4f)assert(fabsf(G::rise(x,t)-G::lift(42.02f))<4&&fabsf(step)<.4f);
     }
     // And it stays up for as long as there is anything to be seen of it.
@@ -65,9 +65,9 @@ static void hang(){
     const float left=G::X+s.glyph[0].lo.x*G::K,right=G::X+s.glyph[8].hi.x*G::K,gap=G::X+(s.glyph[5].hi.x+s.glyph[6].lo.x)*.5f*G::K;
     for(int f=1008;f<=1043;f++){                      // on the clock that leaves the ride out
         const Cut c(f+RIDE*FPS);const float y=G::lift(f/float(FPS)),top=c.horizon+(G::EYE-y-80)*G::K,foot=c.horizon+(G::EYE-y+74)*G::K;
-        assert(top>60&&foot<c.horizon+4&&foot<c.line-40);          // in the sky, over the sea it came from
+        assert(top>14&&foot<c.horizon-110&&foot<c.line-170);        // high in the sky, with room for the words between it and the sea
         assert(left>c.lamp.x+100*c.size+40&&right<WIDTH-96);       // clear of the tower and inside the safe area
-        assert(fabsf(c.sun.x-gap)<16&&c.sun.y+c.radius<top-6);   // the sun stands over the space between the words, touching neither
+        assert(fabsf(c.sun.x-gap)<16&&c.sun.y>top&&c.sun.y<foot);  // the sun shines through the space between the words
     }
 }
 int main(){

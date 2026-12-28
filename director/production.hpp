@@ -109,7 +109,7 @@ struct Production {
                 if (ride.contains("district")) {
                     buildArcade(builder, a, b, ride.at("district").value("reveal", false));
                     builder.walls = &districtWalls;
-                    buildDistrict(builder, ride.at("district"), !hideSigns);
+                    buildDistrict(builder, ride.at("district"), !hideSigns, !filmRide());
                 } else {
                     ::World::transit(builder, a, b, 803);
                 }

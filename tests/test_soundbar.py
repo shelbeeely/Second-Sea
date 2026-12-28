@@ -151,7 +151,7 @@ class Soundbar(unittest.TestCase):
         self.assertGreater(one(two), one(plain)-1)
         # The quiet end is as loud beside the rest as it is in the stereo mix, and no second is lost.
         self.assertAlmostEqual(score.loudness(two[:, -5*SR:]), score.loudness(plain[:, -5*SR:]), delta=1)
-        second = lambda x: db(x.reshape(2, -1, SR).std((0, 2)))
+        second = lambda x: db(x[:, :x.shape[1]//SR*SR].reshape(2, -1, SR).std((0, 2)))
         self.assertLess(np.abs(second(two)-second(plain)).max(), 3)
 
     def test_only_five_point_one(self):

@@ -406,7 +406,7 @@ struct Sights : Letters {
     }
     // And two far off among the towers, hardly more than their lamps.
     static Instance afar(int k,float ride){
-        const V o=k?V{430+11*max(-20.f,ride),348+7*sinf(ride*.31f),-716}:V{-470-10*max(-20.f,ride),380+5*sinf(ride*.27f+2),-620},z={k?1.f:-1.f,0,.10f};
+        const V o=k?V{430+11*max(-20.f,ride),348+7*sinf(ride*.31f),-716}:V{-430-8*max(-20.f,ride),380+5*sinf(ride*.27f+2),-620},z={k?1.f:-1.f,0,.10f};
         Instance i;i.mesh=&world().pod;i.at=o;i.z=norm(z);i.x=norm(cross(V{0,1,0},i.z));i.y=cross(i.z,i.x);return i;
     }
     Sights(){

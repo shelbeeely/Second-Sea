@@ -186,12 +186,13 @@ inline void theaterMarquee(Builder &b, float foundation) {
 }
 
 // Reuse the city's stepped tower generator so distant floors share the same scale.
-inline void buildDistrict(Builder &b, const J &district, bool signs=true) {
+inline void buildDistrict(Builder &b, const J &district, bool signs=true, bool rock=true) {
     if (district.value("reveal",false)) {
 
         // A broken rock shoulder on the left of the descending vehicle.
+        // It is only as large as a passenger sees it. From outside it would float.
         b.mat=BASALT;b.id=47100;
-        b.net([](V p){
+        if(rock)b.net([](V p){
             V q=p-V{121,539,548};
             float edge=max({abs(q.x)-98,abs(q.y)-107,abs(q.z)-80});
             return edge+10*fbm3(p*.044f,4)+3*fbm3(p*.19f,3);

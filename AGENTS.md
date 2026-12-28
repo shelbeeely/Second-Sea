@@ -27,7 +27,7 @@ A movie of 63 or 143 seconds, or one that opens on the lighthouse, is an old ren
 - Her eye and the lamp match and morph. The lamp shot and the storm sea are one take.
 - The squid is a whole giant squid that swirls away. It does not pop in or out.
 - The bathysphere and its light point where it is going. Whatever swims, swims in real time.
-- The tagline is the owner's own animation, `shots/tagline.gif`. It starts when the sign is out of the water and still.
+- The tagline is the owner's own animation, `shots/tagline.gif`. It starts when the sign is out of the water and still, and is itself clear of the waves.
 - No GPU for now. Fast renders by default. `tv*`, `pixel*`, `archive` and `all` only when the owner asks for them.
 
 ## Two clocks: the usual way to break it

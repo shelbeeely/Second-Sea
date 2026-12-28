@@ -27,6 +27,6 @@ inline void Plate::tagline(const Tagline& words,float q,float left,P middle,floa
         const float u=(x-middle.x+wide/2)*k,v=(y-slide-middle.y+high/2)*k;if(v<0||v>words.h-1)return;
         const float when=words.at(u,v,1)*4,a=ss(.10f,.42f,words.at(u,v,0))*ss(when-.02f,when+.06f,q);if(a<=0)return;
         const float thick=.42f+.62f*words.at(u,v,0),gone=ss(0,.45f,left-.55f*(.5f+.5f*field.n(x*.09f,y*.012f+5)));
-        back=mix(back,V{.60f,.017f,.009f}*thick,.96f*a*gone);
+        back=mix(back,V{.52f,.008f,.005f}*thick,.96f*a*gone);
     });
 }
