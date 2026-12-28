@@ -52,7 +52,7 @@ The lens looks north, so west is on the left and what is south is near. Every pl
 | Minerva's Den | In the south-west, set apart |
 | Point Prometheus | The northern end: a hall in steps, with a torch on it. No picture of the place was at hand. The torch is our own idea, for the one who stole the fire |
 | Olympus Heights, Adonis | In the north. The notes put Adonis near both Olympus Heights and the Welcome Center |
-| Flight DF-0301 | Reserve the site between Adonis and the Welcome Center for the later tunnel impact |
+| Flight DF-0301 | Strikes the glass tunnel by the Atrium of the Welcome Center. Comes to rest against rocks before Adonis |
 
 Three things depart from the maps. Fontaine's **Department Store** stands on the southern brink as well, a little west of Hephaestus, though the vents reach further south. The **lighthouse** stands in the north-west, on the rim of the old crater, because the picture needs it behind the roofs. The **four names** in neon stand where they can be read: FINLEY in the west, BELLA MIA'S, SIR PRIZE and FLEET HALL in the east. No source was found for the districts of all four.
 
@@ -60,9 +60,23 @@ Three things depart from the maps. Fontaine's **Department Store** stands on the
 
 In the supplied story notes, Apollo Airways Flight DF-0301 crashes in the North Atlantic in 1960. Jack is the sole survivor among 89 passengers and six crew. The notes give the intended crash site as 63°02′ N, 29°55′ W. The suggested San Francisco to London route is unconfirmed. These coordinates describe the crash target, not a new position for the lighthouse.
 
-The gameplay reference shows the burning wing around 1:26 and the sinking tail near 2:03. The camera can see **DF-0301** on the taper of the rear fuselage. In the [opening](../src/crash.h), the detached cabin sinks past Jack first. The illuminated tail stays afloat longer. Luggage, papers and panels drift on the surface. The winged A is a provisional mark.
+The gameplay reference shows the burning wing around 1:26 and the sinking tail near 2:03. The camera can see **DF-0301** on the taper of the rear fuselage. In the [opening](../src/crash.h), the detached cabin sinks past Jack first. The illuminated tail stays afloat longer. Luggage, papers and panels drift on the surface.
 
-The tail strikes a glass tunnel after Jack reaches the city. Keep that wreck out of the shared arrival shots. The film ends at the Welcome Center lift, before this impact. The later reveal about Fontaine, the gift and the phrase “Would you kindly” belongs to Jack’s backstory. The opening keeps that reveal off screen.
+The aeroplane is a Boeing 707 to scale: the round of the hull, the swept fin with its fillet, the antenna that points forward from its top, the stabilizers, and the windows 51 cm apart follow measurements of the owner's reference model (REF-24). The livery is the blue and yellow of Apollo Airways, with its mark on the fin: an A on a pale disc and one sweeping wing (REF-25). The same mesh is used everywhere.
+
+It is one night and one place, seen from several points of view:
+
+| Film time | Where | Seen from |
+|---|---|---|
+| 0:00–0:04.5 | The tail stands in the burning slick | the water |
+| 0:15–1:58 | The slick burns behind the lighthouse. The tail sinks in a gap between the fires and is under at 26 s of the ride | the second sea |
+| 2:14–2:44 | It falls past the towers east of the Welcome Center | the second sea. Sometimes the bathysphere |
+| 2:48–2:54 | It glides in and strikes the glass tunnel at 2:50.7. The bay bursts, air pours out, the lamps of the flooded end fail | outside the tunnel, both cameras |
+| 2:54–2:58 | Years later: overgrown, its lamps dead, against rocks with Adonis behind it, as in the second game | outside, both cameras |
+
+The rear door on the port side is open once it has struck: that is Jack's way out. He is not shown in it, for the film stays outside. Times and views are under `production.ride.flight` in [arrival.json](../shots/arrival.json).
+
+The owner's notes tell why it crashed: Jack, under Frank Fontaine's control, read “Would you kindly” on a note with the gift he carried. In the box were a pistol and orders to bring the aeroplane down at 63°02′ N, 29°55′ W. The film only hints at it, without a word: the opened box, its ribbon and a card drift past in the opening shot, and the pistol sinks past Jack in the next. The phrase itself comes at the end, under the title.
 
 ## Persephone and the Luminescent Biomass
 

@@ -14,7 +14,10 @@ void Plate::water(){
     V sunDir;float sunlight=0;
     if(c.radius>0){sunDir=cam.ray(c.sun.x,c.sun.y);sunlight=(1-c.cover)*(c.gale>0?1-c.cover:1);}      // not before the sun itself is out
     Rig mirror=rig;mirror.haze=haze;
-    int j0=max(0,int(level*s)),j1=min(h,int(bottom*s)+1);
+    // In the trough the crests stand over the horizon.
+    const float crest=max(15.f,ocean.crest),high=max(H,6.f);const bool low=H<crest;
+    deep.assign(img.size(),1e9f);
+    int j0=std::clamp(int((low?level-(crest-H)*F/120:level)*s),0,h),j1=min(h,int(bottom*s)+1);
     const float facing=.22f+.78f*sq(clamp(cosf(c.turn)*.5f+.5f)),lit=.26f+.10f*rig.key.y+.35f*c.clear*sunlight;
     const V froth=(air.at(960,level*.6f,500)*1.15f+rig.key*.30f)*(.8f+.4f*lit);
     // Three samples a pixel: crests are grazing-angle edges and shimmer at one.
@@ -45,27 +48,31 @@ void Plate::water(){
         }
         return sum*.557f;                                             // it spreads as it leaves the water
     };
-    auto sample=[&](int i,int j,int pass)->V{
-        float x=(i+fract(.7548777f*(pass+.5f)))*px,y=(j+(pass+.5f)/spp)*px,v=max(.30f,y-level);
+    auto sample=[&](int i,int j,int pass,float& at_)->V{
+        float x=(i+fract(.7548777f*(pass+.5f)))*px,y=(j+(pass+.5f)/spp)*px,v=low?y-level:max(.30f,y-level);
         V ray=cam.right*((x-960)/F)+V{0,-v/F,0}+cam.fwd;
-        float depth=H*F/v;
-        if(depth>26000)depth=26000;
-        float side=depth/F*px,along=depth/v*px/spp*1.4f;
+        float depth=v>0?H*F/v:26000;
+        if(depth>26000||depth<=0)depth=26000;
+        float side=depth/F*px;
         // March the crests where they are large enough to hide one another.
-        if(depth<5200){
-            const float crest=15;float a=(H-crest)*F/v,b=(H+crest)*F/v;
+        if(depth<5200||low){
+            float a=(H-crest)*F/v,b=(H+crest)*F/v;
+            if(low){a=24;b=v>.3f?min(6000.f,b):v<-.3f?min(6000.f,(H-crest)*F/v):6000;}
             float prev=a,gap=0;bool hit=false;int k=0;
-            const int n=depth<1500?16:10;const Ocean::Foot foot(max(side*2,(b-a)/n*.35f));
+            const int n=low?44:depth<1500?16:14;const float grow=low?powf(b/a,1.f/n):1;
+            auto step=[&](int k){return low?a*powf(grow,k):mix(a,b,float(k)/n);};
+            const Ocean::Foot foot(low?max(2.f,b/n*.05f):max(side*2,(b-a)/n*.35f));
             // Nothing can be hit above the highest crest.
-            while(k<n&&cam.eye.y+ray.y*mix(a,b,float(k+1)/n)-SEA>ocean.crest)k++;
+            while(k<n&&cam.eye.y+ray.y*step(k+1)-SEA>ocean.crest)k++;
             for(;k<=n;k++){
-                float z=mix(a,b,float(k)/n);V p=cam.eye+ray*z;
+                float z=step(k);V p=cam.eye+ray*z;
                 float over=p.y-SEA-ocean.height({p.x,p.z},foot);
                 if(over<0){depth=k?mix(prev,z,gap/(gap-over)):z;hit=true;break;}
                 prev=z;gap=over;
             }
-            if(!hit)depth=b;
+            if(!hit){if(low&&v<=.3f){at_=1e9f;return{};}if(low)depth=max(b,min(26000.f,high*F/v));else depth=b;}
         }
+        at_=depth;side=depth/F*px;const float along=depth*depth/(F*high)*px/spp*1.4f;
         V p=cam.eye+ray*depth;P at={p.x,p.z};
         // Three taps along the long axis of the pixel footprint.
         Ocean::Wave W;P back={cam.fwd.x,cam.fwd.z};const Ocean::Blend foot(max(side*1.2f,along*.42f));
@@ -83,6 +90,7 @@ void Plate::water(){
         }
         float foam=0;
         const bool near=depth<9000;               // farther out, foam fades to nothing
+        const float rise=ocean.rolling(at).z,crisp=W.h-.62f*rise;            // the foam is on the small waves, and more of it on the backs of the great ones
         const float swirl[2]={near?field.f(at.x*2.3f+c.now*6,at.y*2.3f+c.now*2):0,near?field.f(at.x*7.7f,at.y*7.7f+c.now*12):0};
         V n=norm(V{-W.x,1,-W.z}),eye=norm(ray)*-1;
         float sigma2=W.s+.0016f,sigma=sqrtf(sigma2);
@@ -149,7 +157,7 @@ void Plate::water(){
         // Whitecaps on the steep, high faces and a lace of surf at the reef.
         float lace=swirl[0]+.55f*swirl[1];
         const float gale=max(c.gale,c.wind);
-        foam+=.85f*ss(8.2f-2.6f*gale,14.5f-3.6f*gale,W.h+3.2f*lace)*ss(.02f,.42f,lace);
+        foam+=.85f*ss(8.2f-2.6f*gale,14.5f-3.6f*gale,crisp+3.2f*lace)*ss(.02f,.42f,lace);
         if(at.x*at.x+at.y*at.y<250*250){
             float reef=World::reef(at)-SEA,wash=reef+W.h*1.4f+15*field.f(at.x*1.6f,at.y*1.6f+c.now*14);
             float r=len(at);
@@ -162,7 +170,7 @@ void Plate::water(){
         if(Scatter::on){
             // The air stays in the water where the foam has long gone, in clouds that drift off with the swell.
             const float cloud=field.f(at.x*.55f+c.now*2.2f,at.y*.55f-c.now*1.3f),drift=.62f+.55f*cloud+.25f*swirl[0];
-            const float surf=ss(150,4,wall+34*cloud),cap=gale*ss(4.5f-2*gale,13,W.h+2.4f*cloud);
+            const float surf=ss(150,4,wall+34*cloud),cap=gale*ss(4.5f-2*gale,13,crisp+2.4f*cloud);
             const float beaten=max(0.f,drift)*(14*surf*surf+3.2f*cap)+4*clamp(foam);
             const float lamp2=c.power*230000/(d0+130000);
             out+=(froth+V{1,.54f,.19f}*(.16f*lamp2*(.35f+.65f*facing)))*Scatter::milk(beaten)*((1-fresnel)*.85f);
@@ -178,7 +186,7 @@ void Plate::water(){
         return mix(out,far[i],fog);
     };
     for(int j=j0;j<j1;j++)for(int i=0;i<w;i++){
-        V sum;for(int k=0;k<spp;k++)sum+=sample(i,j,k);
-        pix(i,j)=sum/spp;
+        V sum;float far=1e9f;for(int k=0;k<spp;k++){float z;const V q=sample(i,j,k,z);sum+=z<1e8f?q:pix(i,j);far=min(far,z);}
+        pix(i,j)=sum/spp;deep[j*w+i]=far;
     }
 }

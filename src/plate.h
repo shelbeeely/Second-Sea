@@ -15,6 +15,22 @@ struct Ocean {
     static constexpr float LIFT=6.2f;             // world units per solver metre
     vector<vector<Cell>> mip;
     float seconds=0,crest=0;                      // crest: no wave stands higher
+    // The rollers of a storm. The baked sea has no wave longer than 69 m. These are 43 to 130 m from crest to crest, each at
+    // the pace deep water gives its length, with sharp crests and long troughs. `roll` is how much of them there is, 1 a storm with
+    // waves of some 5 m. `calm` is what is left of them close to the lens, which must not go under.
+    struct Roller {float length,way,tall,start;};
+    static constexpr Roller rollers[]={{1300,.50f,13,.0f},{870,.12f,8.5f,2.1f},{620,.86f,5.5f,4.4f},{430,.33f,3.4f,1.2f}};
+    static constexpr float HIGH=13+8.5f+5.5f+3.4f;
+    float roll=0,calm=1;P lens;
+    V rolling(P p)const{                          // slope in x and z, and height
+        V r;if(roll<=0)return r;
+        for(const Roller& w:rollers){
+            const float k=TAU/w.length,a=k*(p.x*cosf(w.way)+p.y*sinf(w.way))-sqrtf(98*k)*seconds+w.start,s=.5f+.5f*sinf(a),q=sqrtf(s);
+            r.z+=w.tall*(1.9f*s*q-.78f);          // its mean is 0
+            const float g=w.tall*1.9f*1.5f*q*.5f*cosf(a)*k;r.x+=g*cosf(w.way);r.y+=g*sinf(w.way);
+        }
+        return r*(roll*mix(calm,1.f,ss(150,1100,len(p-lens))));
+    }
     bool ready()const{return !mip.empty();}
     void load(const vector<V>& raw,float t){
         seconds=t;mip.assign(1,vector<Cell>(65536));float top=0;
@@ -68,7 +84,7 @@ struct Ocean {
             const Layer& L=layers[k];P q=along(p,k)/L.tile;
             h+=tap(foot.level[k],q.x+L.du,q.y+L.dv).h*L.height;
         }
-        return h*LIFT;
+        return h*LIFT+rolling(p).z;
     }
     float height(P p,float foot)const{return height(p,Foot(foot));}
     // Two neighbouring mip levels, blended, for each layer.
@@ -89,6 +105,7 @@ struct Ocean {
             w.x+=s.x;w.z+=s.y;w.h+=mix(a.h,b.h,f)*L.height*LIFT;
             w.s+=max(0.f,mix(a.s-a.x*a.x-a.z*a.z,b.s-b.x*b.x-b.z*b.z,f))*L.slope*L.slope;
         }
+        const V r=rolling(p);w.x+=r.x;w.z+=r.y;w.h+=r.z;
         return w;
     }
 };
@@ -209,7 +226,7 @@ struct Plate : Canvas {
         }
         squall=stormlight(c.beat);
         if(caustics)net.build(c.now*.9f);
-        if(c.size>0)cam=c.view();
+        if(c.size>0){cam=c.view();toss(mix(.42f,1.f,c.gale));}
         if(c.shot==6)day=mix(1.f,.26f,ss(36.6f,39,c.t)*ss(56.5f,52,c.t));
         stage();
     }
@@ -228,6 +245,12 @@ struct Plate : Canvas {
         return surface;
     }
     template<class Keep> void trace(const Scene& scene,const View& view,const Rig& g,float x0,float y0,float x1,float y1,int spp,Keep keep);
+    // How high the sea runs. The lens stays above it.
+    void toss(float roll){ocean.roll=roll;ocean.lens={cam.eye.x,cam.eye.z};ocean.calm=clamp((c.height()-9)/(roll*Ocean::HIGH));ocean.crest+=1.15f*roll*Ocean::HIGH;}
+    vector<float> deep;            // how far ahead the sea is in each pixel, or 1e9
+    bool drowned(float far,float x,float y)const{         // a wave stands before what is this far ahead
+        if(deep.empty())return false;
+        const int i=std::clamp(int(x*s),0,w-1),j=std::clamp(int(y*s),0,h-1);return deep[j*w+i]<far-25;}
     void stage();
     bool moored()const{return c.shot==6&&c.t<36;}      // the buoy: the lens has left it behind by then
     void scene();                  // sky, sea and tower
@@ -242,6 +265,7 @@ struct Plate : Canvas {
     void mirror();
     void lighthouse();
     void drowned();
+    void mist();
     void glare();
     void shaft(bool front);
     void bird(P p,float size,float phase);

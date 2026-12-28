@@ -51,13 +51,19 @@ print("Arrival camera and native splices passed")
 observed = sp.check_output(["build/director", observer, "session"], text=True, input=reqs)
 views = [json.loads(line) for line in observed.splitlines()]
 assert len(views) == len(poses)
+# Both end on the tail of DF-0301. The passenger joins the wide camera there once it has docked.
+joins = config["production"]["ride"]["flight"]["views"][0]["joins"]
 for i, (port, wide) in enumerate(zip(poses, views)):
-    assert port["view"] == "passenger" and wide["view"] == ("film" if i < lead+count else "exterior")
+    outside = (i-lead)/film.FPS >= joins
+    assert port["view"] == ("exterior" if outside else "passenger") and wide["view"] == ("film" if i < lead+count else "exterior")
     if i >= lead+count:
         assert port["vehicle"] == wide["vehicle"]
-    assert port["position"] == port["vehicle"]["position"]
-    assert port["target"] == port["vehicle"]["target"]
-    assert wide["position"] != port["position"]
+    if outside:
+        assert port["position"] == wide["position"] and port["target"] == wide["target"]
+    else:
+        assert port["position"] == port["vehicle"]["position"]
+        assert port["target"] == port["vehicle"]["target"]
+        assert wide["position"] != port["position"]
     assert wide["sourceFrame"] == port["sourceFrame"]
 assert sp.check_output(["build/director", observer, "raw", "924", "925", "160"]) != raw(924,925)
 print("Original film camera and passenger POV share the story and the lift")

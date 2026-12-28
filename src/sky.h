@@ -36,7 +36,7 @@ void Plate::sky(){
         V indirect=rgb(0x315069)*(.32f+.52f*h+.37f*scatter);
         out=transmitSky*transmit+(light*vol.y+indirect*vol.z+rgb(0x08111e)*(1-vol.x))*cover;
         out+=rgb(0x52879f)*(.26f*rim+.16f*scatter+flash*.62f);
-        out=out*V{.48f,.72f,.82f}*(.37f+.25f*h+.23f*scatter+.14f*weather);
+        out=out*V{.48f,.72f,.82f}*((.37f+.25f*h+.23f*scatter+.14f*weather)*(1-.42f*c.gale));      // it is a black storm
         if(mr<7&&c.cover<1){
             const float shows=1-c.cover;
             float albedo=1;

@@ -28,7 +28,7 @@ From 2026-12-22 to 2026-12-28 the film ended in an Art Deco bottle that held the
 
 On 2026-12-24 the owner decided three more: the glow of the city reaches the whale in her first scene, lightning is drawn as real bolts, and the lighthouse has no sound of its own. Sections 7, 8 and 11 have them. The same day the owner described the city as a whole, and it was rebuilt to that ([Where Things Are](RAPTURE_MAP.md#the-city-as-a-whole)): in the remains of a volcano beside an abyss, fed by lava, three miles to a side, with its highest houses ending a few yards under the surface.
 
-On 2026-12-25 the owner described the surface: a harsh, open sea in the North Atlantic under silver-grey cloud with fitful sunlight, wind that takes the tops off the waves, slabs of ice, icebergs that sometimes knock against the tower, platform ships a quarter of a mile off, sentry launches behind the lighthouse and trawlers. It is day there now, and the moon has made way for a winter sun. The lighthouse follows that of Alexandria: a square terrace, an eight-sided shaft, a round lantern. It has landing steps and great air intakes. Everything in the film is to one scale, ten units to a metre.
+On 2026-12-25 the owner described the surface: a harsh, open sea in the North Atlantic under silver-grey cloud with fitful sunlight, wind that takes the tops off the waves, slabs of ice, icebergs that sometimes knock against the tower, platform ships a quarter of a mile off, sentry launches behind the lighthouse and trawlers. It was day there until 2026-12-28. Then the owner missed the night, the fire and the wreckage of the opening, so it is the night of the crash, under the moon: freezing water with burning jet fuel, thick smoke, floating debris and slabs of ice, a rough swell, and sea haze that often shrouds the tower. The swell has rollers of 43 to 130 m on top of the baked sea (`Ocean::rolling` in `src/plate.h`), each at the pace deep water gives its length. They are highest in the storm and stay lower near the lens where it sits close to the water. The lighthouse follows that of Alexandria: a square terrace, an eight-sided shaft, a round lantern. It has landing steps and great air intakes. Everything in the film is to one scale, ten units to a metre.
 
 The same day the owner described its foot: a flight of steps out of the water, a massive round copper Securis door, chromium statues of men on both sides with elongated upraised arms that seem to hold up the tower, WELCOME TO RAPTURE in bold metal letters above the door, and armed launches and small boats tied up behind.
 
@@ -154,12 +154,12 @@ The 720p film keeps one look for any screen. The versions in HDR are graded scen
 | The call | 0:10.5–0:15 | Dark stone against a warm lamp | Beam (288) | 250 | 1,200 |
 | | | | Lightning (324) | 300 | 2,000 |
 | Storm sea | 0:15–0:21 | Cold, grey, soft in the rain | Lightning (448) | 300 | 2,000 |
-| The winter sea | 0:21–1:08 | Silver-grey cloud, a pale sun and its path on green-blue water | Grey ocean (610) | 40 | 80 |
+| The winter sea | 0:21–1:08 | Blue night, the moon and its path on the water, orange fires behind the tower | Grey ocean (610) | 40 | 80 |
 | Down to the lock | 1:08–1:44 | From blue into warm brass and glass | Art Deco interior (680) | 100 | 200 |
 | The city | 1:44–2:44.3 | Green haze in layers, warm windows, strong neon | Lit windows (1060) | 160 | 500 |
 | The lift | 2:44.3–2:58.3 | Dark green water round a ring of cold light | To be set | | |
 
-Each target has to be met to within 15%. The grey ocean is measured at frame 610 of the story, just after the change to the next scene, while the sun still stands above the water line. Bloom, haze, reflections and dark surroundings do most of the work, so that peak brightness stays reserved for bolts and small highlights. Near black, gradients stay smooth: no bands, and nothing crushed. The archive master holds highlights up to 4,000 nits.
+Each target has to be met to within 15%. The grey ocean is measured at frame 610 of the story, just after the change to the next scene, while the moon still stands above the water line. Bloom, haze, reflections and dark surroundings do most of the work, so that peak brightness stays reserved for bolts and small highlights. Near black, gradients stay smooth: no bands, and nothing crushed. The archive master holds highlights up to 4,000 nits.
 
 ## 8. Weather, water and optics
 

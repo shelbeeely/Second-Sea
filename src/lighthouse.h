@@ -81,7 +81,7 @@ void Plate::lighthouse(){
     const float k=c.size;
     rig.haze=haze;
     // Clip against the swell at the point of contact, not a flat line.
-    auto dry=[&](V p,float,float y){return p.y>SEA+ocean.height({p.x,p.z},4)-1&&(c.shot!=6||y<c.line+40);};
+    auto dry=[&](V p,float x,float y){return !drowned(dot(p-cam.eye,cam.fwd),x,y)&&p.y>SEA+ocean.height({p.x,p.z},4)-1&&(c.shot!=6||y<c.line+40);};
     // The ice is drawn floe by floe, from far to near, what is behind the tower before it and the rest after.
     struct Ice {Scene one;P at;float far,wide,tall;};vector<Ice> ice;
     const V o=cam.eye;const float middle=dot(o*-1,cam.fwd);
@@ -109,6 +109,22 @@ void Plate::lighthouse(){
     hits();
 }
 
+// Sea haze. It lies on the water in banks, thickest at the foot of the tower, and drifts past it, so that the tower is
+// now half lost in it and now clear.
+void Plate::mist(){
+    if(c.shot!=6||c.size<=0)return;
+    const float k=c.size,foot=c.lamp.y+368*k,open=ss(2.4f,1.1f,k);if(open<=0)return;          // close to the lamp one is above it
+    const float thick=mix(.62f,.86f,c.gale)*open;
+    const V light=haze*mix(1.25f,1.5f,c.gale)+V{.012f,.022f,.028f};
+    box(0,foot-430*k,WIDTH,min(c.line+4,foot+150*k),[&](V& p,float x,float y){
+        const float up=(foot-y)/k,wx=(x-c.lamp.x)/k;
+        const float bank=.5f+.62f*field.f(wx*.55f-c.now*9,up*1.2f+c.now*1.5f)+.34f*field.f(wx*1.7f-c.now*17+90,up*3.1f);
+        const float lie=up>0?expf(-up/(70+190*clamp(bank))):ss(-150,0,up);
+        const float a=thick*ss(.18f,.95f,bank)*lie;
+        // The lamp and the windows light it from inside.
+        p=mix(p,light+V{.20f,.10f,.035f}*(c.power*.35f*expf(-sq(wx/150))*ss(520,200,abs(up-368))),a);
+    });
+}
 // The wind snaps the tops off the waves and carries them off as spray, and where a breaker meets the
 // terrace of the lighthouse it goes up in a sheet.
 void Plate::spray(){
@@ -125,7 +141,7 @@ void Plate::spray(){
     for(int i=0;i<1700;i++){
         const float life=.9f+.7f*rnd(hash32(i*7+1)),u=c.now/life+rnd(hash32(i*7+2));const uint32_t q=hash32(uint32_t(int(floorf(u)))*7919u+i*31u);const float k=fract(u);
         const float far=300+3600*sq(rnd(q)),across=(rnd(q+1)*2-1)*far*.66f;const V at=cam.eye+cam.fwd*far+cam.right*across;
-        const float crest=ocean.height({at.x,at.z},8);if(crest<7.5f-3*blow)continue;
+        const float crest=ocean.height({at.x,at.z},8);if(crest-.8f*ocean.rolling({at.x,at.z}).z<7.5f-3*blow)continue;
         const V p={at.x+k*life*(70+50*rnd(q+2)),SEA+crest+3+17*k*(1-k)*(.5f+rnd(q+3)),at.z+k*life*18};
         puff(p,V{9+8*rnd(q+4),1.2f*(1-2*k),2},.7f+2.2f*k,.34f*blow*sinf(PI*k));
     }

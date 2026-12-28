@@ -111,6 +111,8 @@ Edit `shots/arrival.json` to change the bathysphere path. Exterior keys use seco
 
 Both views use the same walkway, sign placements and entrance asset.
 
+`production.ride.flight` places the tail of DF-0301. `sinks` and `strikes` are the ride seconds at which it goes under and hits the tunnel; `sinks` must match `Flight::SINKS` in `src/flight.h`. Each entry of `views` replaces the camera of the lift from `from` to `to`, with a `dip` to dark at the join. The passenger camera enters the first view at `joins`. `years` shows the resting place.
+
 `make trailer` regenerates `build/trailer.json` with `production.ride.view` set to `film`. The original film renderer keeps its own lens, split waterline, whale animation, atmosphere and title. The keyed `sourceFrame` is sampled in fractions, so nothing is held. Sea, sky and weather go by the time that really passes (`Cut::now`), not by the keyed one, and so do the whales, the second bathysphere and the sign (`Cut::ride`). The score follows the same curve and is not stretched. `ride.tagline` says when the words under the sign begin, how fast they are written, and where.
 
 The director's `sample` result includes the selected route’s `vehicle` pose and active `view`. The film camera reports the lighthouse lens in city coordinates and its off-axis center. Use the passenger configuration for ray picking. Optional `exteriors` intervals are scouting tools only. The trailer ignores them. The route, lens angles and scale are estimates from the supplied gameplay. Optional private stills supply the eight passenger projector slides.

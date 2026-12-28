@@ -10,12 +10,12 @@ There is **one film with one length: 4,279 frames, 178.29 s, 24 fps.** Two camer
 
 | Frames | Time | What |
 |---|---|---|
-| 0–107 | 0:00 | Burning wreckage at the surface |
+| 0–107 | 0:00 | The burning wreck in the storm, the lighthouse behind it |
 | 108–251 | 0:04.5 | Jack above the city, then the whale’s eye becomes the lamp |
 | 252–359 | 0:10.5 | The lamp, and back from it without a cut |
 | 360–2207 | 0:15 | The storm sea, then 71 seconds of waiting at the lighthouse from frame 504 on |
 | 2208–3942 | 1:32 | The ride. SECOND SEA rises near the end. "Would you kindly" is written under it once it is all out of the water |
-| 3943–4278 | 2:44 | The lift to the Welcome Center, and black |
+| 3943–4278 | 2:44 | The lift to the Welcome Center. The tail of DF-0301 strikes the glass tunnel beside it (2:50.6), then lies against the rocks by Adonis years later. Black |
 
 A movie of 63 or 143 seconds, or one that opens on the lighthouse, is an old render. Do not judge the film by it.
 
@@ -24,6 +24,9 @@ A movie of 63 or 143 seconds, or one that opens on the lighthouse, is an old ren
 - One timeline, two selectable cameras, the full wait.
 - Everything to scale and in proportion: 10 units are 1 metre.
 - No bottle, no mirrors on the lighthouse, no track or bridges, no whale out of the water, no small print on the picture.
+- It is night, moonlit, with a rough sea, burning fuel, smoke, ice, and haze round the tower.
+- One night and one world: each cut is another point of view in it. The wreck of DF-0301 burns by the lighthouse, and its tail goes from the surface past the city to the tunnel and to the rocks. Both cameras show it.
+- DF-0301 is a Boeing 707 to scale, in the blue and yellow of Apollo Airways.
 - Her eye and the lamp match and morph. The lamp shot and the storm sea are one take.
 - The squid is a whole giant squid that swirls away. It does not pop in or out.
 - The bathysphere and its light point where it is going. Whatever swims, swims in real time.
@@ -45,6 +48,7 @@ A movie of 63 or 143 seconds, or one that opens on the lighthouse, is an old ren
 |---|---|
 | Times, lens and light of each shot | `src/cut.h` |
 | Whales, city, lighthouse, title, tagline | `src/cetacean.h`, `src/rapture.h` and `src/sights.h`, `src/model.h`, `src/title.h`, `src/tagline.h` |
+| Flight DF-0301: tail, fall, tunnel, resting place; its fires by the lighthouse; the opening | `src/flight.h`, `src/wreck.h`, `src/crash.h`; times and views under `production.ride.flight` in `shots/arrival.json` |
 | Ride: keys, the film's own route, squid, tagline | `shots/arrival.json`, under `production.ride` |
 | The passenger's cabin, shaft, slides and landing | `director/cabin.hpp`, `boarding.hpp`, `slides.hpp`, `ascent.hpp` |
 | Camera and craft of the ride | `director/main.cpp`, `director/production.hpp` |

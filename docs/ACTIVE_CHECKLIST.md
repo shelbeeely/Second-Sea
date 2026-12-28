@@ -15,7 +15,9 @@ Kept current with every push. `[x]` is done and tested, `[~]` is begun, `[ ]` is
 
 - [~] **Crash opening, both cameras.** Both camera options returned identical pixels at frames 60 and 185. The 252-frame preview and the glow and eye transition tests passed. Review frames 60, 108, 190, 215 and 216 for the fire, submerged wreck, Jack against the city and the dissolve to the eye. Compare gameplay around 1:26 and the announce trailer around 0:25. The surface now uses a buoyant smoke and fire simulation. Review the gaps between fuel pools, the reflected light and the aircraft silhouette. Smoke depth around the tail remains open. Boarding and the ride keep their timings.
 
-- [~] **[Flight DF-0301](RAPTURE_MAP.md#flight-df-0301).** Check the tail lettering and lights against gameplay at 2:03. The burning wing, floating belongings, sinking cabin and tail are separate. The airline emblem needs a clear reference. Passenger cries and floating victims remain unstaged.
+- [~] **[Flight DF-0301](RAPTURE_MAP.md#flight-df-0301), from the surface to its last place, in both cameras.** A 707 to scale in blue and yellow with the airline's mark. It burns by the lighthouse, sinks, falls past the city, strikes the glass tunnel by the Welcome Center and lies against rocks before Adonis. Looked at in stills at frames 45, 400, 1000, 2700, 3240, 3400, 4076, 4100 and 4236. To do: the owner's word on it in motion. Passenger cries and floating victims remain unstaged.
+- [~] **A rough sea, haze and the lighthouse in the opening shot**, after the owner's painting and notes. Storm rollers, haze banks, moon, thicker smoke, the gift and the pistol. Looked at in stills at frames 45, 50, 75, 150, 400, 900 and 1500. To do: the owner's word on it in motion.
+- [x] **One night.** The sea round the lighthouse was a grey day while the crash is at night. It is night there now, with moon, fires, smoke and the sinking tail. Looked at in stills at frames 345 to 3560.
 
 ### What the owner asked for last
 
@@ -120,7 +122,7 @@ See the [district settings, assumptions and repeatable review](CITY_REBUILD.md).
 - [x] The lighthouse straight out of open water on its shaft: square terrace, landing steps, air intakes (the mirrors came off again on the owner's word)
 - [x] The foot of the lighthouse as the owner described it: steps out of the sea, copper door, two chromium men who carry the lintel, WELCOME TO RAPTURE in metal, launches tied up behind. On `main` since `d61df8f`
 - [x] The lighthouse after the owner's ink drawing, entrance pictures and poster: harder taper, stone ribs, bronze lattice, gilded doors, two broad beams. Mirrors removed. On `main` since `d61df8f`, fast film drawn ([run 51729876519](https://github.com/shelbeeely/Second-Sea/actions/runs/51729876519))
-- [x] The North Atlantic in winter: silver overcast, slanting sun in place of the moon, spray, breakers, ice, icebergs (one knocks against the tower) (ships removed for the crash opening)
+- [x] The North Atlantic in winter (by night again since 2026-12-28): spray, breakers, ice, icebergs (one knocks against the tower) (ships removed for the crash opening)
 - [x] All checks run on the new geometry, and a fast film drawn with them: [run 51703823953](https://github.com/shelbeeely/Second-Sea/actions/runs/51703823953) of `9d3827a`, 1,512 frames, −16.0 LUFS, peak −1.6 dBFS
 - [x] The other documents brought up to date with all of this
 - [x] The owner has seen all of that in a fast film and said yes: reviewed revision `88640cd` on 2026-12-25

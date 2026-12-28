@@ -34,7 +34,7 @@ struct Flight : Landmarks {
     }
     // The livery of Apollo Airways, whose only known aeroplane she is: yellow and blue. In solid.h and crash.h by number.
     enum Paint {WHITE,BLUE,YELLOW,NAVY,PALE_,BARE};
-    static constexpr float SINKS=16;                          // seconds of the ride at which it goes under: `sinks` in arrival.json
+    static constexpr float SINKS=26;                          // seconds of the ride at which it goes under: `sinks` in arrival.json
     enum State {AFLOAT,FALLING,RESTING};                               // RESTING: overgrown, and every lamp is dead
     // Apollo Airways' mark, drawn anew after the owner's picture: an A on a pale disc, from which one long wing sweeps up,
     // white feathers over blue ones. The wing trails aft on both sides, and the letter reads on both.
@@ -171,7 +171,7 @@ struct Flight : Landmarks {
         const V x=norm(mix(V{.10f+sway,1,.12f},V{-.57f-.10f*sag,.66f+jolt-.15f*sag,.46f+.05f*sag},turn));
         const V up=mix(V{-.35f,.1f,.9f},V{.50f,.80f,-.30f},turn);
         // Down through the open water east of the Welcome Center, where the wide view sees it, and then in a glide to the tunnel.
-        const V nose=HIT+V{235*ss(0,.34f,left)+90*ss(.62f,1,left)-22*left*ss(.05f,0,left),DEEP_*gone+(1-press)*5+6-9*sag,60*ss(0,.34f,left)}+V{.8f,-.9f,-.5f}*(9*press);
+        const V nose=HIT+V{235*ss(0,.34f,left)-140*ss(.50f,.95f,left)-22*left*ss(.05f,0,left),DEEP_*gone+(1-press)*5+6-9*sag,60*ss(0,.34f,left)}+V{.8f,-.9f,-.5f}*(9*press);
         const V n=norm(x);
         return lean(n,up,nose-n*BREAK);
     }
