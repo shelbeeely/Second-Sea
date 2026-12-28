@@ -25,6 +25,7 @@ A movie of 63 or 143 seconds, or one that opens on the lighthouse, is an old ren
 - Everything to scale and in proportion: 10 units are 1 metre.
 - No bottle, no mirrors on the lighthouse, no track or bridges, no whale out of the water, no small print on the picture.
 - It is night, moonlit, with a rough sea, burning fuel, smoke, ice, and haze round the tower.
+- The lamp throws two broad fans, by night too, and its entrance is the one of the owner’s pictures.
 - One night and one world: each cut is another point of view in it. The wreck of DF-0301 burns by the lighthouse, and its tail goes from the surface past the city to the tunnel and to the rocks. Both cameras show it.
 - DF-0301 is a Boeing 707 to scale, in the blue and yellow of Apollo Airways.
 - Her eye and the lamp match and morph. The lamp shot and the storm sea are one take.

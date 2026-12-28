@@ -143,16 +143,16 @@ inline V skyline(V d,float t){
     V lamp=rnd(m.skin[h.tri].id)>.84f?V{2,.62f,.12f}:V{.5f,1.6f,1.25f};
     return fog*(.1f+.46f*fabsf(n.x)+.8f*max(0.f,n.y)+.34f*ss(100,540,p.y))+lamp*(windows*expf(-h.t/770)*pool);
 }
-// The night round it, after the owner's painting: the lighthouse of the second sea with its storm, seen from the wreck. It
-// lies behind the tower as one looks from there, so this is the tower's back. The clock of the
+// The night round it, after the owner's painting: the lighthouse of the second sea with its storm, seen from the wreck. We
+// look at its entrance, as in the painting. The clock of the
 // storm runs so that its first bolt falls while the tail burns.
 struct Storm {
     static constexpr float CLOCK=31.8f,FAR=1180,SIZE=1120/FAR;
     Plate night;float ride=0;                      // the lens rides the swell: how high just now
     Storm(Plate& p,float t,float level):night((CLOCK+t)*FPS,p.w,p.cache,p.oy!=0){
         Cut& c=night.c;
-        c.lens=1120;c.size=SIZE;c.horizon=level;c.line=1500;c.yaw=2.45f;c.lamp={1500,level};
-        c.skyX+=700;c.gale=c.rain=1;c.cover=.30f;c.clear=.25f;c.sun={905,92};c.radius=27;         // the moon, through a break in the cloud
+        c.lens=1120;c.size=SIZE;c.horizon=level;c.line=1500;c.yaw=.62f;c.lamp={1275,level};
+        c.skyX+=700;c.gale=c.rain=1;c.cover=.30f;c.clear=.25f;c.sun={800,86};c.radius=27;         // the moon, through a break in the cloud
         c.wind=1;c.power=.9f;c.turn=-1.2f+.45f*t;
         night.cam=c.view();night.toss(1.1f);night.ocean.calm=1;
         ride=night.ocean.height({night.cam.eye.x,night.cam.eye.z},30);

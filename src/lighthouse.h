@@ -141,7 +141,7 @@ void Plate::spray(){
     for(int i=0;i<1700;i++){
         const float life=.9f+.7f*rnd(hash32(i*7+1)),u=c.now/life+rnd(hash32(i*7+2));const uint32_t q=hash32(uint32_t(int(floorf(u)))*7919u+i*31u);const float k=fract(u);
         const float far=300+3600*sq(rnd(q)),across=(rnd(q+1)*2-1)*far*.66f;const V at=cam.eye+cam.fwd*far+cam.right*across;
-        const float crest=ocean.height({at.x,at.z},8);if(crest-.8f*ocean.rolling({at.x,at.z}).z<7.5f-3*blow)continue;
+        const float crest=ocean.height({at.x,at.z},8);if(crest-ocean.rolling({at.x,at.z}).z<7.5f-3*blow)continue;
         const V p={at.x+k*life*(70+50*rnd(q+2)),SEA+crest+3+17*k*(1-k)*(.5f+rnd(q+3)),at.z+k*life*18};
         puff(p,V{9+8*rnd(q+4),1.2f*(1-2*k),2},.7f+2.2f*k,.34f*blow*sinf(PI*k));
     }
@@ -231,7 +231,7 @@ void Plate::shaft(bool front){
     const float to=(cosf(c.turn)>0)==front?1:-1;                 // one comes toward the lens, the other goes away from it
     float k=c.size,dir=sinf(c.turn)*to;
     float side=dir>0?1:-1;
-    const float open=.060f+.13f*c.day,strong=1+2.0f*c.day;      // by day it takes more to be seen
+    const float open=.19f,strong=1.9f+1.1f*c.day;               // the owner's poster: broad fans. By day it takes more to be seen
     float limit=c.shot==6?min(c.horizon+4,c.line):c.horizon+4;
     // Its notes are for the lens: they light the glass, and the beam beside it stays as it is.
     const float power=c.power-(c.opens?1.6f*c.flash:0);
@@ -246,7 +246,7 @@ void Plate::shaft(bool front){
         if(abs(v)>3.2f)return;
         float light=ss(3*k,20*k,across)*1.75f/(1+dist/(k*210))*ss(1900*k,500*k,dist);
         float mist=clamp(field.f((x+c.now*22)*.75f,y*1.3f)+.55f*field.f((x+c.now*41)*2.1f,y*3.3f),-.8f,.8f);
-        const float b=mix(expf(-v*v*1.9f)*.62f+expf(-v*v*9)*.42f,.44f*ss(1.12f,.88f,abs(v))+.20f*expf(-v*v*40),c.day);     // a fan with an edge to it
+        const float b=.44f*ss(1.12f,.88f,abs(v))+.20f*expf(-v*v*40);     // a fan with an edge to it
         out+=V{1,.70f,.36f}*(.150f*strong*(1+.30f*mist)*b*light*power*ss(0,.22f,abs(dir))*(y<limit?1:below));
     });
 }
