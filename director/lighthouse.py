@@ -21,7 +21,33 @@ def rotation(angles):
     )
 
 
-def decode(b):
+def dxt1(data, width, height):
+    """Decode a BC1 mip to RGB. Treat transparent black as black in opaque previews."""
+    blocks = np.frombuffer(data, dtype=[("colors", "<u2", 2), ("indices", "<u4")])
+    words = blocks["colors"].astype(np.int32)
+    rgb = ((words[:, :, None] >> [11, 5, 0]) & [31, 63, 31]) * 255 // [31, 63, 31]
+    a, b = rgb[:, 0], rgb[:, 1]
+    opaque = words[:, :1] > words[:, 1:]
+    palette = np.stack(
+        [
+            a,
+            b,
+            np.where(opaque, (2 * a + b) // 3, (a + b) // 2),
+            np.where(opaque, (a + 2 * b) // 3, 0),
+        ],
+        axis=1,
+    )
+    codes = (blocks["indices"][:, None] >> (2 * np.arange(16))) & 3
+    pixels = palette[np.arange(len(blocks))[:, None], codes]
+    return (
+        pixels.reshape(height // 4, width // 4, 4, 4, 3)
+        .transpose(0, 2, 1, 3, 4)
+        .astype("u1")
+        .tobytes()
+    )
+
+
+def decode(b, textures=None):
     if b[:8] != bytes.fromhex("c1832a9e8e003800"):
         raise ValueError("Expected Lighthouse BSM 142/56")
 
@@ -227,6 +253,39 @@ def decode(b):
             )
     if not actors or not meshes:
         raise ValueError("No Lighthouse static layout")
+
+    def texture(ref):
+        if ref <= 0 or name(rows[ref - 1][0]) != "Texture":
+            return
+        _, _, _, start, size = rows[ref - 1]
+        tags = dict(props(start + 8))
+        if "Format" not in tags or b[tags["Format"][0]] != 3:
+            return
+        # Stripped resources retain a mip chain. Require matching length and trailing dimensions.
+        w, h = (val(tags[key][0]) for key in ("USize", "VSize"))
+        while min(w, h) >= 4:
+            length = w * h // 2
+            if max(w, h) <= 256 and length < size:
+                for offset in range(
+                    start + 8, min(start + 1024, start + size - length - 12)
+                ):
+                    try:
+                        count, data = c(offset)
+                    except ValueError:
+                        continue
+                    end = data + length
+                    if (
+                        count == length
+                        and end + 10 <= start + size
+                        and val(end) == w
+                        and val(end + 4) == h
+                        and b[end + 8 : end + 10]
+                        == bytes([w.bit_length() - 1, h.bit_length() - 1])
+                    ):
+                        return (w, h, dxt1(b[data:end], w, h))
+            w //= 2
+            h //= 2
+
     for ref in {m for a in actors for m in a["skins"] + a["modifiers"]} | {
         section["material"] for *_, sections in meshes.values() for section in sections
     }:
@@ -235,6 +294,24 @@ def decode(b):
                 name=name(ref),
                 type=name(rows[ref - 1][0]) if ref > 0 else imports[-ref - 1][1],
             )
+            info = materials[ref]
+            if info["type"] == "Shader":
+                for key, (offset, size) in props(rows[ref - 1][3] + 8):
+                    if key in ("Diffuse", "NormalMap", "SpecularColorMap", "Emissive"):
+                        target = c(offset)[0]
+                        info[key] = dict(id=target, name=name(target))
+                    if (
+                        key
+                        in ("Glossiness", "SpecularBrightness", "EmissiveBrightness")
+                        and size == 4
+                    ):
+                        info[key] = struct.unpack_from("<f", b, offset)[0]
+            if textures is not None:
+                target = info.get("Diffuse", {}).get("id", ref)
+                mip = texture(target)
+                if mip:
+                    textures[ref] = mip
+                    info["previewSize"] = mip[:2]
     return actors, meshes, materials
 
 
@@ -252,8 +329,30 @@ def finish(name):
     return "metal"
 
 
+def path_centers(points, faces):
+    # The first strip interleaves the start cap with ring 1. Later rings
+    # introduce four corners apiece. Validate that every face stays on its strip.
+    _, first, inverse = np.unique(
+        points, axis=0, return_index=True, return_inverse=True
+    )
+    order = np.argsort(first)
+    if len(order) != 424:
+        raise ValueError("Unknown BatPath topology")
+    order[:8] = order[[0, 1, 4, 6, 2, 3, 5, 7]]
+    bands = np.argsort(order)[inverse.ravel()[faces]] // 4
+    if np.any(np.ptp(bands, axis=1) > 1):
+        raise ValueError("BatPath strip discontinuity")
+    rings = points[first[order]].reshape(-1, 4, 3)
+    centers = rings.mean(1)
+    radius = np.linalg.norm(rings - centers[:, None], axis=2)
+    if radius.min() < 220 or radius.max() > 237:
+        raise ValueError("Unexpected BatPath radius")
+    return centers
+
+
 def export(source, out, scale):
-    actors, meshes, materials = decode(source.read_bytes())
+    textures = {}
+    actors, meshes, materials = decode(source.read_bytes(), textures)
     anchor = next(
         a["location"]
         for a in actors
@@ -262,6 +361,7 @@ def export(source, out, scale):
     out.mkdir(parents=True, exist_ok=False)
     assets = []
     variants = {}
+    route = []
     for a in actors:
         if not a["mesh"] or a["hidden"]:
             continue
@@ -271,6 +371,18 @@ def export(source, out, scale):
             for i, part in enumerate(sections)
         )
         a["bindings"] = ids
+        if n == "BatPath" and not any(ids):
+            world = (
+                path_centers(x, f) @ rotation(a["rotation"]) * a["scale"]
+                + a["location"]
+            )
+            route = ((world - anchor)[:, [0, 2, 1]] * scale).tolist()
+            a["guideOnly"] = True
+            continue
+        # Additive light volumes have no opaque surface. Keep their transforms for relighting.
+        if ids and all(materials.get(m, {}).get("type") == "LightBeamShader" for m in ids):
+            a["lightVolume"] = True
+            continue
         key = (a["mesh"], a["rotation"], ids, a["scale"] < 0)
         if key not in variants:
             # Bake rotation before the director normalizes OBJ bounds. Reuse across translations and scales.
@@ -286,6 +398,9 @@ def export(source, out, scale):
                 for section, mat in zip(sections, ids):
                     kind = finish(materials.get(mat, {}).get("name", ""))
                     g.write(f"usemtl bsm_{mat}_{kind}\n")
+                    if mat in textures and kind not in ("green", "light"):
+                        width, height, rgb = textures[mat]
+                        g.write(f"#bsm_rgb {width} {height} {rgb.hex()}\n")
                     start = section["firstFace"]
                     for i, j, k in f[start : start + section["faces"]].astype(int) + 1:
                         if a["scale"] > 0:
@@ -318,6 +433,7 @@ def export(source, out, scale):
     ]
     layout = dict(
         origin=anchor,
+        routeGuide=route,
         scale=scale,
         actors=actors,
         materials=materials,
