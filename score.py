@@ -729,8 +729,9 @@ def render(cache, output, welcome=None):
 
     wild = np.random.default_rng(1787)
     for at, power in WILD:                             # quieter once the lens is in the water, for the ride has its own sounds
-        for pan, sound in zip((-.7, .5), thunder(wild, passing(at + 1.1), 4.2, 1.3)):
-            place("Thunder", passing(at + 1.1), sound, .030 * power, pan, .5, None, .13)
+        heard = float(on_clock(at - 15 + 1.1))         # `Cut::now` is 15 s ahead of the film out there
+        for pan, sound in zip((-.7, .5), thunder(wild, heard, 4.2, 1.3)):
+            place("Thunder", heard, sound, .030 * power, pan, .5, None, .13)
 
     thump("Downbeat", 58.5, 56, 36, .13, 3, 1.4)
     thump("Downbeat", 42 + RIDE, 58, 36.7, .20, 3, 1.5)
