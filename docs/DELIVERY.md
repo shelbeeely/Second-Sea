@@ -4,7 +4,7 @@
 
 ## Choose a render
 
-There is one film, 178.29 s or 4,279 frames at 24 fps. Choose only the quality. [`Cut`](../director/delivery.py) says what it is made of:
+There is one film, 178.29 s or 4,279 frames at 24 fps. Choose a camera under **cut**, then a quality preset. Pushes use `extended`. A manual run renders just the selected camera. [`Cut`](../director/delivery.py) says what it is made of:
 
 | Frames | Time | Part |
 |---|---|---|
@@ -13,7 +13,7 @@ There is one film, 178.29 s or 4,279 frames at 24 fps. Choose only the quality. 
 | 2208–3942 | 1:32–2:44.3 | The ride through the city, and the title |
 | 3943–4278 | 2:44.3–2:58.3 | The lift to the platform |
 
-The second to fourth part follow [the arrival route](../shots/arrival.json). The picture never leaves the wide view until the lift. The view from inside the bathysphere is a tool of the [director](DIRECTOR.md#passenger-viewport) and is not delivered. CI uses the procedural entrance when the private OBJ is absent.
+The second to fourth part follow [the arrival route](../shots/arrival.json). The default `extended` camera stays wide until the lift. The `bathysphere` camera switches to the [passenger view](DIRECTOR.md#passenger-viewport) at 0:21. It follows the cabin, projector, city approach and platform rise. The two cameras retain their own authored paths and share the same edit, soundtrack and presentation timestamps. CI uses the procedural entrance when the private OBJ is absent.
 
 Pushes to `main` default to `fast`. A commit subject starting with `[pixel24]`, `[pixel60]` or `[pixelvfr]` selects that preset instead. Pushes for different presets can run together. A newer push for the same preset replaces its earlier run. Pull requests render proofs. Changes confined to Markdown and `review/` skip automatic runs.
 
@@ -34,7 +34,7 @@ The suite runs once alongside the frame workers and reuses their bake. It covers
 
 ### Passenger timing
 
-The passenger view is for the director and for comparison with the capture. `build/director shots/arrival.json preview` and `raw` draw it, without sound. It begins on the approach to the open cabin in 36692.mp4, omits the loading screen and ends after the station lift. On this clock zero is 0:21 of the film. Cue times below are estimates from sampled gameplay. The interior is a procedural timing study.
+For local delivery run `SECOND_SEA_CUT=bathysphere python3 deliver.py fast`. Keep the same environment variable for every stage of a distributed render. Use a clean parts directory when switching cameras. The soundtrack is included in delivery. `build/director shots/arrival.json preview` and `raw` draw it, without sound. It begins on the approach to the open cabin in 36692.mp4, omits the loading screen and ends after the station lift. On this clock zero is 0:21 of the film. Cue times below are estimates from sampled gameplay. The interior is a procedural timing study.
 
 | Passenger clock | Capture | Event |
 |---|---|---|
@@ -150,3 +150,23 @@ The workflow keeps movie artifacts or a proof ZIP for 30 days. For local directo
 For a local package run `make test && python3 deliver.py fast`. Package contents vary by preset. It writes the video, the disclaimer, a contact sheet, a pre-encode hash for every frame, the WAVs in stereo and 5.1, tool versions and checksums to `build/delivery/`. With `proofs` there are twelve PNGs instead of the video, contact sheet and list of hashes. Each success replaces the previous package. To spread a render over your own machines, see the notes at the top of [deliver.py](../deliver.py).
 
 To check a download, compare its `sha256sum` with the one in the run summary. To check a local package, run `sha256sum -c SHA256SUMS` inside `build/delivery/`.
+
+## Optional local music for either camera
+
+Set `SECOND_SEA_WELCOME` to the absolute path of the 1:53 **Welcome to Rapture**
+MP3 before a local bake or render. Keep the recording outside the repository.
+Use the same setting for subsequent renders. Unset it to restore the original
+score on the next bake. GitHub Actions uses the original score.
+
+```sh
+export SECOND_SEA_WELCOME="$HOME/Music/Welcome to Rapture.mp3"
+python3 film.py bake
+```
+
+The main musical passage in the gameplay reference aligns with the album
+track at an offset of 236.422375 seconds. The reference reaches the city at
+270.300 seconds, which maps to 92 seconds in both cuts. The recording therefore
+starts at 58.122375 seconds, at its original speed. The mix fades in over
+three seconds and returns to the original score from 160.122 to 168.122
+seconds during arrival. The stereo recording feeds the front pair in 5.1.
+The sound effects and the final ascent stay on the shared film clock.

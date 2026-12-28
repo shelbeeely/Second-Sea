@@ -1,4 +1,6 @@
 """Smoke-test the production clock after make director bake and director/trailer.py."""
+import json
+import tempfile
 import subprocess as sp
 from pathlib import Path
 
@@ -34,3 +36,17 @@ assert join[1] != join[2]
 vfr = sp.check_output(["build/director", passenger, "rawvfr", "3055", "3065", "160", "[3055,3060]"])
 assert len(vfr)==2*stride and vfr[:stride] == render(passenger, 611, 1, "raw")[0]
 print("Passenger boarding, closed shaft, projection and city splice passed")
+
+# Both exports use the same opening. The cabin clock starts at boarding.
+assert render(passenger, -1596, 1, "raw") == render(wide, -1596, 1, "raw")
+assert render(passenger, -1093, 1, "raw") == render(wide, -1093, 1, "raw")
+with tempfile.TemporaryDirectory() as tmp:
+    config = json.loads(Path(passenger).read_text())
+    config["render"].update(width=160, height=68)
+    spec = Path(tmp)/"test.json"
+    spec.write_text(json.dumps(config))
+    still = Path(tmp)/"boarding.ppm"
+    sp.check_call(["build/director", spec, "preview", still, "-71"], stdout=sp.DEVNULL)
+    assert render(passenger, -1092, 1, "raw")[0] == still.read_bytes()[-stride:]
+assert render(passenger, 2682, 1, "raw") == render(passenger, -1596, 1, "raw")
+print("Passenger opening, cabin clock and end fade passed")

@@ -13,6 +13,7 @@ own place in the room, and the sea is all around.
 """
 from pathlib import Path
 import argparse
+import subprocess
 import json
 import numpy as np
 from scipy.signal import butter, sosfilt, fftconvolve, lfilter
@@ -346,7 +347,7 @@ def folded(six):
     return six[:2] + np.sqrt(.5) * (six[2] + six[4:6])
 
 
-def render(cache, output):
+def render(cache, output, welcome=None):
     rng = np.random.default_rng(17446)
     mix, over = np.zeros((2, N)), np.zeros((2, N))
     hall, deep = np.zeros((2, N)), np.zeros((2, N))
@@ -579,6 +580,31 @@ def render(cache, output):
         glass(55.4 + 3.4 * rng.random(), int(rng.choice(glow[[0, 1, 2, 3, 4, 6, 7, 8]])), .006 * (.4 + rng.random()), rng.uniform(-.9, .9))
     for i, key in enumerate((74, 81, 88)):
         glass(42 + RIDE + .012 * i, key, .021 - .005 * i, -.3 + .3 * i, "Title bell", .7)
+
+    if welcome:
+        # Gameplay 270.300 is city zero. The album recording starts at 236.422375.
+        start = round((BOARDS - 33.877625) * SR)
+        raw = subprocess.check_output(["ffmpeg", "-nostdin", "-v", "error", "-i", welcome,
+                                       "-map", "0:a:0", "-ar", str(SR), "-ac", "2", "-f", "f32le", "-"])
+        cue = np.frombuffer(raw, "<f4").reshape(-1, 2).T
+        count = cue.shape[1]
+        if not 112 * SR <= count <= 114 * SR or start < 0 or start + count > N or not np.isfinite(cue).all():
+            raise ValueError("Expected the 1:53 Welcome to Rapture recording")
+        span = slice(start, start + count)
+        level = loudness(mix[:, span] + over[:, span]) - loudness(cue)
+        if not np.isfinite(level):
+            raise ValueError("Cannot match cue loudness")
+        t = np.arange(count) / SR
+        blend = smooth(t / 3) * smooth((110 - t) / 8)
+        # Replace just the orchestra before adding voices, water and machinery.
+        for bus in (mix, over, five, beside, hall, deep):
+            bus[:, span] *= 1 - blend
+        sub[span] *= 1 - blend
+        music = cue * blend * 10 ** (level / 20)
+        over[:, span] += music
+        beside[:2, span] += music
+        events.append(dict(source="Welcome to Rapture", start=start / SR, end=start / SR + 110, midi=None))
+        del music, cue, raw, blend, t
 
     # ---- Voices -----------------------------------------------------------
     whale("Mother", 11.0, [(0, 62), (.9, 118), (2.0, 146), (2.8, 139), (3.9, 74)], .080, -.25, 210)
@@ -896,5 +922,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--cache", type=Path, default=Path("build/cache"))
     parser.add_argument("--output", type=Path, default=Path("build/score.wav"))
+    parser.add_argument("--welcome", type=Path, help="Local 1:53 Welcome to Rapture recording")
     args = parser.parse_args()
-    render(args.cache, args.output)
+    render(args.cache, args.output, args.welcome)

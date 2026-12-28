@@ -67,7 +67,7 @@ struct Ascent {
             if(a>1.32f)c=V{39,33,28}*(.6f+.36f*cosf(42*a));
             c=mix(c,V{11,29,33},water*(.26f+.59f*ss(1.8f,3.1f,v)));
             float mask=port?ss(1.03f,.98f,hypotf(x*h/w*aspect,y*.74f)):1;
-            c=c*(light*mask*(.99f+.01f*sinf(17*t))/(1+.36f*r));
+            c=c*(fade(time)*light*mask*(.99f+.01f*sinf(17*t))/(1+.36f*r));
             auto byte=[](float f){return (unsigned char)std::clamp(f,0.f,255.f);};
             auto p=&rgb[3*(j*w+i)];
             p[0]=byte(c.x); p[1]=byte(c.y); p[2]=byte(c.z);

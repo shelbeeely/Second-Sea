@@ -6,7 +6,7 @@ correct the document in the same commit.
 
 ## The film
 
-There is **one film with one length: 4,279 frames, 178.29 s, 24 fps.** No shorter edit, no passenger cut, no bottle.
+There is **one film with one length: 4,279 frames, 178.29 s, 24 fps.** Two camera options share this timeline. Keep both `extended` (wide default) and `bathysphere` (passenger after the opening). No shorter edit or bottle.
 
 | Frames | Time | What |
 |---|---|---|
@@ -21,7 +21,7 @@ A movie of 63 or 143 seconds, or one that opens on the lighthouse, is an old ren
 
 ## Settled by the owner. Do not undo
 
-- One version, one length, the full wait.
+- One timeline, two selectable cameras, the full wait.
 - Everything to scale and in proportion: 10 units are 1 metre.
 - No bottle, no mirrors on the lighthouse, no track or bridges, no whale out of the water, no small print on the picture.
 - Her eye and the lamp match and morph. The lamp shot and the storm sea are one take.

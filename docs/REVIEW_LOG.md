@@ -681,3 +681,9 @@ The owner watched a fast render: "The last successful render is in like slow mot
 - **A slab of rock** made for the passenger's view floated in the film's city with a torn underside. The film leaves it out.
 
 Looked at in stills at 320 to 960 pixels. Sound: −16.0 LUFS, −1.6 dBFS at the peak, the same in 5.1.
+
+### Passenger delivery restored
+
+The Render film workflow selects one view per run. Both start on the whale at raw frame −1596. The cabin clock uses the boarding boundary at −1092 so the 504 opening frames do not advance the projector. Both views reach the city at delivery frame 2208 and use the same score, Pixel cadence and final fade. They keep their separate authored routes.
+
+Both camera choices passed delivery planning for all presets. Checked passenger stills at frames 504, 1500, 3000 and 4240. Local tests covered the boarding clock, projector, city splice and native sampling. Full passenger delivery on Actions remains open.
