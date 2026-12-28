@@ -122,7 +122,7 @@ class Edit(unittest.TestCase):
         # The lamp crosses the letters at 1152-1158, so the hold is measured after it.
         ids = [1084, 1164, 1184]
         frames = render_raw(ids, 3).astype(float)
-        box = frames[:, 33:68, 190:446]
+        box = frames[:, 4:39, 190:446]
         ink = ((box[..., 0] > 95) & (box[..., 0] > box[..., 2]+15)).mean(axis=(1, 2))
         self.assertLess(ink[0], .01)
         self.assertGreater(ink[1], .15)
