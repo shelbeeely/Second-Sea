@@ -72,7 +72,8 @@ def limit(quality):
     """Minutes a part may take before it is given to another machine. Most take under fifteen in the
     large sizes. One machine in a hundred or so is several times slower than the others."""
     if quality.startswith("pixel"):
-        return 90  # As long as the second try has. The longest parts of `pixel60` need 64 on a usual machine.
+        # The longest parts of `pixel60` need 71 on a usual machine, and 88 from behind the bathysphere: 250 parts are all there can be.
+        return 120 if CUT.name == "follow" else 90
     return 45 if PRESETS[quality][1] > 3000 else 60
 
 

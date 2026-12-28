@@ -143,7 +143,7 @@ jobs:
     name: render ${{ matrix.part }}
     runs-on: ubuntu-24.04
     container: debian:13-slim
-    timeout-minutes: 110
+    timeout-minutes: 140
     continue-on-error: true             # what is missing afterwards is drawn again below
     strategy:
       fail-fast: false                  # what is drawn is kept
@@ -208,7 +208,7 @@ jobs:
     name: again ${{ matrix.part }}
     runs-on: ubuntu-24.04
     container: debian:13-slim
-    timeout-minutes: 110
+    timeout-minutes: 140
     strategy:
       fail-fast: false                  # what is drawn is kept
       matrix:
@@ -228,7 +228,7 @@ jobs:
           name: ${{ env.QUALITY == 'pixelvfr' && 'work-vfr' || 'work-film' }}
       - run: tar -xf film.tar && rm film.tar
       - name: Render
-        timeout-minutes: 90
+        timeout-minutes: 120                 # the most that `deliver.limit` gives a first try
         env:
           PART: ${{ matrix.part }}
         run: |
