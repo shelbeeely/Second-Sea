@@ -11,7 +11,7 @@ There is **one film with one length: 4,279 frames, 178.29 s, 24 fps.** Three cam
 | Camera | What it is |
 |---|---|
 | `extended` | The wide view, and the default |
-| `jack` | Jack's own eyes. His arms in the water after the crash, the cabin and its hatch from 0:21 (made after the owner's gameplay video 36692.mp4), and the tail breaking into the tunnel he stands in. Until 2026-12-28 it was called `bathysphere` |
+| `jack` | Jack's own eyes. His arms in the water after the crash, the cabin and its wide hatch from 0:21 (made after the owner's gameplay video 36692.mp4), and the tail breaking into the tunnel he stands in. Until 2026-12-28 it was called `bathysphere` |
 | `follow` | The wide view until 0:45, then a lens that follows the bathysphere from behind, from the lock to the ring of the port. It goes back to the wide view at 2:38 for the sign |
 
 | Frames | Time | What |
@@ -31,6 +31,8 @@ A movie of 63 or 143 seconds, or one that opens on the lighthouse, is an old ren
 - Everything to scale and in proportion: 10 units are 1 metre.
 - No bottle, no mirrors on the lighthouse, no track or bridges, no whale out of the water, no small print on the picture.
 - It is night, moonlit, with a rough sea, burning fuel, smoke, ice, and haze round the tower.
+- The surface looks like the owner's painting 37192 in every shot of it: dark teal storm clouds, pale vapour behind a black tower,
+  violet bolts, rain. The storm stays over the wide shot. The moon only comes through the cloud. The opening is the same in all cameras, Jack's hand in it.
 - The lamp throws two broad fans, by night too, and its entrance is the one of the owner’s pictures.
 - One night and one world: each cut is another point of view in it. The wreck of DF-0301 burns by the lighthouse, and its tail goes from the surface past the city to the tunnel and to the rocks. Every camera shows it.
 - DF-0301 is a Boeing 707 to scale, in the blue and yellow of Apollo Airways.

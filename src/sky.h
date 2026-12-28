@@ -2,17 +2,17 @@
 #include "bolt.h"
 // The clouds of the owner's painting: great soft masses, teal and nearly black overhead. Low down, behind the tower, pale vapour
 // billows up in the light, and the rain draws all of it out aslant. `v` and `a` lie on the clouds, `up` is 0 at the horizon and 1 at the top.
-V Plate::gloom(float v,float a,float up,float x)const{
-    const float now=c.now,p=field.f(v*.36f+now*2,a*.46f+20),q=field.f(v*.36f+310,a*.46f-now*1.4f);
+V Plate::gloom(float v,float a,float up,float x,float share)const{
+    const float glare=share*.40f*(1-expf(-squall/.40f)),now=c.now,p=field.f(v*.36f+now*2,a*.46f+20),q=field.f(v*.36f+310,a*.46f-now*1.4f);
     // Everything leans with the rain and is drawn out along it.
     const float s=v+.34f*a,mass=field.f(s*.40f+70*p+now*3,a*.50f+60*q),puff=1-2.0f*abs(field.f(s*.72f+95*p-now*4,a*.80f+85*q+now*3)),fine=field.f(s*1.7f+90*q-now*7,a*1.5f+80*p);
     const float slant=field.f((v+.46f*a)*2.3f+now*6,a*.13f-now*26);                       // the veils of the rain
     const float low=ss(.95f,.02f,up-.34f*mass),back=bell((x-c.lamp.x-10)/(300+240*c.gale));
     V out=mix(V{.0045f,.0125f,.0175f},V{.0260f,.0640f,.0690f},clamp(.08f+.66f*low+.80f*mass+.22f*slant+.12f*fine));
     const float vapour=ss(.0f,1.35f,.36f*puff+.60f*mass+.12f*fine+.95f*low+.45f*back-.34f)*(.84f+.42f*slant);
-    const float lit=(.13f+1.0f*back*ss(1.05f,.12f,up))*(1+5.5f*squall);
-    out+=mix(V{.045f,.098f,.102f},V{.128f,.121f,.146f},clamp(.10f+.75f*back+squall))*(vapour*lit*(.35f+.65f*low));
-    return out*(1+1.6f*squall);
+    const float lit=(.13f+1.0f*back*ss(1.05f,.12f,up))*(1+6.5f*glare);
+    out+=mix(V{.045f,.098f,.102f},V{.128f,.121f,.146f},clamp(.10f+.75f*back+1.5f*glare))*(vapour*lit*(.35f+.65f*low));
+    return out*(1+1.8f*glare);
 }
 void Plate::sky(){
     const float weather=c.clear;
@@ -72,7 +72,7 @@ void Plate::sky(){
         out=mix(out,mist*mix(V{.66f,.70f,.66f},V{.62f,.55f,.56f},c.gale)*(.46f+.31f*scatter),fog);
         out*=clamp(1+f*.18f+g*.21f,.54f,1.45f);
         if(c.gale>0)out*=mix(1.f,.77f+.32f*bell((v-725)/400),c.gale);
-        if(c.gale>0)out=mix(out,gloom(v,a,d/max(260.f,band),x)+moon*(1-.5f*fog),ss(0,.6f,c.gale));
+        if(c.gale>0)out=mix(out,gloom(v,a,d/max(260.f,band),x,now<0?1.f:.35f+.85f*bell((x-heart.x)/420))+moon*(1-.5f*fog),ss(0,.6f,c.gale));
         if(c.day>0){
             // A winter day out here: bleak cloud of silver and grey, one bank under another, and the sun
             // behind it. Through the gaps its light comes down slantwise, now in one place and now in another.
