@@ -24,12 +24,37 @@ RIDE = 21                        # seconds of the bathysphere's way down, as in 
 # From which second of the clock each piece of the film runs, and for how long, as in src/core.h:
 # the whale, her eye, the lamp, and from the storm on all the rest. But the lens waits at the lighthouse
 # for a good minute before the bathysphere is on its way (shots/arrival.json), and stays for the lift at the end. What
-# is heard while it waits has a stretch of the clock to itself, from `HOLD` on. director/delivery.py then
-# draws out the way down, from 40.5 to 64.5, to the length of the ride.
+# is heard while it waits has a stretch of the clock to itself, from `HOLD` on. The way down has 24 seconds
+# of the clock, from 40.5 to 64.5, and 72 in the film, at the uneven pace of shots/arrival.json: `ride` reads it from there.
 WAIT, HOLD, BRAKE = 66.5, 200, 1.25
 LIFT = 14
-EDIT = [(10.5, 4.5), (22.5, 6), (6, 4.5), (30, 10.5), (HOLD, WAIT), (40.5, 24 + LIFT)]
-DURATION = round(sum(length for _, length in EDIT))
+EDIT = [(10.5, 4.5), (22.5, 6), (6, 4.5), (30, 10.5), (HOLD, WAIT)]
+
+
+def ride(path=Path("shots/arrival.json")):
+    """What the clock shows during the ride, 48 times a second: the same curve as `Shot::curve` in director/main.cpp.
+    As there, the sign is hauled up by the time that really passes."""
+    keys = json.loads(path.read_text())["keys"]
+    t, v = np.array([[k["time"], (k["sourceFrame"] + 360) / 24] for k in keys]).T
+    rate = np.diff(v) / np.diff(t)
+    slope = np.zeros(len(t))
+    pair = rate[:-1] * rate[1:]
+    slope[1:-1] = np.where(pair > 0, 2 * pair / np.maximum(rate[:-1] + rate[1:], 1e-9), 0)
+    at = np.arange(int(np.ceil(t[-1] * 24)) * 2 + 1) / 48
+    x = np.minimum(at, t[-1])
+    i = np.clip(np.searchsorted(t, x, "left") - 1, 0, len(t) - 2)
+    h = t[i + 1] - t[i]
+    u = (x - t[i]) / h
+    shown = v[i] + (v[i + 1] - v[i]) * u * u * (3 - 2 * u) + h * u * (1 - u) * ((1 - u) * slope[i] - u * slope[i + 1])
+    shown = np.where(at > 64, np.where(at < 69, at - 5, 64 + .5 * (at - 69) / (at[-1] - 69)), np.minimum(shown, 59))
+    shown[-1] = 64.5
+    return at, np.maximum.accumulate(shown + 1e-7 * at)
+
+
+AT, SHOWN = ride()
+BOARDS = sum(length for _, length in EDIT)                 # the ride begins, in seconds of the film
+LANDS = BOARDS + AT[-1]                                    # and the lift
+DURATION = LANDS + LIFT
 N = round(SR * DURATION)
 TAU = 2 * np.pi
 # The 5.1 mix: left, right, centre, subwoofer, left and right behind.
@@ -43,7 +68,7 @@ ROOM = {
     "City lights": (.55, .1), "The wave": (.6, .1), "Water off the sign": (.4, .3), "Sign dripping": (.35, .2),
     "Solo cello": (.05, .6), "Solo viola": (.05, .6), "Violin alone": (.05, .7),
     "Bathysphere pressure motor": (.1, .6), "Depth plate": (0, .6), "Depth plate bell": (0, .6), "Neon": (0, .4), "Arches": (.1, .6),
-    "Title bell": (.15, .5), "Mother outside": (0, .5),
+    "Title bell": (.15, .5), "Tagline": (0, .6), "Mother outside": (0, .5),
 }
 # What shakes the floor as well, and how hard. A receiver plays the subwoofer 10 dB louder.
 FLOOR = {"Thunder": .4, "Ice": .3, "Heartbeat": .35, "Downbeat": .4, "Mother": .25, "Mother sings the signal": .15, "Station": .3, "Lift": .3,
@@ -168,6 +193,10 @@ def clock(length):
 def film_time(at):
     """From the clock everything is timed by to seconds of the film. What leads into the
     first beat of a piece starts up to a second before it, and moves along with it."""
+    if 40.5 <= at < 64.5:
+        return float(BOARDS + np.interp(at, SHOWN, AT))
+    if 64.5 <= at <= 64.5 + LIFT:
+        return LANDS + at - 64.5
     begin = 0
     for start, length in EDIT:
         if start <= at < start + length:
@@ -188,7 +217,23 @@ def on_clock(film):
     for start, length in EDIT:
         at = np.where(film >= begin, film - begin + start, at)
         begin += length
-    return at
+    at = np.where(film >= BOARDS, np.interp(film - BOARDS, AT, SHOWN), at)
+    return np.where(film >= LANDS, film - LANDS + 64.5, at)
+
+
+def before(at, lead):
+    """This many seconds of the film ahead of a moment of the clock."""
+    return float(on_clock(film_time(at) - lead)) if 40.5 < at < 64.5 + LIFT else at - lead
+
+
+def lasts(at, length):
+    """How long the film takes over what is this long by the clock."""
+    return film_time(at + length) - film_time(at) if 40.5 <= at < 64.5 else length
+
+
+def aboard(seconds):
+    """The clock at this many seconds into the ride."""
+    return float(on_clock(BOARDS + seconds))
 
 
 def passing(at):
@@ -389,6 +434,7 @@ def render(cache, output):
     def violin(name, notes, level, pan, room=.34, sea=.30):
         """One player, one bow, one string at a time: the pitch slides from note to
         note, and the vibrato starts only once a note has settled."""
+        notes = [(film_time(at), lasts(at, length), key, force) for at, length, key, force in notes]
         begin, end = notes[0][0] - .06, notes[-1][0] + notes[-1][1]
         t = clock(end - begin + .7) + begin
         path, bow, shake = [(begin, notes[0][2] - .7)], [(begin, 0)], np.zeros_like(t)
@@ -414,7 +460,7 @@ def render(cache, output):
         box = .30 * string + 1.1 * band(string, 250, 340) + .95 * band(string, 420, 580) + .70 * band(string, 850, 1250) + 1.7 * band(string, 2000, 4200)
         soft = low(box, 3200)
         open_ = np.clip(force, 0, 1) ** .8
-        place(name, begin, (soft * (1 - open_) + box * open_) * force, level, pan, room, None, sea, .85)
+        place(name, float(on_clock(begin)), (soft * (1 - open_) + box * open_) * force, level, pan, room, None, sea, .85)
 
     def stroke(name, at, key, level, pan, sea=0):
         """A short bow in the low strings: it bites, and lets go."""
@@ -478,20 +524,21 @@ def render(cache, output):
         below = beneath(at)
         sea = .55 * below
         lead = .10 if amp > .8 else .30
-        strings("Low strings", at - lead, length, bass, .060 * amp, 0, .30 if amp > .8 else .7, 1.4, .8, 4, sea)
+        strings("Low strings", before(at, lead), length, bass, .060 * amp, 0, .30 if amp > .8 else .7, 1.4, .8, 4, sea)
         if amp > .55 or k + 1 == len(CHORDS):          # the last one has its basses however soft it is
-            strings("Double basses", at - lead, length, bass - 12, .046 * amp, 0, .4, 1.4, 1.2, 3, sea)
+            strings("Double basses", before(at, lead), length, bass - 12, .046 * amp, 0, .4, 1.4, 1.2, 3, sea)
         for j, key in enumerate(voicing):
-            strings("High strings", at - lead + .035 * j, length, key, .032 * amp,
+            strings("High strings", before(at, lead - .035 * j), length, key, .032 * amp,
                     [-.42, .40, -.60, .22, .62, -.10][j], .35 if amp > .8 else .85, 1.6,
                     .75 + .9 * amp * (1 - .45 * below), 5, sea)
     for at, length, key, level in MELODY:
         below = beneath(at)
-        strings("Solo cello" if key < 66 else "Solo viola", at - .06, length, key, .062 * level, -.12,
+        strings("Solo cello" if key < 66 else "Solo viola", before(at, .06), lasts(at, length), key, .062 * level, -.12,
                 .16, .8, 1.25, 2, .6 * below)
     # The count. It grows as the city comes up, and is gone under the title.
     for steps, growth in COUNT:
-        for k, at in enumerate(np.arange(steps[0][0], steps[-1][0] - .01, STROKE)):
+        # The bows keep their own time, however slowly the story goes.
+        for k, at in enumerate(on_clock(np.arange(film_time(steps[0][0]), film_time(steps[-1][0]) - .01, STROKE))):
             key = [bass for start, bass in steps if start <= at + .01][-1]
             force = float(curve(growth, at)) * (1, .52, .74, .52)[k % 4]
             stroke("Low strings count", at, key, .080 * force, 0, .15)
@@ -513,17 +560,18 @@ def render(cache, output):
     last = SOAR[0][2]
     for at, length, key, level in SOAR:
         lean, last = float(np.clip(last - key, -4, 4)), key
-        strings("Violins", at - .05, length, key, .074 * level, -.25, .14, .75, 3.0, 7, .35, lean, .85)
-        strings("Violas", at - .05, length, key - 12, .052 * level, .22, .16, .75, 2.0, 5, .35, lean, .60)
-        if at >= 58.5:
-            strings("Cellos", at - .05, length, key - 24, .050 * level, .05, .18, .8, 1.2, 4, .35, lean)
+        at, length = before(at, .05), lasts(at, length)
+        strings("Violins", at, length, key, .074 * level, -.25, .14, .75, 3.0, 7, .35, lean, .85)
+        strings("Violas", at, length, key - 12, .052 * level, .22, .16, .75, 2.0, 5, .35, lean, .60)
+        if at >= 58.4:
+            strings("Cellos", at, length, key - 24, .050 * level, .05, .18, .8, 1.2, 4, .35, lean)
     # One wave of it, up to the moment the whole city is alight, and out again.
     t = clock(6.4)
     wash = np.where(t < 2.2, np.clip(t / 2.2, 0, 1) ** 2.6, np.exp(-(t - 2.2) * 1.05)) * smooth((6.4 - t) / 1.5)
     for side in (-1, 1):
-        place("The wave", 56.3, (noise(len(t), 60, 420) * .8 + noise(len(t), 420, 2600) * .42 + noise(len(t), 2600, 7000) * .22 * wash) * wash, .050, side * .8, .35, None, .5, .5)
+        place("The wave", before(58.5, 2.2), (noise(len(t), 60, 420) * .8 + noise(len(t), 420, 2600) * .42 + noise(len(t), 2600, 7000) * .22 * wash) * wash, .050, side * .8, .35, None, .5, .5)
     for key, level in ((29, .50), (41, .42), (53, .26)):
-        horn("Low brass", 57.0, 2.9, key, level, .10, .7, .5, 1.6)
+        horn("Low brass", before(58.5, 1.5), 2.9, key, level, .10, .7, .5, 1.6)
     thump("The wave", 58.5, 52, 29, .22, 4, 1.1, 0, .4)
     skip(76.3)                                         # the horns that called with the lamp, and under the whale
     glow = np.array([62, 64, 69, 74, 76, 78, 81, 86, 88])
@@ -577,9 +625,9 @@ def render(cache, output):
         out += noise(N, 700, 1500, dice) * wet * near * .0016
         # The city has a voice: transformers, pumps, ventilation.
         power = .8 * smooth((T - 52.4) / 5.6)
-        hum = sum(a * np.sin(TAU * f * T * (1 + .0006 * ch) + ch) for f, a in
+        hum = sum(a * np.sin(TAU * f * run * (1 + .0006 * ch) + ch) for f, a in
                   ((36.7, .6), (73.4, 1), (110.1, .5), (146.9, .32), (220.2, .13)))
-        out += power * hum * .0072 * (.86 + .14 * np.sin(TAU * .31 * T + ch))
+        out += power * hum * .0072 * (.86 + .14 * np.sin(TAU * .31 * run + ch))
         out += power * noise(N, 160, 640, dice) * .0058
 
     beds = np.zeros((4, N))                                # in front and behind
@@ -624,7 +672,7 @@ def render(cache, output):
     for at, length, level, lo, hi in ((13.4, 1.6, .055, 90, 900), (26.9, 1.6, .036, 90, 1400), (50.9, 1.6, .040, 90, 900),
                                        (57.2, 1.3, .026, 200, 2400), (40.6 + RIDE, 1.4, .034, 120, 1500), (42.35 + RIDE, 1.2, .030, 700, 7000)):
         t = clock(length)
-        place("Swell", at, noise(len(t), lo, hi) * (t / length) ** 2.6 * smooth((length - t) / .03), level, 0, .35)
+        place("Swell", before(at + length, length), noise(len(t), lo, hi) * (t / length) ** 2.6 * smooth((length - t) / .03), level, 0, .35)
 
     # The sign comes out of the second sea. Its top breaks the surface at 61.3 s
     # and its feet at 62.1 s; what it lifted falls back, then drips. The draws
@@ -683,22 +731,22 @@ def render(cache, output):
         hiss = (rush(length, 2400, 10500) + .6 * rush(length, 500, 2400)) * smooth(t / .03) * np.exp(-t * 2.6)
         place("Hydraulics", off(at), hiss, level, -.32, .25, None, .4)
     thump("Off the sill", off(40.42), 82, 34, .17, 1.8, 3.2, -.35, .25)
-    # Its screw turns faster as it is carried off over the city, and slows at the
-    # statue, before the arches and at the berth, as `Dive::gone` has it.
-    length = 21.4
+    # Its screw keeps one pace over the city, runs up a little as it is drawn in through the arches, and stops at the berth.
+    length = 70.5
     t = clock(length)
-    glide = 44 + 22 * np.exp(-t / 1.4) + curve([(0, 0), (1.2, 5), (6.1, 5), (8.2, 21), (11.2, 21), (12.6, 12), (13.6, 12), (14.5, 8), (19.35, 8), (20.95, 0), (length, 0)], t)
+    glide = 56 + curve([(0, 0), (58, 0), (63.5, 9), (66, 6), (69.5, -12), (length, -12)], t) + 1.5 * np.sin(.23 * t)
     phase = TAU * np.cumsum(glide) / SR
     motor = .72 * np.sin(phase) + .30 * np.sin(phase * 2.013 + .4) + .15 * np.sin(phase * 3.97) + .10 * rush(length, 90, 460)
-    near = curve([(0, 1), (3, .8), (6, .42), (8.2, .46), (12, .32), (14.5, .24), (18.25, .14), (20.95, .05), (length, .03)], t)
-    over_city = smooth((t - 6) / 4.5) * (1 - .45 * smooth((t - 12.8) / 2))
-    for side, share in ((-.38, 1 - over_city), (.16, over_city)):
-        place("Bathysphere pressure motor", 40.4, motor * near * share * smooth(t / .5) * smooth((length - t) / 1.6), .040, side, .15, None, .5)
+    near = curve([(0, .50), (13, .72), (27, .50), (45, .32), (60, .20), (69, .05), (length, .03)], t)       # it comes toward the lens, and turns away
+    over_city = curve([(0, .45), (12, .95), (25, .75), (45, .25), (60, .15), (length, .15)], t)
+    for side, share in ((-.38, 1 - over_city), (.30, over_city)):
+        place("Bathysphere pressure motor", 40.5, motor * near * share * smooth(t / 3) * smooth((length - t) / 1.6), .040, side, .15, None, .5)
     # On its way down the shaft, before the lens is low enough to see it.
-    t = clock(17)
-    turns = TAU * np.cumsum(44 + 22 * np.exp(-t / 1.4)) / SR
-    place("Bathysphere pressure motor", off(40.4), (.72 * np.sin(turns) + .30 * np.sin(turns * 2.013 + .4) + .10 * rush(17, 90, 460))
-          * smooth(t / .5) * np.exp(-t / 5) * smooth((17 - t) / 3), .030, -.36, .2, None, .6)
+    # Then it is on its way over the roofs, and comes nearer.
+    t = clock(64)
+    turns = TAU * np.cumsum(56 - 12 * smooth(t / 3) * smooth((20 - t) / 5) + 10 * np.exp(-t / 1.4)) / SR
+    place("Bathysphere pressure motor", off(40.4), (.72 * np.sin(turns) + .30 * np.sin(turns * 2.013 + .4) + .10 * rush(64, 90, 460))
+          * smooth(t / .5) * (np.exp(-t / 5) + .5 * smooth((t - 16) / 40)) * smooth((64 - t) / 3), .030, -.20, .2, None, .6)
     for k in range(64):                                # its breath, a few at a time, thinner as it draws away
         far = k / 64
         t, f = clock(.16), ride.uniform(300, 760)
@@ -722,16 +770,16 @@ def render(cache, output):
             t = clock(.12)
             zap = np.sign(np.sin(TAU * 120 * t)) * .35 + rush(.12, 2500, 9000) * .6
             place("Neon", at + late, zap * np.exp(-t * 38) * smooth(t / .001), .012, side, .3)
-        length = 64.7 - at
+        length = lasts(at, 64.4 - at)
         t = clock(length)
         buzz = sum(np.sin(TAU * 120 * h * t + h) / h for h in (1, 2, 3, 5, 7)) * (.9 + .1 * rush(length, 2, 9).clip(-2, 2) * .5)
         place("Neon", at + .24, buzz * smooth(t / .05) * smooth((length - t) / 3), .0024, side, .2)
-    length = 9.0                                       # the second bathysphere, from left to right
+    length = 19.0                                      # the second bathysphere, from left to right
     t = clock(length)
     screw = (.6 * np.sin(TAU * 58 * t) + .35 * np.sin(TAU * 117 * t) + .5 * rush(length, 150, 700)) * (.6 + .4 * np.sin(TAU * 5.4 * t))
     env = smooth(t / 3) * smooth((length - t) / 3.5)
-    place("Second bathysphere", 55.6, screw * env * (1 - t / length), .012, -.20, .2, None, .6)
-    place("Second bathysphere", 55.6, screw * env * (t / length), .012, .50, .2, None, .6)
+    place("Second bathysphere", aboard(52), screw * env * (1 - t / length), .012, -.20, .2, None, .6)
+    place("Second bathysphere", aboard(52), screw * env * (t / length), .012, .50, .2, None, .6)
     # The four arches light as it goes in under them, a beat apart: the signal's
     # three notes, high up, and the first of them again an octave over it.
     for at, key in ((55.5, 81), (56.25, 86), (57, 88), (57.75, 93)):
@@ -739,14 +787,14 @@ def render(cache, output):
         place("Arches", at, rush(.16, 700, 3600) * np.exp(-t * 60) * smooth(t / .001), .012, -.12, .2)
         glass(at + .02, key, .036, -.12, "Arches", .6)
         glass(at + .026, key + 12, .009, -.12, "Arches", .6)
-    # Then it is through the rim and in the station: a hall under water, and at 61.35 s
-    # the berth takes hold of it.
-    length = 5.6
+    # Then it is through the rim and in the station: a hall under water, and three seconds
+    # later the berth takes hold of it.
+    length = 8.0
     t = clock(length)
     hall_ = sum(a * np.sin(TAU * f * t + f) for f, a in ((73.4, .9), (110, .7), (146.8, .5), (220.6, .2))) * (.85 + .15 * np.sin(TAU * .7 * t)) + .35 * rush(length, 110, 620)
-    place("Station", 57.6, hall_ * smooth(t / 1.6) * smooth((length - t) / 2.4), .0105, -.12, .5, None, .5)
-    thump("Station", 58.65, 88, 46, .055, 1.4, 4.2, -.12, .5)
-    for at, strength in ((61.16, .5), (61.35, 1.)):
+    place("Station", aboard(63.2), hall_ * smooth(t / 1.6) * smooth((length - t) / 2.4), .0105, -.12, .5, None, .5)
+    thump("Station", aboard(65.1), 88, 46, .055, 1.4, 4.2, -.12, .5)
+    for at, strength in ((aboard(68.0), .5), (aboard(68.2), 1.)):
         t = clock(1.2)
         clunk = (np.sin(TAU * (104 * t - 20 * t * t)) * np.exp(-6 * t) + .28 * np.sin(TAU * 347 * t) * np.exp(-7 * t) + .5 * rush(1.2, 80, 1200) * np.exp(-26 * t)) * smooth(t / .002)
         place("Station", at, clunk, .030 * strength, -.12, .5, None, .6)
@@ -762,14 +810,25 @@ def render(cache, output):
     thump("Lift", at + 1.0, 90, 48, .060, 1.4, 4.2, 0, .5)
     thump("Lift", at + 13.2, 104, 52, .070, 1.2, 5.0, 0, .5)
     # The arm: a soft weight against the hull, then skin dragged over wet glass.
-    thump("Arm on the window", 45.70, 96, 52, .10, .9, 7, -.30, .15)
+    arm = json.loads(Path("shots/arrival.json").read_text())["production"]["ride"]["film"]["squid"]
+    thump("Arm on the window", aboard(arm), 96, 52, .10, .9, 7, -.30, .15)
     length = 1.35
     t = clock(length)
     grip = np.interp(t, np.linspace(0, length, 60), ride.random(60))
     pitch = 780 + 460 * smooth(t / 1.1) - 260 * smooth((t - 1.05) / .4) + 90 * grip
     squeak = np.sin(TAU * np.cumsum(pitch) / SR) + .5 * np.sin(TAU * np.cumsum(pitch * 2.02) / SR) + .22 * np.sin(TAU * np.cumsum(pitch * 3.05) / SR)
     slip = (.35 + .65 * np.abs(np.sin(TAU * np.cumsum(17 + 14 * grip) / SR))) * (.4 + .6 * grip)
-    place("Arm on the window", 45.80, (squeak * .8 + .5 * rush(length, 900, 3600)) * slip * np.sin(np.pi * np.minimum(t / length, 1)) ** .8, .015, -.30, .3)
+    place("Arm on the window", aboard(arm + .1), (squeak * .8 + .5 * rush(length, 900, 3600)) * slip * np.sin(np.pi * np.minimum(t / length, 1)) ** .8, .015, -.30, .3)
+
+    # The owner's words under the sign: a coarse brush on glass, stroke by stroke as shots/tagline.gif has them.
+    line = json.loads(Path("shots/arrival.json").read_text())["production"]["ride"]["tagline"]
+    brush = np.random.default_rng(1960)
+    for at, length in ((.10, .10), (.17, .09), (.22, .09), (.27, .10), (.34, .12), (.45, .12), (.56, .10), (.64, .16), (.96, .12), (1.06, .16),
+                       (1.18, .11), (1.30, .16), (1.60, .14), (1.72, .12), (1.80, .11), (1.90, .08), (1.98, .13), (2.12, .14), (2.28, .11), (2.38, .10), (2.46, .22)):
+        t = clock(length * 1.6)
+        rasp = band(brush.normal(size=len(t)), 700, 5200) * (.6 + .4 * np.sin(TAU * brush.uniform(38, 60) * t))
+        place("Tagline", aboard(line["begins"] + at / line["speed"]), rasp / rasp.std() * smooth(t / .012) * smooth((length * 1.6 - t) / (length * 1.1)),
+              .020 * brush.uniform(.75, 1.1), -.25 + .28 * at, .12, None, 0, .9)
 
     # The bell is struck at peak excursions of Bullet's independent clapper.
     motion = np.fromfile(cache / "buoy.bin", "<f4").reshape(-1, 4)[108:]        # the lamp comes before it

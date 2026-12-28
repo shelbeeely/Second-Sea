@@ -87,7 +87,7 @@ def bake():
         buoy.result()
         audio = BUILD / "score.wav"
         made = audio, audio.with_name("surround.wav"), audio.with_suffix(".json")
-        if not all(p.exists() for p in made) or newer(audio, "score.py", CACHE/"buoy.bin"):
+        if not all(p.exists() for p in made) or newer(audio, "score.py", "shots/arrival.json", CACHE/"buoy.bin"):
             run(sys.executable, "score.py")
 
     with ThreadPoolExecutor(max_workers=8) as pool:

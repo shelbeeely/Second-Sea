@@ -95,7 +95,8 @@ struct Rorqual {
         const float thick=face*(.0125f*(1-.70f*r)+.012f*sq(max(0.f,1-r/.20f)))*sqrtf(max(0.f,1-v*v))*sqrtf(max(0.f,1-powf(r,6.f)));
         float y=.066f+(.105f+move*.34f)*r-.012f*r*r;
         float z=(.096f+.012f*ss(0,.21f,r)+(.074f-.20f*move)*r-.010f*r*r)*side;
-        if(side<0){u-=.040f*r;y-=.022f*r;}
+        // The far one begins well inside her: seen from below its root shows past the curve of her belly.
+        if(side<0){const float in=sq(max(0.f,1-r/.24f));u-=.040f*r;y-=.022f*r+.034f*in;z+=.062f*in;}
         return place(u+v*width,y-.62f*v*width+.006f*sinf(3*r)-thick*lz*li,
                      z+v*width*.31f+thick*ly*li*side);
     }

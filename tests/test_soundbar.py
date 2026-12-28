@@ -136,7 +136,7 @@ class Soundbar(unittest.TestCase):
             path = Path(temp)/"soundbar.wav"
             soundbar.render(film.BUILD/"surround.wav", path)
             with wave.open(str(path), "rb") as wav:
-                self.assertEqual(wav.getparams()[:4], (2, 3, SR, score.DURATION*SR))
+                self.assertEqual(wav.getparams()[:4], (2, 3, SR, score.N))
             rate, two = wavfile.read(path)                  # 24 bits come in the upper three bytes of 32
         two = two.T/2**31
         plain = score.folded(wavfile.read(film.BUILD/"surround.wav")[1].T/2**31)

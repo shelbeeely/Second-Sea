@@ -49,10 +49,34 @@ views = [json.loads(line) for line in observed.splitlines()]
 assert len(views) == len(poses)
 for i, (port, wide) in enumerate(zip(poses, views)):
     assert port["view"] == "passenger" and wide["view"] == ("film" if i < lead+count else "exterior")
-    assert port["vehicle"] == wide["vehicle"]
+    if i >= lead+count:
+        assert port["vehicle"] == wide["vehicle"]
     assert port["position"] == port["vehicle"]["position"]
     assert port["target"] == port["vehicle"]["target"]
     assert wide["position"] != port["position"]
     assert wide["sourceFrame"] == port["sourceFrame"]
 assert sp.check_output(["build/director", observer, "raw", "924", "925", "160"]) != raw(924,925)
-print("Original film camera and passenger POV share all 3775 vehicle poses")
+print("Original film camera and passenger POV share the story and the lift")
+
+# In the film the bathysphere has a way of its own: it goes at an even pace, looks where it is going,
+# and clears every tower by more than its hull.
+import numpy as np
+way = config["production"]["ride"]["film"]
+place, ahead = (np.array([w["vehicle"][k] for w in views[:lead+count]]) for k in ("position", "target"))
+t = np.arange(-lead, count) / film.FPS
+step = np.diff(place, axis=0) * film.FPS
+speed = np.linalg.norm(step, axis=1)
+under_way = (t[:-1] > way["leaves"]+3) & (t[:-1] < way["arrives"]-3)
+assert speed[under_way].min() > .9*np.median(speed[under_way]) and speed[under_way].max() < 1.1*np.median(speed[under_way])
+bow = (ahead - place)[:-1]
+bow /= np.linalg.norm(bow, axis=1)[:, None]
+flat = lambda v: v[:, [0, 2]] / np.maximum(np.linalg.norm(v[:, [0, 2]], axis=1), 1e-6)[:, None]
+off = np.degrees(np.arccos(np.clip((flat(bow) * flat(step)).sum(1), -1, 1)))
+assert off[under_way].max() < 25, off[under_way].max()
+camera = dict(position=[-200, 900, 900], target=[0, 300, 0], fov=60)
+near = place[(t > way["leaves"]) & (t < way["arrives"]-6)][::6]
+told = sp.check_output(["build/director", observer, "session"], text=True, input=json.dumps(
+    dict(op="pick", x=100, y=50, time=-70, camera=camera, around=near.tolist()))+"\n")
+room = np.linalg.norm(np.array(json.loads(told)["room"]), axis=1).min()
+assert room > 28, room
+print(f"In the film it goes at {np.median(speed)/10:.1f} m/s, looks within {off[under_way].max():.0f} degrees of its way and keeps {room/10:.1f} m of water round its middle")

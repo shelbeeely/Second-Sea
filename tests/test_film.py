@@ -162,8 +162,8 @@ class Edit(unittest.TestCase):
         first = lambda name: min(e["start"] for e in events if e["source"] == name and e["start"] > 23)
         opens = 21+json.loads(Path("shots/arrival.json").read_text())["production"]["ride"]["boarding"]["gate"]
         self.assertAlmostEqual(first("Hydraulics"), opens, delta=.1)
-        for name, at, by in (("Low strings count", 40.5, .1), ("Depth plate", 42.75, .05), ("Crabs", 45.4, .2), ("Arm on the window", 45.75, .1),
-                             ("Neon", 47.9, .1), ("Violins", 52.5, .1), ("Arches", 55.5, .05), ("Station", 57.6, .1)):
+        for name, at, by in (("Low strings count", 40.5, .1), ("Depth plate", 42.75, .05), ("Crabs", 45.4, .2), ("Arm on the window", score.aboard(json.loads(Path("shots/arrival.json").read_text())["production"]["ride"]["film"]["squid"]), .1),
+                             ("Neon", 47.9, .1), ("Violins", 52.5, .1), ("Arches", 55.5, .05), ("Station", score.aboard(63.2), .1), ("Tagline", score.aboard(68.6), .15)):
             self.assertAlmostEqual(first(name), score.film_time(at), delta=by, msg=name)
         self.assertEqual(sum(e["source"] == "Depth plate" for e in events), 2)
         self.assertFalse([e for e in events if "rail" in e["source"].lower()])           # it runs free
@@ -172,7 +172,7 @@ class Edit(unittest.TestCase):
         # Quiet while the violin is alone, but never lost; one great wave as the city
         # lights up; then little more than the water at the station.
         level = lambda a, b: score.loudness(data[int(a*48000):int(b*48000)].T)
-        alone, wave_, back = level(93.5, 99.5), level(109.5, 114.5), level(117.5, 122.5)
+        alone, wave_, back = level(93.5, 104), level(154, 160), level(166, 172)
         self.assertGreater(alone, -23)
         self.assertGreater(wave_, alone+6)
         self.assertGreater(alone, back+2)
@@ -217,13 +217,13 @@ class Edit(unittest.TestCase):
         self.assertEqual([s["frame"] for s in states], list(range(film.FRAMES)))
         self.assertEqual(sum(s["local"] == 0 for s in states), 4)
         self.assertEqual((film.FRAMES, len({s["shot"] for s in states})), (1188, 4))
-        # The film takes the same pieces of the clock in picture and in sound. The sound has the wait
-        # and the lift besides, and comes to the length of the film when the way down is drawn out.
+        # The film takes the same pieces of the clock in picture and in sound. The sound has the wait,
+        # the ride and the lift besides, and is as long as the film.
         self.assertEqual([tuple(x*film.FPS for x in piece) for piece in score.EDIT[:3]], list(film.EDIT[:3]))
         journey = deliver.CUT
         self.assertEqual((journey.frames, journey.departs), (4279, 2208))
         self.assertEqual(score.film_time(40.5)*film.FPS, journey.departs)
-        self.assertEqual((score.DURATION-24)*film.FPS+journey.ride, journey.frames)
+        self.assertEqual((score.N, round(score.LANDS*film.FPS)), (journey.frames*2000, journey.departs+journey.ride))
         self.assertEqual((score.WAIT, score.LIFT*film.FPS), (film.HELD, journey.ascent))
         # While the lens waits, the sound follows the picture.
         waits = (0, .5, 2, 10, 35, 60, 71)
@@ -231,6 +231,12 @@ class Edit(unittest.TestCase):
                                input="".join(json.dumps({"op": "sample", "time": w-71})+"\n" for w in waits))
         for waited, line in zip(waits, told.splitlines()):
             self.assertAlmostEqual(json.loads(line)["sourceFrame"]/film.FPS+15, float(score.story(21+waited)), delta=.01, msg=waited)
+        # On the ride too, second for second, until the sign is hauled up by the time that passes.
+        rides = [2.5*k for k in range(26)]
+        told = sp.check_output(["build/director", journey.shot, "session"], text=True,
+                               input="".join(json.dumps({"op": "sample", "time": t})+"\n" for t in rides))
+        for t, line in zip(rides, told.splitlines()):
+            self.assertAlmostEqual(json.loads(line)["sourceFrame"]/film.FPS+15, score.aboard(t), delta=.03, msg=t)
         begin = 0
         for (start, length), shot in zip(score.EDIT, ("Undertow", "Iris", "The call", "The second sea")):
             self.assertEqual((score.film_time(start), float(score.on_clock(begin+1))), (begin, start+1))
@@ -304,7 +310,7 @@ class Solvers(unittest.TestCase):
         with wave.open(str(film.BUILD/"score.wav"), "rb") as wav:
             self.assertEqual(wav.getnchannels(), 2)
             self.assertEqual(wav.getframerate(), 48000)
-            self.assertEqual(wav.getnframes(), score.DURATION*48000)
+            self.assertEqual(wav.getnframes(), score.N)
             data = np.frombuffer(wav.readframes(wav.getnframes()), "<i2").reshape(-1,2)/32768
         self.assertLess(np.max(np.abs(data)), .96)
         self.assertGreater(np.std(data[:,0]-data[:,1]), .009)
@@ -321,7 +327,7 @@ class Solvers(unittest.TestCase):
         rate, six = wavfile.read(film.BUILD/"surround.wav")
         six = six.T/2**31
         two = wavfile.read(film.BUILD/"score.wav")[1].T/2**15
-        self.assertEqual((rate, six.shape), (48000, (6, score.DURATION*48000)))
+        self.assertEqual((rate, six.shape), (48000, (6, score.N)))
         self.assertLess(np.abs(six).max(), .96)
         self.assertAlmostEqual(score.loudness(score.around(six)), score.LOUDNESS, delta=.5)
         self.assertLess(np.abs(six[:, -100:]).max(), .005)
@@ -329,19 +335,19 @@ class Solvers(unittest.TestCase):
         down = score.folded(six)
         self.assertLess(np.abs(down).max(), 1)
         self.assertAlmostEqual(score.loudness(down), score.loudness(two), delta=1.2)
-        level = lambda x: 20*np.log10(x.reshape(-1, score.DURATION, 48000).std((0, 2))+1e-6)
+        level = lambda x: 20*np.log10(x[:, :48000*int(score.DURATION)].reshape(-1, int(score.DURATION), 48000).std((0, 2))+1e-6)
         self.assertLess(np.abs(level(down)-level(two)).max(), 2.5)
         # The subwoofer has nothing but the deepest, and it is not left silent.
         power = np.abs(np.fft.rfft(six[3]))**2
-        self.assertGreater(power[:120*score.DURATION].sum(), .98*power.sum())
+        self.assertGreater(power[:round(120*score.DURATION)].sum(), .98*power.sum())
         self.assertGreater(np.abs(six[3]).max(), .05)
         # The sea is behind the listener all the way.
         behind = lambda a, b: np.std(six[4:, a*48000:b*48000])/np.std(six[:2, a*48000:b*48000])
         self.assertGreater(behind(26, 32), .65)
-        self.assertGreater(behind(118, 128), .4)
+        self.assertGreater(behind(166, 176), .4)
 
     def test_the_sound_as_it_goes_out(self):
-        # The way down is drawn out threefold. The whole is as long as the picture, and at its level.
+        # As long as the picture, and at its level.
         journey = deliver.CUT
         with tempfile.TemporaryDirectory() as temp, mock.patch.object(journey, "audio", Path(temp)):
             journey.conform(speakers_only=True)
