@@ -855,17 +855,18 @@ def render(cache, output, welcome=None):
         t = clock(1.2)
         clunk = (np.sin(TAU * (104 * t - 20 * t * t)) * np.exp(-6 * t) + .28 * np.sin(TAU * 347 * t) * np.exp(-7 * t) + .5 * rush(1.2, 80, 1200) * np.exp(-26 * t)) * smooth(t / .002)
         place("Station", at, clunk, .030 * strength, -.12, .5, None, .6)
-    # The lift: the lock goes dark, rams take the ball up 2.4 s later, the water runs off it, and it settles at the platform.
-    at, length = 43.5 + RIDE, 11.4
+    # The lift: the lock goes dark, rams take the ball up, the water runs off the window as it comes out, and it settles.
+    lift = json.loads(Path("shots/arrival.json").read_text())["production"]["ride"]["ascent"]
+    at, length = 43.5 + RIDE, lift["settle"] - lift["rise"] + .8
     t = clock(length)
-    climb = smooth(t / 1.2) * smooth((length - t) / 1.6)
-    turns = TAU * np.cumsum(52 + 9 * smooth(t / 5) - 14 * smooth((t - 8.5) / 2.5)) / SR
-    place("Lift", at + 2.4, (.7 * np.sin(turns) + .3 * np.sin(2.01 * turns + 1) + .22 * rush(length, 120, 900)) * climb, .030, 0, .4, None, .3, .4)
+    climb = smooth(t / .8) * smooth((length - t) / 1.2)
+    turns = TAU * np.cumsum(52 + 9 * smooth(t / 2.4) - 14 * smooth((t - length + 2) / 1.8)) / SR
+    place("Lift", at + lift["rise"], (.7 * np.sin(turns) + .3 * np.sin(2.01 * turns + 1) + .22 * rush(length, 120, 900)) * climb, .030, 0, .4, None, .3, .4)
     t = clock(5)
     for side in (-.55, .5):
-        place("Lift", at + 8.6, rush(5, 500, 5200) * smooth(t / 1.4) * np.exp(-np.maximum(0, t - 1.4) * .9) * smooth((5 - t) / 1.5), .020, side, .35, None, .2, .4)
-    thump("Lift", at + 1.0, 90, 48, .060, 1.4, 4.2, 0, .5)
-    thump("Lift", at + 13.2, 104, 52, .070, 1.2, 5.0, 0, .5)
+        place("Lift", at + 2.7, rush(5, 500, 5200) * smooth(t / 1.0) * np.exp(-np.maximum(0, t - 1.0) * .9) * smooth((5 - t) / 1.5), .020, side, .35, None, .2, .4)
+    thump("Lift", at + .3, 90, 48, .060, 1.4, 4.2, 0, .5)
+    thump("Lift", at + lift["settle"] - .2, 104, 52, .070, 1.2, 5.0, 0, .5)
     # The arm: a soft weight against the hull, then skin dragged over wet glass.
     arm = json.loads(Path("shots/arrival.json").read_text())["production"]["ride"]["film"]["squid"]
     thump("Arm on the window", aboard(arm), 96, 52, .10, .9, 7, -.30, .15)

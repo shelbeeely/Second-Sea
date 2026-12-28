@@ -17,6 +17,8 @@ Kept current with every push. `[x]` is done and tested, `[~]` is begun, `[ ]` is
 
 - [~] **[Flight DF-0301](RAPTURE_MAP.md#flight-df-0301), from the surface to its last place, in both cameras.** A 707 to scale in blue and yellow with the airline's mark. It burns by the lighthouse, sinks, falls past the city, strikes the glass tunnel by the Welcome Center and lies against rocks before Adonis. Looked at in stills at frames 45, 400, 1000, 2700, 3240, 3400, 4076, 4100 and 4236. To do: the owner's word on it in motion. Passenger cries and floating victims remain unstaged.
 - [~] **A rough sea, haze and the lighthouse in the opening shot**, after the owner's painting and notes. Storm rollers, haze banks, moon, thicker smoke, the gift and the pistol. Looked at in stills at frames 45, 50, 75, 150, 400, 900 and 1500. To do: the owner's word on it in motion.
+- [x] **The lamp's two broad fans by night, and the entrance in the opening** ("I feel like you reverted the lighthouse"). The model was unchanged; the fans hung on daylight and the opening showed the back. Looked at in stills at frames 40, 80, 420 and 470.
+- [x] **Steeper waves, and the lift's sounds at its new landing** (5.2 s). All 28 checks passed before the sound was changed, the eight sound and delivery tests again after it. The impact (4040 to 4180) was looked at in motion in both cameras, the resting place (4176 to 4278) in the wide one: no jump but the cuts.
 - [x] **One night.** The sea round the lighthouse was a grey day while the crash is at night. It is night there now, with moon, fires, smoke and the sinking tail. Looked at in stills at frames 345 to 3560.
 
 ### What the owner asked for last
