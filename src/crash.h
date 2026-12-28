@@ -3,6 +3,7 @@
 #include "slick.h"
 #include "flight.h"
 #include "bolt.h"
+#include "reach.h"
 
 // The first two clock pieces share a cut at 4.5 s. Camera space is in
 // decimetres, looking down -Z. Rotate that ray into the city below Jack.
@@ -34,6 +35,11 @@ inline void passenger(Builder& b,float t){
         b.mat=STONE;
         limb({s*1.75f,4,0},elbow,.82f,.58f);limb(elbow,hand,.6f,.43f);
         b.mat=SKIN;
+        V axis=norm(hand-elbow),across=norm(cross(axis,V{0,0,1}));
+        if(Reach::attach(b,hand,across*(-s),axis,cross(across,axis),.36f-.24f*reach)){
+            b.mat=IRON;
+            continue;
+        }
         V palm=hand+norm(hand-elbow)*.85f;
         limb(hand,palm,.35f,.42f);
         for(int j=-2;j<=2;j++)limb(palm+V{0,j*.14f,0},palm+V{s*.76f,j*.27f+reach*.46f,.26f},.112f,.08f);
@@ -124,6 +130,7 @@ inline void arms(Builder& b,float t){
         for(int k=0;k<7;k++){const float a=TAU*k/7;const V o=mix(cuff,wrist,.62f),r=side*cosf(a)+over*sinf(a),q=side*-sinf(a)+over*cosf(a);
             vector<V> ring;for(int i=0;i<=10;i++){const float c=TAU*i/10;ring.push_back(o+r*.325f+q*(.15f*cosf(c))+(k%2?r*.02f:along)*(.055f*sinf(c)));}b.tube(ring,.016f);}
         b.mat=SKIN;
+        if(Reach::attach(b,wrist,side*(-s),along,over,.18f+.50f*(1-out)))continue;
         const V palm=wrist+along*.62f;b.tube({wrist,palm},.30f,.40f,14);
         for(int k:{-1,0,1})b.ball(palm+side*(.24f*k)-along*.05f,.27f,12);
         const float curl=.25f+.30f*(1-out);
@@ -144,6 +151,7 @@ inline void hand(Builder& b,float t){
     auto limb=[&](V p,V q,float r,float end){b.tube({p,q},r,end,18);b.ball(p,r,14);b.ball(q,end,14);};
     b.mat=STONE;limb(wrist-along*2.6f-side*.5f,wrist-along*.55f,.62f,.46f);
     b.mat=SKIN;limb(wrist-along*.7f,wrist,.31f,.29f);
+    if(Reach::attach(b,wrist,side,along,over,.10f+.52f*(1-open)))return;
     const V palm=wrist+along*.88f;
     for(int k=-3;k<=3;k++)limb(wrist+side*(.075f*k)+along*.08f,palm+side*(.122f*k),.25f,.22f);
     for(int j=0;j<4;j++){                                                  // the little finger first

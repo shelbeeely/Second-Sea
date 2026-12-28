@@ -11,6 +11,8 @@ This is the live execution checklist. [Creative Direction V2](CREATIVE_DIRECTION
 
 Kept current with every push. `[x]` is done and tested, `[~]` is begun, `[ ]` is not begun. The work goes on in a cloud session, so every change is pushed at once, to the working branch first.
 
+- [~] [XR hand](LIGHTHOUSE.md#optional-hand-geometry) tested at 44, 73 and 155. Review the first-person wrist join and replace the wide passenger proxy once a rigged body is supplied.
+
 - [x] [Surface lighthouse import](LIGHTHOUSE.md#surface-lighthouse-in-the-film). Verified 65 source placements, 87,256 triangles after removing the solid globe and working lens timing in both modes. Compared frames 324, 420 and 456.
 - [ ] Review stair orientation, reconstructed wall backing and beacon scale against the surface gameplay before approving the imported tower.
 

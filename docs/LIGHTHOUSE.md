@@ -75,3 +75,14 @@ Set the variable on each worker before launch. Unset it for the procedural signs
 ## Opening reference
 
 Match 37192.webp from the waterline. Keep the wreck and dark reaching hand on the left and the beacon near 70 percent across the frame. Preserve deep teal troughs, warm fuel reflections, slanting rain and a lavender backlight behind the tower. Check frames 19, 44 and 73 for silhouette separation and wave occlusion. The wider film crop and the tower's apparent size still need review.
+
+## Optional hand geometry
+
+Use the XR hand GLB from the private upload. Blender 4.3 bakes five poses from its rest rig. The renderer interpolates those poses at the existing wrist anchors in the surface reach, first-person swim and wide passenger shots. The arm and body geometry remain procedural.
+
+```sh
+blender -b --python-exit-code 1 -P director/reach.py -- local-assets/Do_Hand_DetailedRiggedAnimated_shared_16022026.glb local-assets/reach.bin
+export SECOND_SEA_HAND="$PWD/local-assets/reach.bin"
+```
+
+With a prepared cache, only the export is needed. Set it before starting each worker. Unset it to use the procedural hands. Keep both files private. Check finger separation against the fire at frames 44 and 73, then the underwater silhouette at 155.
