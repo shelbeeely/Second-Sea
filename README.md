@@ -12,6 +12,8 @@ There is one film: 2:58.29 at 24 fps (4,279 frames), in one take from the lamp t
 
 The [AI director](docs/DIRECTOR.md) calls the film renderer directly. Build with `make director bake`, then try `python3 film.py frame 924 --shot shots/rapture.json --width 640`. Edit [film framing](shots/film.json) or [the city camera](shots/rapture.json) without rebuilding. [Layout mode](shots/descent.json) is a separate fast proxy for scouting.
 
+Run `python3 assets/unpack.py` for the prepared render inputs. Add `--studies` for the editable Lighthouse scenes, motion tracks and neon kit. See [asset setup](assets/README.md) for the render settings.
+
 Ride with the [bathysphere](shots/bathysphere.json), [watch the whales](shots/whales.json) or direct the [wide storm camera](shots/match.json). See [camera locks and reflections](docs/DIRECTOR.md#camera-locks) for local mounts and JSON session overrides.
 
 ## Render the trailer
@@ -129,4 +131,4 @@ A language model helped write the source. The build uses no image, video, speech
 
 The figure of the statue in the city is the 3D model ["BioShock statue"](https://cults3d.com/en/3d-model/gadget/bioshock-statue) by JlJ, used under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). It was stood upright, scaled, shaded smoothly and lit, and given a plinth and a fan of light of our own.
 
-The film is set in the BioShock universe. It contains no file from the games: no artwork, model, texture, music or sound. It does show place names and inscriptions from them. The lighthouse, its statue, the whale, the bathysphere and the station are built from code but deliberately resemble designs from the games, as the [asset register](docs/ASSET_REGISTER.md) explains.
+The film is set in the BioShock universe. The [asset register](docs/ASSET_REGISTER.md) describes the prepared game-derived and user-supplied assets. The original game packages and reference recordings remain outside the repository.

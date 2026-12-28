@@ -40,7 +40,7 @@ PRESETS = {"proofs": (1280, 1280), "fast": (1280, 1280),
 def dimensions(width, pixel_shape=False):
     return (width, round(width*1080/2424)) if pixel_shape else (width, width*816//1920)
 SIZES = {3840: "4K", 2560: "1440p", 1920: "1080p", 1280: "720p"}        # the films of `all`
-SAMPLES = (62, 222, 300, 401, 700, 1500) + tuple(CUT.departs+round(t*film.FPS) for t in (3.2, 16, 35, 54, 68)) + (FRAMES-2*film.FPS,)
+SAMPLES = (62, 155, 222, 300, 401, 700, 1500) + tuple(CUT.departs+round(t*film.FPS) for t in (3.2, 16, 35, 54, 68)) + (FRAMES-2*film.FPS,)
 BASS = 1.58
 TRACKS = ("Stereo", "5.1 Surround")       # as the menu for sound shows them
 PARTS = film.BUILD/"parts"

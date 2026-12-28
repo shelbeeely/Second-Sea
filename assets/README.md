@@ -1,0 +1,29 @@
+# Prepared Second Sea assets
+
+From the repository root, use Python 3.9 or newer.
+
+```sh
+python3 assets/unpack.py
+export SECOND_SEA_LIGHTHOUSE=local-assets/coast.tri
+export SECOND_SEA_NEON=local-assets/neon.bin
+export SECOND_SEA_HAND=local-assets/reach.bin
+python3 -m director.trailer
+```
+
+The render workflow installs the production pack once before packaging workers. It excludes the compressed packs from worker transfers. Each job uses the same three environment settings. A local install keeps existing files. Use a fresh directory with `--out` to compare a clean unpack against local edits.
+
+- `production.tar.xz` contains the exterior tower, emissive sign kit, five hand poses, entrance OBJ and eight 960 × 540 RGB24 projector stills.
+- `center.rgb.xz` supplies the 768 × 1024 center advertisement.
+- `python3 assets/unpack.py --studies` also joins the four study parts and installs the editable Lighthouse-v3 layout, OBJ meshes, scene.json and source-ride.json, Motion tracks and Neon sources. These files stay off render workers. See [scene controls](../docs/LIGHTHOUSE.md).
+
+The installer verifies SHA-256 before extracting. Preserve local edits before updating. The original game map, raw model uploads and reference footage are excluded.
+
+## Underwater camera check
+
+The wide view uses the exterior swimmer at frames 108–251. It shares that opening with follow. The passenger view uses the first-person arms. Inspect frame 155 for body framing and 222 for the city after the swimmer passes. The Director raw camera uses the shared delivery offset of −1596 frames.
+
+```sh
+build/director build/trailer.json raw -1488 -1344 480 | ffmpeg -f rawvideo -pixel_format rgb24 -video_size 480x204 -framerate 24 -i - -pix_fmt yuv420p wide.mp4
+```
+
+Requires the built director and baked cache. This six-second review is silent.

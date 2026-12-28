@@ -33,6 +33,9 @@ concurrency:
   cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
 
 env:
+  SECOND_SEA_LIGHTHOUSE: local-assets/coast.tri
+  SECOND_SEA_NEON: local-assets/neon.bin
+  SECOND_SEA_HAND: local-assets/reach.bin
   SECOND_SEA_CUT: ${{ inputs.cut || 'extended' }}
   DEBIAN_FRONTEND: noninteractive
   QUALITY: ${{ inputs.quality || (github.event_name == 'pull_request' && 'proofs' || startsWith(github.event.head_commit.message, '[pixel24]') && 'pixel24' || startsWith(github.event.head_commit.message, '[pixel60]') && 'pixel60' || startsWith(github.event.head_commit.message, '[pixelvfr]') && 'pixelvfr' || 'fast') }}
@@ -92,6 +95,7 @@ jobs:
       - name: Bake simulations, clouds and soundtrack
         id: plan
         run: |
+          python3 assets/unpack.py
           python3 film.py bake
           make director ARCH=
           python3 director/trailer.py
@@ -106,7 +110,7 @@ jobs:
       # Everything but the solver output, packed with its timestamps so nothing is
       # rebuilt elsewhere. The clouds come along because the renderer draws them.
       - run: |
-          tar -cf /tmp/film.tar --exclude=./.git --exclude=./build/cache .
+          tar -cf /tmp/film.tar --exclude=./.git --exclude=./assets --exclude=./build/cache .
           tar -rf /tmp/film.tar ./build/cache/sky.bin
           mv /tmp/film.tar .
       - uses: actions/upload-artifact@v7
@@ -120,7 +124,7 @@ jobs:
       - name: Pack PixelVFR frame inputs
         if: env.QUALITY == 'pixelvfr'
         run: |
-          tar -cf /tmp/worker.tar --exclude=./.git --exclude=./build --exclude=./film.tar .
+          tar -cf /tmp/worker.tar --exclude=./.git --exclude=./assets --exclude=./build --exclude=./film.tar .
           tar -rf /tmp/worker.tar build/director build/trailer.json build/cache/sky.bin
           mv /tmp/worker.tar film.tar
       - uses: actions/upload-artifact@v7

@@ -9,12 +9,14 @@
 // decimetres, looking down -Z. Rotate that ray into the city below Jack.
 namespace Crash {
 inline void passenger(Builder& b,float t){
-    t*=.78f;  // Let the swimmer pass before the beacon takes over.
-    float a=.12f+.69f*t, roll=.72f*sinf(t*1.24f);
+    // Keep the swimmer inside the wide crop until he clears the view of the city.
+    const float exit=ss(3.25f,5.35f,t);
+    t*=.78f;
+    float a=.43f+.54f*t, roll=.72f*sinf(t*1.24f);
     b.Y={sinf(a),cosf(a),0};
     b.X={cosf(a)*cosf(roll),-sinf(a)*cosf(roll),sinf(roll)};
     b.Z=cross(b.X,b.Y);
-    b.O={-3+1.5f*t+16*ss(2,3.8f,t),1.1f*sinf(t*1.7f)-4*ss(2,3.8f,t),-14+4*ss(0,2,t)-6*ss(2.6f,4,t)};
+    b.O={-4+1.55f*t+28*exit,-.85f+.48f*sinf(t*1.7f)-5*exit,-27+7*ss(0,2,t)-4*exit};
     auto limb=[&](V p,V q,float r,float end){
         b.tube({p,q},r,end,12);b.ball(p,r,10);b.ball(q,end,10);
     };

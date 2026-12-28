@@ -91,7 +91,7 @@ build/director build/trailer.json raw FIRST END WIDTH > frames.rgb
 - Update section 0 of the checklist in the same commit. `[x]` needs evidence.
 - As of 2026-12-28 only `main` and `claude/dreamy-mccarthy-1pmfss` are current. All other branches are from
   22 to 24 December: `screens-*`, `original-cut`, `creative-direction-v2` and the rest. Do not build on them or merge them.
-- Commit no renders, no `build/`, no `local-assets/`, no footage or files taken from the games.
+- Only prepared render assets and editable scenes are approved for publication under `assets/`. Keep raw maps, original archives, reference footage, build outputs and unpacked local-assets out of Git.
 
 ## House style
 

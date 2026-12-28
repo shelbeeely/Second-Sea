@@ -31,7 +31,7 @@ class Glow(unittest.TestCase):
         early, broadside = render_raw([116, 155], 2).astype(float)
         # Green water on both sides of the silhouetted torso. The city
         # must still resolve as pools of light beyond the right shoulder.
-        chest = broadside[45:65, 233:269, 1]
+        chest = broadside[80:100, 241:274, 1]
         for water in (broadside[22:42, 147:199], broadside[140:166, 218:293]):
             self.assertGreater(water[..., 1].mean(), water[..., 0].mean() + 20)
             self.assertGreater(water[..., 1].mean(), chest.mean() + 15)

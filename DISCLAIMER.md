@@ -2,7 +2,7 @@
 
 **The Second Sea is an unofficial, non-profit fan work. It is not affiliated with or endorsed by 2K Games or Take-Two Interactive.**
 
-It is not sponsored or approved by them, by Irrational Games, or by anyone else connected with the games. BioShock and its names, characters and designs belong to their respective owners. No artwork, music, model, texture or other file from the games is included.
+It is not sponsored or approved by them, by Irrational Games, or by anyone else connected with the games. BioShock and its names, characters and designs belong to their respective owners. Prepared models, textures and stills derived from supplied game material are included in the asset packs. They remain the property of their respective owners.
 
 One figure in the film was made by somebody else. The figure of the statue in the city is the 3D model ["BioShock statue"](https://cults3d.com/en/3d-model/gadget/bioshock-statue) by JlJ, used under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). It was stood upright, scaled, shaded smoothly and lit, and given a plinth and a fan of light of our own. JlJ has nothing to do with this film and has not endorsed it.
 

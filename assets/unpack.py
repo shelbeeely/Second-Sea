@@ -1,0 +1,69 @@
+"""Install prepared files without replacing local edits. Run from the repo root."""
+
+import argparse
+import hashlib
+import lzma
+from pathlib import Path
+import shutil
+import tarfile
+import tempfile
+
+root = Path(__file__).resolve().parent
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument(
+    "--studies", action="store_true", help="also unpack editable scenes"
+)
+parser.add_argument("--out", type=Path, default=root.parent / "local-assets")
+args = parser.parse_args()
+checks = {
+    Path(name).name: digest
+    for digest, name in (
+        line.split() for line in (root / "SHA256SUMS").read_text().splitlines()
+    )
+}
+
+
+def checked(name):
+    data = (root / name).read_bytes()
+    if hashlib.sha256(data).hexdigest() != checks[name]:
+        raise ValueError(f"Failed checksum for {name}")
+    return data
+
+
+def unpack(names, folder):
+    import io
+
+    archive = io.BytesIO(b"".join(checked(name) for name in names))
+    with tarfile.open(fileobj=archive, mode="r:xz") as f:
+        for item in f:
+            if item.isdir():
+                continue
+            if (
+                not item.isfile()
+                or Path(item.name).is_absolute()
+                or ".." in Path(item.name).parts
+            ):
+                raise ValueError(item.name)
+            path = folder / item.name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            with f.extractfile(item) as source, path.open("xb") as target:
+                shutil.copyfileobj(source, target)
+
+
+with tempfile.TemporaryDirectory() as tmp:
+    stage = Path(tmp)
+    unpack(["production.tar.xz"], stage)
+    (stage / "center.rgb").write_bytes(lzma.decompress(checked("center.rgb.xz")))
+    if args.studies:
+        unpack(sorted(name for name in checks if name.startswith("studies.")), stage)
+    files = [p for p in stage.rglob("*") if p.is_file()]
+    for path in files:
+        target = args.out / path.relative_to(stage)
+        if not target.resolve().is_relative_to(args.out.resolve()):
+            raise ValueError(target)
+        if target.exists():
+            continue
+        target.parent.mkdir(parents=True, exist_ok=True)
+        with path.open("rb") as source, target.open("xb") as dest:
+            shutil.copyfileobj(source, dest)
+    print(f"Prepared {len(files)} paths in {args.out}, retaining existing files")

@@ -30,7 +30,7 @@ The 106 points in `routeGuide` are in director coordinates, from the centers of 
 
 ## Surface lighthouse in the film
 
-The production ray tracer accepts a private coast mesh for the surface shots. From the checkout root with the project requirements installed, use a fresh destination.
+The production ray tracer accepts a prepared coast mesh for the surface shots. From the checkout root with the project requirements installed, use a fresh destination.
 
 ```sh
 python -m director.coast local-assets/0-Lighthouse.bsm local-assets/coast.tri
@@ -39,7 +39,7 @@ build/renderer build/cache 960 324 420 456 > build/coast.rgb
 ffmpeg -f rawvideo -pixel_format rgb24 -video_size 960x408 -i build/coast.rgb build/coast-%02d.png
 ```
 
-The last two commands require a built renderer and baked caches. With the prepared coast.tri, skip the Python step. Set the environment variable before starting a renderer or director process. Unset it to use the procedural tower. Keep the same setting on every render worker. Public CI has no private mesh.
+The last two commands require a built renderer and baked caches. With the prepared coast.tri, skip the Python step. Set the environment variable before starting a renderer or director process. Unset it to use the procedural tower. Keep the same setting on every render worker. Render workers load the prepared mesh.
 
 The 142/56 exporter places 65 exterior components using the map transforms. It keeps the wings, halo and stair assembly and removes the solid globe by connected component. The working lens, lamp cage, submerged lock and foundation stay in the renderer. A uniform fit places the globe at the film origin and the water surface at −368. This is a film scale estimate. The assembly faces the wing span toward the opening camera. The stairs face sideways relative to the statue.
 
@@ -60,7 +60,7 @@ The five known wrappers yield 13 clips. The decoder removes overlapping spline b
 
 The inspection scene uses the BatPath origin, reference translation and yaw, and a provisional 65 degree lens. BathyPath_Full has 6,001 samples over approximately 200 seconds including the end hold. Review the rings at 124, 126 and 132 seconds. All film cameras retain their shared edit.
 
-## Private neon kit
+## Prepared neon kit
 
 Unpack Rapture-Neon-Assets.zip and point the compiler at the directory containing bindings.json. It requires NumPy and FFmpeg. Skip compilation if using the prepared neon.bin.
 
@@ -85,7 +85,7 @@ blender -b --python-exit-code 1 -P director/reach.py -- local-assets/Do_Hand_Det
 export SECOND_SEA_HAND="$PWD/local-assets/reach.bin"
 ```
 
-With a prepared cache, only the export is needed. Set it before starting each worker. Unset it to use the procedural hands. Keep both files private. Check finger separation against the fire at frames 44 and 73, then the underwater silhouette at 155.
+With a prepared cache, only the export is needed. Set it before starting each worker. Unset it to use the procedural hands. Keep the original GLB private. Check finger separation against the fire at frames 44 and 73, then the underwater silhouette at 155.
 
 ## Underwater reveal and wide storm
 
@@ -100,4 +100,4 @@ The December 28 edit uses the supplied 3840 × 2160 underwater clip for the appe
 
 The opening has no whale insert, iris reflection, beacon close-up or transition flash. The three offscreen notes and thunder remain on their existing cues. No soundtrack, boarding, ascent or duration changes. The reference comparison pairs similar actions, so the two columns use different timestamps. The swimmer still uses a simplified body and the skyline needs more irregular building heights.
 
-To review locally, render frames 108 through 251 and 252 through 359 with the same settings. Inspect the last submerged frame beside the first surface frame. The Director match preset uses the same crash sequence and enables its free camera for the surface. Keep the optional hand and lighthouse caches private.
+To review locally, render frames 108 through 251 and 252 through 359 with the same settings. Inspect the last submerged frame beside the first surface frame. The Director match preset uses the same crash sequence and enables its free camera for the surface. The prepared caches are in the production pack.

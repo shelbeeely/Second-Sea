@@ -92,6 +92,15 @@ Add a row with:
 - The place names, the four inscriptions and the station also come from the games, at the owner's request.
 - The names SIR PRIZE and FLEET HALL, and possibly the other two, also occur in BioShock. The owner asked for them. No sign artwork, logo or typeface from the game is copied, but the names themselves could still be objected to.
 - Do not redistribute user-supplied model files unless the user confirms rights and intended distribution.
-- Do not add ripped game assets, copyrighted soundtrack recordings, film footage, commercial fonts or unlicensed samples.
+- Only publish the approved prepared assets and editable scenes. Exclude full game packages, raw source archives, reference footage and soundtrack recordings.
 - The Abyssal Deco Synth page is a reference for design ideas; its source code and audio are not automatically reusable.
 - Keep procedural assets original and document the code path that creates each one.
+
+## Published inputs for the December 28 wide pass
+
+The owner approved publication of prepared render assets and editable scenes only. This supersedes earlier private-cache notes for these packs. See [installation and file inventory](../assets/README.md).
+
+- The Lighthouse base map supplied the exterior coast, editable static layout, neon geometry, texture atlases and 13 animation tracks. The package itself remains excluded.
+- The supplied XR hand contributed five poses. The separate static hand FBX was evaluated and omitted. The swimmer body remains procedural.
+- The projector uses eight prepared stills from the supplied gameplay. The center panel uses the supplied Mind over Matter image. The entrance uses the prepared INTO_CITY OBJ.
+- The render does not load the source motion study automatically. It preserves the shared timeline. Source material retains its original ownership.
