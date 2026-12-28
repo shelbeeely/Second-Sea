@@ -1,5 +1,6 @@
 #pragma once
 #include "plate.h"
+#include "slick.h"
 
 // The first two clock pieces share a cut at 4.5 s. Camera space is in
 // decimetres, looking down -Z. Rotate that ray into the city below Jack.
@@ -112,17 +113,23 @@ inline void draw(Plate& p,bool below,float t){
             float wave=.82f*field.f(x*.74f+t*68,y*4-t*102)+.18f*tanhf(swell*.26f);
             float horizon=.028f*wave+.008f*sinf(11*u+t);
             bool sea=v<horizon;
-            float height=sea?(horizon-v)*.44f+.095f*wave:v-horizon;
+            float height=sea?fabsf((horizon-v)*.52f+.135f*wave):v-horizon;
             float q=u+(sea?.092f*wave:0);
-            float f=field.f(q*430+t*25,height*360-t*155);
-            float fuel=ss(-.23f,.21f,field.n(q*7+1.3f+height*4+f*.25f,1.4f+t*.18f+height*6)+.12f)*(.98f-.87f*bell((q-.45f)*9));
-            float plume=(fuel-.18f)*(.076f+.165f*f+.045f*field.n(q*90,height*46-t*12))-height;
-            V sky=V{.035f,.051f,.082f}*(.8f+.75f*f)*(.38f+bell((q+.44f)*6));
-            col=sea?sky*(.35f+.32f*wave):sky;
+            float f=field.f(q*590-t*42,height*510-t*178);
+            float eddy=field.f(q*285+37,height*300-t*122);
+            float curl=field.f(q*2300-t*117,height*1720-t*612);
+            float warp=.049f*ss(0,.065f,height);
+            P gas=slick().sample(q+warp*(eddy+.17f*curl),height+warp*(f+.32f*curl),t);
+            float heat=gas.x*max(0.f,1+.51f*f+.34f*eddy+.45f*curl);
+            float smoke=1-expf(-5*gas.y*max(0.f,1+.95f*eddy+.55f*f+.27f*curl));
+            V sky=V{.046f,.065f,.103f}*(.88f+.48f*eddy)*(.44f+bell((q+.44f)*6));
+            col=sea?sky*(.36f+.35f*wave):sky;
             if(sea && h.t>10/max(.001f,-d.y))solid=false;
             if(solid)col={};
-            V flame=V{2,.32f,.024f}*ss(-.021f,.014f,plume)+V{5,3,.48f}*ss(.024f,.089f,plume);
-            col+=(flame+V{.65f,.12f,.016f}*(fuel*bell(height*13)*(.72f+.65f*f)))*(sea?.42f*ss(-.32f,.45f,wave):1.f);
+            V flame=V{2.05f,.27f,.014f}*ss(.18f,.44f,heat)+V{4,2.6f,.42f}*ss(.44f,.92f,heat);
+            V soot=V{.006f,.005f,.007f}+V{.43f,.084f,.019f}*(heat*(.85f+.45f*f));
+            V lit=mix(col,soot,smoke)+flame;
+            col=sea?mix(col,lit,.36f*ss(-.23f,.53f,wave)):lit;
         }
         if(solid){
             auto& k=m.skin[h.tri];
@@ -135,6 +142,18 @@ inline void draw(Plate& p,bool below,float t){
         }
         out=col;
     });
+    if(!below){
+        // Short-lived sparks rise with the hot cores and drift downwind.
+        RNG r{412};
+        for(int i=0;i<440;i++){
+            float u=r(-.87f,.87f),life=r(.36f,1.55f),age=fract(t/life+r());
+            float energy=slick().sample(u,.024f,max(0.f,t-age*life)).x;
+            float rise=r(45,315)*energy;
+            P at={960+1120*u+age*age*89+14*sinf(7*age+i),394+bob-rise*age*(1.5f-.5f*age)};
+            float light=energy*energy*ss(0,.15f,age)*ss(1,.55f,age);
+            p.line(at,at+P{-1,2.5f},1.65f,V{4,1,.15f},light,true);
+        }
+    }
     if(below){
         // Scatter bright distant windows into their surroundings before adding bubbles.
         Pyramid scatter;

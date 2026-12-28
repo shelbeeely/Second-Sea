@@ -17,6 +17,15 @@ class Glow(unittest.TestCase):
             self.assertGreater(green[70:110].mean(), green[:25].mean() + 25)
         self.assertGreater(np.abs(surface - later).mean(), 10)
 
+    def test_slick_can_be_rendered_in_parts(self):
+        ids = [0, 31, 60, 61, 62, 63, 107]
+        frames = render_raw(ids, 1, 320)
+        np.testing.assert_array_equal(frames, render_raw(ids[::-1], 4, 320)[::-1])
+        # Smoke moves above the fuel while local flicker stays local.
+        smoke = frames[1:, :36].astype(float)
+        self.assertGreater(np.abs(smoke[0] - smoke[-1]).mean(), 3)
+        self.assertLess(np.abs(np.diff(frames[2:6].mean(axis=(1, 2, 3)))).max(), 1.5)
+
     def test_jack_over_the_city(self):
         early, broadside = render_raw([149, 185], 2).astype(float)
         # Green water on both sides of the silhouetted torso. The city
