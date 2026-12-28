@@ -28,7 +28,7 @@ On `main` and on the working branch `claude/dreamy-mccarthy-1pmfss`.
 - [x] The whale's far flipper hung loose under her belly at 0:04. It is attached now, looked at in stills
 - [~] **"Would you kindly" under the title**, from the owner's own animation. It begins when the sign is wholly out of the water and still, and stands above the waves with it. To do: the owner's word on it in motion
 - [x] [AGENTS.md](../AGENTS.md) and `.claude/CLAUDE.md`: one set of rules for all coding agents
-- [x] A complete fast run on `main` with all of this: [run 52225934171](https://github.com/shelbeeely/Second-Sea/actions/runs/52225934171) of `38aaee2`, all 36 parts and all tests, 50 minutes. 4,279 frames, stereo and 5.1, −16.0 LUFS, peak −1.5 dBFS. No jump between frames but the two cuts, the flash from eye to lamp and the lightning. Sent to the owner
+- [x] A complete fast run on `main` with all of this: [run 52225934171](https://github.com/shelbeeely/Second-Sea/actions/runs/52225934171) of `38aaee2`, all 36 parts and all tests, 56 minutes. 4,279 frames, stereo and 5.1, −16.0 LUFS, peak −1.5 dBFS. No jump between frames but the two cuts, the flash from eye to lamp and the lightning. Sent to the owner
 
 ### City reconstruction
 
