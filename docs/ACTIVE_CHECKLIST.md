@@ -15,7 +15,7 @@ Kept current with every push. `[x]` is done and tested, `[~]` is begun, `[ ]` is
 
 On `main` and on the working branch `claude/dreamy-mccarthy-1pmfss`.
 
-- [~] **One version, one length** (owner's request of 2026-12-28). The film opens on the whale, her eye and the lamp shot, and the storm sea runs on without a cut into the full wait of 71 seconds, the ride and the lift: 4,279 frames. The 63-second edit and the separate passenger cut are gone, and so is the bottle, in picture, sound, code and tests. The sea, the sky and the weather keep their pace while the lens dwells. The score has the wait in it, and picture and sound go out together. The joins at 0:21 and 1:32 and the sea that goes round are tested. To do: a complete fast run on `main`, and the owner's word on it
+- [~] **One version, one length** (owner's request of 2026-12-28). The film opens on the whale, her eye and the lamp shot, and the storm sea runs on without a cut into the full wait of 71 seconds, the ride and the lift: 4,279 frames. The 63-second edit and the separate passenger cut are gone, and so is the bottle, in picture, sound, code and tests. The sea, the sky and the weather keep their pace while the lens dwells. The score has the wait in it, and picture and sound go out together. The joins at 0:21 and 1:32 and the sea that goes round are tested. To do: the owner's word on it
 - [~] **One lighthouse, one shot at 0:15.** The close-up of the lamp is now the start of the storm shot: same tower, light, sea and weather, and the lens draws back without a cut. The change from frame to frame at the old cut fell from about 140 to 3.8. Joins and camera tests pass. The lightning tests pass, and the thin line at the bottom edge near frame 324 was only the hull of a trawler. It is in the one film now. To do: the owner's word on it
 - [x] **A giant squid in place of the loose tentacle.** It comes up out of the dark, takes hold of the bathysphere, lets go and swirls away downward. Looked at in stills. [descent.cpp](../tests/descent.cpp) checks that it never goes through the hull, never jumps, and is far off in the haze when it is last drawn
 - [x] **Whales after the owner's three pictures.** She glides large over the lit city, 450 pixels long instead of 206, close to the lens and so still true to scale, with a pale grooved belly, light flippers and light on the edge. Looked at in stills. Size and speed are checked in [blocking.cpp](../tests/blocking.cpp)
@@ -28,7 +28,7 @@ On `main` and on the working branch `claude/dreamy-mccarthy-1pmfss`.
 - [x] The whale's far flipper hung loose under her belly at 0:04. It is attached now, looked at in stills
 - [~] **"Would you kindly" under the title**, from the owner's own animation. It begins when the sign is wholly out of the water and still, and stands above the waves with it. To do: the owner's word on it in motion
 - [x] [AGENTS.md](../AGENTS.md) and `.claude/CLAUDE.md`: one set of rules for all coding agents
-- [ ] A complete fast run on `main` with all of this
+- [x] A complete fast run on `main` with all of this: [run 52225934171](https://github.com/shelbeeely/Second-Sea/actions/runs/52225934171) of `38aaee2`, all 36 parts and all tests, 50 minutes. 4,279 frames, stereo and 5.1, −16.0 LUFS, peak −1.5 dBFS. No jump between frames but the two cuts, the flash from eye to lamp and the lightning. Sent to the owner
 
 ### City reconstruction
 
