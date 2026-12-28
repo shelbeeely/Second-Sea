@@ -72,7 +72,7 @@ void Plate::sky(){
         out=mix(out,mist*mix(V{.66f,.70f,.66f},V{.62f,.55f,.56f},c.gale)*(.46f+.31f*scatter),fog);
         out*=clamp(1+f*.18f+g*.21f,.54f,1.45f);
         if(c.gale>0)out*=mix(1.f,.77f+.32f*bell((v-725)/400),c.gale);
-        if(c.gale>0)out=mix(out,gloom(v,a,d/max(260.f,band),x,now<0?1.f:.35f+.85f*bell((x-heart.x)/420))+moon*(1-.5f*fog),ss(0,.6f,c.gale));
+        if(c.gale>0)out=mix(out,gloom(v,a,d/max(260.f,band),x,now<0?1.f:.18f+1.02f*bell((x-heart.x)/400))+moon*(1-.5f*fog),ss(0,.6f,c.gale));
         if(c.day>0){
             // A winter day out here: bleak cloud of silver and grey, one bank under another, and the sun
             // behind it. Through the gaps its light comes down slantwise, now in one place and now in another.

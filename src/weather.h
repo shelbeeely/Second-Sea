@@ -36,3 +36,12 @@ void Plate::rain(){
         }
     }
 }
+// The rain of the painting, driven by the wind, from drops at the lens to a veil far off. Down to `floor`, the water line.
+void Plate::driven(float t,float flash,P lamp,float floor){
+    const float seen=1+2.2f*flash;RNG r{901};
+    for(int i=0;i<2600;i++){
+        const float z=1/mix(1.f,.09f,sqrtf(r())),fall=fract(r()+t*(1.9f+.5f*r())/z*1.6f),x=r(-100,WIDTH+500)-fall*430,y=-90+fall*(HEIGHT+180);
+        const float length=115/z,light=.016f+.10f*bell((x-lamp.x)/330)*bell((y-lamp.y)/330)+.022f*bell((x-lamp.x+80)/420);
+        if(y<floor)line({x,y},{x-.46f*length,y+length},.7f+.9f/z,V{.80f,.84f,.88f}*(light*seen),1,true,.6f);
+    }
+}

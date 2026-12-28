@@ -51,8 +51,8 @@ MACHINES, WORTHWHILE = 18, 240          # machines at a time, and core-seconds t
 # Seconds a frame takes at 1280 pixels on the machines of GitHub Actions, up to each of these frames.
 # From 1030 on as measured in run 52205861770. Before that timed on another machine and scaled to it.
 # The opening stands in the storm sea with the lighthouse, timed on another machine. The lamp close by (234 to 330) is as dear as the city.
-MEASURED = ((108, 10), (234, 2), (252, 16.5), (330, 12), (504, 3.4), (620, 4.2), (800, 5.4), (1030, 6.8),
-            (1362, 9.1), (1863, 8), (2075, 11), (2440, 12.7), (2652, 8.2), (2885, 13.9), (3278, 11.7), (3439, 8.6),
+MEASURED = ((108, 20), (234, 2), (252, 16.5), (330, 12), (400, 6), (620, 11.4), (800, 11.8), (1030, 12),
+            (1362, 12), (1863, 12.3), (2075, 12), (2440, 12.7), (2652, 8.2), (2885, 13.9), (3278, 11.7), (3439, 8.6),
             (3899, 13.2), (4030, 17.3), (4156, 18.9), (4279, 14.2))
 
 

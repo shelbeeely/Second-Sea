@@ -15,7 +15,7 @@ The film stays fully computed: no footage, no textures, no image generator. Ever
 | [5. Volumetric clouds, fog and underwater scattering](#5-volumetric-clouds-fog-and-underwater-scattering) | Clouds computed once in depth; haze and glow in the water along each ray | Open |
 | [6. High-resolution fluid and ocean simulations](#6-high-resolution-fluid-and-ocean-simulations) | One wave field of 256 × 256 points; spray and splashes are drawn | Open |
 | [7. Real-time browser rendering](#7-real-time-browser-rendering) | Offline CPU renderer and prerecorded browser inspector | Open |
-| [8. Subsurface scattering](#8-subsurface-scattering) | Skin, waves and leaves are lit on their surface only | First version behind `--new scatter` |
+| [8. Subsurface scattering](#8-subsurface-scattering) | Skin, waves and leaves are lit on their surface only | In the film |
 | [9. A graphics card for the film itself](#9-a-graphics-card-for-the-film-itself) | Everything runs on processors | Open, the owner decided: not yet |
 
 The order is on purpose. Smooth edges and motion help every later step and are nearly there. Light transport comes before bounced light, because the second builds on the first. The sea comes last among the six image-quality improvements, because a finer one only shows once light and reflections can do something with it.
@@ -97,8 +97,8 @@ The order is on purpose. Smooth edges and motion help every later step and are n
 ## 8. Subsurface scattering
 
 - **Today:** a surface is lit where the light falls on it, and nowhere else.
-- **First version:** `--new scatter` (`src/scatter.h`). In the whale's skin red light spreads farthest, blue the least. Light that enters the back of a wave comes out of its face, beaten water turns turquoise, and leaves of weed glow with what stands behind them. Without the option every picture stays exactly as it was.
-- **Next:** make the sea cheaper, which takes about two fifths longer with it, then compare both in motion.
+- **In the film since 2026-12-28** (`src/scatter.h`; `--plain scatter` leaves it out). In the whale's skin red light spreads farthest, blue the least. Light that enters the back of a wave comes out of its face, beaten water turns turquoise, and leaves of weed glow with what stands behind them. Fire and lightning shine through the crests, and Jack's hand glows red at its edges.
+- **Next:** the same skin for the whales of the ride, which the director draws by its own way.
 - **Done when:** the owner prefers it in every scene, and the everyday render stays fast.
 
 ## 9. A graphics card for the film itself

@@ -228,7 +228,7 @@ struct Plate : Canvas {
         squall=stormlight(c.beat);
         if(c.shot==6&&c.t>=36)for(const Fork& f:WILD)squall=max(squall,.30f*f.power*burns(f,c.now));
         if(caustics)net.build(c.now*.9f);
-        if(c.size>0){cam=c.view();toss(mix(.42f,1.1f,c.gale));}
+        if(c.size>0){cam=c.view();toss(mix(.42f,1.8f,c.gale));}
         if(c.shot==6)day=mix(1.f,.26f,ss(36.6f,39,c.t)*ss(56.5f,52,c.t));
         stage();
     }
@@ -281,6 +281,7 @@ struct Plate : Canvas {
     void birds();
     void whale(Whale w);
     void water();
+    void driven(float t,float flash,P lamp,float floor);
     void rain();void spray();
     void abyss();
     void addSkyline(Scene& streets)const;

@@ -2,9 +2,9 @@
 #include "core.h"
 // Light that goes into a thing and comes out of it somewhere else: out of skin, through the
 // crest of a wave, through a leaf. Goal 8 of docs/ROADMAP.md, asked for by the owner on
-// 2026-12-28. Off until its light is right: `--new scatter` draws with it, `--plain scatter` without.
+// 2026-12-28 and in the film for every camera since. `--plain scatter` leaves it out, to compare.
 struct Scatter {
-    static inline bool on=false;
+    static inline bool on=true;
 
     // Skin. Light spreads in it and comes out round about, red the furthest, as in Burley's
     // "normalized diffusion": what leaves at a distance r is (exp(-r/d)+exp(-r/3d))/(8 pi d r).
@@ -50,7 +50,7 @@ struct Scatter {
     }
 
     // Flesh against the light: what comes through so many decimetres of it. A finger glows red at its edges.
-    static V flesh(float thick){return {expf(-thick/.100f),expf(-thick/.026f),expf(-thick/.016f)};}
+    static V flesh(float thick){return {expf(-thick/.150f),expf(-thick/.045f),expf(-thick/.028f)};}
 
     // Sea water, for each metre: what it swallows of red, green and blue light, and what it turns
     // aside, nearly all of it only a little. The order of the tables for open ocean, with the

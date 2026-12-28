@@ -95,7 +95,9 @@ ROLLS = [(2.4, 3.2, .034, 0), (.9, 3.0, .048, .15), (.05, 5.4, .082, 0),
 
 # The bolts that stand behind the tower through the wide shot, by the time that really passes, and how bright. `WILD` in
 # src/storm.h has the same ones. In the opening there are three, counted from its first frame: `FORKS` in src/crash.h.
-WILD = [(47.2, .75), (61.5, .55), (74.1, .85), (88.6, .6), (101.3, .8), (113.9, .6), (126.4, .85), (138.2, .6), (151.7, .8), (163.5, .6)]
+WILD = [(44.6, 0.8), (50.4, 0.6), (56.9, 0.7), (63.7, 0.9), (71.3, 0.9), (77, 0.7), (84.1, 0.8), (89.8, 0.6),
+        (96.6, 0.9), (102.5, 0.6), (108.8, 0.7), (116.8, 0.6), (124.3, 0.6), (132, 0.7), (139, 0.6), (146.9, 0.6),
+        (154.4, 0.7), (161.7, 0.8)]
 FORKS = [(.80, .55), (1.85, 1), (3.05, .85)]
 
 # Start, bass, voicing, level. D minor with the third withheld until the

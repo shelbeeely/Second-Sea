@@ -49,6 +49,7 @@ void Plate::water(){
         }
         return sum*.557f;                                             // it spreads as it leaves the water
     };
+    V inner;bool lit_=false;
     auto sample=[&](int i,int j,int pass,float& at_)->V{
         float x=(i+fract(.7548777f*(pass+.5f)))*px,y=(j+(pass+.5f)/spp)*px,v=low?y-level:max(.30f,y-level);
         V ray=cam.right*((x-960)/F)+V{0,-v/F,0}+cam.fwd;
@@ -131,17 +132,23 @@ void Plate::water(){
         }
         // Body colour, with light carried through thin crests.
         V body=mix(V{.0030f,.0105f,.0150f},V{.0085f,.0360f,.0400f},ss(-9,15,W.h));
-        if(!Scatter::on||depth>5200)body+=V{.012f,.058f,.055f}*(ss(3,16,W.h)*ss(.0f,.30f,W.x*cam.fwd.x+W.z*cam.fwd.z));
-        else{
+        // The light of the sky in a thin crest, from all sides, is there either way.
+        body+=V{.012f,.058f,.055f}*(ss(3,16,W.h)*ss(.0f,.30f,W.x*cam.fwd.x+W.z*cam.fwd.z));
+        if(pass==0)lit_=false;
+        if(Scatter::on&&depth<=5200){
+            // It changes little across a pixel, and it is dear: the first sample works it out for all three.
+            if(!lit_){inner={};lit_=true;
             const float d2=dot(p,p);
-            body+=through(p,n,norm(ray),p*(-1/sqrtf(d2)),V{1,.54f,.19f}*(c.power*facing*230000/(d2+130000)),side);
-            for(const Ember& e:embers){const V q=e.at-p;const float r2=dot(q,q);body+=through(p,n,norm(ray),q/sqrtf(r2),e.light*(90000/(r2+20000)),side);}
-            if(sunlight>0)body+=through(p,n,norm(ray),sunDir,V{.80f,.92f,1}*(.15f*sunlight),side);
-            if(strike.y>0)body+=through(p,n,norm(ray),strike,V{.62f,.80f,1}*(2.6f*squall),side);
+            inner+=through(p,n,norm(ray),p*(-1/sqrtf(d2)),V{1,.54f,.19f}*(c.power*facing*230000/(d2+130000)),side);
+            for(const Ember& e:embers){const V q=e.at-p;const float r2=dot(q,q);inner+=through(p,n,norm(ray),q/sqrtf(r2),e.light*(90000/(r2+20000)),side);}
+            if(sunlight>0)inner+=through(p,n,norm(ray),sunDir,V{.80f,.92f,1}*(.15f*sunlight),side);
+            if(strike.y>0)inner+=through(p,n,norm(ray),strike,V{.80f,.76f,1}*(9.f*squall),side);
+            }
+            body+=inner;
         }
         if(c.day>0)body=mix(body,V{.010f,.058f,.060f}+V{.020f,.120f,.105f}*ss(-6,14,W.h),.62f*c.day);         // rough, green-blue
         // Close under the lens one looks into it, and there is a city down there.
-        if(c.shot==6&&v>70)body+=V{.012f,.160f,.098f}*(ss(1.f,Cut::STAYS,c.gale)*c.city*ss(70,240,v)*(.45f+.55f*expf(-sq((x-1180)/760)))*(.75f+.7f*ss(-9,15,W.h)));
+        if(c.shot==6&&v>70)body+=V{.012f,.160f,.098f}*(ss(36.2f,38.2f,c.t)*c.city*ss(70,240,v)*(.45f+.55f*expf(-sq((x-1180)/760)))*(.75f+.7f*ss(-9,15,W.h)));
         V out=body*(1-fresnel)+sky*fresnel;
         // Analytic glitter for the lamp and the sun.
         auto glitter=[&](V to){

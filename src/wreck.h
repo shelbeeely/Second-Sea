@@ -71,6 +71,6 @@ void Plate::kindled(){
     if(c.shot!=6)return;
     for(const auto& f:Wreck::FIELDS){
         V at=Wreck::at(f.right,f.behind);at.y+=30+ocean.height({at.x,at.z},120);
-        embers.push_back({at,V{1.f,.42f,.10f}*(1.6f*mix(1.f,.55f,ss(-70,60,c.ride)))});
+        embers.push_back({at,V{1.f,.42f,.10f}*(40.f*mix(1.f,.55f,ss(-70,60,c.ride)))});
     }
 }

@@ -44,6 +44,9 @@ void Plate::stage(){
         rig.zenith=mix(V{.018f,.040f,.066f},V{.040f,.072f,.094f},g);rig.skyline=mix(V{.080f,.150f,.190f},V{.120f,.180f,.205f},g);
         rig.ground=mix(V{.010f,.026f,.036f},V{.014f,.030f,.038f},g);rig.thin=1/mix(11000.f,7600.f,g);
         rig.key=mix(rig.key,V{.80f,.80f,.74f}*(1.35f+2.2f*squall),.75f*c.day);rig.zenith=mix(rig.zenith,V{.15f,.17f,.185f},.75f*c.day);rig.skyline=mix(rig.skyline,V{.21f,.235f,.25f},.75f*c.day);
+        // In the storm the tower stands black against the light, as in the painting; not the lamp close up.
+        const float black=g*ss(5.f,1.8f,c.size);
+        rig.key*=mix(1.f,.07f,black);rig.skyline*=mix(1.f,.28f,black);rig.zenith*=mix(1.f,.25f,black);rig.thin*=mix(1.f,.25f,black);
         if(c.opens&&squall>0){
             // For a moment the strike is the key light: behind her on the left, behind her on
             // the right, then on her left wing. It changes places only while none burns.
@@ -119,7 +122,7 @@ void Plate::mist(){
     box(0,foot-430*k,WIDTH,min(c.line+4,foot+150*k),[&](V& p,float x,float y){
         const float up=(foot-y)/k,wx=(x-c.lamp.x)/k;
         const float bank=.5f+.62f*field.f(wx*.55f-c.now*9,up*1.2f+c.now*1.5f)+.34f*field.f(wx*1.7f-c.now*17+90,up*3.1f);
-        const float lie=up>0?expf(-up/(70+190*clamp(bank)))*ss(430,250,up):ss(-150,0,up);
+        const float lie=up>0?expf(-up/((70+190*clamp(bank))*mix(1.f,.42f,c.gale)))*ss(430,250,up):ss(-150,0,up);
         const float a=thick*ss(.18f,.95f,bank)*lie;
         // The lamp and the windows light it from inside.
         p=mix(p,light+V{.20f,.10f,.035f}*(c.power*.35f*expf(-sq(wx/150))*ss(520,200,abs(up-368))),a);
@@ -234,7 +237,7 @@ void Plate::shaft(bool front){
     const float open=.19f,strong=1.9f+1.1f*c.day;               // the owner's poster: broad fans. By day it takes more to be seen
     float limit=c.shot==6?min(c.horizon+4,c.line):c.horizon+4;
     // Its notes are for the lens: they light the glass, and the beam beside it stays as it is.
-    const float power=c.power-(c.opens?1.6f*c.flash:0);
+    const float power=(c.power-(c.opens?1.6f*c.flash:0))*mix(1.f,.5f,c.gale*ss(5.f,1.8f,k));
     // From afar it ends at the horizon. Close by, it is in front of the sea as well.
     const float below=ss(.2f,2.f,logf(k));
     box(0,0,WIDTH,below>0?min(float(HEIGHT),c.line):limit,[&](V& out,float x,float y){
@@ -269,6 +272,9 @@ void Plate::glare(){
     }
     const float a=c.power*(.45f+1.5f*on)*(1-close);
     glow(o,30*k,30*k,V{1,.72f,.38f}*(1.6f*a));
+    // White in the rain, with a pale halo.
+    const float w=c.gale*(1-close);
+    glow(o,14*k,20*k,V{3.2f,2.7f,1.9f}*w);glow(o,78*k,72*k,V{.30f,.26f,.19f}*w);glow(o+P{-26*k,39*k},215*k,196*k,V{.060f,.055f,.044f}*w);
     glow(o,150*k,120*k,V{1,.52f,.19f}*(.17f*a));
     glow(o,520*k,330*k,V{1,.52f,.22f}*(.022f*a));
     glow(o,760*k,5*k,V{1,.72f,.44f}*(.10f*a));

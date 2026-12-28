@@ -76,7 +76,7 @@ build/renderer build/cache WIDTH [OPTIONS] FRAME [FRAME ...]
 
 | Option | What it does |
 |---|---|
-| `--new scatter` | Light that goes into skin, waves and leaves and comes out elsewhere. Being tried out: see the [roadmap](docs/ROADMAP.md#8-subsurface-scattering) |
+| `--plain scatter` | Without the light that goes into skin, waves and leaves and comes out elsewhere, to compare: see the [roadmap](docs/ROADMAP.md) |
 | `--shape pixel` | The frame of the Pixel 10, 2.2444:1. The view opens by about 2.4% at the top and at the bottom, round the same centre |
 
 The [renderer](src/main.cpp) accepts 24 fps and one shutter sample. Higher rates, multiple shutter samples, `--grade` and `--light` are reserved and currently return an error. Pixel60 and [PixelVFR](docs/DELIVERY.md#pixelvfr) use the [director](director/main.cpp) to render native 60 fps or scheduled 24/60/120 fps pictures. [Pixel encoding](pixel.py) converts them to HDR10 at the supplied frame rate.
