@@ -22,7 +22,7 @@ The order is on purpose. Smooth edges and motion help every later step and are n
 
 ## 1. Supersampled antialiasing
 
-- **Today:** traced buildings take 5 or 6 samples a pixel, the sea and the bottle 3, the title sign 2 to 4.
+- **Today:** traced buildings take 5 or 6 samples a pixel, the sea 3, the title sign 2 to 4.
 - **In progress:** the Pixel 10 version is shown at 2424 × 1080. At 24 pictures a second it is drawn at 4848 × 2160, four drawn pixels for each one shown. At 60 it is drawn at 3636 × 1620, a little over two, to keep the render short.
 - **Later:** spend samples where they are needed. Edges, glitter on the water and thin neon get more, smooth water and sky fewer. The same for the TV, drawn larger than 4K.
 - **Done when:** masts, railings and neon stay calm while the camera moves, at the size each version is delivered in.
@@ -36,7 +36,7 @@ The order is on purpose. Smooth edges and motion help every later step and are n
 
 ## 3. Physically accurate light transport and reflections
 
-- **Today** — [Director reflections](DIRECTOR.md#match-cut-and-reflections) trace the local scene on metal, glass and glossy surfaces. The film defaults to the original shading. The bottle retains its refractive walls.
+- **Today** — [Director reflections](DIRECTOR.md#match-cut-and-reflections) trace the local scene on metal, glass and glossy surfaces. The film defaults to the original shading.
 - **Next**
   1. Compare the single bounce against a multi-bounce reference on glass and water.
   2. One measured model for every material (microfacets with real values for bronze, brass, basalt and glass), so that nothing gives back more light than it receives.
@@ -49,7 +49,7 @@ The order is on purpose. Smooth edges and motion help every later step and are n
 - **Next:**
   1. One bounce of indirect light, first in the lock and the station, where warm brass should colour the walls.
   2. More bounces with a filter that cleans the noise without smearing detail or flickering.
-  3. Caustics from the film's own sea, and from the glass of the bottle and the lamp's lens.
+  3. Caustics from the film's own sea, and from the lamp's lens.
 - **Done when:** the lock is lit by its lamps alone, without added ambient light, and the light on the sea floor moves with the waves above it.
 - **Cost:** the largest of the six. It needs the filter from step 2 before it can be used in a whole film.
 
@@ -84,13 +84,13 @@ The order is on purpose. Smooth edges and motion help every later step and are n
   1. Adaptive supersampling and temporal antialiasing/reconstruction, with true SSAA available.
   2. Continuous-time shutter integration in linear light, with motion vectors where useful; never sample across a cut.
   3. Shared energy-conserving materials, Fresnel transmission, scene-aware reflections and importance sampling.
-  4. Configurable indirect lighting, denoising and caustics derived from the actual ocean, bottle and lens geometry.
+  4. Configurable indirect lighting, denoising and caustics derived from the actual ocean and lens geometry.
   5. Dynamic volumetric clouds, lightning, shadowed fog and physically based underwater absorption and scattering.
   6. Cascaded GPU FFT ocean fields, targeting 1024 × 1024 or higher where practical; localized fluid-solid interaction, foam and spray. Use compressed simulation data where live simulation cannot meet the frame budget.
-- **Playback:** preserve the 63-second trailer and its five-shot choreography. Synchronize audio with the cinematic clock, using Web Audio and procedural synthesis or precomputed procedural audio. Support seeking, pausing and refresh-independent animation at 24, 30, 60 and 120 fps, subject to Chrome scheduling and the device refresh rate.
-- **Performance:** first target a stable 30 fps lighthouse/storm prototype on Pixel 10, then the underwater sequence and bottle reveal. Then target sustained 60 fps and investigate 120 fps on the same Pixel 10 only. These are targets, not measured guarantees. Use dynamic resolution, reusable GPU resources, instancing, reduced-resolution volumetrics and adjustable ray/sample budgets. Profile actual Chrome WebGPU adapter limits and optional features at runtime; do not assume desktop GPU capabilities. Use a native 2424 × 1080 landscape presentation target (101:45, approximately 2.244:1). Fullscreen edge-to-edge presentation is required: no letterboxing, pillarboxing, stretching or permanent playback chrome. Recompose the original cinematic camera framing for this aspect ratio, preserving intended subjects and shot continuity rather than blindly cropping. Request fullscreen and landscape orientation following a user gesture; account for device pixel ratio, display cutout and Android/Chrome fullscreen restrictions. Keep essential controls and subjects within safe areas, while rendering the scene behind them. Verify actual fullscreen drawable dimensions on the physical Pixel 10; report any OS-imposed limitations. Dynamic internal rendering resolution may vary, but reconstruct to the native presentation target. Start below native internal resolution and adapt to measured GPU/CPU frame time, memory pressure and sustained thermal performance. Frame budgets are 33.3 ms at 30 fps, 16.7 ms at 60 fps and 8.3 ms at 120 fps. Test repeated full-trailer loops on the physical phone, recording dropped frames, frame-time percentiles, resolution, memory and thermal degradation; prioritize stable playback over peak FPS. Provide real-time, cinematic and progressive reference quality modes.
+- **Playback:** preserve the 178-second film and its choreography. Synchronize audio with the cinematic clock, using Web Audio and procedural synthesis or precomputed procedural audio. Support seeking, pausing and refresh-independent animation at 24, 30, 60 and 120 fps, subject to Chrome scheduling and the device refresh rate.
+- **Performance:** first target a stable 30 fps lighthouse/storm prototype on Pixel 10, then the underwater sequence. Then target sustained 60 fps and investigate 120 fps on the same Pixel 10 only. These are targets, not measured guarantees. Use dynamic resolution, reusable GPU resources, instancing, reduced-resolution volumetrics and adjustable ray/sample budgets. Profile actual Chrome WebGPU adapter limits and optional features at runtime; do not assume desktop GPU capabilities. Use a native 2424 × 1080 landscape presentation target (101:45, approximately 2.244:1). Fullscreen edge-to-edge presentation is required: no letterboxing, pillarboxing, stretching or permanent playback chrome. Recompose the original cinematic camera framing for this aspect ratio, preserving intended subjects and shot continuity rather than blindly cropping. Request fullscreen and landscape orientation following a user gesture; account for device pixel ratio, display cutout and Android/Chrome fullscreen restrictions. Keep essential controls and subjects within safe areas, while rendering the scene behind them. Verify actual fullscreen drawable dimensions on the physical Pixel 10; report any OS-imposed limitations. Dynamic internal rendering resolution may vary, but reconstruct to the native presentation target. Start below native internal resolution and adapt to measured GPU/CPU frame time, memory pressure and sustained thermal performance. Frame budgets are 33.3 ms at 30 fps, 16.7 ms at 60 fps and 8.3 ms at 120 fps. Test repeated full-trailer loops on the physical phone, recording dropped frames, frame-time percentiles, resolution, memory and thermal degradation; prioritize stable playback over peak FPS. Provide real-time, cinematic and progressive reference quality modes.
 - **Delivery:** an offline-capable PWA, built and tested by GitHub Actions and deployable to GitHub Pages. Require Chrome WebGPU for live rendering; provide a clear diagnostic if unavailable. Do not spend initial development effort on alternative rendering backends or browser compatibility. Optional later features include free camera, director tools, bathysphere exploration, gyroscope viewing, spatial audio and live frame inspection.
-- **Done when:** all five trailer shots, including the continuous bottle reveal, render live without video playback; the cinematic clock and audio remain synchronized; visual comparisons against CPU reference frames pass documented tolerances; physical Pixel 10 Chrome benchmarks report frame times, resolution, memory and sustained performance. Record results in the review log and obtain owner approval before changing defaults.
+- **Done when:** all shots of the film render live without video playback; the cinematic clock and audio remain synchronized; visual comparisons against CPU reference frames pass documented tolerances; physical Pixel 10 Chrome benchmarks report frame times, resolution, memory and sustained performance. Record results in the review log and obtain owner approval before changing defaults.
 - **Determinism:** retain the existing CPU reference-frame requirement. GPU floating-point and driver differences may prevent bit-identical pixels across devices; require reproducible scene state and tolerance-based visual comparisons for the browser instead.
 - **Cost:** GPU compute, memory bandwidth, mobile thermal limits and shader complexity. Full reference-quality multi-bounce transport at 120 fps is not a guaranteed deliverable.
 
@@ -104,7 +104,7 @@ The order is on purpose. Smooth edges and motion help every later step and are n
 ## 9. A graphics card for the film itself
 
 - **Today:** the renderer runs on ordinary processors only. A graphics card stays unused.
-- **Next:** move the ray tracing first (city, tower and bottle), which takes most of the time, and keep the processor version as the reference.
+- **Next:** move the ray tracing first (city and tower), which takes most of the time, and keep the processor version as the reference.
 - **Needs:** a machine with a graphics card. The free GitHub machines have none, and the owner chose to stay on them for now. Goal 7 needs much of the same work, so its shaders should be written to serve both.
 - **Done when:** the same frames come out within a set tolerance, several times as fast.
 

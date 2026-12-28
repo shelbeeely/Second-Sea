@@ -4,19 +4,22 @@
 
 ## Choose a render
 
-Choose the camera and edit independently of the quality preset.
+There is one film, 178.29 s or 4,279 frames at 24 fps. Choose only the quality. [`Cut`](../director/delivery.py) says what it is made of:
 
-| Cut | View | Runtime at 24 fps |
+| Frames | Time | Part |
 |---|---|---|
-| `extended` (default) | Wide lighthouse and city camera from boarding through the station lift | 157.29 s · 3,775 frames |
-| `bathysphere` | Boarding, enclosed descent, projector, city and station lift | 157.29 s · 3,775 frames |
+| 0–503 | 0:00–0:21 | The story up to the open sea: whale, eye, lamp, storm |
+| 504–2207 | 0:21–1:32 | The wait at the lighthouse. The bathysphere goes down the shaft |
+| 2208–3942 | 1:32–2:44.3 | The ride through the city, and the title |
+| 3943–4278 | 2:44.3–2:58.3 | The lift to the platform |
 
-Both use [the arrival route](../shots/arrival.json). Frame 1,704 marks the projector blackout in both cuts. Switching views preserves the presentation time, vehicle pose and soundtrack. The city section keeps the same music sync. A filtered loop from the opening score covers the enclosed ride. The archive remains on `original-cut`. The standard 63-second edit remains available locally. CI uses the procedural entrance when the private OBJ is absent. See [gameplay comparison](DIRECTOR.md#passenger-viewport) for the local review process.
+The second to fourth part follow [the arrival route](../shots/arrival.json). The picture never leaves the wide view until the lift. The view from inside the bathysphere is a tool of the [director](DIRECTOR.md#passenger-viewport) and is not delivered. CI uses the procedural entrance when the private OBJ is absent.
+
 Pushes to `main` default to `fast`. A commit subject starting with `[pixel24]`, `[pixel60]` or `[pixelvfr]` selects that preset instead. Pushes for different presets can run together. A newer push for the same preset replaces its earlier run. Pull requests render proofs. Changes confined to Markdown and `review/` skip automatic runs.
 
 **Run full tests** defaults to off for manual renders. Enable it to require the [regression workflow](../.github/workflows/test.yml) before packaging. Pushes and pull requests select the suite for changes to engine or director code, Python scripts, tests, build files, dependencies, the inspector template or workflows. Shot-only edits skip it. If the previous revision is unavailable in the shallow checkout, automatic runs include the suite.
 
-The suite runs once alongside the frame workers and reuses their bake. It covers both delivery plans, C++ and Python checks, and native 60 fps motion. A failed requested suite blocks packaging. Every movie still goes through frame, timing, stream and duration checks, plus HDR metadata and variable timestamp checks where applicable.
+The suite runs once alongside the frame workers and reuses their bake. It covers the delivery plans, C++ and Python checks, and native 60 fps motion. A failed requested suite blocks packaging. Every movie still goes through frame, timing, stream and duration checks, plus HDR metadata and variable timestamp checks where applicable.
 
 | Quality | Output | Internal render |
 |---|---|---|
@@ -31,7 +34,7 @@ The suite runs once alongside the frame workers and reuses their bake. It covers
 
 ### Passenger timing
 
-Use `SECOND_SEA_CUT=bathysphere python3 deliver.py fast` after the normal build and bake. The cut begins on the approach to the open cabin in 36692.mp4 and omits the loading screen and ends after the station lift. Cue times below are estimates from sampled gameplay. The interior is a procedural timing study.
+The passenger view is for the director and for comparison with the capture. `build/director shots/arrival.json preview` and `raw` draw it, without sound. It begins on the approach to the open cabin in 36692.mp4, omits the loading screen and ends after the station lift. On this clock zero is 0:21 of the film. Cue times below are estimates from sampled gameplay. The interior is a procedural timing study.
 
 | Passenger clock | Capture | Event |
 |---|---|---|
@@ -45,31 +48,30 @@ Use `SECOND_SEA_CUT=bathysphere python3 deliver.py fast` after the normal build 
 | 2:25.69 | 5:57.4 | Begin the rise |
 | 2:31.29 | 6:03 | Pass the twin lamps |
 | 2:36.49 | 6:08.2 | Settle at the platform |
-| 2:37.29 | 6:09 | End of both views |
+| 2:37.29 | 6:09 | End |
 
-Edit `production.ride.ascent` in arrival.json. The lift occupies `seconds` whole seconds. `rise` and `settle` are seconds after the dark lock. The estimated `height` of 35 city units is 3.5 m. The exterior camera travels between `wideFrom` and `wideTo` looking at `wideAim`. The passenger view uses a procedural insert with wet glass, a lamp wall and platform. It respects the optional port mask. A filtered score bed accompanies the lift while the preceding music stays in sync.
+Edit `production.ride.ascent` in arrival.json. The lift occupies `seconds` whole seconds. `rise` and `settle` are seconds after the dark lock. The estimated `height` of 35 city units is 3.5 m. The exterior camera travels between `wideFrom` and `wideTo` looking at `wideAim`. The passenger view uses a procedural insert with wet glass, a lamp wall and platform. It respects the optional port mask.
 
-Run `python3 director/import_projector.py /path/to/36692.mp4` to extract the eight stills under ignored `local-assets/projector/`. Without them the director generates skyline graphics. No capture audio is imported. Edit the cues in `production.ride.boarding` in arrival.json. Duration is in whole seconds. If changing it, shift the exterior PixelVFR cues by the same amount. The director session clock uses −71 through 0 for boarding and projection. The wide camera samples the lighthouse shot from `wideStart` to frame 612. The vehicle leaves the lock at `shaft` and curves toward the first city position with the Z offset controlled by `arc` in city units. Raw delivery starts at frame −1092 to preserve the existing frame 612 splice. For example, `build/director shots/arrival.json raw -1092 612 480` streams the 71-second opening in RGB24 at 480×204.
+Run `python3 director/import_projector.py /path/to/36692.mp4` to extract the eight stills under ignored `local-assets/projector/`. Without them the director generates skyline graphics. No capture audio is imported. Edit the cues in `production.ride.boarding` in arrival.json. Duration is in whole seconds. If changing it, shift the exterior PixelVFR cues by the same amount. The director session clock uses −71 through 0 for boarding and projection. The wide camera samples the lighthouse shot from `wideStart` to frame 612. The vehicle leaves the lock at `shaft` and curves toward the first city position with the Z offset controlled by `arc` in city units. Raw delivery starts at frame −1596: 504 of the story, then −1092 for the wait, which ends at frame 612. For example, `build/director build/trailer.json raw -1092 612 480` streams the 71 seconds of the wait in RGB24 at 480×204.
 
 ### PixelVFR
 
-Choose `pixelvfr` in Render film for either cut. The output is `The-Second-Sea-Pixel-VFR.mp4`, a 2424 × 1080 HEVC Main 10 HDR10 movie with one compensated phone-speaker track (24-bit stereo FLAC at 48 kHz).
+Choose `pixelvfr` in Render film. The output is `The-Second-Sea-Pixel-VFR.mp4`, a 2424 × 1080 HEVC Main 10 HDR10 movie with one compensated phone-speaker track (24-bit stereo FLAC at 48 kHz).
 
-Edit [pixelvfr.json](../shots/pixelvfr.json) without recompiling. Both cuts read the same `journey` list of up to 64 cues. Start times are seconds from the beginning of that cut. Start at zero and switch on a whole frame of the preceding cadence. Use 24, 60 or 120 fps. The final cue must fill the remaining duration exactly. The legacy list supports local renders without a named cut.
+Edit [pixelvfr.json](../shots/pixelvfr.json) without recompiling. It is one list of up to 64 cues. Start times are seconds from the beginning of the film. Start at zero and switch on a whole frame of the preceding cadence. Use 24, 60 or 120 fps. The final cue must fill the remaining duration exactly.
 
-The shared schedule renders 7,717 pictures per view, with 60 fps during launch, 24 fps through projection and 60 or 120 fps through the main city movement before the 24 fps dock approach. The director samples the scene at every presentation tick and scales rain streak exposure with frame duration. Physics still uses the existing bake. There is no optical flow or automatic motion analysis.
+The schedule renders 8,221 pictures, with 24 fps in the opening, 60 fps during launch, 24 fps through the rest of the wait and 60 or 120 fps through the main city movement before the 24 fps dock approach. The director samples the scene at every presentation tick and scales rain streak exposure with frame duration. Physics still uses the existing bake. There is no optical flow or automatic motion analysis.
 
 The lossless parts carry pictures in sequence. PixelVFR converts their full-range RGB directly to HDR10 PQ, checks decoded RGB hashes during encoding and verifies every final packet timestamp and duration on a 120 Hz clock. It skips the intermediate H.264/AAC movie, contact sheet and extra audio exports. The shared bake still produces surround for tests. Render workers skip the baked audio download. The smaller internal image reduces supersampling, so inspect fine lettering and railings for shimmer. The audio timeline stays continuous. Rebuild all parts after editing cues. Test sustained 120 fps decoding, frame pacing and power use on the target phone before treating this as a delivery master.
 
 ```sh
-python3 director/trailer.py
-SECOND_SEA_CUT=extended python3 deliver.py pixelvfr --plan
-SECOND_SEA_CUT=extended python3 deliver.py pixelvfr
+python3 deliver.py pixelvfr --plan
+python3 deliver.py pixelvfr
 ```
 
 ### Native Pixel60
 
-The edit and audio cues remain on the 24 fps authoring timeline. For each half-open job interval, convert both endpoints to 60 Hz ticks with ceiling division. Adjacent jobs share the same boundary. The extended cut renders 6,678 frames and the passenger cut renders 4,338. The last picture extends 1/120 second beyond the soundtrack because both cuts contain an odd number of 24 fps ticks.
+The edit and audio cues remain on the 24 fps authoring timeline. For each half-open job interval, convert both endpoints to 60 Hz ticks with ceiling division. Adjacent jobs share the same boundary. The film has 10,698 pictures at 60 fps. The last one extends 1/120 second beyond the soundtrack, because the film has an odd number of 24 fps ticks.
 
 The director renders each tick directly. Its camera, lighting and procedural animation use fractional time. The existing ocean and buoy bakes supply adjacent physics states, with rain advanced using its velocity. The solver still runs at the original cadence. The HDR encoder rejects a 24 fps input for Pixel60. Render artifacts from older interpolated runs cannot be mixed with these jobs.
 
@@ -82,7 +84,7 @@ The director renders each tick directly. Its camera, lighting and procedural ani
 | 1080p · 1920 × 816 | The same two | The same three |
 | 720p · 1280 × 544 | The same two | The same three |
 
-The two files of a size show the very same pictures. The 5.1 mix is a mix of its own, not stereo spread out: the sea is all round the listener until the bottle closes over it. DTS is in 5.0 because the free encoder spoils the subwoofer channel. The front speakers have that sound instead, and a receiver sends it on to the subwoofer. `theatre()` in [deliver.py](../deliver.py) has the details. DTS-HD, DTS:X and Dolby Atmos cannot be made with free tools.
+The two files of a size show the very same pictures. The 5.1 mix is a mix of its own, not stereo spread out: the sea is all round the listener. DTS is in 5.0 because the free encoder spoils the subwoofer channel. The front speakers have that sound instead, and a receiver sends it on to the subwoofer. `theatre()` in [deliver.py](../deliver.py) has the details. DTS-HD, DTS:X and Dolby Atmos cannot be made with free tools.
 
 ## Choosing the sound
 
@@ -143,8 +145,8 @@ These are settings to try. Nobody here has tested them on the devices. The names
 
 ## Local packages and checksums
 
-The workflow keeps movie artifacts or a proof ZIP for 30 days. For local director movies, follow [the director commands](DIRECTOR.md). The legacy source inspector and cue list use the 63-second clock and are excluded from director packages.
+The workflow keeps movie artifacts or a proof ZIP for 30 days. For local director movies, follow [the director commands](DIRECTOR.md). The source inspector (`make inspector`) and the cue list go by the clock of the story and are not in the packages.
 
-For a legacy local package run `make test && python3 deliver.py fast`. Package contents vary by preset. It writes the video, the disclaimer, a contact sheet, a pre-encode hash for every frame, the source inspector, twelve separately rendered PNGs, the WAVs in stereo and 5.1, cue list, tool versions and checksums to `build/delivery/`. With `proofs` there is no video, contact sheet or list of hashes. Each success replaces the previous package. To spread a render over your own machines, see the notes at the top of [deliver.py](../deliver.py).
+For a local package run `make test && python3 deliver.py fast`. Package contents vary by preset. It writes the video, the disclaimer, a contact sheet, a pre-encode hash for every frame, the WAVs in stereo and 5.1, tool versions and checksums to `build/delivery/`. With `proofs` there are twelve PNGs instead of the video, contact sheet and list of hashes. Each success replaces the previous package. To spread a render over your own machines, see the notes at the top of [deliver.py](../deliver.py).
 
 To check a download, compare its `sha256sum` with the one in the run summary. To check a local package, run `sha256sum -c SHA256SUMS` inside `build/delivery/`.

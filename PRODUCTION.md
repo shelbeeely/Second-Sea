@@ -2,7 +2,7 @@
 
 ## Story and timing
 
-See the [storyboard](docs/STORYBOARD.md) for the five shots and review frames. The cue table uses film time after editing.
+See the [storyboard](docs/STORYBOARD.md) for the shots and review frames. The cue table uses the time of the film.
 
 At 80 bpm each beat lasts 18 frames. Picture and both mixes, stereo and 5.1, share an origin at frame zero.
 
@@ -11,20 +11,20 @@ At 80 bpm each beat lasts 18 frames. Picture and both mixes, stereo and 5.1, sha
 | Whale | 6.00, 6.75, 8.25 | 144, 162, 198 | A3, D4, E4 |
 | Lighthouse | 11.25, 12.00, 13.50 | 270, 288, 324 | Three silent flashes |
 | Farewell | 22.50, 23.25, 24.75 | 540, 558, 594 | None: three flashes |
-| In the bottle | 58.50, 59.25, 60.75 | 1404, 1422, 1458 | None: three flashes |
 
 The optic turns one panel per beat, and a panel faces the lens exactly on each flash. The flash is the mechanism, not an overlay. Until 24 December 2026 the lighthouse had the notes as well, in horns and at the end as a music box. The owner asked for lightning and thunder instead. Now only the whale sings them.
 
-The way down takes 21 seconds that were not in the film before, and the last move is drawn out by six. Two constants, `RIDE` and `DRAW`, hold them in `src/core.h`, `film.py` and `score.py`. `RIDE` has to stay a multiple of 1.5 s, so that the title still falls on a bar.
+The way down takes 21 seconds that were not in the story at first. The constant `RIDE` holds them in `src/core.h`, `film.py` and `score.py`. It has to stay a multiple of 1.5 s, so that the title still falls on a bar.
 
 The clock runs in the order the scenes were made in, and the film takes pieces of it in another. `EDIT` in `src/core.h`, `film.py` and `score.py` says which: film frames 0–107 are clock frames 252–359 (the whale), 108–251 are 540–683 (her eye), 252–359 are 144–251 (the lamp), and from 360 on the clock runs straight through from 720. Stretches that are in no piece are not in the film: at 15 s of the clock the whale once leapt out of the sea, and at 28.5 s a scene over the city stood there, whose whales have since moved into the descent. `onClock` and `film_time` go from the one to the other. The renderer, `film.py` and the Python tests count film frames. `Cut`, `Plate`, `src/storm.h` and the C++ tests count frames or seconds of the clock, and so do the times below, except in the table of the storm.
 
-Four clocks follow from that:
+What the renderer calls film frames are 1,188 frames of the story at its own pace. The film dwells on the way down it. After its first 504 frames it waits 71 seconds at the lighthouse, while the lens sinks from frame 504 of the story to 612. Then it follows the bathysphere for 72.3 seconds, to frame 1187, and ends with 14 seconds of the lift. `shots/arrival.json` has the ride, `Shot::curve` in `director/main.cpp` the way the lens comes to rest, and `director/delivery.py` puts the parts together: 4,279 frames.
 
-- `Cut::t` is the film's own. It drives the sea, the snow, the whale and the bathysphere. Inside the bottle `Pull::still` takes its place: it runs down from 68.2 s and stands from `CLOSE` on.
+Three clocks follow from that:
+
+- `Cut::t` is the story's. It drives the lens, the whale, the title and what the bathysphere passes.
+- `Cut::now` is the time that really passes. Waves, clouds, rain, lightning, ice, weed and the turning lamp go by it, so they keep their own pace however long the film dwells. The baked sea is 44 seconds long. After that it goes round, with two seconds in which the end of it turns into its beginning (`Plate::swell`).
 - `Cut::late` leaves the ride out and drives the title.
-- `Pull::clock` is the time of the closing walls. It runs at half pace (`PACE`), while the lamp keeps its natural pace. The walls, the refraction and the change to the traced inside hang on it. The lens itself goes by `Cut::late`: it draws back from 64.5 s, rests close from `CLOSE` to `LEAVE` (70.0 to 72.2 s) and has all of the bottle in the frame from `WHOLE` (75.7 s).
-- `Cut::close` leaves out both and drives the last seconds: the fade at 77.1 s and the lamp that goes out last.
 
 The music is described in [the score map](docs/SCORE_MAP_V2.md).
 
@@ -43,9 +43,7 @@ Thunder follows the lightning. The times in this table are seconds of the film.
 | 24.75 (594) | Only a glow in the cloud | .14 | 26.15 |
 | 42.00 (1008) | A flicker on the horizon, above the water line | .10 | 42.70, one far roll through the water |
 
-There is no bolt and no thunder in the bottle. There only the lamp moves.
-
-A bolt grows down in 1/24 s, flashes, flickers once more on the same path and fades over a quarter of a second. The limit is three flashes in any one second, with the lamp and the second flicker counted. Two pairs of strikes stand only 0.75 s apart, 11.25 and 12.00 s and 22.50 and 23.25 s, so there the flicker has to stay too faint to count. `STORM` in `src/storm.h` and `STRIKES` in `score.py` hold the same strikes, in seconds of the clock.
+A bolt grows down in 1/24 s, flashes, flickers once more on the same path and fades over a quarter of a second. The limit is three flashes in any one second, with the lamp and the second flicker counted. Two pairs of strikes stand only 0.75 s apart, 11.25 and 12.00 s and 22.50 and 23.25 s, so there the flicker has to stay too faint to count. `STORM` in `src/storm.h` and `STRIKES` in `score.py` hold the same strikes, in seconds of `Cut::now`.
 
 ## How a frame is made
 
@@ -55,8 +53,8 @@ A bolt grows down in 1/24 s, flashes, flickers once more on the same path and fa
 4. `src/sea.h` marches a view ray against the simulated wave height field, reflects the frame already drawn and adds whitecaps and foam.
 5. `src/abyss.h` draws everything seen from under water: the moving surface overhead, the murk around the city with its pools of light and searchlights, the haze in which its silhouettes step back one behind the other, shafts, plankton, a shoal and the water line that crosses the lens.
 6. `src/cetacean.h` bends a sculpted body along a moving spine, poses it in three dimensions and rasterises it with a depth buffer. `Cut::glow` lights her belly green, with a little amber, as she rises. The close shot adds a lid, an iris and a curved reflection of the city. At the end of it the lens goes into the iris, which turns into the lamp's own glass (`Cut::turning`). Under a small flash (`Plate::kindle`) `Plate::becomes` changes what is round it, in linear light, before any bloom.
-7. `src/sign.h` casts the owner's logo as metal and `src/title.h` hauls it out of the water. It sinks again before the inside of the bottle is traced.
-8. `src/bottle.h` puts the same tower, city and bathysphere into one scene measured in centimetres. A ray bends into the glass, through it, into air or water, and out of the far side to the room, the desk and the window. The bottle is 32.5 cm tall. Everything else is a ratio of that (`src/flask.h`): a third as wide, walls of 0.015 and a foot of 0.06 of the height. Under the city stands the south face of its mountain (`src/seamount.h`). The last shot opens on the sea of the one before it, still running, seen through walls that are as clear as air and wider than the frame. As they close in they start to bend light. They enter the frame at 65.8 s, and between 67.1 and 68.9 s the traced inside of the bottle takes the place of the running sea. Twice the lens rests, close at the glass and with all of it in the frame (`Pull::rest`). Then nothing in the bottle moves but the lamp, so one flat picture is drawn and used again, and only the pixels that see the lamp or its light are traced anew. `build/bottle still` checks that this is the same to the last bit. `Pull` in `src/cut.h` lays the move out in the picture and works out from it how large the tower and the city have to stand in the glass.
+7. `src/sign.h` casts the owner's logo as metal and `src/title.h` hauls it out of the water.
+8. `director/` draws the wait, the ride and the lift with the same renderer. It moves the bathysphere, the doors of the lock and the squid along the ride, and `src/descent.h` holds the city under the water line.
 9. `src/optics.h` adds bloom, vignette, a highlight shoulder, grain and fades. FFmpeg downsamples, hashes each RGB frame and encodes BT.709 H.264 with stereo AAC. See [Two screens](#two-screens) for HDR targets.
 10. `score.py` places every sound twice, in the stereo mix and in a room of five speakers and a subwoofer. Sounds move with what makes them. Water and glass muffle more with distance, and the bathysphere and the lock ring like metal. `deliver.py` puts the second beside the first in every `.mp4`, as AAC 5.1, for the viewer to choose, and `all` in an `.mkv` as well, as Dolby Digital 5.1 and as DTS 5.0. Stereo is the track that is on. The other also serves Spatial Audio: Android makes a room only of more than two channels that it decodes itself, and AAC is the one 5.1 that every phone has to decode.
 
@@ -89,7 +87,6 @@ Nobody here has tried the files on the TV, the soundbar or the phone.
 - The fine noise lattice is a hash of its position, computed on the spot instead of being fetched from a four-megabyte table.
 - The sea is marched only from the height of its tallest wave down.
 - Each shot builds only the geometry it shows. The city has a million triangles and appears in three shots.
-- The bottle is a distance field with flat walls and cut corners (`src/flask.h`), which a ray walks through in a few steps, and each pixel of that shot takes three samples. Only pixels where they disagree take six more.
 - Each core takes the next frame as soon as it is free. Frames leave in order. `JOBS` limits the cores, and the renderer lowers the number itself if memory is short.
 - `deliver.py` can split the film into contiguous parts of equal work, using the costs measured in `film.py`. Parts are kept lossless and encoded together in one pass, so a join leaves no mark in the picture. The checksum of every joined frame is compared with the one its part recorded.
 
@@ -104,13 +101,10 @@ All parts of one film must come from the same bake. Blender's ocean differs in t
 - A bolt is drawn, not simulated as a discharge. Thunder comes sooner after most bolts than it would over the distance in the picture.
 - The glow on the whale at 10.5 to 15 s comes from a city that is not drawn there. It is a light, and the water below has a haze to match.
 - The sky and the lens blur behind the guardian are layered plates.
-- There is no sun, no whale and no sign in the bottle, at the owner's request. The clouds have closed over the sun before the walls come in, the whales are gone in the haze, and the sign has sunk. The bottle holds a thin night of its own, which hides the room until the glass has closed.
-- Everything is to one scale, ten units to a metre, in every scene: the doors of the lighthouse are 3.1 m high and the men beside it 4.6 m to their hands, the bathysphere 4.8 m across, the whale 30 m long. In the last shot tower and city grow smaller together, by one and the same factor (`Pull` in `src/cut.h`).
+- Everything is to one scale, ten units to a metre, in every scene: the doors of the lighthouse are 3.1 m high and the men beside it 4.6 m to their hands, the bathysphere 4.8 m across, the whale 30 m long.
 - The surface is in `src/lighthouse.h` (ice and ships, spray), `src/sky.h` (the grey day) and `src/model.h` (`floes()`, `afloat()`, `shipping()`). `KNOCK` there and in `score.py` is the moment a berg touches the tower.
-- The bathysphere follows a smooth path worked out beforehand (`Track::way`), and drifts and leans about it. Nothing on the screen carries it. In the bottle it lies at its berth, out of sight. Its searchlight lights the rock and the crabs without casting shadows from them.
-- The ridge the city stands on has been narrowed for the bottle: its sides are cut where the glass is, and only the south face is built.
+- The bathysphere follows a smooth path worked out beforehand (`Track::way`), and drifts and leans about it. Nothing on the screen carries it. Its searchlight lights the rock and the crabs without casting shadows from them.
 - The plates, crabs, diver, arm, arches and stops are larger than life, so that they can be seen from this far away.
-- Light does not focus through the glass onto the desk. The green and gold spill there is painted by formula.
 - The owner's logo page solves the water on its letters step by step. Here every frame has to stand alone, so the running film and the drips are worked out from the clock instead. They look alike but do not follow the same drops.
 
 ## What the library solvers do
@@ -127,4 +121,4 @@ Two scripts start Blender with factory settings and export little-endian float a
 
 ## Checks
 
-`make test` covers staging, timing, determinism, exposure steps, the two-colour split, the title reveal and hold, the casting, lift and framing of the title sign, the way down from the dock to the station, the city against the map, the proportions of the bottle, what fits inside it and can be read in it, the unbroken join and the one move back from it, that every name in lights can be read, that no whale comes near the surface, the disclaimer in every copy, every shot at small sizes, the solvers, loudness, the 5.1 mix, the two sound tracks to choose from, the films for a home cinema, muxing, the split into parts, one storm for picture and sound, and the fast arithmetic and ray tracing against their simple versions. The new light, sound and versions for two screens bring tests of their own in `tests/`: among them every target of the grade, the steps in a dark gradient after encoding, and every value in the table of versions. The measurements for the current master, and everything not yet verified, are in the [review log](docs/REVIEW_LOG.md).
+`make test` covers staging, timing, determinism, exposure steps, the two-colour split, the title reveal and hold, the casting, lift and framing of the title sign, the way down from the dock to the station, the city against the map, the joins between story, wait and ride, that every name in lights can be read, that no whale comes near the surface, the disclaimer in every copy, every shot at small sizes, the solvers, loudness, the 5.1 mix, the two sound tracks to choose from, the films for a home cinema, muxing, the split into parts, one storm for picture and sound, and the fast arithmetic and ray tracing against their simple versions. The new light, sound and versions for two screens bring tests of their own in `tests/`: among them every target of the grade, the steps in a dark gradient after encoding, and every value in the table of versions. The measurements for the current master, and everything not yet verified, are in the [review log](docs/REVIEW_LOG.md).

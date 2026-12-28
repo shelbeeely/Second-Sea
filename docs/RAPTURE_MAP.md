@@ -22,15 +22,15 @@ What the owner's description says, and where it is in the film:
 | On channels of volcanic heat and lava, which drive the turbines | Fire in the cracks under the lighthouse, and channels of lava from the old crater to Hephaestus, over both brinks and to the north. The table `CHANNEL` in `src/rapture.h` says where they run, and nobody builds on them |
 | A lone lighthouse, which is also the city's air intake | Four great cowls on the terrace and bronze louvres under the crown. The air mains go down the shaft |
 | It holds the entrance shaft and the bathyspheres | The lock and the dock under the tower, as before |
-| The highest houses, the "air scrapers", end a few yards under the surface | Nine of them (`SCRAPER`), in steps, with fins and a lit crown, just under the water line as the lens sees it. In the bottle they grow with the depth of the water |
+| The highest houses, the "air scrapers", end a few yards under the surface | Nine of them (`SCRAPER`), in steps, with fins and a lit crown, just under the water line as the lens sees it. |
 | Three miles to a side, nine square miles | The plan is a square of three by three miles, 2,690 of its own units. What stands on it is drawn larger than life, or no house could be made out |
 | Built densely, on many levels | Some 360 houses, close together: Art Deco towers with setbacks, ranks of pipes, ribbed halls and glass domes, on the ground and up the flank |
 | Large glass domes | Arcadia, four great ones behind it, and many small ones |
-| Complexes under the ground | Lit rooms and passages in the bedrock under the city. They are seen in the bottle |
+| Complexes under the ground | Not in the picture. They were in the bedrock under the city, which only the bottle at the end showed, and that is gone since 2026-12-28 |
 | Transit tubes and bathysphere shafts | About a hundred glass tubes from house to house, a shaft of glass beside each air scraper |
 | More than 18,000 people | Nobody is seen but the diver. The lit windows stand for them |
 
-A test, `build/descent named`, sees to it that no house stands in front of a name. The bedrock is seen only in the bottle ([src/seamount.h](../src/seamount.h)).
+A test, `build/descent named`, sees to it that no house stands in front of a name.
 
 ## The places
 

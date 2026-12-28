@@ -45,7 +45,7 @@ The loader expects exactly 2,359,296 bytes of packed sRGB RGB24 and filters the 
 
 The arrival mesh has a continuous green light guide on the inner bevel, warm perimeter lamps and dimmer seals inside the bore. The outer inscription hoop shares a material with the seals, so the shader uses depth along the station axis to limit the green spill. The light under the posters uses `dockLight` at 2.4 to preserve the artwork.
 
-Use the same time in both lenses. The station lighting multiplier follows the ride clock before the original per-arch and lamp cues are applied to the image. In the extended edit the transition begins at frame 1836 and finishes at 1932. Geometry stays in the scene, so external lights can still reveal silhouettes. The timing applies to both local and fallback ARCH materials.
+Use the same time in both lenses. The station lighting multiplier follows the ride clock before the original per-arch and lamp cues are applied to the image. The transition begins at frame 2340 of the film and finishes at 2436. Geometry stays in the scene, so external lights can still reveal silhouettes. The timing applies to both local and fallback ARCH materials.
 
 The statue has two cool directional accents weighted by surface orientation and height. Searchlight power falls by up to 85 percent as the beam centers on the face at close range. The halo pass reduces scattering when the camera is near the statue. This affects nearby background highlights as well. The onboard exposure at 22.7 s is 0.26. Camera positions and the vehicle route are independent of these settings.
 
@@ -104,7 +104,7 @@ Set `production.ride.district.collectionYaw` in `shots/arrival.json` to rotate t
 
 ### Station approach check
 
-The director uses radii of 6.5, 6.1 and 5.8 m on the three approach arches. The 6.5 m final ring retains the original imported letter scale. Both ride views share this mesh. The legacy 63-second shot retains its own optical sizing.
+The director uses radii of 6.5, 6.1 and 5.8 m on the three approach arches. The 6.5 m final ring retains the original imported letter scale. Both ride views share this mesh. The story renderer (`build/renderer`) keeps its own optical sizing.
 
 After `make director` and `make check-descent`, run `python3 director/check_station.py`. This passes the sampled city-space path to the descent test at 120 Hz from 51 s through the last key. It checks the shortest distance from the 2.4 m spherical hull envelope to the procedural station triangles. It also checks that depth decreases from 60 through 68 s and the vehicle crosses the collar plane between 64 and 66 s. It bounds the moving poster by its frontmost surface along the lock axis. This remains conservative throughout the lift because the panel travels parallel to the door. It excludes the external OBJ and protruding hull fittings.
 

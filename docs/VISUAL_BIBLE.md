@@ -1,7 +1,7 @@
 # The Second Sea — Visual Design Bible
 
 **Status:** Continuity reference, revision 1; subordinate to [Creative Direction V2](CREATIVE_DIRECTION_V2.md)  
-**Format target:** 63 s · 1,512 frames · 24 fps · 1920 × 816 (2.353:1), and the same picture at 1280, 2560 and 3840  
+**Format target:** 178.29 s · 4,279 frames · 24 fps · 1920 × 816 (2.353:1), and the same picture at 1280, 2560 and 3840  
 **Setting:** Open Atlantic, above and below the surface. BioShock-universe fan film  
 **Authority:** This document governs new shots and revisions. If a render conflicts with it, record the deviation in the shot review log and correct the render or explicitly approve the deviation.
 
@@ -24,9 +24,9 @@ On 2026-12-22 the owner decided two more, and they are not open:
 | 4 | Five receding storeys, bronze lantern housing, smoked blue-green glass | The lighthouse as it is in the game: a stepped plinth, one tall leaning shaft with a slot window in each face, a small watch room, and a slim winged figure holding a ruby globe |
 | 6 | A humpback | The species of the supplied reference model |
 
-The owner also asked for a new ending. The ocean, the lighthouse and the city stand in one corked bottle, upright so that it can hold the sea. On 2026-12-23 the owner chose how the film gets there: one continuous pull-back, with no cut or flash, in which the glass closes in. Later that day they asked for it to be slower. The bottle is Art Deco, 12.8 inches tall, three times as tall as it is wide, with walls of 0.015 and a foot of 0.06 of its height, stepped shoulders and fine gold lines, and it holds the whole city and the mountain under it. It stands in a room close to Jones Beach, New York. The owner also asked for the city to follow a map of Rapture, which [Where Things Are](RAPTURE_MAP.md) describes.
+From 2026-12-22 to 2026-12-28 the film ended in an Art Deco bottle that held the ocean, the lighthouse and the city. The owner then asked for that idea to be dropped altogether. The film ends at the Welcome Center. The owner also asked for the city to follow a map of Rapture, which [Where Things Are](RAPTURE_MAP.md) describes.
 
-On 2026-12-24 the owner decided three more: the glow of the city reaches the whale in her first scene, lightning is drawn as real bolts, and the lighthouse has no sound of its own. Sections 7, 8 and 11 have them. The same day the owner described the city as a whole, and it was rebuilt to that ([Where Things Are](RAPTURE_MAP.md#the-city-as-a-whole)): in the remains of a volcano beside an abyss, fed by lava, three miles to a side, with its highest houses ending a few yards under the surface. And the bottle lost its moon and its whales: in it almost only the lamp moves now.
+On 2026-12-24 the owner decided three more: the glow of the city reaches the whale in her first scene, lightning is drawn as real bolts, and the lighthouse has no sound of its own. Sections 7, 8 and 11 have them. The same day the owner described the city as a whole, and it was rebuilt to that ([Where Things Are](RAPTURE_MAP.md#the-city-as-a-whole)): in the remains of a volcano beside an abyss, fed by lava, three miles to a side, with its highest houses ending a few yards under the surface.
 
 On 2026-12-25 the owner described the surface: a harsh, open sea in the North Atlantic under silver-grey cloud with fitful sunlight, wind that takes the tops off the waves, slabs of ice, icebergs that sometimes knock against the tower, platform ships a quarter of a mile off, sentry launches behind the lighthouse and trawlers. It is day there now, and the moon has made way for a winter sun. The lighthouse follows that of Alexandria: a square terrace, an eight-sided shaft, a round lantern. It has landing steps and great air intakes. Everything in the film is to one scale, ten units to a metre.
 
@@ -53,7 +53,7 @@ The lighthouse is the protagonist's visual anchor. The storm makes it vulnerable
 - This is an unofficial, non-profit fan film in the BioShock universe, not an official game cinematic. See the [disclaimer](../DISCLAIMER.md).
 - Preserve the project's original story/emotional core: lighthouse, storm, mother whale, calf, call-and-response and farewell.
 - The Rapture connection is the film's reinterpretation: the lighthouse is also the concealed surface entrance and bathysphere transit lock.
-- Do not add recognizable game characters, plot exposition, logos or game UI unless separately approved. The project's own logo is approved for the title by the owner's request of 2026-12-22, and the BIOSHOCK badge for the neck of the bottle by that of 2026-12-23.
+- Do not add recognizable game characters, plot exposition, logos or game UI unless separately approved. The project's own logo is approved for the title by the owner's request of 2026-12-22.
 - Rapture should be suggested through architecture, materials, mechanical logic and sound—not a lore dump.
 
 ## 3. Composition and screen grammar
@@ -154,12 +154,12 @@ The 720p film keeps one look for any screen. The versions in HDR are graded scen
 | The call | 0:10.5–0:15 | Dark stone against a warm lamp | Beam (288) | 250 | 1,200 |
 | | | | Lightning (324) | 300 | 2,000 |
 | Storm sea | 0:15–0:21 | Cold, grey, soft in the rain | Lightning (448) | 300 | 2,000 |
-| The winter sea | 0:21–0:24.5 | Silver-grey cloud, a pale sun and its path on green-blue water | Grey ocean (610) | 40 | 80 |
-| Down to the lock | 0:24.5–0:30 | From blue into warm brass and glass | Art Deco interior (680) | 100 | 200 |
-| The city | 0:30–0:49.5 | Green haze in layers, warm windows, strong neon | Lit windows (1060) | 160 | 500 |
-| The bottle | 0:49.5–1:03 | A quiet warm room, sharp glints on glass | Glints (1340) | up to 300 | up to 1,200 |
+| The winter sea | 0:21–1:08 | Silver-grey cloud, a pale sun and its path on green-blue water | Grey ocean (610) | 40 | 80 |
+| Down to the lock | 1:08–1:44 | From blue into warm brass and glass | Art Deco interior (680) | 100 | 200 |
+| The city | 1:44–2:44.3 | Green haze in layers, warm windows, strong neon | Lit windows (1060) | 160 | 500 |
+| The lift | 2:44.3–2:58.3 | Dark green water round a ring of cold light | To be set | | |
 
-Each target has to be met to within 15%. The grey ocean is measured at 25.4 s, just after the change to the next scene, while the sun still stands above the water line. Bloom, haze, reflections and dark surroundings do most of the work, so that peak brightness stays reserved for bolts and small highlights. Near black, gradients stay smooth: no bands, and nothing crushed. The archive master holds highlights up to 4,000 nits.
+Each target has to be met to within 15%. The grey ocean is measured at frame 610 of the story, just after the change to the next scene, while the sun still stands above the water line. Bloom, haze, reflections and dark surroundings do most of the work, so that peak brightness stays reserved for bolts and small highlights. Near black, gradients stay smooth: no bands, and nothing crushed. The archive master holds highlights up to 4,000 nits.
 
 ## 8. Weather, water and optics
 
@@ -181,13 +181,13 @@ Each target has to be met to within 15%. The grey ocean is measured at 25.4 s, j
 | Undertow | low, close, fluid movement | anticipation |
 | Eye | intimate, stable close-up. At 0:08–0:10.5 the lens goes into the iris, which becomes the lamp | recognition, and a way into the next scene without a jolt |
 | The reveal (shot 05) | wide enough to preserve tower + gateway; slow deliberate settle | recontextualization |
-| Bottle | one unbroken move straight back from the lamp: it rests close, to be read, then lets go of the whole bottle | how small it all is, and that someone kept it |
+| Lift | a slow approach to the round way in | arrival |
 
 No gratuitous handheld shake. Motion blur must not destroy the eye, fluke tips, guardian or lock doors. Match camera direction and subject travel at every cut.
 
 ## 10. Typography and graphics — revision-1 continuity notes
 
-The title is the owner's logo, a brass and verdigris sign hauled out of the sea in shot 04. It sinks before the bottle encloses the scene in shot 05. There is only the one. What else is written on screen belongs to the place: RAPTURE METRO at the dock, two depth plates, 10 FATHOMS and 18 FATHOMS, four inscriptions over the way in, the names of the districts, and four names in neon, FINLEY, BELLA MIA'S, SIR PRIZE and FLEET HALL. The owner chose the names. The letters are drawn stroke by stroke in `src/letters.h`. The one mark of the games is the badge on the bottle. The staging still needs the owner's approval. Follow [Creative Direction V2](CREATIVE_DIRECTION_V2.md) for real licensed typefaces, font-engine integration, title composition, tests and provenance. Lettering must not obscure the guardian, optic, whale eye or bathysphere.
+The title is the owner's logo, a brass and verdigris sign hauled out of the sea in shot 04. There is only the one. What else is written on screen belongs to the place: RAPTURE METRO at the dock, two depth plates, 10 FATHOMS and 18 FATHOMS, four inscriptions over the way in, the names of the districts, and four names in neon, FINLEY, BELLA MIA'S, SIR PRIZE and FLEET HALL. The owner chose the names. The letters are drawn stroke by stroke in `src/letters.h`. The staging still needs the owner's approval. Follow [Creative Direction V2](CREATIVE_DIRECTION_V2.md) for real licensed typefaces, font-engine integration, title composition, tests and provenance. Lettering must not obscure the guardian, optic, whale eye or bathysphere.
 
 ## 11. Sound identity — revision-1 motif continuity
 

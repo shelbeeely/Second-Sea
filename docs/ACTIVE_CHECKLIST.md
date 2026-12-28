@@ -1,7 +1,7 @@
 # Active Production Checklist
 
 **Branch:** `main`  
-**Project state:** The extended trailer is in city reconstruction. Actions offers the extended wide trailer and the passenger descent. The 63-second edit remains available locally. No final master is approved.
+**Project state:** There is one film, 178.29 seconds long, in city reconstruction. No final master is approved.
 
 **Rule:** Keep this checklist current in the same commit as meaningful production changes. A checked item needs a verifiable artifact or human approval; code existing by itself is not proof.
 
@@ -15,11 +15,12 @@ Kept current with every push. `[x]` is done and tested, `[~]` is begun, `[ ]` is
 
 On `main` and on the working branch `claude/dreamy-mccarthy-1pmfss`.
 
-- [~] **One lighthouse, one shot at 0:15.** The close-up of the lamp is now the start of the storm shot: same tower, light, sea and weather, and the lens draws back without a cut. The change from frame to frame at the old cut fell from about 140 to 3.8. Joins and camera tests pass. The lightning tests pass, and the thin line at the bottom edge near frame 324 was only the hull of a trawler. To do: the owner's word on the clip. Actions draws the long cuts only, which begin after this shot, so it is to be seen in the 63-second edit alone
-- [x] **A giant squid in place of the loose tentacle.** It comes up out of the dark, takes hold of the bathysphere, lets go and swirls away downward. In the 63-second edit, the wide cut and the passenger cut, looked at in stills. [descent.cpp](../tests/descent.cpp) checks that it never goes through the hull, never jumps, and is far off in the haze when it is last drawn
-- [x] **Whales after the owner's three pictures.** She glides large over the lit city, 450 pixels long instead of 206, close to the lens and so still true to scale, with a pale grooved belly, light flippers and light on the edge. In the 63-second edit and the wide cut, looked at in stills. Size and speed are checked in [blocking.cpp](../tests/blocking.cpp)
-- [~] **`pixel24` and `pixel60` fail.** Cause found in the logs: every frame was drawn, then the last check refused the file because it looked for the names of the sound tracks in the wrong field. Put right on `main` and confirmed on a small MP4. The longer film would have failed anew, with parts of over two hours against a limit of 45 and 60 minutes. The work is now shared by measured times in 240 parts, the longest 41 and 58 minutes of 75. To do: a full run, when the owner asks. By the same measurements it takes about 155 machine-hours (`pixel24`) and 219 (`pixel60`), so 9 and 12 hours on 18 machines
-- [~] **`pixelvfr` fails.** 15 of 96 parts ran into the 60-minute limit and were drawn on the second try. Then the joined sequence failed its check, which was put right on `main`. Now 174 parts, the longest 32 minutes of 75, about 87 machine-hours. To do: a full run, when the owner asks
+- [~] **One version, one length** (owner's request of 2026-12-28). The film opens on the whale, her eye and the lamp shot, and the storm sea runs on without a cut into the full wait of 71 seconds, the ride and the lift: 4,279 frames. The 63-second edit and the separate passenger cut are gone, and so is the bottle, in picture, sound, code and tests. The sea, the sky and the weather keep their pace while the lens dwells. The score has the wait in it, and picture and sound go out together. The joins at 0:21 and 1:32 and the sea that goes round are tested. To do: a complete fast run on `main`, and the owner's word on it
+- [~] **One lighthouse, one shot at 0:15.** The close-up of the lamp is now the start of the storm shot: same tower, light, sea and weather, and the lens draws back without a cut. The change from frame to frame at the old cut fell from about 140 to 3.8. Joins and camera tests pass. The lightning tests pass, and the thin line at the bottom edge near frame 324 was only the hull of a trawler. It is in the one film now. To do: the owner's word on it
+- [x] **A giant squid in place of the loose tentacle.** It comes up out of the dark, takes hold of the bathysphere, lets go and swirls away downward. Looked at in stills. [descent.cpp](../tests/descent.cpp) checks that it never goes through the hull, never jumps, and is far off in the haze when it is last drawn
+- [x] **Whales after the owner's three pictures.** She glides large over the lit city, 450 pixels long instead of 206, close to the lens and so still true to scale, with a pale grooved belly, light flippers and light on the edge. Looked at in stills. Size and speed are checked in [blocking.cpp](../tests/blocking.cpp)
+- [~] **`pixel24` and `pixel60` fail.** Cause found in the logs: every frame was drawn, then the last check refused the file because it looked for the names of the sound tracks in the wrong field. Put right on `main` and confirmed on a small MP4. The longer film would have failed anew, with parts of over two hours against a limit of 45 and 60 minutes. The work is now shared by measured times in 240 parts, the longest 43 and 61 minutes of 75. To do: a full run, when the owner asks. By the same measurements the one film takes about 159 machine-hours (`pixel24`) and 224 (`pixel60`), so 9 and 12 hours on 18 machines
+- [~] **`pixelvfr` fails.** 15 of 96 parts ran into the 60-minute limit and were drawn on the second try. Then the joined sequence failed its check, which was put right on `main`. Now 176 parts, the longest 32 minutes of 75, about 88 machine-hours. To do: a full run, when the owner asks
 - [x] **Bring this branch and `main` together.** All conflicts settled with `main` at `014ab41`. All 94 tests and checks pass on the result, run one by one on 2026-12-28. Four needed work: a black square over the lamp at frame 296, an old fault that is on `main` too, is gone; a time limit; and two tests that looked where things no longer are
 - [x] Clips of the lamp shot, the squid and the whale with sound, sent to the owner on 2026-12-28
 - [x] The fast render shares its work evenly: about 36 minutes a part. Before, parts took 6 to 60 minutes and the one with the ascent ran out of time
@@ -80,8 +81,8 @@ See the [district settings, assumptions and repeatable review](CITY_REBUILD.md).
 
 - [x] Fit the local [Lighthouse entrance lettering](DIRECTOR.md#lighthouse-entrance) to the final ring and exercise its procedural fallback in `make test-director-film`.
 
-- [x] Add a separate [extended arrival edit](DIRECTOR.md#extended-arrival) and check frame boundaries and stereo sample counts in [check_arrival.py](../director/check_arrival.py).
-- [ ] Review the extended cut at delivery resolution and retime individual sound cues.
+- [x] Add the [long ride](DIRECTOR.md#the-films-own-ride) and check frame boundaries in [check_arrival.py](../director/check_arrival.py).
+- [ ] Review the film at delivery resolution and retime individual sound cues of the ride.
 
 - [x] Add [distance-based exterior detail](DIRECTOR.md#exterior-detail) to procedural stepped towers and exercise the [HOTEL approach](../shots/facade.json) in the production tests.
 - [x] Match paired window proportions to the hotel pass and expose floor pitch in [the director shot](../shots/facade.json).
@@ -100,11 +101,9 @@ See the [district settings, assumptions and repeatable review](CITY_REBUILD.md).
 
 - [x] New order of scenes: whale, eye, lamp and lightning, storm sea, way down. On `main`
 - [x] Her eye turns into the lamp, under a small flash. On `main`
-- [x] One scale for everything, ten units to a metre: arches, signs, whales, diver, crabs, ships, and lighthouse, sign and city while the lens draws back
-- [x] The city smaller in the bottle, at the bottom of it, with water on either side
+- [x] One scale for everything, ten units to a metre: arches, signs, whales, diver, crabs, ships
 - [x] The city inside the crater: rim all round, one crevice, the Olympian platform
 - [x] The real city mirrored in the whale's eye
-- [x] The sign sinks before the glass comes, so it is not drawn in the bottle
 - [x] The lighthouse straight out of open water on its shaft: square terrace, landing steps, air intakes (the mirrors came off again on the owner's word)
 - [x] The foot of the lighthouse as the owner described it: steps out of the sea, copper door, two chromium men who carry the lintel, WELCOME TO RAPTURE in metal, launches tied up behind. On `main` since `d61df8f`
 - [x] The lighthouse after the owner's ink drawing, entrance pictures and poster: harder taper, stone ribs, bronze lattice, gilded doors, two broad beams. Mirrors removed. On `main` since `d61df8f`, fast film drawn ([run 51729876519](https://github.com/shelbeeely/Second-Sea/actions/runs/51729876519))
@@ -135,7 +134,7 @@ See the [district settings, assumptions and repeatable review](CITY_REBUILD.md).
 
 ## 1. Creative and production foundation
 
-- [x] Establish Rapture-era creative direction and acceptance criteria for the 63-second trailer.
+- [x] Establish Rapture-era creative direction and acceptance criteria for the trailer.
 - [x] Align the trailer production documents with the V2 direction.
 - [x] Preserve the previous master as a comparison baseline.
 - [ ] Complete a fresh end-to-end repository audit against the V2 brief.
@@ -194,21 +193,16 @@ No typeface is on screen now: the title is the owner's logo, and the line under 
 - [ ] Correct defects and regenerate the affected proofs.
 - [x] Rebuild the tower, guardian and globe after the owner's pictures of the game's lighthouse.
 - [x] Rebuild the whale to the species of the owner's reference model.
-- [x] End the film on the ocean, the lighthouse and the city in an upright bottle.
+- [x] Take the bottle out again, with its room, its badge and its sound (owner's request of 2026-12-28).
 - [x] Play out the bathysphere's way down in shot 04, from outside. It swims free: the track and the bridges are gone, at the owner's request.
 - [x] Lay the city out after the owner's map, on a volcanic seamount ([plan](RAPTURE_MAP.md)).
 - [x] Begin the way down at the dock in the lighthouse and end it at the arches of the Bathysphere Station.
-- [x] Give the bottle the owner's proportions and the BIOSHOCK badge on its neck.
-- [ ] Owner decides knowingly about the badge before anything is published ([guardrails](ASSET_REGISTER.md)).
-- [x] Keep the title up until it ends in the bottle, without a second one on the desk.
-- [x] Draw back to the bottle in two eases, held close for 2.2 seconds and whole for 1.4, as the owner chose.
-- [ ] Owner approves the way down, its length and its music, and the pace of the move back.
+- [ ] Owner approves the way down, its length and its music.
 - [ ] Bring the glow of the city to the whale at 0:10.5–0:15, close her eye at 0:20–0:21, draw the bolts, let rain and spray catch the light, and set the city back in layers of haze (owner's requests of 2026-12-24). Tick it with the run that passes.
 - [x] Rebuild the city to the owner's description of 2026-12-24: volcano, abyss, lava, three miles to a side, houses up to just under the surface, the lighthouse as its air intake ([plan](RAPTURE_MAP.md#the-city-as-a-whole)).
-- [x] Take moon and whales out of the bottle, and let everything in it but the lamp come to rest (owner's request of 2026-12-24).
 - [ ] Review every bolt and the way from her eye to the sea in motion, at 24 and at 60 fps.
 - [ ] Owner decides about the new order of scenes and how her eye becomes the lamp.
-- [ ] Owner decides about the glow, the storm, the new city and the still bottle. Decided already: the whale's one call from outside the window at 1:00.3 stays, though she is not to be seen there.
+- [ ] Owner decides about the glow, the storm and the new city.
 - [ ] Owner approves the tower, the whale and the ending.
 - [ ] Complete a full-sequence human review; record findings in the Review Log.
 
@@ -237,7 +231,7 @@ No typeface is on screen now: the title is the owner's logo, and the line under 
 
 - [ ] Run the complete automated test suite on the cut with the storm: `TODO(measure)`, the run. The cut before passed in [run 51478010905](https://github.com/shelbeeely/Second-Sea/actions/runs/51478010905).
 - [ ] Generate a fresh proof package and inspect its images, audio and cue data.
-- [x] Confirm a movie of this cut decodes to exactly 1,512 frames at 24 fps ([Review Log](REVIEW_LOG.md)).
+- [ ] Confirm a movie of this cut decodes to exactly 4,279 frames at 24 fps ([Review Log](REVIEW_LOG.md)).
 - [x] Mix for 5.1 and build the files for a home cinema, tested.
 - [ ] Hear the surround files on a real 5.1 system.
 - [x] Put stereo and 5.1 into every film, for the viewer to choose, tested.
@@ -255,12 +249,12 @@ No typeface is on screen now: the title is the owner's logo, and the line under 
 - [ ] Watch and listen to the complete master; document final approval.
 - [ ] Archive the approved trailer, review materials, tool versions and checksums.
 
-## 8. Release gate — 63-second trailer
+## 8. Release gate
 
 - [x] The disclaimer is in the README, the video file, the download package and the inspector, and a test checks the wording.
 - [ ] Every page that shows the film carries the disclaimer, and monetization is off on each platform.
 - [ ] Typography is licensed, integrated, deterministic and approved.
-- [ ] All five shots pass human visual review.
+- [ ] All shots pass human visual review.
 - [ ] Score and sound design pass A/B and listening review.
 - [ ] Automated technical verification passes on the exact release commit.
 - [ ] Final trailer master and delivery package are independently inspected.

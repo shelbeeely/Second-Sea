@@ -10,7 +10,7 @@ def render(shot, first, count, mode="raw60"):
     return [data[i:i+stride] for i in range(0, len(data), stride)]
 
 wide = Path("build/trailer.json")
-for shot, tick in [(wide, 120), (wide, 1000), (wide, 4050), (wide, -3990), ("shots/arrival.json", 4050), (wide, -2400)]:
+for shot, tick in [(wide, 120), (wide, 1000), (wide, 4050), (wide, -3600), ("shots/arrival.json", 4050), (wide, -2400)]:
     frames = render(shot, tick, 5)
     assert len(set(frames)) == 5, (shot, tick, "held pictures")
     assert frames[2:] == render(shot, tick+2, 3), (shot, tick, "part boundary")

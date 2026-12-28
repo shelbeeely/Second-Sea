@@ -7,19 +7,21 @@ Everything is synthesised in NumPy and SciPy from fixed seeds. There are no samp
 
 ## Idea
 
-There are three notes, A–D–E: a fourth, then a step. Only the whale sings them (A3, D4, E4). She calls, the light answers with three flashes and no sound, and flashes three times more as she leaves. The harmony withholds the third of D until the city comes on, where it arrives as D minor, and withholds it again in the last chord. It never turns to D major.
+There are three notes, A–D–E: a fourth, then a step. Only the whale sings them (A3, D4, E4). She calls, the light answers with three flashes and no sound. The harmony withholds the third of D until the city comes on, where it arrives as D minor, and withholds it again in the last chord. It never turns to D major.
 
 Until 2026-12-24 the lighthouse had the three notes first (A4, D5, E5), in two horns with an echo, and at the end as a music box, and one heard the clockwork that turns its lens. The owner asked for something else: "It's not feeling right anymore, swap it out for Lightning and thunder?" So thunder follows bolts that one can see. How far off a strike is decides how late its thunder comes, how bright it is and how much of the open sea answers it. The notes are hers alone now, and there is no horn under them.
 
 On 2026-12-23 the owner asked for the cheerful brass tune on the way down to go, and for music in the mood of a reference recording supplied by the owner. Only general qualities were taken from it, such as pace, register and dynamics. Its melody, chords and sound were not used.
 
-So nothing here has a tune to dance to. Low strings count time, two strokes to a beat and never a different length. Over them plays one solo violin, close enough to hear the bow. On the way down the bass sinks by half steps, D to B flat, one step to a bar of three beats. Short strings stir high in the dark, none of them together. When the city comes on, the violins climb slowly through A–D–E, the whale's own notes, to a high C. One great wave crests as the whole city lights up, at 43.5 s, and the theme comes to rest on the title chord. While the lens draws back there is a single thin violin note. After it the bottle is almost silent.
+So nothing here has a tune to dance to. Low strings count time, two strokes to a beat and never a different length. Over them plays one solo violin, close enough to hear the bow. On the way down the bass sinks by half steps, D to B flat, one step to a bar of three beats. Short strings stir high in the dark, none of them together. When the city comes on, the violins climb slowly through A–D–E, the whale's own notes, to a high C. One great wave crests as the whole city lights up, at 43.5 s, and the theme comes to rest on the title chord. In the station there is a single thin violin note over a thread of chords.
 
-The picture cuts between two worlds, so the sound does too. Each ambience exists above and below the water, and one curve (`UNDER`) decides which side the lens is on. From her eye to the lamp the water opens into air as one becomes the other. Shot 4 settles between them. The last shot puts both of them behind glass, over four seconds and without a cut.
+The film waits 71 seconds at the lighthouse before the way down. There the score has a chord every ten beats, a cello now and then, the sea, the thunder going away and once a whale from far below. Nothing in it says how long it will take. `EDIT` in `score.py` gives that wait a stretch of the clock to itself (`HOLD`). The way down takes 24 seconds in the score. `director/delivery.py` draws it out to the 72.3 of the ride, without changing its pitch.
+
+The picture cuts between two worlds, so the sound does too. Each ambience exists above and below the water, and one curve (`UNDER`) decides which side the lens is on. From her eye to the lamp the water opens into air as one becomes the other. Shot 4 settles between them.
 
 ## Map
 
-80 bpm. One beat is 0.75 s, or 18 frames.
+80 bpm. One beat is 0.75 s, or 18 frames. On the way down everything is three times as slow. Times are those of the film.
 
 | Time | Shot | Music | Sound against picture |
 |---|---|---|---|
@@ -27,11 +29,11 @@ The picture cuts between two worlds, so the sound does too. Each ambience exists
 | 4.5–10.5 s | Iris | Nearly silent, then the whale's three notes at 6.00, 6.75 and 8.25 s, with no horn under them. The last chord leans on what comes | Two-stroke heartbeat, close water. From 9.6 s the water opens into air and rain |
 | 10.5–15 s | The call | D, then C, strings alone. The lamp flashes at 11.25, 12.00 and 13.50 s, silently | Rain on glass. Thunder at 11.85 s, a dull roll, at 12.30 s with some crack, and at 13.54 s, a crack and a long roll |
 | 15–21 s | The second sea, the storm moves off | An open fifth on D, then B flat. One quiet violin from 16.1 s, solo cello | The roll goes on over the cut. Rain and wind die away, swell, buoy bell from the solver. Bolt at 18.65 s, thunder at 19.62 s |
-| 21–25.5 s | The second sea | D minor. The lamp's farewell at 22.5, 23.25 and 24.75 s, silently | Far thunder at 23.40, 24.35 and 26.15 s. Lock opens at 24.2 s with a hiss of hydraulics. The bathysphere is off at 25.4 s |
-| 25.5–36.0 s | The way down | The count, with only thin chords above it. The bass goes D, C sharp, C, B, B flat. Solo violin from 27.0 s. Scattered short strings, more of them as the city nears | The motor of the bathysphere, whose pitch follows its speed and whose hull rings like metal, and bubbles. A relay and a bell for each depth plate at 27.75 and 29.95 s. Claws on stone from 30.4 s. The arm on the window, 30.7 to 32.1 s. FINLEY catches at 32.9 s. The mother's low call from 33.7 s, the calf's answer from 36.3 s |
-| 36.0–46.5 s | The city comes on | B flat minor, then D minor from 37.5 s. Violins and violas an octave apart, led by the solo violin, cellos from 43.5 s. The wave: a wash of noise from 41.3 s and low brass from 42.0 s, cresting at 43.5 s | Hum of the city from 37.4 s. The other three names catch at 37.5, 38.25 and 39.0 s. A bell for each arch at 40.5, 41.25, 42.0 and 42.75 s: A, D, E and A. A second bathysphere runs by from 40.6 s. The hall of the station from 42.6 s, one far roll of thunder through the water at 42.70 s, the rim at 43.65 s, and the berth at 46.35 s |
-| 46.5–49.5 s | Title | The count stops at 48.0 s. Title chord at 48.0 s, D minor with an added ninth | The sign is hauled from 45.0 s, pours from 46.3 s, drips from 47.1 s and takes its weight at 48.0 s. The last drop lands at 49.02 s |
-| 49.5–63.0 s | The bottle | One thin violin from 49.9 s, sinking from E to A over a thread of chords. Then almost nothing: the lamp flashes at 58.5, 59.25 and 60.75 s, silently. B flat and C, then D from 60.0 s without a third | The surf, the air and the hum of the city sink over four seconds as the walls come in, from 51.3 s until the lens rests at 55.0 s. A low glass ring swells with them, then a still room. The mother, outside the window, from 60.3 s. No thunder |
+| 0:21–1:32 | The wait | Open chords on D, B flat, G, A and C, one every 7.5 s, the last with the third. Solo cello between them | Surf and air, less rain. Far thunder at 0:23.4, 0:24.4, 0:26.2 and 0:42.7. Lock opens at 0:26 with a hiss of hydraulics, the bathysphere is off at 0:27.6, its motor dies away down the shaft. The mother calls from far below at 0:53 |
+| 1:32–2:04 | The way down | The count, with only thin chords above it. The bass goes D, C sharp, C, B, B flat. Solo violin. Scattered short strings, more of them as the city nears | The motor of the bathysphere, whose pitch follows its speed and whose hull rings like metal, and bubbles. A relay and a bell for each depth plate. Claws on stone. The arm on the window. FINLEY catches. The mother's low call, the calf's answer |
+| 2:04–2:35 | The city comes on | B flat minor, then D minor. Violins and violas an octave apart, led by the solo violin, then cellos. The wave: a wash of noise and low brass | Hum of the city. The other three names catch. A bell for each arch: A, D, E and A. A second bathysphere runs by. The hall of the station, the rim, and the berth |
+| 2:35–2:44 | Title | The count stops. Title chord, D minor with an added ninth | The sign is hauled, pours, drips and takes its weight |
+| 2:44–2:58 | The lift | One thin violin, sinking from E to A over a thread of chords. B flat and C, then D without a third | Rams from 2:46.7, water off the hull, the berth at 2:57.5. The mother, outside, at 2:52. It fades with the picture |
 
 ## Voices
 
@@ -53,7 +55,7 @@ The picture cuts between two worlds, so the sound does too. Each ambience exists
 The film is mixed twice from the same sounds. The stereo mix is as described above. The second, `build/surround.wav`, is 5.1 and gives every sound a place of its own (`ROOM` and `FLOOR` in `score.py`):
 
 - **In front:** the music, the bells and the voices that carry the story.
-- **All round:** rain, waves, deep water and the hum of the city, with water of their own for the speakers behind. As the glass closes they draw off to the front, and a quiet room stays round the listener.
+- **All round:** rain, waves, deep water and the hum of the city, with water of their own for the speakers behind.
 - **Behind:** the walls of the hall, and a good part of the whales' calls, the thunder and the great wave.
 - **Subwoofer:** only what shakes the floor: thunder, heartbeat, the title chord, the whale, the arm on the window, the station.
 
@@ -74,7 +76,7 @@ They suit the device they were made for and nothing else. Neither has been heard
 
 ## Measured
 
-`score.py` targets −16 LUFS integrated with a look-ahead limiter and prints loudness and peak on every run. `tests/test_film.py` checks loudness, peak, stereo width, clean ending, cue names and note times. In 5.1 it checks the same loudness, the six channels, the subwoofer, the fold-down and that the sea leaves the speakers behind. It also checks the shape: the lone violin quiet but never lost, the wave and the climb to the title at least 6 dB louder, and the move back the quietest of the three.
+`score.py` targets −16 LUFS integrated with a look-ahead limiter and prints loudness and peak on every run. `tests/test_film.py` checks loudness, peak, stereo width, clean ending, cue names and note times. In 5.1 it checks the same loudness, the six channels, the subwoofer, the fold-down and that the sea stays all round. It also checks the shape: the lone violin quiet but never lost, the wave and the climb to the title at least 6 dB louder, and the station quieter than either.
 
 ## Still required
 

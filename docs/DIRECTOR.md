@@ -61,11 +61,11 @@ python3 film.py movie --start 864 --end 984 --width 960 --shot shots/rapture.jso
 make test-director-film
 ```
 
-**Timing.** The edit uses 24 fps and the cinema aspect ratio. Director times are seconds relative to `production.start`, an absolute film frame. The film CLI uses absolute frame numbers. For example, 2.5 seconds after 864 is frame 924. The movie end is exclusive. The film CLI sets the render width, resamples the image and trims the original stereo score to the same range. The director's own sequence command uses JSON dimensions and produces silent frames. Normal renders without `--shot` keep the original cut.
+**Timing.** The edit uses 24 fps and the cinema aspect ratio. Director times are seconds relative to `production.start`, an absolute film frame. The film CLI uses absolute frame numbers. For example, 2.5 seconds after 864 is frame 924. The movie end is exclusive. The film CLI sets the render width, resamples the image and trims the original stereo score to the same range. The director's own sequence command uses JSON dimensions and produces silent frames. Without `--shot` it draws the film.
 
-**Native 60 fps.** After `make director bake` and `python3 director/trailer.py`, run `build/director build/trailer.json raw60 4050 4110 320 > build/second.rgb` for one second of 320 × 136 RGB24 pictures. The exclusive range uses absolute 60 Hz ticks. The extended ride occupies [1530, 5868). Use `shots/arrival.json` with the same ticks for its passenger view. Run `python3 director/check_native.py` for fractional motion and splice checks. The existing `raw` command keeps its 24 fps numbering.
+**Native 60 fps.** After `make director bake` and `python3 director/trailer.py`, run `build/director build/trailer.json raw60 4050 4110 320 > build/second.rgb` for one second of 320 × 136 RGB24 pictures. The exclusive range uses absolute 60 Hz ticks. The ride occupies [1530, 5868), and the film [−3990, 6708). Use `shots/arrival.json` with the same ticks for its passenger view. Run `python3 director/check_native.py` for fractional motion and splice checks. The existing `raw` command keeps its 24 fps numbering.
 
-**Full film.** Start with `film.json` for any frame from 0 through 1511. The neutral settings preserve the film image. Keys adjust the finished linear image before optical bloom, grading and grain. Zoom 1 is full frame. Positive panX moves the framing right and positive panY moves it down, measured as fractions of width and height. Increase zoom to keep the rotated crop inside the image. These are framing controls on the authored camera. For example, add a key without changing source code.
+**Full film.** Start with `film.json` for any frame of the story, 0 through 1187. The neutral settings preserve the film image. Keys adjust the finished linear image before optical bloom, grading and grain. Zoom 1 is full frame. Positive panX moves the framing right and positive panY moves it down, measured as fractions of width and height. Increase zoom to keep the rotated crop inside the image. These are framing controls on the authored camera. For example, add a key without changing source code.
 
 ```sh
 echo '{"zoom":1.2,"panX":0.03,"panY":0,"roll":1,"exposure":1.05}' > build/reframe.json
@@ -75,30 +75,29 @@ python3 film.py frame 324 --width 640 --shot build/reframed.json -o build/strike
 
 **3D city.** Use `production.mode` set to `city` within frames 360–1187. With `composite` true, the film's split shot uses the JSON camera for the skyline. The sea, bathysphere, title and other foreground effects keep their authored choreography. The city only appears when revealed by the waterline. Large moves can break alignment with these layers. Check the composite before committing a move.
 
-The mother and calf swim in city coordinates. Their bodies, fins and tails deform before projection and participate in depth tests and ray picks. With the composite enabled, the camera returns to the authored lens over the last 24 frames before frame 1188 so the shot can continue into the bottle. Set `production.returnFrames` to change the duration or use zero to cut directly. The bottle uses its authored camera.
+The mother and calf swim in city coordinates. Their bodies, fins and tails deform before projection and participate in depth tests and ray picks. With the composite enabled, the camera returns to the authored lens over the last 24 frames before frame 1188. Set `production.returnFrames` to change the duration or use zero to switch that off.
 
 Set `composite` to false for isolated underwater exploration and ray picking. This traces the production city and translated coast meshes together, with underwater haze, scattering, marine snow and optical print. Screen-space foreground effects are omitted in this view. `python3 director/freecam.py shots/rapture.json` drives the production camera at the shot's start frame. It can be slow on CPU. Reduce the JSON dimensions to 320 × 136 for scouting. Full-film framing uses the CLI instead of the viewer.
 
-## Extended arrival
+## The film's own ride
 
-[The arrival shot](../shots/arrival.json) runs 3,775 frames at 24 fps for either camera. Both cuts start at boarding and end at the Welcome Center platform. The original 63-second film including the bottle ending remains available without a shot.
+[The arrival shot](../shots/arrival.json) runs 3,775 frames at 24 fps for either camera, from boarding to the platform of the Welcome Center. The film shows it in the wide view, after 504 frames of the story.
 
-| Delivery frames | Director time | Wide view | Passenger view |
+| Film frames | Director time | Wide view | Passenger view |
 |---|---|---|---|
-| 0–1703 | −71 to 0 s exclusive | Lighthouse, launch and waterline | Cabin, shaft and projector |
-| 1704–3438 | 0 to 72.29 s exclusive | City and title | Exterior reveal and docking |
-| 3439–3774 | 72.29 to 86.29 s exclusive | Station exterior | Rise to the platform |
+| 504–2207 | −71 to 0 s exclusive | Lighthouse, launch and waterline | Cabin, shaft and projector |
+| 2208–3942 | 0 to 72.29 s exclusive | City and title | Exterior reveal and docking |
+| 3943–4278 | 72.29 to 86.29 s exclusive | Station exterior | Rise to the platform |
 
 Preview the lamp pass at director time 80.29 s. The raw 24 fps range is 2347 through 2683 exclusive for the lift alone.
 
-The film CLI numbers both journeys from zero. Raw director commands retain the production frame offset. See [passenger timing](DELIVERY.md#passenger-timing).
+The film CLI numbers the film from zero. Raw director commands retain the production frame offset: take 1,596 from a film frame. See [passenger timing](DELIVERY.md#passenger-timing).
 
 ```sh
 make director bake
 python3 director/trailer.py
 build/director build/trailer.json preview build/wide.ppm 36
 build/director shots/arrival.json preview build/passenger.ppm 36
-python3 film.py movie --shot shots/arrival.json --start 0 --end 3775 --width 640 -o build/passenger.mp4
 make trailer TRAILER_WIDTH=640
 python3 director/check_arrival.py
 ```
@@ -107,9 +106,9 @@ python3 director/check_arrival.py
 
 See [city reconstruction](CITY_REBUILD.md) for tower placement, crossing geometry, water attenuation, searchlight power and clearance tests.
 
-Edit `shots/arrival.json` to change the bathysphere path. Exterior keys use seconds from the projector blackout, 71 seconds into the [full passenger cut](DELIVERY.md#passenger-timing). Use negative preview times for boarding in either view. Position, target and roll drive the craft, lamps and passenger camera. The passenger lens also uses the keyed field of view, exposure and shutter. The hull is hidden from the passenger lens. Both views use the same walkway, sign placements and entrance asset.
+Edit `shots/arrival.json` to change the bathysphere path. Exterior keys use seconds from the projector blackout, 92 seconds into the film and 71 into the [passenger clock](DELIVERY.md#passenger-timing). Use negative preview times for boarding in either view. Position, target and roll drive the craft, lamps and passenger camera. The passenger lens also uses the keyed field of view, exposure and shutter. The hull is hidden from the passenger lens. Both views use the same walkway, sign placements and entrance asset.
 
-`make trailer` regenerates `build/trailer.json` with `production.ride.view` set to `film`. The original film renderer keeps its own lens, split waterline, whale animation, atmosphere and title. The lighthouse opening uses fractional simulation frames. At 24 fps the city section samples the nearest keyed `sourceFrame`. The longer edit can therefore repeat simulation frames while the vehicle moves at 24 fps. The score is time-stretched in stereo. Individual effects may drift relative to the nonlinear source clock.
+`make trailer` regenerates `build/trailer.json` with `production.ride.view` set to `film`. The original film renderer keeps its own lens, split waterline, whale animation, atmosphere and title. The keyed `sourceFrame` is sampled in fractions, so nothing is held. Sea, sky and weather go by the time that really passes (`Cut::now`), not by the keyed one. The score is time-stretched in stereo. Individual effects may drift relative to the nonlinear source clock.
 
 The director's `sample` result includes the shared `vehicle` pose and active `view`. The film camera reports the lighthouse lens in city coordinates and its off-axis center. Use the passenger configuration for ray picking. Optional `exteriors` intervals are scouting tools only. The trailer ignores them. The route, lens angles and scale are estimates from the supplied gameplay. Optional private stills supply the eight passenger projector slides.
 
@@ -139,11 +138,11 @@ Tune `production.ride.tint` as three linear RGB multipliers and `portWidth` as t
 
 ## Lighthouse entrance
 
-The [station inspection](../shots/entrance.json) and [extended ride](../shots/arrival.json) resolve `production.intoCityObj` relative to the JSON file. Keep the original 3ds Max export at `local-assets/into_the_cit.obj`. The repository excludes local assets. Preview metadata reports `INTO_CITY` when the replacement is active. If the file is missing, `allowProceduralEntrance` enables the original sign. Set it to false to require the mesh. A malformed or incompatible file fails validation.
+The [station inspection](../shots/entrance.json) and [ride](../shots/arrival.json) resolve `production.intoCityObj` relative to the JSON file. Keep the original 3ds Max export at `local-assets/into_the_cit.obj`. The repository excludes local assets. Preview metadata reports `INTO_CITY` when the replacement is active. If the file is missing, `allowProceduralEntrance` enables the original sign. Set it to false to require the mesh. A malformed or incompatible file fails validation.
 
 The supplied 408-vertex mesh contains **INTO THE CIT**. The adapter faces the beveled surface toward the camera, fits its curved baseline to the final ring, and adds a matching extruded Y. It uses the renderer's station shader. The three earlier inscriptions and the station structure remain procedural. The adapter is specific to this coordinate system. It leaves ordinary OBJ import and the original trailer alone.
 
-The reference view around 60.4 seconds places the arch above the transit seal with the lamps brighter than the inscription. The extended shot widens its lens as it approaches, and the local station dims the last sign with a brief blue glint on its right. The comparison uses the height of the frame because the render is wider than the reference. Frame 2062 is the closest frame in the extended cut.
+The reference view around 60.4 seconds places the arch above the transit seal with the lamps brighter than the inscription. The shot widens its lens as it approaches, and the local station dims the last sign with a brief blue glint on its right. The comparison uses the height of the frame because the render is wider than the reference. Frame 2062 is the closest frame in the extended cut.
 
 ```sh
 build/director shots/entrance.json preview build/lettering.ppm 4

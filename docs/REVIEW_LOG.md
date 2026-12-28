@@ -656,3 +656,16 @@ Compared eight paired frames from 0 to 143 s. The two directors reported identic
 Appended capture 355–369 s as a timing reference after the dark lock. The passenger insert is procedural. No loading card or gameplay pixels are in this insert. A comparison showed the lamps passing late, so the rise now begins at 2.4 s and settles at 13.2 s. The exterior camera cuts to the illuminated station collar and moves closer as the sphere rises inside. The 3.5 m rise is an estimate. The platform still needs more detailed railings, darker materials and stronger lamp glare.
 
 Both views run 3,775 edit frames, including 336 new frames. The 120 Hz station sweep covered 4,235 poses with 0.918 m minimum hull clearance. The moving poster gap remained at least 1.080 m. Stereo and surround each run 7,550,000 samples per channel at 48 kHz.
+
+## One film, one length, 28 December 2026
+
+The owner asked for the seamless lamp shot in the delivered film, and for one version and one length. Asked how it should end and how long it should wait at the lighthouse, they answered: "Remove the bottle concept completely" and "Full, 71 seconds". The film is now 504 frames of the story, 1,704 of the wait, 1,735 of the ride and 336 of the lift: 4,279 frames, 178.29 s.
+
+The bottle, its room, its badge and its sounds are gone from code, tests and documents. Earlier entries in this log still speak of them.
+
+- **Time.** The ride shows the story at a third of its pace and the wait at a sixteenth. Until now the waves slowed down with it. `Cut::now` keeps sea, sky, rain, ice and lightning at their own pace. The baked sea goes round after 44 seconds. The change from frame to frame there and at the joins at 503/504 and 2207/2208 stays within 1.35 of the median, checked in `tests/test_joins.py`.
+- **The lens** used to brake at once at 0:21. It now comes to rest over a few seconds.
+- **Sound.** The wait is in the score and not a loop laid under it. −16.0 LUFS and −1.6 dBFS at the peak in stereo, −16.0 and −2.2 in 5.1, before the way down is drawn out.
+- **The end** goes to black with the last chord.
+
+Looked at 36 stills across the whole film at 320 and 480 pixels. The film has not been watched in motion yet.

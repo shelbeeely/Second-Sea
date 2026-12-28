@@ -6,9 +6,7 @@
 
 A whale sings three notes. A lighthouse answers with three flashes. A bathysphere descends beneath the tower to Rapture.
 
-The [extended trailer](docs/DIRECTOR.md#extended-arrival) keeps the original wide camera on the lighthouse and city. Both cuts share the same boarding, descent and docking clock in [arrival.json](shots/arrival.json). Run `make trailer` for the complete 2:37.29 stereo edit at 24 fps (3,775 frames), or `make trailer TRAILER_WIDTH=640` for a smaller render. Both write `build/Second-Sea-Trailer.mp4`. Install the [director dependencies](docs/DIRECTOR.md) first.
-
-The original 63-second cut remains available through `make movie` and the existing render workflow.
+There is one film: 2:58.29 at 24 fps (4,279 frames), in one take from the lamp to the station. `make trailer` draws all of it to `build/The-Second-Sea.mp4`, and `make trailer TRAILER_WIDTH=640` a small one. The [storyboard](docs/STORYBOARD.md) goes through it, and [arrival.json](shots/arrival.json) holds the way down. Install the [director dependencies](docs/DIRECTOR.md) first.
 
 ## Explore the underwater city
 
@@ -89,8 +87,8 @@ The [renderer](src/main.cpp) accepts 24 fps and one shutter sample. Higher rates
 | 0–107 | Undertow | [Looking up through the surface](src/abyss.h), [whale](src/cetacean.h), [the glow of the city on her](src/cut.h) |
 | 108–251 | Iris | [Eye and hide](src/cetacean.h), [her three notes](score.py), [how it becomes the lamp](src/main.cpp) |
 | 252–359 | The call | [Fresnel optic and guardian](src/model.h), [ray tracer](src/trace.h), [rain](src/weather.h), [thunder](score.py) |
-| 360–1187 | The second sea | [The storm sea](src/sea.h), [the bolts](src/bolt.h) and [when they strike](src/storm.h), [buoy and clapper](buoy.py), [Camera and staging](src/cut.h), [split water line](src/abyss.h), [the bathysphere and its searchlight](src/dive.h), [what it passes on the way down](src/sights.h), [the plan of the city](src/rapture.h), [its landmarks](src/landmarks.h), [the arches and the station](src/entrance.h), [what must hold on that way](tests/descent.cpp), [the sign](src/sign.h), [its rise and the water coming off it](src/title.h) |
-| 1188–1511 | The bottle | [Glass, water, room and desk](src/bottle.h), [the shape of the glass](src/flask.h), [the mountain](src/seamount.h), [the move](src/cut.h), [what must fit inside](tests/bottle.cpp) |
+| 360–3942 | The second sea | [The storm sea](src/sea.h), [the bolts](src/bolt.h) and [when they strike](src/storm.h), [buoy and clapper](buoy.py), [Camera and staging](src/cut.h), [split water line](src/abyss.h) and [what is under it](src/descent.h), [the wait and the ride](director/main.cpp), [the bathysphere and its searchlight](src/dive.h), [what it passes on the way down](src/sights.h), [the plan of the city](src/rapture.h), [its landmarks](src/landmarks.h), [the arches and the station](src/entrance.h), [what must hold on that way](tests/descent.cpp), [the sign](src/sign.h), [its rise and the water coming off it](src/title.h) |
+| 3943–4278 | The lift | [The station](src/entrance.h), [the way up](director/ascent.hpp) |
 
 What belongs to no single shot:
 
@@ -124,10 +122,10 @@ Keep generated media, binaries and simulation caches in the ignored `build/` dir
 
 ## How the film is made and credited
 
-Every frame of the trailer is computed by the source in this repository. A small C++ program on the CPU ray traces the lighthouse, the city and the bottle, rasterises the whales, marches the sea and the murk, and writes raw pixels to FFmpeg. NumPy and SciPy synthesise the music and sound. Blender supplies simulation data only: waves, rain and a buoy. It never renders a picture.
+Every frame of the trailer is computed by the source in this repository. A small C++ program on the CPU ray traces the lighthouse and the city, rasterises the whales, marches the sea and the murk, and writes raw pixels to FFmpeg. NumPy and SciPy synthesise the music and sound. Blender supplies simulation data only: waves, rain and a buoy. It never renders a picture.
 
-A language model helped write the source. The build uses no image, video, speech or music generation model, and reads no footage, textures, samples or recordings. The title is the project owner's own logo, drawn by the renderer from its outlines and formulas. The badge on the neck of the bottle is the BIOSHOCK badge, drawn by formula after pictures the owner supplied ([record](docs/ASSET_REGISTER.md)). The build bundles one third-party asset, the figure of the statue in the city, credited below. After dependencies are installed, rendering works offline.
+A language model helped write the source. The build uses no image, video, speech or music generation model, and reads no footage, textures, samples or recordings. The title is the project owner's own logo, drawn by the renderer from its outlines and formulas. The build bundles one third-party asset, the figure of the statue in the city, credited below. After dependencies are installed, rendering works offline.
 
 The figure of the statue in the city is the 3D model ["BioShock statue"](https://cults3d.com/en/3d-model/gadget/bioshock-statue) by JlJ, used under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). It was stood upright, scaled, shaded smoothly and lit, and given a plinth and a fan of light of our own.
 
-The film is set in the BioShock universe. It contains no file from the games: no artwork, model, texture, music or sound. It does show the name and badge of the games on the bottle, at the owner's request, and place names and inscriptions from them. The lighthouse, its statue, the whale, the bathysphere and the station are built from code but deliberately resemble designs from the games, as the [asset register](docs/ASSET_REGISTER.md) explains.
+The film is set in the BioShock universe. It contains no file from the games: no artwork, model, texture, music or sound. It does show place names and inscriptions from them. The lighthouse, its statue, the whale, the bathysphere and the station are built from code but deliberately resemble designs from the games, as the [asset register](docs/ASSET_REGISTER.md) explains.
