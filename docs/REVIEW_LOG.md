@@ -696,4 +696,4 @@ They are rooms now, built in metres and lit by their own lamps, on the same cues
 
 [check_port.py](../director/check_port.py) used to demand the very same pixels in the middle with and without the mask. The picture is graded with the cabin now, so it asks that the view behind the glass still agrees with the bare one (correlation above 0.97).
 
-Still different: the entrance ring, the rock and crabs after the slides, the statue's metal, FINLEY and the dark towers near the start, weed, and some signs.
+Still different: the lettering on the entrance rim, the rock and crabs after the slides, the contrast of the statue's metal, FINLEY and the dark towers near the start, weed, and some signs.

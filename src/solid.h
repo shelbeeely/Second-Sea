@@ -17,6 +17,7 @@ struct Rig {
     float inscription[4]={1,1,1,1}; // ride-clock fade, independent of the lamp drum
     float arrival=0;
     float stationPower=1, sculptureLight=0;
+    bool window=false;             // seen by the passenger, by the light of the craft and closer than the film ever is
     bool dockArt=false;
     const DockPrint* print=nullptr;
     float dockTime=0,bubblePower=0,pixelAngle=.001f;
@@ -396,15 +397,20 @@ struct Shader {
                 emit=mix(V{1.f,.65f,.21f},V{.11f,.35f,.24f},patina)
                      *(open*(.16f+.50f*abs(n.x)+.22f*wear+1.7f*glint));
             }
-            else if(id==Entrance::SEAL_LIGHT)emit=V{.48f,1.f,.72f}*(open*10.f);
-            else if(id==15){base=V{.16f,.175f,.165f}*(1+.7f*wear);emit=thrown*((.07f+.42f*abs(n.z))*(1+.8f*wear));gloss=.12f;}
-            else if(id==16){base=V{.34f,.36f,.32f};metal=.4f;gloss=.5f;emit=thrown*.7f+V{.34f,.42f,.32f}*open;}
+            else if(id==Entrance::SEAL_LIGHT)emit=g.window?V{.72f,1.f,.95f}*(open*3.f):V{.48f,1.f,.72f}*(open*10.f);
+            else if(id==15){base=V{.16f,.175f,.165f}*(1+.7f*wear);emit=thrown*((.07f+.42f*abs(n.z))*(1+.8f*wear));gloss=.12f;
+                if(g.window){
+                    // The rim is pale stone under the ring of lamps, and the gate about it catches what is left.
+                    const float in=dot(to,Entrance::ahead()),r=sqrtf(max(0.f,far*far-in*in)),rim=ss(-10,-3,in)*ss(Entrance::HOLE+17,Entrance::HOLE+13.5f,r);
+                    emit+=V{.50f,.80f,.86f}*(open*(.62f+.9f*wear)*(rim*(.30f+1.15f*abs(dot(n,Entrance::ahead())))+1.0f*(1-rim)*expf(-far/60)*(.25f+.75f*abs(dot(n,Entrance::ahead())))));}}
+            else if(id==16){base=V{.34f,.36f,.32f};metal=.4f;gloss=.5f;emit=g.window?V{.03f,.05f,.055f}*open:thrown*.7f+V{.34f,.42f,.32f}*open;}
             else if(id==23){base=V{.34f,.25f,.11f};metal=.8f;gloss=.7f;power=30;emit=V{.30f,.21f,.075f}*(open*(.30f+.45f*clamp(n.z)+.25f*wear));}
             else if(id==20){
                 // Dressed stone; the wide walls are drawn into tall narrow flutes, as all Rapture's fronts are.
                 const float across=dot(to,Entrance::side()),flute=abs(n.y)<.3f?ss(.18f,.46f,abs(fract(across/8.6f)-.5f)):0;
                 const float row=q.y/9.2f,joint=ss(.07f,.02f,min(fract(row),1-fract(row)));base=V{.105f,.120f,.112f}*((1+.55f*wear)*(1-.45f*joint)*(.55f+.45f*flute));
-                emit=thrown*(.10f+.42f*clamp(dot(n,to*(-1/(far+1e-3f)))+.25f))+V{.010f,.050f,.036f}*(g.city*(.35f+.65f*ss(-900,-1060,q.y))*(.45f+.75f*flute));}
+                emit=thrown*(.10f+.42f*clamp(dot(n,to*(-1/(far+1e-3f)))+.25f))+V{.010f,.050f,.036f}*(g.city*(.35f+.65f*ss(-900,-1060,q.y))*(.45f+.75f*flute));
+                if(g.window)emit*=.45f;}                        // the fronts beside the gate stand in the dark
             else if(id==21)emit=V{.12f,.52f,.40f}*(.30f*g.city*(.6f+.4f*wear));
             else if(id==22){base=V{.30f,.22f,.10f};metal=.8f;gloss=.8f;power=40;emit=thrown*.5f+V{.10f,.075f,.025f}*g.city;}
             else if(id==25){                                      // the windows of the lounge and of the waiting room
@@ -579,6 +585,10 @@ struct Shader {
                 const float focus=ss(32,11,abs(p.x-World::COLOSSUS.x))*ss(41,15,abs(p.y-352));
                 emit+=(V{.45f,.78f,.86f}*sq(left)+V{.27f,.49f,.56f}*sq(right))*(.35f+.65f*focus)
                     *(g.sculptureLight*g.city*ss(245,325,p.y));
+                if(g.window){
+                    // Dark steel: it is black where the lamps do not strike it, and white where they do.
+                    const float a_=left*left*left,b_=right*right*right,rim=powf(1-clamp(-dot(n,d)),3.f);
+                    emit=(V{.62f,.86f,.92f}*(1.5f*a_*sqrtf(left))+V{.40f,.62f,.70f}*(1.1f*b_)+V{.05f,.10f,.11f}*(.10f+.5f*rim))*((.35f+.65f*focus)*g.sculptureLight*g.city*ss(245,325,p.y));}
             }
             gloss=.3f;power=22;n=bump(n,q,.4f,id?.02f:.08f);
             break;}

@@ -233,6 +233,7 @@ struct Production {
         plate.rig.dockArt = !station.face.empty();
         plate.rig.reflections = reflectionSamples;
         Facades detail;
+        plate.rig.window = riding() && !observer && !vehicle;
         if (riding()) {
             // Both lenses sample the very same pose. The film set uses lighthouse coordinates.
             auto &d = plate.dive;
