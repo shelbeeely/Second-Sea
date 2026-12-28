@@ -40,7 +40,7 @@ static void milk(){
     assert(was>.4f&&Scatter::milk(0).y<.01f);
 }
 int main(){
-    assert(!Scatter::on);                      // not part of the film until it is asked for
+    assert(Scatter::on);                       // the owner asked for it on 2026-12-28
     const V leaf=Scatter::LEAF;assert(leaf.y>leaf.x&&leaf.x>leaf.z&&leaf.y<1);
     room();spreads();aside();milk();puts("Light in skin, leaves and water: nothing added, nothing lost.");
 }

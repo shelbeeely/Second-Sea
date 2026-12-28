@@ -11,10 +11,11 @@ class Glow(unittest.TestCase):
         surface, later = render_raw([60, 103], 2).astype(float)
         for frame in (surface, later):
             red, green, blue = frame.transpose(2, 0, 1)
+            # The horizon is 50 rows lower since the shot follows the owner's painting.
             # The line of fire and the broken reflections below it.
-            self.assertGreater((red[70:110] > 215).mean(), .05)
-            self.assertGreater((red[118:170] - blue[118:170] > 60).mean(), .035)
-            self.assertGreater(green[70:110].mean(), green[:25].mean() + 25)
+            self.assertGreater((red[120:160] > 215).mean(), .05)
+            self.assertGreater((red[168:200] - blue[168:200] > 60).mean(), .035)
+            self.assertGreater(green[120:160].mean(), green[:25].mean() + 25)
         self.assertGreater(np.abs(surface - later).mean(), 10)
 
     def test_slick_can_be_rendered_in_parts(self):
