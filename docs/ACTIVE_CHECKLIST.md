@@ -11,6 +11,9 @@ This is the live execution checklist. [Creative Direction V2](CREATIVE_DIRECTION
 
 Kept current with every push. `[x]` is done and tested, `[~]` is begun, `[ ]` is not begun. The work goes on in a cloud session, so every change is pushed at once, to the working branch first.
 
+- [x] [Surface lighthouse import](LIGHTHOUSE.md#surface-lighthouse-in-the-film). Verified 65 source placements, 87,256 triangles after removing the solid globe and working lens timing in both modes. Compared frames 324, 420 and 456.
+- [ ] Review stair orientation, reconstructed wall backing and beacon scale against the surface gameplay before approving the imported tower.
+
 - [x] [Private Lighthouse layout](LIGHTHOUSE.md). Package check passed. Native director inspected the 780-triangle final sign and rendered both ends of the approach with 909 placed instances in the scene.
 - [x] Recovered 106 BatPath guide centers and excluded the opaque guide and 14 light volumes from layout draws. Reviewed 120 frames of the approach with all four arches visible.
 - [x] Lighthouse diffuse mip check passed for 160 material references. Compared basic and detailed shading at layout second 3 and production entrance lighting at ride second 54.5. Station clearance 0.918 m over 4,235 samples.

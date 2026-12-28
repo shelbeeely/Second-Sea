@@ -4,6 +4,7 @@ from pathlib import Path
 
 import numpy as np
 from director.lighthouse import decode, rotation, dxt1, path_centers
+from director.coast import LAMP, SCALE, remove_globe
 
 textures = {}
 actors, meshes, materials = decode(Path(sys.argv[1]).read_bytes(), textures)
@@ -30,3 +31,14 @@ for actor in actors:
         signs.append((actor["location"][0], name))
 assert [n for _, n in sorted(signs)] == ["ALL_GOOD", "THIS_EARTH", "Flow", "INTO_CITY"]
 print("Static actors, section coverage and sign order OK")
+
+# A solid imported globe would cover the production lens during the eye transition.
+
+statue = next(a for a in actors if a["mesh"] == 2285 and a["location"][2] > 5000)
+_, vertices, _, faces, _ = meshes[statue["mesh"]]
+points = vertices @ rotation(statue["rotation"]) * statue["scale"] + statue["location"]
+remaining = remove_globe(points, faces)
+assert len(faces) - len(remaining) == 654
+height = (points[remaining, 2] - LAMP[2]) * SCALE
+assert 43 < height.max() < 44 and -96 < height.min() < -95
+print("Lighthouse globe separation and crown height OK")
