@@ -574,7 +574,7 @@ struct Shader {
             base=id?V{.52f,.36f,.27f}:mix(V{.23f,.060f,.055f},V{.40f,.17f,.10f},ss(-.1f,.5f,fbm3(q*.16f,3)));
             emit=(base+V{.02f,.02f,.01f})*V{1,.56f,.24f}*(1.5f*expf(-dot(p-g.at,p-g.at)/sq(38)));    // the window lights what lies across it
             // Living skin: patches of it pale and darken, and its edges give a cold light of their own.
-            emit+=(base*V{1.05f,1.05f,.95f}+V{.030f,.095f,.098f}*powf(1-abs(dot(n,d)),1.6f))*(.55f+.45f*fbm3(V{q.x*.07f,q.y*.07f,q.z*.07f+g.seconds*.8f},3));
+            emit+=(base*V{1.05f,1.05f,.95f}+V{.030f,.095f,.098f}*powf(1-min(1.f,abs(dot(n,d))),1.6f))*(.55f+.45f*fbm3(V{q.x*.07f,q.y*.07f,q.z*.07f+g.seconds*.8f},3));
             gloss=.55f;power=30;n=bump(n,q,.7f,.07f);
             break;
         case STATUE:{

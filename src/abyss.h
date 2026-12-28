@@ -235,6 +235,7 @@ void Plate::skyline(const Scene* directed){
                 col=mix(col*(g.window?1-.6f*dawn:1.f),g.window?mist(d):V{.065f,.29f,.32f}*(.65f+.35f*ss(-.35f,.10f,d.y)),scatter);
                 col=col*V{expf(-path*.00068f),expf(-path*.00019f),expf(-path*.00008f)};
             }
+            if(!(abs(col.x+col.y+col.z)<1e9f))col={};              // one sample that is no number would black out all the glow round it
             float peak=max({col.x,col.y,col.z});col*=min(1.f,5/(peak+1e-5f));
             light+=col;reach+=hit.t;
         }

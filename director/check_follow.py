@@ -48,3 +48,10 @@ assert away.min() > 3*HULL and away.max() < 9*HULL
 assert pace.max() < 8 and turn.max() < 40 and aside.max() < 20
 assert room.min() > 7
 assert len(hidden) == 0, hidden
+
+# On 2026-12-28 two frames had a black square: a facet of the squid, seen exactly head-on, was not a number,
+# and the glow spread it. In a frame in the middle of the ride nothing is quite black.
+for scene, frame in ((shot, 1222), ("shots/arrival.json", 894)):
+    raw = sp.check_output(["build/director", scene, "raw", str(frame), str(frame+1), "1280"], stderr=sp.DEVNULL)
+    dark = (np.frombuffer(raw, np.uint8).reshape(-1, 1280, 3).max(axis=2) == 0).mean()
+    assert dark < .01, (scene, frame, dark)

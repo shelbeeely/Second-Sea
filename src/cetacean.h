@@ -421,7 +421,7 @@ struct Rorqual {
                 ball*=(.30f+.85f*ss(-.1f,.55f,over))*(.55f+.45f*ss(0,.25f,below))*(.75f+.5f*ss(.5f,-.6f,v.y));
                 // Cornea: the environment, compressed. Normal from the curve.
                 V nrm=norm(V{v.x*.60f,v.y*.88f,1});
-                float ref=.05f+.65f*powf(1-nrm.z,1.5f);
+                float ref=.05f+.65f*powf(max(0.f,1-nrm.z),1.5f);
                 float wob=.05f*sinf(c.now*2.1f+v.x*4);
                 // The bright disc of the surface, small and curved high on the eye.
                 P disc={(v.x+.06f+.10f*v.y)/.66f,(v.y+.40f+.16f*sq(v.x))/.17f};
