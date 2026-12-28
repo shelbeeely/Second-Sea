@@ -37,6 +37,7 @@ A movie of 63 or 143 seconds, or one that opens on the lighthouse, is an old ren
 - Her eye and the lamp match and morph. The lamp shot and the storm sea are one take.
 - The squid is a whole giant squid that swirls away. It does not pop in or out.
 - The bathysphere and its light point where it is going. Whatever swims, swims in real time.
+- The slides of the projector are the owner's: the private stills where they are at hand, the skyline graphics where not. Do not draw others.
 - The tagline is the owner's own animation, `shots/tagline.gif`. It starts when the sign is out of the water and still, and is itself clear of the waves.
 - No GPU for now. Fast renders by default. `tv*`, `pixel*`, `archive` and `all` only when the owner asks for them.
 
@@ -57,7 +58,7 @@ A movie of 63 or 143 seconds, or one that opens on the lighthouse, is an old ren
 | Whales, city, lighthouse, title, tagline | `src/cetacean.h`, `src/rapture.h` and `src/sights.h`, `src/model.h`, `src/title.h`, `src/tagline.h` |
 | Flight DF-0301: tail, fall, tunnel, resting place; its fires by the lighthouse; the opening | `src/flight.h`, `src/wreck.h`, `src/crash.h`; times and views under `production.ride.flight` in `shots/arrival.json` |
 | Ride: keys, the film's own route, squid, tagline | `shots/arrival.json`, under `production.ride` |
-| The passenger's cabin, shaft, slides and landing | `director/cabin.hpp`, `boarding.hpp`, `slides.hpp`, `ascent.hpp` |
+| The passenger's cabin, shaft, projector and landing | `director/cabin.hpp`, `boarding.hpp`, `ascent.hpp` |
 | Camera and craft of the ride | `director/main.cpp`, `director/production.hpp`. The lens that follows: `production.ride.follow` in `shots/arrival.json` |
 | Sound | `score.py` |
 | Render parts, formats, checks of a movie | `deliver.py`, `.github/workflows/render.yml` |

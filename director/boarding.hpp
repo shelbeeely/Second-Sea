@@ -1,5 +1,5 @@
 #pragma once
-#include "slides.hpp"
+#include "cabin.hpp"
 // What the passenger sees before the city: in through the hatch, the lever, a turn to the window, down the shaft,
 // and the slides on the canvas. Evaluated at presentation time.
 namespace city {
@@ -10,7 +10,23 @@ struct Boarding {
     // How far the craft has gone down, in metres.
     static float sunk(float t) { const float u = std::max(0.f, t - 4.4f); return Room::SPEED * (u - .7f * (1 - expf(-u / .7f))); }
 
-    bool still = false;       // a private still shows the whole screen, a slide of ours only itself
+    // The owner's graphic leader for builds without the private stills: a skyline, another one for each slide.
+    static constexpr int TALL = 674;
+    static vector<unsigned char> leader(int k) {
+        vector<unsigned char> rgb(960 * TALL * 3);
+        for (int j = 0; j < TALL; j++) for (int i = 0; i < 960; i++) {
+            const float x = ((i + .5f) / 480 - 1) * 1.04f, y = ((j + .5f) * 2 / TALL - 1) * .73f, a = fabsf(x), r = hypotf(x, y);
+            const float tower = floorf(a * 9), roof = -.53f + .105f * tower + .13f * cosf(tower * 4 + k);
+            float ink = y > roof && y < .54f && a < .87f ? .18f : .92f;
+            if (r > .58f && r < .6f) ink = .27f;
+            if (y > roof + .06f && y < .51f && cosf(56 * x) > .6f && cosf(55 * y) > .2f) ink = .67f;
+            const V c = V{239, 220, 182} * (ink * (.9f + .1f * cosf(3 * r)));
+            auto p = &rgb[3 * (j * 960 + i)];
+            p[0] = c.x; p[1] = c.y; p[2] = c.z;
+        }
+        return rgb;
+    }
+    bool still = false;       // a private still shows the whole screen, the leader only itself
     void slide(int k) {
         if (k == current) return;
         current = k;
@@ -18,7 +34,7 @@ struct Boarding {
         if (!k) return;
         std::ifstream file("local-assets/projector/" + std::to_string(k) + ".rgb", std::ios::binary);
         still = bool(file);
-        if (!still) { plate = Slide::make(k); return; }
+        if (!still) { plate = leader(k); return; }
         plate.resize(960 * 540 * 3);
         file.read(reinterpret_cast<char *>(plate.data()), plate.size());
         require(file && file.peek() == EOF, "invalid 960x540 projector RGB24");
@@ -173,7 +189,7 @@ struct Boarding {
         // The last of them goes out before the canvas is drawn up again.
         const float off = finish - .4f, on = k ? ss(off + .12f, off, t) : 0;
         slide(k);
-        const int tall = still ? 540 : Slide::H;
+        const int tall = still ? 540 : TALL;
         const float flicker = .97f + .02f * sinf(t * 43) + .01f * cosf(t * 87), jog = .004f * expf(-9 * (t - change)) * sinf(60 * t);
         #pragma omp parallel for
         for (int j = 0; j < h; j++) for (int i = 0; i < w; i++) {

@@ -238,7 +238,7 @@ struct Flight : Landmarks {
         all.push_back(Instance::turned(stone));all.push_back(Instance::turned(ends));all.push_back(Instance::turned(north_));
         if(years){all.push_back(Instance::turned(southDark));all.push_back(placed(wreck,resting()));return;}
         const float after=t-strikes;
-        const bool lamps=after<.25f||(after<1.7f&&sinf(37*after)+sinf(23*after)>.2f);         // the flooded end goes dark
+        const bool lamps=after<.35f||(after>.75f&&after<1.5f);                                // the flooded end fails once, then for good: Jack stands in it, so no strobe
         all.push_back(Instance::turned(lamps?south_:southDark));
         if(after<0)all.push_back(Instance::turned(middle));
         else{pieces={};burst(pieces,after);all.push_back(Instance::turned(pieces));}

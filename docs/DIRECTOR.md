@@ -130,7 +130,7 @@ The comparison temporarily disables exterior cuts to preserve the original passe
 
 ### Passenger viewport
 
-The passenger sits in the cabin and looks out through the hatch. [cabin.hpp](../director/cabin.hpp) holds that cabin and what passes its window where the city does not reach: the dock, the shaft with its marks at 10 and 18 fathoms, the lamps of the lock and the landing. They are solid rooms in metres, marched by distance, with their own lamps and shadows. [boarding.hpp](../director/boarding.hpp) moves through them on the clock of the wait. [slides.hpp](../director/slides.hpp) draws the eight lantern slides. Private stills under `local-assets/projector/` take their place if there are any.
+The passenger sits in the cabin and looks out through the hatch. [cabin.hpp](../director/cabin.hpp) holds that cabin and what passes its window where the city does not reach: the dock, the shaft with its marks at 10 and 18 fathoms, the lamps of the lock and the landing. They are solid rooms in metres, marched by distance, with their own lamps and shadows. [boarding.hpp](../director/boarding.hpp) moves through them on the clock of the wait. Private stills under `local-assets/projector/` take their place if there are any.
 
 The same hatch frames the ride from the projector to the landing, and what it hides is not drawn. `production.ride.port` is `true` in [arrival.json](../shots/arrival.json). Set it to `false` for the bare view of the city, for a whole shot or in a single request of a session. `lock` is the second of the ride at which the craft begins to climb between the lamps. `shutter` draws up the canvas. `tint` is three linear RGB multipliers for the passenger's ride only.
 
