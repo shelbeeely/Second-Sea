@@ -50,8 +50,8 @@ MACHINES, WORTHWHILE = 18, 240          # machines at a time, and core-seconds t
 
 # Seconds a frame takes at 1280 pixels on the machines of GitHub Actions, up to each of these frames.
 # From 1030 on as measured in run 52205861770. Before that timed on another machine and scaled to it.
-# The lamp close by (234 to 330) is as dear as the city.
-MEASURED = ((108, 4.2), (234, 2), (252, 16.5), (330, 12), (504, 3.4), (620, 4.2), (800, 5.4), (1030, 6.8),
+# The opening stands in the storm sea with the lighthouse, timed on another machine. The lamp close by (234 to 330) is as dear as the city.
+MEASURED = ((108, 10), (234, 2), (252, 16.5), (330, 12), (504, 3.4), (620, 4.2), (800, 5.4), (1030, 6.8),
             (1362, 9.1), (1863, 8), (2075, 11), (2440, 12.7), (2652, 8.2), (2885, 13.9), (3278, 11.7), (3439, 8.6),
             (3899, 13.2), (4030, 17.3), (4156, 18.9), (4279, 14.2))
 
@@ -83,7 +83,8 @@ def costs():
     seconds = [each for (end, each), first in zip(MEASURED, at) for _ in range(first, end)]
     if CUT.name == "bathysphere":
         # The cabin and the shaft, the slides, the city from close by, and the landing. Timed on another machine and scaled.
-        for first, end, each in ((CUT.opening, 690, 6), (690, 1080, 1.6), (1080, CUT.departs, .3), (FRAMES-CUT.ascent, FRAMES, 3)):
+        for first, end, each in ((CUT.opening, 690, 6), (690, 1080, 1.6), (1080, CUT.departs, .3), (FRAMES-CUT.ascent, FRAMES, 3),
+                                 (FRAMES-209, FRAMES, 10)):                 # the tail on the tunnel, and at rest
             seconds[first:end] = [each]*(end-first)
         city = slice(CUT.departs, FRAMES-CUT.ascent)
         seconds[city] = [1.3*each for each in seconds[city]]

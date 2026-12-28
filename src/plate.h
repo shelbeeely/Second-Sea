@@ -15,12 +15,12 @@ struct Ocean {
     static constexpr float LIFT=6.2f;             // world units per solver metre
     vector<vector<Cell>> mip;
     float seconds=0,crest=0;                      // crest: no wave stands higher
-    // The rollers of a storm. The baked sea has no wave longer than 69 m. These are 43 to 130 m from crest to crest, each at
+    // The rollers of a storm. The baked sea has no wave longer than 69 m. These are 19 to 130 m from crest to crest, each at
     // the pace deep water gives its length, with sharp crests and long troughs. `roll` is how much of them there is, 1 a storm with
-    // waves of some 5 m. `calm` is what is left of them close to the lens, which must not go under.
+    // waves of some 6 m. `calm` is what is left of them close to the lens, which must not go under.
     struct Roller {float length,way,tall,start;};
-    static constexpr Roller rollers[]={{1300,.50f,13,.0f},{870,.12f,8.5f,2.1f},{620,.86f,5.5f,4.4f},{430,.33f,3.4f,1.2f}};
-    static constexpr float HIGH=13+8.5f+5.5f+3.4f;
+    static constexpr Roller rollers[]={{1300,.50f,13,.0f},{870,.12f,8.5f,2.1f},{560,.96f,8.f,4.4f},{330,.28f,5.2f,1.2f},{190,1.25f,2.8f,3.3f}};
+    static constexpr float HIGH=13+8.5f+8+5.2f+2.8f;
     float roll=0,calm=1;P lens;
     V rolling(P p)const{                          // slope in x and z, and height
         V r;if(roll<=0)return r;
@@ -226,7 +226,7 @@ struct Plate : Canvas {
         }
         squall=stormlight(c.beat);
         if(caustics)net.build(c.now*.9f);
-        if(c.size>0){cam=c.view();toss(mix(.42f,1.f,c.gale));}
+        if(c.size>0){cam=c.view();toss(mix(.42f,1.1f,c.gale));}
         if(c.shot==6)day=mix(1.f,.26f,ss(36.6f,39,c.t)*ss(56.5f,52,c.t));
         stage();
     }

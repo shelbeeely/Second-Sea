@@ -154,7 +154,7 @@ struct Storm {
         c.lens=1120;c.size=SIZE;c.horizon=level;c.line=1500;c.yaw=.62f;c.lamp={1275,level};
         c.skyX+=700;c.gale=c.rain=1;c.cover=.30f;c.clear=.25f;c.sun={800,86};c.radius=27;         // the moon, through a break in the cloud
         c.wind=1;c.power=.9f;c.turn=-1.2f+.45f*t;
-        night.cam=c.view();night.toss(1.1f);night.ocean.calm=1;
+        night.cam=c.view();night.toss(1.35f);night.ocean.calm=1;
         ride=night.ocean.height({night.cam.eye.x,night.cam.eye.z},30);
         c.lamp.y=level-(368-10-ride)*SIZE;
         night.cam=c.view();night.set=Scene{};night.rig=Rig{};night.stage();

@@ -57,9 +57,9 @@ void Plate::water(){
         // March the crests where they are large enough to hide one another.
         if(depth<5200||low){
             float a=(H-crest)*F/v,b=(H+crest)*F/v;
-            if(low){a=24;b=v>.3f?min(6000.f,b):v<-.3f?min(6000.f,(H-crest)*F/v):6000;}
+            if(low){a=5;b=v>.3f?min(6000.f,b):v<-.3f?min(6000.f,(H-crest)*F/v):6000;}
             float prev=a,gap=0;bool hit=false;int k=0;
-            const int n=low?44:depth<1500?16:14;const float grow=low?powf(b/a,1.f/n):1;
+            const int n=low?56:depth<1500?16:14;const float grow=low?powf(b/a,1.f/n):1;
             auto step=[&](int k){return low?a*powf(grow,k):mix(a,b,float(k)/n);};
             const Ocean::Foot foot(low?max(2.f,b/n*.05f):max(side*2,(b-a)/n*.35f));
             // Nothing can be hit above the highest crest.
@@ -103,8 +103,9 @@ void Plate::water(){
         V sky;
         if(l.z>.02f){
             float sx=960+F*l.x/l.z,sy=level-F*l.y/l.z;
-            float blur=14+F*sigma*.55f;
-            sky=air.at(clamp(sx,-200,WIDTH+200),clamp(sy,6,level-8),blur);
+            float blur=14+F*sigma*.55f+.1f*max(0.f,6-sy);
+            // There is no sky over the top of the frame. Turned over, what is there will do; its last row alone made pillars of light.
+            sky=air.at(clamp(sx,-200,WIDTH+200),clamp(sy<6?12-sy:sy,6,level-8),blur);
             sky=mix(sky,top,ss(20,-900,sy));
         }else sky=top;
         // The tower itself, traced from the wave facet.
