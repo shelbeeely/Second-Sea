@@ -863,7 +863,7 @@ struct World {
     static vector<Hull> afloat(float t){
         const float go=t-30;
         return {{{-5200,SEA,-6400},.4f,BERG,900,330},{{7000,SEA,-7600},2.1f,BERG,900,330},{{-1450+5*go,SEA,-900},1.2f,TOOTH,240,120},
-            {{KNOCKED-15*max(0.f,KNOCK-t)-3.5f*(1-expf(-max(0.f,t-KNOCK)*.9f)),SEA,34},2.6f-.04f*fabsf(t-KNOCK),TOOTH,240,120},
+            {{KNOCKED-15*max(0.f,KNOCK-t)-3.5f*(1-expf(-max(0.f,t-KNOCK)*.9f)),SEA,34},2.6f-.9f*(1-expf(-fabsf(t-KNOCK)/22)),TOOTH,240,120},
             {{-2650,SEA,-3300},.22f,PLATFORM,960,420},{{3050,SEA,-3900},-.35f,PLATFORM,960,420},
             {{-74,SEA,-128},.10f,SENTRY,150,62},{{104,SEA,-150},-.12f,SENTRY,150,62},
             {{-1700+11*go,SEA,-1500},.12f,TRAWLER,300,150},{{1500-9*go,SEA,-2100},PI-.2f,TRAWLER,300,150}};
@@ -1069,9 +1069,9 @@ struct World {
     }
     // The air scrapers are houses like that, only as tall as the sea allows. Beside each, a shaft
     // of glass and rings of lamps, in which bathyspheres go straight up from the street.
-    static void scrapers(Builder& b,bool corked){
+    static void scrapers(Builder& b){
         for(size_t i=0;i<std::size(Rapture::SCRAPER);i++){
-            const Rapture::Scraper& s=Rapture::SCRAPER[i];if(corked&&!Kept::holds(s.at,s.half*1.7f))continue;
+            const Rapture::Scraper& s=Rapture::SCRAPER[i];
             const float top=Rapture::over(s),crown=top-s.half*.62f;deco(b,s.at,s.half,crown,hash32(uint32_t(i)*61+5),2);
             // Wings at its feet, and a lantern in the crown.
             for(int e:{-1,1})deco(b,s.at+P{e*s.half*1.18f,s.half*.18f},s.half*.36f,crown*(.46f+.05f*float(i%3)),hash32(uint32_t(i)*61+9+e),1);
@@ -1113,13 +1113,11 @@ struct World {
             used[i]++;used[k]++;out.push_back({V{from.x,y,from.y},V{to.x,y+(rnd(a.id+c.id)-.5f)*26,to.y}});
         }
         return out;}
-    // For the bottle, only what stands clear of its walls, and whole.
-    void metropolis(bool corked){
-        auto fits=[&](P at,float half){return !corked||Kept::holds(at,half);};
+    void metropolis(){
         auto land=[&](P at){return Rapture::ground(at);};
         Builder b(city);b.walls=&facades;
         for(const Block& k:plan()){
-            if(!k.id||!fits(k.at,k.half*1.12f)||(corked&&k.at.y>-130&&k.height>200))continue;       // nothing tall before the names
+            if(!k.id)continue;
             RNG r{k.id};V at={k.at.x,0,k.at.y};const float w=k.half;
             // It stands on the ground there, on a footing that goes down to rock.
             const float stand=land(k.at);b.O={0,max(0.f,stand-4),0};
@@ -1150,7 +1148,7 @@ struct World {
             }
         }
         b.O={};
-        for(const auto& t:tubes())if(!corked||(Kept::holds({t[0].x,t[0].z},9)&&Kept::holds({t[1].x,t[1].z},9)))transit(b,t[0],t[1],803);
+        for(const auto& t:tubes())transit(b,t[0],t[1],803);
         // The heart: Arcadia. A round hall with tall lit windows between its piers, and on it
         // a shallow dome of clear glass, held by a few heavy ribs that meet in a hub. One
         // sees into the gardens under it, and out through the far side.
@@ -1194,7 +1192,7 @@ struct World {
         b.mat=GLOW;for(int i=0;i<30;i++){const float a=TAU*i/30,r=BELL*(i%2?.80f:.50f);b.id=i%3?14:9;b.ball(out(a+.1f,r,i%2?166:172),1.8f,7);}
         // Lamps down both sides of the avenue, drawing the eye to the bell.
         for(int i=0;i<15;i++)for(int side:{-1,1}){
-            float z=HEART.y+BELL*1.36f+i*58;V o={HEART.x+side*42.f,-4,z};if(!fits({o.x,o.z},9)||(corked&&z>10))continue;
+            float z=HEART.y+BELL*1.36f+i*58;V o={HEART.x+side*42.f,-4,z};
             b.mat=CONCRETE;turn(b,{{1.6f,0},{.9f,4},{.8f,24}},6,o);
             b.mat=PORTHOLE;b.id=0;b.ball(o+V{0,27,0},3.0f,8);
         }
@@ -1217,12 +1215,12 @@ struct World {
             const size_t p=of(i,j+1),q=of(i+1,j+1),u=of(i+1,j),v=of(i,j);
             b.smoothTri(net[p],net[q],net[u],lie[p],lie[q],lie[u]);b.smoothTri(net[p],net[u],net[v],lie[p],lie[u],lie[v]);
         }
-        // One rank stands by itself: see SPIRE. The bottle has more of them along its back wall.
+        // One rank stands by itself: see SPIRE.
         Builder n(spire);rank(n,{},58,690,40961,40);
-        Builder a(heights);a.walls=&facades;scrapers(a,corked);
+        Builder a(heights);a.walls=&facades;scrapers(a);
     }
     // Only the shots that show the city pay for its million triangles.
-    enum Part {COAST,TOWN,KEPT};
+    enum Part {COAST,TOWN};
     explicit World(Part part){
         #pragma omp parallel
         #pragma omp single
@@ -1235,7 +1233,7 @@ struct World {
                 m->build();
             }
         }else{
-            metropolis(part==KEPT);
+            metropolis();
             #pragma omp task
             spire.build();
             #pragma omp task
@@ -1246,4 +1244,3 @@ struct World {
 };
 inline const World& world(){static const World w(World::COAST);return w;}
 inline const World& town(){static const World w(World::TOWN);return w;}
-inline const World& kept(){static const World w(World::KEPT);return w;}         // the same city, as much of it as the bottle holds

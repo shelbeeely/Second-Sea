@@ -20,14 +20,15 @@ constexpr float PI=3.141592653589793f, TAU=2*PI;
 constexpr int WIDTH=1920, HEIGHT=816, FPS=24;
 // How long the bathysphere is given on its way down, in seconds. Whole bars of
 // the score, so a multiple of 1.5. Everything after it keeps its own clock.
-// DRAW is what the last move is drawn out by, at half its first pace.
-constexpr int RIDE=21, DRAW=6, COUNT=(51+RIDE+DRAW)*FPS;
-// The clock everything is timed by runs in the order the scenes were made in. The film takes
+constexpr int RIDE=21, COUNT=1044+RIDE*FPS;
+// The clock the story is timed by runs in the order the scenes were made in. The film takes
 // them in another: `EDIT` says from which frame of the clock each piece runs, and for how long.
+// It is the story at its own pace. The delivered film dwells on the way (shots/arrival.json), and
+// `Cut::now` is the time that really passes there: the sea never runs slower than the sea does.
 // All pieces are whole bars of the score. `Cut` and all that is built on it take frames of the
 // clock; only what is asked for by the user, and what is told to them, counts frames of the film.
 struct Piece {int from,count;};
-constexpr int WIDE=720;                         // the storm sea and the descent are one take, from here to the bottle
+constexpr int WIDE=720;                         // the storm sea and the descent are one take, from here on
 // The lamp is where that take opens. Its strikes and its notes keep the clock they were written on, but the sea,
 // the weather and the camera run straight on from it into the wide shot: there it is this many frames later.
 constexpr int CALL=144, OPENS=WIDE-108-CALL;

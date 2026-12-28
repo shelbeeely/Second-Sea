@@ -294,7 +294,7 @@ struct Rorqual {
         // from the streets below, and the beacon through the swell.
         float up=clamp(-n.y*.78f+.22f),down=clamp(n.y*.80f+.16f);
         float depthLight=c.shot==2?.40f:c.shot==4?1.f:c.shot==6?.62f*mix(.66f,1.f,p.day):.80f;
-        float net=p.net(P{x+.30f*y+c.t*L*.020f,y*1.25f-.2f*x}*(1/(L*.046f)));
+        float net=p.net(P{x+.30f*y+c.now*L*.020f,y*1.25f-.2f*x}*(1/(L*.046f)));
         float key=(.42f+2.1f*net*ss(.22f,.80f,up))*up;
         into=V{.34f,.92f,1.18f}*(1.55f*depthLight*key)+V{.05f,.12f,.16f}*(.75f+.4f*n.z);
         color=pigment*into;
@@ -400,7 +400,7 @@ struct Rorqual {
             float inside=min(over,below);
             col*=1-.55f*ss(.0f,.16f,-inside)*0-.50f*expf(-sq((inside+.01f)/.075f));
             // Wet rim of the lid.
-            col+=(V{.16f,.34f,.40f}+V{.40f,.20f,.07f}*c.answer)*((.22f+.40f*ss(-.3f,.6f,field.n(v.x*5.5f+2,c.t*.7f)))*expf(-sq((inside+.050f)/.020f))*ss(.55f,-.5f,v.y)*ss(1.3f,.8f,abs(v.x))*ss(.12f,.55f,open));
+            col+=(V{.16f,.34f,.40f}+V{.40f,.20f,.07f}*c.answer)*((.22f+.40f*ss(-.3f,.6f,field.n(v.x*5.5f+2,c.now*.7f)))*expf(-sq((inside+.050f)/.020f))*ss(.55f,-.5f,v.y)*ss(1.3f,.8f,abs(v.x))*ss(.12f,.55f,open));
             if(inside>0&&abs(v.x)<1.25f){
                 P gaze={.17f+.055f*cosf(.81f*t)+.05f*c.answer,.02f+.030f*sinf(t*.9f)};
                 P f=v-gaze;f.y-=mid*.4f;
@@ -421,10 +421,10 @@ struct Rorqual {
                 // Cornea: the environment, compressed. Normal from the curve.
                 V nrm=norm(V{v.x*.60f,v.y*.88f,1});
                 float ref=.05f+.65f*powf(1-nrm.z,1.5f);
-                float wob=.05f*sinf(c.t*2.1f+v.x*4);
+                float wob=.05f*sinf(c.now*2.1f+v.x*4);
                 // The bright disc of the surface, small and curved high on the eye.
                 P disc={(v.x+.06f+.10f*v.y)/.66f,(v.y+.40f+.16f*sq(v.x))/.17f};
-                float sea=(1-round)*ss(1.12f+wob,.66f+wob,len(disc))*(.45f+1.5f*this->p.net({v.x*.8f+c.t*.1f,v.y*2}));
+                float sea=(1-round)*ss(1.12f+wob,.66f+wob,len(disc))*(.45f+1.5f*this->p.net({v.x*.8f+c.now*.1f,v.y*2}));
                 ball+=V{.10f,.33f,.42f}*(sea*(.45f+ref)*.62f);
                 // A warm square of light: the optic, seen as she sees it.
                 // It ends as the glint on the lamp's glass, smaller and higher.
@@ -436,7 +436,7 @@ struct Rorqual {
                 // the lens goes down to later, and as in any mirror its left is on the right.
                 if(c.city>0){
                     const float bend=1+.42f*sq(v.x),X=(v.x-gaze.x)*bend,base=.47f-.24f*sq(v.x),yy=(base-v.y)*(1+.25f*sq(v.x));
-                    const float wave=.006f*field.n(v.x*5+c.t*.5f,v.y*7-c.t*.3f);
+                    const float wave=.006f*field.n(v.x*5+c.now*.5f,v.y*7-c.now*.3f);
                     V town=reflected?*reflected:before.at(840-(X+wave)*690,727-(yy+wave)*690,690*bend/(a*S));
                     const float in=ss(.51f,.30f,yy)*ss(-.20f,-.04f,yy);town=town*(2.4f*in);
                     const float left=c.city*(1-round);      // the city goes out as the lamp comes on

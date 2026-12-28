@@ -32,29 +32,27 @@ int main(int argc,char** argv){
     int w=atoi(argv[2]),h=ask.pixel?int(roundf(w*1080.f/2424.f)):w*HEIGHT/WIDTH,frames=int(wanted.size());
     if(w<160||w>7680||w%8)return 2;
     // Build what the shots need before the workers start, on every core.
-    vector<int> order(frames);bool coast=false,city=false,title=false,last=false;
+    vector<int> order(frames);bool coast=false,city=false,title=false;
     for(int i=0;i<frames;i++){
         const int f=atoi(wanted[i].c_str());
         if(f<0||f>=FRAMES)return 2;
-        Cut c(order[i]=onClock(f));coast|=c.size>0||c.shot==7||(c.shot==4&&Cut::marks[5]-c.frame<=Plate::OVER);city|=c.shot==6||(c.shot==4&&Cut::marks[5]-c.frame<=Plate::OVER)||(c.shot==7&&c.pull.traced<1);last|=c.shot==7;title|=c.shot==7||(c.shot==6&&c.late>=Hoist::FROM);
+        Cut c(order[i]=onClock(f));coast|=c.size>0||(c.shot==4&&Cut::marks[5]-c.frame<=Plate::OVER);city|=c.shot==6||(c.shot==4&&Cut::marks[5]-c.frame<=Plate::OVER);title|=c.shot==6&&c.late>=Hoist::FROM;
     }
     if(coast)world();
     if(city)town();
-    if(last)kept();
-    if(city||last)sights();
+    if(city)sights();
     if(title)sign();
     cloud.data=readData<V>(std::string(argv[1])+"/sky.bin",Cloud::W*Cloud::H);
     auto t0=std::chrono::steady_clock::now();
     // One frame to a core. Each worker takes the next frame as soon as it is
     // free, and frames leave in the order they were asked for.
-    // A worker needs up to 95 bytes a pixel, or 125 while the last shot still has
-    // the sea of the one before it to draw. Leave a third of the memory alone.
-    const double room=double(sysconf(_SC_PHYS_PAGES))*sysconf(_SC_PAGESIZE)*.66/((last?125.:95.)*w*h);
+    // A worker needs up to 95 bytes a pixel. Leave a third of the memory alone.
+    const double room=double(sysconf(_SC_PHYS_PAGES))*sysconf(_SC_PAGESIZE)*.66/(95.*w*h);
     int jobs=max(1,min({frames,omp_get_max_threads(),int(min(room,1e6))})),done=0;bool failed=false;
     #pragma omp parallel for num_threads(jobs) schedule(dynamic,1) ordered
     for(int i=0;i<frames;i++){
         vector<unsigned char> buf(size_t(w)*h*3);
-        if(!failed){Plate plate(order[i],w,argv[1],false,ask.pixel);plate.draw();plate.print(buf.data());}
+        if(!failed){Plate plate(order[i],w,argv[1],ask.pixel);plate.draw();plate.print(buf.data());}
         #pragma omp ordered
         {
             if(!failed&&fwrite(buf.data(),1,buf.size(),stdout)!=buf.size())failed=true;

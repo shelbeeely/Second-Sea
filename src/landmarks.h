@@ -3,7 +3,7 @@
 #include <functional>
 // The places of the city that can be told apart, each on its own ground: see
 // rapture.h for where, and docs/RAPTURE_MAP.md for why. They are drawn only in the
-// farewell and in the bottle, with the other sights of the way down.
+// farewell, with the other sights of the way down.
 struct Landmarks : Letters {
     typedef Rapture R;
     // Colours of GLOW, in solid.h.

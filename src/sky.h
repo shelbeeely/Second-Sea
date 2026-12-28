@@ -16,7 +16,7 @@ void Plate::sky(){
     const P heart=mix(top,foot,.3f),wide={380,190};const float all=now==3?.18f:.05f,near=now==3?.20f:mix(2.2f,1.1f,c.gale);
     box(0,0,WIDTH,floor,[&](V& out,float x,float y){
         float v=x+sx,a=y-sy;
-        float f=field.f(v*.89f+c.t*3,a*1.14f),g=field.f(v*.25f,a*.48f+.8f*c.t);
+        float f=field.f(v*.89f+c.now*3,a*1.14f),g=field.f(v*.25f,a*.48f+.8f*c.now);
         V vol=cloud.at(v+f*6,a+g*14+f*3);
         float d=max(0.f,band-y);
         float h=bell(d*.0028f);
@@ -62,7 +62,7 @@ void Plate::sky(){
             const float l=luma(out);
             V grey=V{.93f,1.f,1.06f}*(l*1.30f+.030f+.045f*h)*(.80f+.55f*ss(.05f,.75f,vol.y)+.30f*rim);
             const float dx=x-c.sun.x,dy=y-c.sun.y,far=len(P{dx,dy}),way=dx/max(40.f,dy+70);
-            const float gap=ss(.02f,.46f,field.n(way*5.1f+c.t*.05f,c.t*.10f)+.6f*field.n(way*14.3f+4,c.t*.16f+7))*(.55f+.9f*clamp(.5f+f+g));
+            const float gap=ss(.02f,.46f,field.n(way*5.1f+c.now*.05f,c.now*.10f)+.6f*field.n(way*14.3f+4,c.now*.16f+7))*(.55f+.9f*clamp(.5f+f+g));
             const float down=ss(40,230,dy)*ss(1300,260,far)*ss(2.1f,.7f,abs(way));
             grey+=V{1.f,.94f,.80f}*(.125f*gap*down*(1-.75f*c.gale)*(1-.55f*c.cover));
             grey+=V{1.f,.95f,.85f}*((.17f*bell(far/330)+.30f*bell(far/75))*(1-c.cover)*(.4f+.6f*transmit));
@@ -87,7 +87,7 @@ void Plate::sky(){
             float strength=ss(.38f,1,weather)*ss(band-90,band-510,y)*ss(2,4,len(P{x,y}-c.sun)/max(1.f,c.radius));
             if(x<0||x>=WIDTH||y<0||y>HEIGHT||strength<.001f)continue;
             strength*=sq(ss(.35f,.95f,cloud.at(x+sx,y-sy).x));if(strength<.004f)continue;
-            V col=mix(rgb(0x87ceff),rgb(0xffe4af),r())*(br*strength*(.7f+.3f*sinf(c.t*2+i)));
+            V col=mix(rgb(0x87ceff),rgb(0xffe4af),r())*(br*strength*(.7f+.3f*sinf(c.now*2+i)));
             disc({x,y},.3f+.85f*sq(z*z),.31f+.83f*sq(z*z),col,.9f,true);
             if(z>.984f)glow({x,y},7,7,col*.3f);
         }
@@ -109,9 +109,9 @@ void Plate::birds(){
     for(int i=0;i<17;i++){
         float a=r(0,TAU),q=r(.35f,1),rate=r(.16f,.30f),z=r(.6f,1.5f),up=r(-1,1),beat=r(4.2f,6.f);
         P home=c.lamp+P{-130*c.size,-40*c.size};
-        P p=home+P{q*430*cosf(a+rate*c.t),q*96*sinf(a+rate*c.t)+up*70}*(.45f+.62f*c.size);
+        P p=home+P{q*430*cosf(a+rate*c.now),q*96*sinf(a+rate*c.now)+up*70}*(.45f+.62f*c.size);
         // Flap in bursts, then glide.
-        float glide=ss(-.1f,.5f,sinf(c.t*.9f+i*2.3f));
-        bird(p,(2.3f+4.4f*q)*z*(.55f+.55f*c.size),mix(c.t*beat+i*3.f,.6f+.2f*sinf(c.t+i),glide*.0f)+i);
+        float glide=ss(-.1f,.5f,sinf(c.now*.9f+i*2.3f));
+        bird(p,(2.3f+4.4f*q)*z*(.55f+.55f*c.size),mix(c.now*beat+i*3.f,.6f+.2f*sinf(c.now+i),glide*.0f)+i);
     }
 }

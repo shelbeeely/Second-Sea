@@ -19,9 +19,6 @@ void Plate::water(){
     const V froth=(air.at(960,level*.6f,500)*1.15f+rig.key*.30f)*(.8f+.4f*lit);
     // Three samples a pixel: crests are grazing-angle edges and shimmer at one.
     const int spp=3;
-    // The sea in the glass ends sooner than the open one. While the walls close,
-    // what lies beyond that edge goes off into haze, and the sun's path with it.
-    const float ebb=c.held?ss(43.8f,44.55f,c.pull.clock):0,edge=c.held?c.pull.brink():0;
     vector<V> far(w);
     for(int i=0;i<w;i++)far[i]=mix(air.at((i+.5f)*px,level-9,46),haze,.25f);
     // With Scatter: light that has gone into the back of a wave and comes out of its face, or
@@ -80,13 +77,13 @@ void Plate::water(){
         float fine=ss(2.2f,.2f,side);
         if(fine>0){
             // Capillary chop below the resolution of the solver tile.
-            P q=rot(at,.7f)*.42f+P{c.t*2.1f,c.t*1.2f};
-            F8 chop=Noise::n8(F8{q.x,q.x*2.3f+c.t*3,q.y+31,q.y*2.3f+9},F8{q.y,q.y*2.3f,q.x,q.x*2.3f-c.t*3});
+            P q=rot(at,.7f)*.42f+P{c.now*2.1f,c.now*1.2f};
+            F8 chop=Noise::n8(F8{q.x,q.x*2.3f+c.now*3,q.y+31,q.y*2.3f+9},F8{q.y,q.y*2.3f,q.x,q.x*2.3f-c.now*3});
             W.x+=fine*(.050f*chop[0]+.040f*chop[1]);W.z+=fine*(.050f*chop[2]+.040f*chop[3]);
         }
         float foam=0;
         const bool near=depth<9000;               // farther out, foam fades to nothing
-        const float swirl[2]={near?field.f(at.x*2.3f+c.t*6,at.y*2.3f+c.t*2):0,near?field.f(at.x*7.7f,at.y*7.7f+c.t*12):0};
+        const float swirl[2]={near?field.f(at.x*2.3f+c.now*6,at.y*2.3f+c.now*2):0,near?field.f(at.x*7.7f,at.y*7.7f+c.now*12):0};
         V n=norm(V{-W.x,1,-W.z}),eye=norm(ray)*-1;
         float sigma2=W.s+.0016f,sigma=sqrtf(sigma2);
         float cosv=dot(n,eye);
@@ -110,7 +107,7 @@ void Plate::water(){
             if(rig.reflections||(f>0&&miss<150&&(c.gale<=0||f<9000))){
                 V sum;float got=0;const int rays=c.shot==6?3:1;
                 for(int k=0;k<rays;k++){
-                    uint32_t seed=hash32(i*83492791u^j*73856093u^uint32_t(c.frame)*19349663u)+k*977+pass*7001;
+                    uint32_t seed=hash32(i*83492791u^j*73856093u^uint32_t(c.tick)*19349663u)+k*977+pass*7001;
                     float a=TAU*rnd(seed),r=.30f*sigma*sqrtf(-2*logf(max(1e-4f,rnd(seed+1))));
                     V d=norm(mirrorRay+V{r*cosf(a),abs(r*sinf(a)),r*sinf(a)});
                     Hit hit;V o=p+V{0,1.5f,0};
@@ -133,7 +130,7 @@ void Plate::water(){
         }
         if(c.day>0)body=mix(body,V{.010f,.058f,.060f}+V{.020f,.120f,.105f}*ss(-6,14,W.h),.62f*c.day);         // rough, green-blue
         // Close under the lens one looks into it, and there is a city down there.
-        if(c.shot==6&&!c.held&&v>70)body+=V{.012f,.160f,.098f}*((1-c.gale)*c.city*ss(70,240,v)*(.45f+.55f*expf(-sq((x-1180)/760)))*(.75f+.7f*ss(-9,15,W.h)));
+        if(c.shot==6&&v>70)body+=V{.012f,.160f,.098f}*((1-c.gale)*c.city*ss(70,240,v)*(.45f+.55f*expf(-sq((x-1180)/760)))*(.75f+.7f*ss(-9,15,W.h)));
         V out=body*(1-fresnel)+sky*fresnel;
         // Analytic glitter for the lamp and the sun.
         auto glitter=[&](V to){
@@ -143,7 +140,7 @@ void Plate::water(){
             float fr=.02f+.98f*powf(1-clamp(dot(to,half)),5);
             return fr*expf(-min(40.f,e))/(TAU*s2)/(4*max(.06f,cosv)*sq(sq(half.y)));
         };
-        const F8 speck=Noise::n8(F8{at.x*.33f,at.x*.9f+c.t*3.1f,at.x*.21f+c.t*.4f,at.x*.55f,at.x*1.3f},F8{at.y*.33f+c.t*2.7f,at.y*.9f,at.y*.21f,at.y*.55f-c.t*.5f,at.y*1.3f});
+        const F8 speck=Noise::n8(F8{at.x*.33f,at.x*.9f+c.now*3.1f,at.x*.21f+c.now*.4f,at.x*.55f,at.x*1.3f},F8{at.y*.33f+c.now*2.7f,at.y*.9f,at.y*.21f,at.y*.55f-c.now*.5f,at.y*1.3f});
         float grain=ss(.35f,1.6f,1.f+speck[0]+.7f*speck[1]);
         V lamp=p*-1;float d2=dot(lamp,lamp);const float d0=d2;
         out+=V{1,.54f,.19f}*(min(9.f,glitter(lamp/sqrtf(d2)))*c.power*facing*(.25f+1.5f*grain)*230000/(d2+130000));
@@ -154,17 +151,17 @@ void Plate::water(){
         const float gale=max(c.gale,c.wind);
         foam+=.85f*ss(8.2f-2.6f*gale,14.5f-3.6f*gale,W.h+3.2f*lace)*ss(.02f,.42f,lace);
         if(at.x*at.x+at.y*at.y<250*250){
-            float reef=World::reef(at)-SEA,wash=reef+W.h*1.4f+15*field.f(at.x*1.6f,at.y*1.6f+c.t*14);
+            float reef=World::reef(at)-SEA,wash=reef+W.h*1.4f+15*field.f(at.x*1.6f,at.y*1.6f+c.now*14);
             float r=len(at);
             foam+=ss(-58,-8,wash+20*lace)*ss(-.35f,.45f,lace+.004f*wash)*1.05f*ss(250,150,r);
-            foam+=.5f*expf(-sq((r-104-12*lace-5*sinf(c.t*1.7f+at.x*.03f))/9))*ss(-.2f,.5f,lace);
+            foam+=.5f*expf(-sq((r-104-12*lace-5*sinf(c.now*1.7f+at.x*.03f))/9))*ss(-.2f,.5f,lace);
         }
         // Surf working at the foot of the tower.
         float ax=abs(at.x),az=abs(at.y),wall=max(max(ax,az)-World::TERRACE-3,(ax+az-2*World::TERRACE)*.707f-1);
-        if(wall<60)foam+=1.25f*ss(17+30*lace+5*sinf(c.t*1.7f+(at.x+at.y)*.045f)+.8f*W.h,1,wall)*ss(-.75f,.25f,lace);
+        if(wall<60)foam+=1.25f*ss(17+30*lace+5*sinf(c.now*1.7f+(at.x+at.y)*.045f)+.8f*W.h,1,wall)*ss(-.75f,.25f,lace);
         if(Scatter::on){
             // The air stays in the water where the foam has long gone, in clouds that drift off with the swell.
-            const float cloud=field.f(at.x*.55f+c.t*2.2f,at.y*.55f-c.t*1.3f),drift=.62f+.55f*cloud+.25f*swirl[0];
+            const float cloud=field.f(at.x*.55f+c.now*2.2f,at.y*.55f-c.now*1.3f),drift=.62f+.55f*cloud+.25f*swirl[0];
             const float surf=ss(150,4,wall+34*cloud),cap=gale*ss(4.5f-2*gale,13,W.h+2.4f*cloud);
             const float beaten=max(0.f,drift)*(14*surf*surf+3.2f*cap)+4*clamp(foam);
             const float lamp2=c.power*230000/(d0+130000);
@@ -178,7 +175,6 @@ void Plate::water(){
         out=mix(out,V{max(0.f,white2.x),max(0.f,white2.y),max(0.f,white2.z)},cover*.90f*ss(9000,900,depth));
         }
         float fog=1-expf(-depth/mix(15000.f,8200.f,c.gale));
-        if(ebb>0)fog=max(fog,ebb*ss(edge+16,edge-3,y));
         return mix(out,far[i],fog);
     };
     for(int j=j0;j<j1;j++)for(int i=0;i<w;i++){

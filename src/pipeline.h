@@ -6,7 +6,7 @@
 #include "cetacean.h"
 #include "weather.h"
 #include "title.h"
-#include "bottle.h"
+#include "descent.h"
 #include "optics.h"
 #include "options.h"
 #include "storm.h"
@@ -21,7 +21,6 @@ void Plate::draw(){
     case 2:abyss();whale(c.whales[0]);snow(900,1);break;
     case 4:abyss();whale(c.whales[0]);focus(c.iris,300,1150,11*(1-c.near));snow(700,1-c.near);becomes();kindle();break;
     case 6:split();kindle();break;
-    case 7:bottle();break;
     }
 }
 // She sings, and it is the lamp that answers. Her iris has already turned into the lamp's glass,
@@ -29,7 +28,7 @@ void Plate::draw(){
 // in the few frames in which the flash comes up.
 void Plate::becomes(){
     const float left=Cut::marks[5]-c.clockFrame;const float k=ss(OVER+1,4,left);if(left>OVER)return;
-    Plate lamp(Cut::marks[1]-left,w,cache,false,oy!=0,1);lamp.shutterScale=shutterScale;lamp.split();
+    Plate lamp(Cut::marks[1]-left,w,cache,oy!=0,1);lamp.shutterScale=shutterScale;lamp.split();
     for(size_t i=0;i<img.size();i++)img[i]=mix(img[i],lamp.img[i],k);
 }
 // The flash: light from the middle of the lamp, bright there and faint at the edges of the frame.

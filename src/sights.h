@@ -6,7 +6,7 @@
 // What there is to see on the way down: two depth plates on the rock, the crabs,
 // a diver, an arm out of the dark, and in the city its landmarks, a colossus,
 // four names in neon and a second bathysphere on its rounds. Drawn only in the
-// farewell and in the bottle, so the city she passes earlier is left alone.
+// farewell, so the city she passes earlier is left alone.
 struct Sights : Letters {
     Mesh gauge,mouth,quarter,north,route,word[4],weed,diver,crab[2];
     // ---- On the rock ------------------------------------------------------
@@ -337,14 +337,12 @@ struct Sights : Letters {
         }
     }
     // The air scrapers, their crowns just under the surface, and the northern end of the city.
-    // In the bottle (`corked`) the second stands nearer.
-    void far(vector<Instance>& all,const World& built,bool corked=false)const{
+    void far(vector<Instance>& all,const World& built)const{
         all.push_back(Instance::turned(built.heights));
-        const float near=corked?Rapture::NEARER:1.f,k=Rapture::LARGE*near;
-        Instance n=Instance::turned(north,Rapture::LENS+(Rapture::NORTHERN-Rapture::LENS)*near);for(V* v:{&n.x,&n.y,&n.z})*v=*v*(1/k);all.push_back(n);
+        Instance n=Instance::turned(north,Rapture::NORTHERN);for(V* v:{&n.x,&n.y,&n.z})*v=*v*(1/Rapture::LARGE);all.push_back(n);
     }
     // The quarter, its names and the other bathysphere.
-    void put(vector<Instance>& all,float t)const{
+    void put(vector<Instance>& all,float t,float now)const{
         all.push_back(Instance::turned(quarter));all.push_back(Instance::turned(route));
         for(int k=0;k<4;k++){
             all.push_back(Instance::turned(word[k],SIGNS[k].at));
@@ -352,7 +350,7 @@ struct Sights : Letters {
         if(t>50)all.push_back(round(t));
         for(int k=0;k<2;k++)all.push_back(afar(k,t));
         for(size_t k=0;k<std::size(WEED);k++){
-            const V o=WEED[k];Instance i=Instance::turned(weed,{o.x,Rapture::ground({o.x,o.y})-3,o.y},k*1.7f);const float a=.085f*sinf(t*.8f+k*1.9f)+.04f*sinf(t*1.7f+k),c=cosf(a),q=sinf(a);
+            const V o=WEED[k];Instance i=Instance::turned(weed,{o.x,Rapture::ground({o.x,o.y})-3,o.y},k*1.7f);const float a=.085f*sinf(now*.8f+k*1.9f)+.04f*sinf(now*1.7f+k),c=cosf(a),q=sinf(a);
             for(V* v:{&i.x,&i.y,&i.z})*v=V{v->x*c+v->y*q,v->y*c-v->x*q,v->z}*(1/o.z);
             all.push_back(i);
         }
@@ -360,7 +358,6 @@ struct Sights : Letters {
     // Other bathyspheres go about the city, as free in the water as ours. This one crosses
     // low over the roofs in front of the great bell, from one stop to another.
     static constexpr float FIRST=-120,LAST=960;              // from one stop to the other
-    static constexpr float JOIN=FIRST+14+75*9.5f;            // where it is when the picture turns out to be a bottle
     static V lane(float x,float side=0,float up=0){const float a=PI*(x-FIRST)/(LAST-FIRST);return{x,222+up,-40-16*sinf(a)-side};}
     // Its two stops: a platform under a canopy. The first belongs to the Medical Pavilion,
     // tiled, with a green cross; the other to Fontaine Futuristics, all fins and speed.
@@ -402,11 +399,9 @@ struct Sights : Letters {
             for(int i=1;i<n;i++)for(int e:{-1,1}){const V o=p[i],q=o+V{e*(19.f-i*.55f),9,(i%2?7.f:-7.f)},m=(o+q)*.5f+V{0,-3.6f,e*2.f},t=m+V{0,7.6f,0};b.tri(o,m,q);b.tri(o,q,t);b.tri(o,q,m);b.tri(o,t,q);}
         }
     }
-    // It leaves its stop as ours comes down, and in the bottle draws slowly up to the other.
-    // `t` is the film's own clock, the same in the bottle.
-    static float draws(float u){return JOIN+(LAST-24-JOIN)*u*u*(3-2*u)+75*4.5f*u*(1-u)*(1-u);}
+    // It leaves its stop as ours comes down.
     Instance round(float t)const{
-        const float x=t<64.5f?FIRST+14+75*ramp(54,56,t):draws(min(1.f,(t-64.5f)/4.5f));
+        const float x=FIRST+14+75*ramp(54,56,t);
         Instance i;i.mesh=&world().pod;i.at=lane(x);i.z=norm(lane(x+1)-lane(x-1));i.x=norm(cross(V{0,1,0},i.z));i.y=cross(i.z,i.x);return i;
     }
     // And two far off among the towers, hardly more than their lamps.

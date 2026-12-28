@@ -209,7 +209,7 @@ struct Production {
                     frame.h == int(roundf(frame.w * float(HEIGHT) / WIDTH)),
                 "production needs cinema aspect, e.g. 320x136 or 960x408");
         require(mode != "city" || (index >= 360 && (composite || index < 1188)),
-                "city needs frames 360..1187 or the composite bottle continuation");
+                "city needs frames 360..1187 or a composite film frame");
         require(mode != "match" || index < 360, "match requires film frames 0..359");
         const string cache = "build/cache";
         require(fs::exists(cache + "/solver.id") && fs::exists(cache + "/sky.bin"),
@@ -218,7 +218,14 @@ struct Production {
             cloud.data = readData<V>(cache + "/sky.bin", Cloud::W * Cloud::H);
         const bool geometryOnly = geometryPreview && !observer && mode=="city" && !composite &&
                                   req.at("op") != "pick" && req.at("op") != "raw";
-        Plate plate(sampleClock(index), frame.w, cache, false, false, -1, !geometryOnly);
+        // The story dwells here and there, but the sea and the sky never do: `passed` is their time. It
+        // runs straight on from the shot that the wait at the lighthouse continues.
+        float passed = -1;
+        if (riding() && ride.contains("boarding")) {
+            const auto &b = ride.at("boarding");
+            passed = onClock(b.at("wideStart")) / double(FPS) + b.at("duration").get<double>() + req.value("time", 0.);
+        }
+        Plate plate(sampleClock(index), frame.w, cache, false, -1, !geometryOnly, passed);
         plate.shutterScale = req.value("shutterScale", 1.f);
         plate.rig.dockArt = !station.face.empty();
         plate.rig.reflections = reflectionSamples;

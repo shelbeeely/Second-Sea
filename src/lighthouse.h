@@ -2,7 +2,7 @@
 #include "bolt.h"
 // Set dressing and light rigs for the traced world, one per shot.
 void Plate::stage(){
-    rig.seconds=c.t;rig.lamp=c.power;rig.gate=c.gate;rig.berth=c.berth;rig.city=c.city;
+    rig.seconds=c.now;rig.story=c.t;rig.lamp=c.power;rig.gate=c.gate;rig.berth=c.berth;rig.city=c.city;
     if(c.size<=0)return;
     const World& w=world();
     auto put=[&](const Mesh& m,V at={},float yaw=0,float roll=0){set.all.push_back(Instance::turned(m,at,yaw,roll));};
@@ -64,7 +64,7 @@ template<class Keep> void Plate::trace(const Scene& scene,const View& view,const
         V sum;float cover=0;
         for(int k=0;k<spp;k++){
             // R2 sequence, rotated per pixel. No two workers share a stream.
-            uint32_t seed=hash32(i*73856093u^j*19349663u^uint32_t(c.frame)*83492791u)+k*4099u;
+            uint32_t seed=hash32(i*73856093u^j*19349663u^uint32_t(c.tick)*83492791u)+k*4099u;
             float jx=fract(rnd(hash32(i+j*w))+.7548777f*(k+1)),jy=fract(rnd(hash32(i+j*w)+7)+.5698403f*(k+1));
             float x=(i+jx)*px,y=(j+jy)*px;
             V d=view.ray(x,y);Hit hit;
@@ -97,7 +97,7 @@ void Plate::lighthouse(){
     }
     // Bergs, and the ships. A quarter of a mile off lie the platform ships, with the winches and hoists that
     // lower the city's parts. The sentry launches are tied up behind the lighthouse, and trawlers go their rounds.
-    for(const auto& f:World::afloat(c.t)){
+    for(const auto& f:World::afloat(c.now)){
         const float pitch=ocean.height({f.at.x+f.size*.4f,f.at.z},14)-ocean.height({f.at.x-f.size*.4f,f.at.z},14),lift=ocean.height({f.at.x,f.at.z},14);
         Instance i=Instance::turned(world().vessel[f.kind],f.at+V{0,lift*min(1.f,120/f.size),0},f.turn,min(.7f*pitch/max(80.f,f.size*.8f),.12f)*min(1.f,260/f.size));
         const float far=dot(f.at-o,cam.fwd);if(far<150)continue;
@@ -129,7 +129,7 @@ void Plate::spray(){
         for(int k=0;k<3;k++){const P m=mix(e,q,k/2.f);glow(m,max(1.2f,3.2f*w),max(1.2f,2.6f*w),white*(.55f*min(1.f,w)));}
     };
     for(int i=0;i<1700;i++){
-        const float life=.9f+.7f*rnd(hash32(i*7+1)),u=c.t/life+rnd(hash32(i*7+2));const uint32_t q=hash32(uint32_t(int(floorf(u)))*7919u+i*31u);const float k=fract(u);
+        const float life=.9f+.7f*rnd(hash32(i*7+1)),u=c.now/life+rnd(hash32(i*7+2));const uint32_t q=hash32(uint32_t(int(floorf(u)))*7919u+i*31u);const float k=fract(u);
         const float far=300+3600*sq(rnd(q)),across=(rnd(q+1)*2-1)*far*.66f;const V at=cam.eye+cam.fwd*far+cam.right*across;
         const float crest=ocean.height({at.x,at.z},8);if(crest<7.5f-3*blow)continue;
         const V p={at.x+k*life*(70+50*rnd(q+2)),SEA+crest+3+17*k*(1-k)*(.5f+rnd(q+3)),at.z+k*life*18};
@@ -137,7 +137,7 @@ void Plate::spray(){
     }
     const float side=World::TERRACE+4;
     for(int i=0;i<1500;i++){
-        const float life=1.1f+.5f*rnd(hash32(i*11+3)),wave=c.t/2.9f+.25f*(i%4)+.06f*rnd(hash32(i*11+4));const uint32_t q=hash32(uint32_t(int(floorf(wave)))*104729u+i*17u);
+        const float life=1.1f+.5f*rnd(hash32(i*11+3)),wave=c.now/2.9f+.25f*(i%4)+.06f*rnd(hash32(i*11+4));const uint32_t q=hash32(uint32_t(int(floorf(wave)))*104729u+i*17u);
         const float k=fract(wave)*2.9f/life;if(k>1)continue;
         const float along=(rnd(q)*2-1)*side,on=ss(.15f,.9f,.5f+.5f*sinf(along*.04f+int(floorf(wave))*2.1f+i%4));const int e=i%4;
         const float hit=on*(e==0?mix(.30f,1.f,ss(World::STAIR,World::STAIR+20,abs(along))):1.f);            // up the steps it runs, and does not leap
@@ -157,7 +157,7 @@ void Plate::drowned(){
     vector<float> stop(img.size(),1e6f);                         // where the water ends, for the beam
     const float k=c.size;const int spp=6;
     // The rock dissolves into the water itself, never into the streets behind.
-    int a=max(0,int((c.lamp.x-640*k)*s)),b=min(w,int((c.lamp.x+760*k)*s)+1),top=max(0,int((c.line-(c.held?90:30))*s));
+    int a=max(0,int((c.lamp.x-640*k)*s)),b=min(w,int((c.lamp.x+760*k)*s)+1),top=max(0,int((c.line-30)*s));
     // The gameplay route can leave the old lighthouse crop. Include the whole hull.
     const V localPod=cam.local(dive.at-cam.eye);
     if(localPod.z>40){
@@ -170,7 +170,7 @@ void Plate::drowned(){
         if((j+.5f)*px<lap((i+.5f)*px))continue;
         V sum,mist=behind.tap(6,(i+.5f)*px,(j+.5f)*px);float cover=0;
         for(int q=0;q<spp;q++){
-            uint32_t seed=hash32(i*73856093u^j*19349663u^uint32_t(c.frame)*83492791u)+q*4099u;
+            uint32_t seed=hash32(i*73856093u^j*19349663u^uint32_t(c.tick)*83492791u)+q*4099u;
             float jx=fract(rnd(hash32(i+j*w))+.7548777f*(q+1)),jy=fract(rnd(hash32(i+j*w)+7)+.5698403f*(q+1));
             V d=cam.ray((i+jx)*px,(j+jy)*px);Hit hit;
             if(!set.nearest(cam.eye,d,hit)){if(q==2&&cover==0)break;continue;}
@@ -235,7 +235,7 @@ void Plate::shaft(bool front){
         float v=(y-c.lamp.y-c.beam*dist)/width;
         if(abs(v)>3.2f)return;
         float light=ss(3*k,20*k,across)*1.75f/(1+dist/(k*210))*ss(1900*k,500*k,dist);
-        float mist=clamp(field.f((x+c.t*22)*.75f,y*1.3f)+.55f*field.f((x+c.t*41)*2.1f,y*3.3f),-.8f,.8f);
+        float mist=clamp(field.f((x+c.now*22)*.75f,y*1.3f)+.55f*field.f((x+c.now*41)*2.1f,y*3.3f),-.8f,.8f);
         const float b=mix(expf(-v*v*1.9f)*.62f+expf(-v*v*9)*.42f,.44f*ss(1.12f,.88f,abs(v))+.20f*expf(-v*v*40),c.day);     // a fan with an edge to it
         out+=V{1,.70f,.36f}*(.150f*strong*(1+.30f*mist)*b*light*power*ss(0,.22f,abs(dir))*(y<limit?1:below));
     });

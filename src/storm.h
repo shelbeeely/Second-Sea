@@ -1,7 +1,7 @@
 #pragma once
 #include "core.h"
 // The strikes, in seconds of the clock. `score.STRIKES` has the same ones, with the
-// thunder that follows. None falls in the bottle: there only the lamp moves.
+// thunder that follows.
 // They stand in the order they were made in. The first is seen fourth: see `EDIT` in core.h.
 struct Strike {float at,power;};
 constexpr Strike STORM[]={{33.65f,.62f},{6.75f,.45f},{7.5f,.70f},{9,1.15f},{37.5f,.30f},{38.25f,.22f},{39.75f,.14f},{57,.10f}};

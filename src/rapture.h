@@ -33,13 +33,12 @@ struct Rapture {
     // it beside the market, the resort beside Olympus Heights, and the tail of Flight
     // DF-0301 between that and the Welcome Center.
     static constexpr P RANGE={910,-196},ADONIS={398,-905},TAIL={-6,-560};
-    // Point Prometheus is the northern end. The glass has no room for that much north, so in
-    // the bottle it stands nearer and smaller, on the same line from the lens.
-    static constexpr V LENS={40,735,1750},NORTHERN={275,-117,-2170};static constexpr float LARGE=1.22f,NEARER=.7592f;
-    static constexpr P KEPT_NORTH={LENS.x+(NORTHERN.x-LENS.x)*NEARER,LENS.z+(NORTHERN.z-LENS.z)*NEARER};
+    // Point Prometheus is the northern end. Nothing is built where the lens looks through to it.
+    static constexpr V LENS={40,735,1750},NORTHERN={275,-117,-2170};static constexpr float LARGE=1.22f,THROUGH=.7592f;
+    static constexpr P CLEAR={LENS.x+(NORTHERN.x-LENS.x)*THROUGH,LENS.z+(NORTHERN.z-LENS.z)*THROUGH};
 
     // The air scrapers: the tallest houses of all. In the open sea their crowns end a few yards
-    // under the waves, as the lens sees them; in the bottle they grow as the water over them does.
+    // under the waves, as the lens sees them.
     struct Scraper {P at;float half,under;};           // `under` is how far below the surface it ends, in pixels
     static constexpr Scraper SCRAPER[]={{{-1296,-950},58,17},{{-1030,-1090},50,40},{{44,-1420},52,22},{{735,-1240},56,15},{{1012,-1720},60,24},{{1080,-1190},50,46},{{1236,-900},54,30},{{-196,-1830},56,30},{{430,-1960},50,52}};
     static constexpr float over(const Scraper& s){return 735-(22+s.under)*(1750-s.at.y)/1500;}
@@ -73,7 +72,7 @@ struct Rapture {
         static const vector<Site> all=[]{
             vector<Site> v;for(int i=0;i<PLACES;i++)if(i!=ARCADIA&&i!=OLYMPUS_HEIGHTS&&i!=FORT_FROLIC)v.push_back({at(Name(i)),PLACE[i].half});
             for(const Scraper& c:SCRAPER)v.push_back({c.at,c.half+14});
-            v.push_back({KEPT_NORTH,100});
+            v.push_back({CLEAR,100});
             v.push_back({RANGE,52});v.push_back({ADONIS,58});v.push_back({TAIL,58});for(const Tower& t:TOWER)v.push_back({t.at,t.half+4});return v;}();
         return all;}
 

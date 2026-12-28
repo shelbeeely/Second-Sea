@@ -53,17 +53,16 @@ void Plate::print(unsigned char* buf){
         }
     }
     const float fade=c.fade();
-    const float ember=c.shot==7?ss(50.94f,50.62f,c.close)*ss(50.12f,50.3f,c.close):0;
     for(int j=0;j<h;j++)for(int i=0;i<w;i++){
         float u=(i+.5f)/w-.5f,v=(j+.5f)/h-.5f;
         float dist=2.6f*u*u+1.54f*v*v;
         int id=j*w+i;
         V p=img[id]*(1.06f-.45f*dist);
         // At the very end the lantern is the last thing to go out.
-        const float left=ember>0?max(fade,ember/(1+sq(((i+.5f)*px-c.lamp.x)/34)+sq(((j+.5f)*px-oy-c.lamp.y)/26))):fade;
+        const float left=fade;
         float y=luma(p);
         p=mix(p,white*y,.035f+.2f*ss(.65f,7,y));
-        float grain=(rnd(id+c.frame*187163u)+rnd(id+747399u+c.frame*467117u)-1)*(.009f+.009f*ss(0,.28f,y));
+        float grain=(rnd(id+c.tick*187163u)+rnd(id+747399u+c.tick*467117u)-1)*(.009f+.009f*ss(0,.28f,y));
         auto byte=[&](float x){
             x=max(x,0.f);x=x*x/(x+.0050f);
             // Soft shoulder and raised toe. Keep the low end out of crushed black.

@@ -60,7 +60,7 @@ inline void match(Plate &p, const View &v) {
             p.snow(c.shot == 4 ? 700 : 900, 1 - c.near);
         }
         if (fade > 0) {
-            Plate lamp(Cut::marks[1] + c.frame - Cut::marks[5], p.w, p.cache, false, false, 1);
+            Plate lamp(Cut::marks[1] + c.frame - Cut::marks[5], p.w, p.cache, false, 1);
             lamp.rig.reflections = p.rig.reflections;
             lampView(lamp, v);
             for (size_t i = 0; i < p.img.size(); i++)
@@ -76,7 +76,7 @@ inline void match(Plate &p, const View &v) {
         });
     }
 }
-// Shortest-arc lens orientation for the return to the original bottle shot.
+// Shortest-arc lens orientation for the return to the original wide shot.
 inline View dock(View from, const View &to, float t) {
     if (t <= 0)
         return from;

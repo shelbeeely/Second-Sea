@@ -1,13 +1,12 @@
 #pragma once
 #include "sign.h"
 // The owner's sign, hauled out of the second sea in the farewell. It stays up: the
-// lens draws back, and it hangs over the water in the bottle as it did in the open.
+// film ends on it, and on what it hangs over.
 // Heights here are in the sign's units, measured from the water.
 struct Hoist {
     static constexpr float K=.92f,EYE=46,FAR=1350,X=1246;           // pixels to a unit, lens above the water, distance, centre
     static constexpr float FROM=38.5f,FALL=420;                     // first seen, on the clock that leaves the ride out; gravity, as on the owner's page
     static constexpr float DEEP=-335;
-    static constexpr float LOW=250;                                 // how far it goes back down when the lens draws off
     float t;
     // The haul, as speeds at given moments. It drags as the letters meet the
     // surface, surges when the water lets go, overshoots and takes its own weight.
@@ -65,12 +64,9 @@ struct Hoist {
 void Plate::hoist(){
     if(c.shot!=6||c.late<Hoist::FROM)return;
     typedef Hoist G;
-    // In the last shot it is where the one in the bottle is, over the same water.
-    const Pull& L=c.pull;const float hung=c.held?L.over:0,off=L.eye.z-L.sign.z,low=c.held?G::LOW*L.hung:0;if(c.held&&L.hung>=1)return;
-    const float SK=c.held?L.F*L.KS/off:G::K,SX=c.held?L.centre.x+L.F*(L.sign.x-L.eye.x)/off:G::X;
-    const float HY=c.held?mix(c.horizon,L.centre.y+L.F*L.eye.y/off-G::EYE*SK,hung):c.horizon;
+    constexpr float SK=G::K,SX=G::X;const float HY=c.horizon;
     const Sign& S=sign();const G rig(c.late);const float t=c.late,level=HY+G::EYE*SK,k=SK*s;
-    const float lod=max(log2f(3/k)-.35f,0.f),height=G::lift(t)-low;
+    const float lod=max(log2f(3/k)-.35f,0.f),height=G::lift(t);
     const int x0=max(0,int((SX-660*SK)*s)),x1=min(w,int((SX+660*SK)*s)+1);
     auto place=[&](float x,float y){return P{SX+x*SK,HY+(G::EYE-y)*SK};};
     // How far a point of the sign's own plate is from metal.
@@ -120,8 +116,8 @@ void Plate::hoist(){
             // Under water the surface meets the sign at the lens line, and the swell bends it.
             const float stir=wet?(1.2f+3.2f*expf(-down/55))*field.n(x*.021f+t*1.3f,y*.050f-t*.9f):0,grow=wet?mix(1.f,1/SWELL,ss(0,60,down)):1;
             const float X=(x-SX)/SK*(wet?1/1.03f:1)+stir,Y=wet?-down*grow/SK+.5f*stir:G::EYE-(y-HY)/SK;
-            const float up=G::rise(X,t)-low;if(Y-up>104||Y-up<-104)continue;
-            const V eye={(960-SX)/SK*mix(.55f,1.f,hung),(wet?-20:G::EYE+(HY-c.horizon)/SK)-up,mix(G::FAR,off/L.KS,hung)},d=norm(V{X,Y-up,0}-eye);
+            const float up=G::rise(X,t);if(Y-up>104||Y-up<-104)continue;
+            const V eye={(960-SX)/SK*.55f,(wet?-20:G::EYE)-up,G::FAR},d=norm(V{X,Y-up,0}-eye);
             float miss,at;const float hit=S.trace(eye,d,56,miss,at);const bool on=hit>0;
             float cv=(on?1:at>0?1-ss(0,1.05f/k,miss):0);if(cv<=0)continue;
             V p=eye+d*(on?hit:at);
@@ -140,7 +136,6 @@ void Plate::hoist(){
                 const float clear=expf(-deep/125);
                 col=(S.colour(p,lod)*light*1.7f+V{.06f,.15f,.16f}*(sq(max(0.f,n.y))*.22f*(.4f+lace)))*(.25f+.75f*S.shade(p));
                 col=col*clear+(V{.0018f,.0120f,.0105f}+back*.07f)*(1-clear);cv*=ss(G::FROM,G::FROM+.45f,t)*(.93f+.07f*clear);
-                if(c.held)cv*=1-ss(.45f,.98f,L.hung);               // the murk closes over it as it goes down
             }
             sum+=col*cv;got+=cv;
         }
@@ -187,7 +182,7 @@ void Plate::hoist(){
     // Lens stars where polished brass faces the lamp, as on the original.
     static constexpr float star[][4]={{-512,-5.5f,1.3f,1},{14,15.2f,1.7f,1},{96,-11.2f,2.1f,.8f},{451,14,1.1f,1},{499,4.6f,2.4f,.6f}};
     for(auto& g:star){
-        const float Y=g[1]+G::rise(g[0],t)-low,x=SX+g[0]*SK,y=HY+(G::EYE-Y)*SK,a=(.18f+.10f*sinf(t*g[2]*2+g[0])+1.1f*G::sweep(g[0],t))*g[3]*ss(8,34,Y);
+        const float Y=g[1]+G::rise(g[0],t),x=SX+g[0]*SK,y=HY+(G::EYE-Y)*SK,a=(.18f+.10f*sinf(t*g[2]*2+g[0])+1.1f*G::sweep(g[0],t))*g[3]*ss(8,34,Y);
         if(a>0)box(x-26,y-26,x+26,y+26,[&](V& p,float u,float v){
             const float dx=(u-x)/SK,dy=(v-y)/SK;
             p+=V{1,.84f,.54f}*(a*(1.3f*expf(-(dx*dx+dy*dy)*.55f)+.34f*expf(-abs(dy)*2.6f-abs(dx)*.24f)+.24f*expf(-abs(dx)*2.6f-abs(dy)*.34f)));
@@ -221,7 +216,7 @@ void Plate::hoist(){
     // One drop: let go at e from (x,y) with a given volume. Returns where it is now.
     auto fall=[&](const Sign::Lip& lip,float e,float vol,float h1,float h2,bool& air,P& at,float& full,float& half){
         const float age=t-e,v0=-7-6*h2+.35f*max(0.f,G::speed(e));full=.80f*cbrtf(vol);air=false;
-        const float x=lip.x+(h1-.5f)*.8f+(1.4f*sinf(e*2.3f+lip.id)+2.2f*(h2-.5f))*age,from=lip.y+G::rise(lip.x,e)-low-.8f,y=from+v0*age-.5f*G::FALL*age*age,v=v0-G::FALL*age;
+        const float x=lip.x+(h1-.5f)*.8f+(1.4f*sinf(e*2.3f+lip.id)+2.2f*(h2-.5f))*age,from=lip.y+G::rise(lip.x,e)-.8f,y=from+v0*age-.5f*G::FALL*age*age,v=v0-G::FALL*age;
         if(y<sea){                                                  // landed: a ring lying flat, and a bead thrown back
             const float hit=(v0+sqrtf(v0*v0+2*G::FALL*max(0.f,from-sea)))/G::FALL,since=age-hit;
             if(lip.drop<1e3f)return 0;
@@ -231,7 +226,7 @@ void Plate::hoist(){
             if(up>0){const P q=place(x+(h1-.5f)*30*since,sea+up);bead({q.x,q.y-.6f},{q.x,q.y+.6f},.42f*full*SK,.9f,0);}
             return 0;
         }
-        if(lip.y+G::rise(lip.x,t)-low-y>lip.drop)return 0;              // it struck a lower part of the letter
+        if(lip.y+G::rise(lip.x,t)-y>lip.drop)return 0;              // it struck a lower part of the letter
         half=.5f*(full*2.f+max(0.f,abs(v)*.0085f));at=place(x,y);air=true;return 1;
     };
     for(const Sign::Lip& lip:S.lips){
@@ -257,7 +252,7 @@ void Plate::hoist(){
     // The last of it: one heavy drop off the foot of the D, on its own.
     for(const Sign::Lip& lip:S.lips)if(lip.drop>1e3f&&abs(lip.x-108)<9&&lip.y<-60){
         const float e=43.30f,swell=ss(42.3f,e,t);bool air;P at;float full,half;
-        if(t<e){const P q=place(lip.x,lip.y+G::rise(lip.x,t)-low-1.5f*swell);bead({q.x,q.y-1.2f},{q.x,q.y+1.6f*swell},1.9f*swell*SK,.95f,.6f);}
+        if(t<e){const P q=place(lip.x,lip.y+G::rise(lip.x,t)-1.5f*swell);bead({q.x,q.y-1.2f},{q.x,q.y+1.6f*swell},1.9f*swell*SK,.95f,.6f);}
         else if(fall(lip,e,26,.5f,.6f,air,at,full,half)&&air)bead({at.x,at.y-half*SK},{at.x,at.y+half*SK},full*.95f*SK,1,1);
         break;
     }

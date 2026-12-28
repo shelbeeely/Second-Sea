@@ -1,0 +1,30 @@
+#pragma once
+#include "abyss.h"
+#include "cetacean.h"
+#include "title.h"
+#include "lighthouse.h"
+#include "sky.h"
+#include "sea.h"
+#include "weather.h"
+// The wide shot, layer by layer: the open sea with the lighthouse, and under it the second sea.
+void Plate::scene(){sky();mirror();shaft(false);water();lighthouse();}
+// The second sea, in depth order.
+void Plate::split(const Scene* directed){
+    scene();birds();spray();shaft(true);glare();
+    skyline(directed);behind.build(img,w,h,s,8);
+    // The far one behind the rock and the bathysphere. The near one swims between them and the lens.
+    auto pass=[&](bool near){if(!animalHit)for(int k=int(c.whales.size())-1;k>=0;k--)if((c.whales[k].among>0)==near)whale(c.whales[k]);};
+    pass(false);drowned();pass(true);
+    shoal({1500-60*(c.t-52),c.line+330},74,90,81,V{.03f,.20f,.13f},-1);
+    hoist();
+    snow(800,.75f);meniscus();
+    if(c.t<37)rain();
+}
+// The city as it is once every lamp in it burns, drawn once a process, without the sign and the
+// whales. Her eye mirrors it.
+const Pyramid& Plate::before(const std::string& cache){
+    static const Pyramid city=[&]{
+        Plate p(Cut::marks[7]-1,1920,cache);p.c.whales.clear();p.skyline();p.behind.build(p.img,p.w,p.h,p.s,8);p.drowned();
+        Pyramid seen;seen.build(p.img,p.w,p.h,p.s,8);return seen;}();
+    return city;
+}

@@ -188,36 +188,46 @@ struct Plate : Canvas {
     V dark=rgb(0x06111d),haze;
     float squall;                 // how much light the storm throws on everything just now
     Pyramid arc,halo;             // the channel of the strike that burns now, alone, and its glow in the cloud
-    Plate(float sample,int width,const std::string& dir,bool sea=false,bool pixel=false,int as=-1,bool caustics=true):Canvas(width,pixel),c(sample,sea,as),cache(dir),dive(c.t){
-        const int f=c.frame;
-        const float phase=c.clockFrame-f;
+    Plate(float sample,int width,const std::string& dir,bool pixel=false,int as=-1,bool caustics=true,float passed=-1):Canvas(width,pixel),c(sample,as,passed),cache(dir),dive(c.t){
+        const float phase=c.part;
         char buf[64];
-        if(!c.under()&&c.shot!=7){
-            snprintf(buf,sizeof buf,"/rain%03d.bin",(c.frame-864+78+288)%288);
+        if(!c.under()){
+            snprintf(buf,sizeof buf,"/rain%03d.bin",(c.tick-864+78+288)%288);
             drops=readData<Drop>(cache+buf);
             if(phase>0)for(auto &d:drops)d.pos+=d.vel*(phase/FPS);
         }
-        if(c.shot!=4&&c.shot!=7){
-            snprintf(buf,sizeof buf,"/sea%04d.bin",f);
-            auto surface=readData<V>(cache+buf,65536);
-            // Sample baked displacement, never the shaded pixels. Stop at cache boundaries.
-            if(phase>0 && (f<359 || (f>=603 && f<1655))){
-                snprintf(buf,sizeof buf,"/sea%04d.bin",f+1);
-                auto next=readData<V>(cache+buf,65536);
+        if(c.shot!=4){
+            // Sample baked displacement, never the shaded pixels.
+            auto surface=swell(c.tick);
+            if(phase>0 && c.tick!=359){
+                const auto next=swell(c.tick+1);
                 for(size_t i=0;i<surface.size();++i)surface[i]=mix(surface[i],next[i],phase);
             }
-            ocean.load(surface,c.t);
+            ocean.load(surface,c.now);
         }
         squall=stormlight(c.beat);
-        if(caustics)net.build(c.t*.9f);
+        if(caustics)net.build(c.now*.9f);
         if(c.size>0)cam=c.view();
         if(c.shot==6)day=mix(1.f,.26f,ss(36.6f,39,c.t)*ss(56.5f,52,c.t));
         stage();
     }
+    // The baked sea at a frame of the clock. There are forty-four seconds of the open one. When the film is longer
+    // than that it goes round, and for two seconds the end of it turns into its beginning. The two have
+    // nothing to do with each other, so they are weighted to leave the waves as high as they are.
+    static constexpr int BAKED=603,ROUND=1000,OVERLAP=48;
+    vector<V> swell(int f)const{
+        auto bake=[&](int k){char buf[64];snprintf(buf,sizeof buf,"/sea%04d.bin",k);return readData<V>(cache+buf,65536);};
+        if(f<BAKED+ROUND)return bake(f);
+        const int k=(f-BAKED)%ROUND;auto surface=bake(BAKED+k);
+        if(k<OVERLAP){
+            const auto old=bake(BAKED+ROUND+k);const float a=(k+.5f)/OVERLAP*PI/2,in=sinf(a),out=cosf(a);
+            for(size_t i=0;i<surface.size();++i)surface[i]=surface[i]*in+old[i]*out;
+        }
+        return surface;
+    }
     template<class Keep> void trace(const Scene& scene,const View& view,const Rig& g,float x0,float y0,float x1,float y1,int spp,Keep keep);
     void stage();
     bool moored()const{return c.shot==6&&c.t<36;}      // the buoy: the lens has left it behind by then
-    void bottle();
     void scene();                  // sky, sea and tower
     // What stands before her when she turns up: the city itself, all of it, for her eye.
     static const Pyramid& before(const std::string& cache);

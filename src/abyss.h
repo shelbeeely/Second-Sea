@@ -40,11 +40,11 @@ void Plate::abyss(){
                 float x=x0+(fract(.7548777f*(q+.5f))-.5f)*px,y=y0+(fract(.5698403f*(q+.5f))-.5f)*px;
                 V d={(x-up.x)/F,1,(y-up.y)/F};
                 float wide=sqrtf(dot(d,d)),dist=H,foot=dist/F*px,depth=dist*wide;
-                P at={d.x*dist+c.t*7,d.z*dist+c.t*4};
+                P at={d.x*dist+c.now*7,d.z*dist+c.now*4};
                 auto w=ocean.at(at,max(foot*2.f,2.6f));
                 float fine=ss(4.f,.3f,foot);
                 P r1=rot(at,.6f)*.085f;
-                const F8 chop=Noise::n8(F8{r1.x+c.t*.7f,r1.x+50,r1.x*2.7f-c.t*1.1f,r1.x*2.7f+30},F8{r1.y,r1.y-c.t*.6f,r1.y*2.7f+7,r1.y*2.7f+c.t});
+                const F8 chop=Noise::n8(F8{r1.x+c.now*.7f,r1.x+50,r1.x*2.7f-c.now*1.1f,r1.x*2.7f+30},F8{r1.y,r1.y-c.now*.6f,r1.y*2.7f+7,r1.y*2.7f+c.now});
                 float ax=chop[0],ay=chop[1],bx=chop[2],by=chop[3];
                 V n=norm({w.x*.34f+fine*(.026f*ax+.008f*bx),1,w.z*.34f+fine*(.026f*ay+.008f*by)});
                 float k;V r=bend(norm(d),n,k);
@@ -52,8 +52,8 @@ void Plate::abyss(){
                 const float away=len(P{x-up.x,(y-up.y)*1.15f})/F,tilt=w.x*.62f+w.z*.50f+fine*(.10f*ax+.05f*bx);
                 // Crests run across in three trains that bend and cross, and die away and come again.
                 auto train=[&](float turn,float often,float bow,float run,float seed){
-                    const P u=rot(at,turn);const float a=u.y*often+bow*field.f(at.x*.24f+seed,at.y*.24f+c.t*2)+.35f*bow*field.f(at.x*.9f+seed,at.y*.9f)+c.t*run;
-                    const float top=.5f+.5f*sinf(a);return (.6f*sq(top)*top+.4f*sq(sq(sq(top))))*ss(-.40f,.35f,field.f(u.x*.36f+seed*3,u.y*.7f-c.t*3));};
+                    const P u=rot(at,turn);const float a=u.y*often+bow*field.f(at.x*.24f+seed,at.y*.24f+c.now*2)+.35f*bow*field.f(at.x*.9f+seed,at.y*.9f)+c.now*run;
+                    const float top=.5f+.5f*sinf(a);return (.6f*sq(top)*top+.4f*sq(sq(sq(top))))*ss(-.40f,.35f,field.f(u.x*.36f+seed*3,u.y*.7f-c.now*3));};
                 const float c1=train(.30f,.060f,3.4f,1.1f,40),c2=train(-.42f,.105f,3.0f,1.5f,230),c3=train(1.05f,.170f,2.8f,-1.9f,410),crest=.75f*c1+.55f*c2+.40f*c3;
                 const float high=clamp(r.y),clouds=.90f+.40f*field.f(r.x/(.35f+high)*230+300,r.z/(.35f+high)*230)+.18f*field.f(r.x/(.35f+high)*620,r.z/(.35f+high)*620+90);
                 V above=V{.060f,.170f,.215f}*((.30f+.62f*high)*clouds*clamp(.58f+2.0f*tilt+.95f*crest,.22f,2.6f));
@@ -70,19 +70,19 @@ void Plate::abyss(){
                 sum+=col*T+deep*(1-T);
             }
             V col=sum/sub;
-            float ray=shafts(x0,y0,{lampAt.x+30,-560},c.t,1.f)*ss(-60,330,y0)*ss(HEIGHT+300,120,y0);
+            float ray=shafts(x0,y0,{lampAt.x+30,-560},c.now,1.f)*ss(-60,330,y0)*ss(HEIGHT+300,120,y0);
             col+=(V{.008f,.036f,.044f}+V{.115f,.064f,.024f}*(beat*bell((x0-lampAt.x)/360)))*(ray*.85f);
-            out=col+cityglow(c,x0,y0,field.f(x0*.35f+c.t*3,y0*.45f-c.t*4),field.f(x0*1.1f-c.t*5,y0*.9f));
+            out=col+cityglow(c,x0,y0,field.f(x0*.35f+c.now*3,y0*.45f-c.now*4),field.f(x0*1.1f-c.now*5,y0*.9f));
         });
         return;
     }
     if(c.shot==4){
         box(0,0,WIDTH,HEIGHT,[&](V& out,float x,float y){
-            float v=y/HEIGHT,f=field.f(x*.35f+c.t*3,y*.45f),g=field.f(x*1.1f-c.t*5,y*.9f);
+            float v=y/HEIGHT,f=field.f(x*.35f+c.now*3,y*.45f),g=field.f(x*1.1f-c.now*5,y*.9f);
             V col=mix(V{.0060f,.0420f,.0640f},V{.0014f,.0088f,.0160f},powf(v,.65f));
             col+=cityglow(c,x,y,f,g);
-            col+=V{.020f,.075f,.092f}*(shafts(x,y,{1180,-640},c.t,1.1f)*ss(1.05f,.05f,v));
-            col+=V{.13f,.070f,.022f}*(c.flash*.35f*shafts(x,y,{1500,-520},c.t+3,1.1f)*ss(.95f,.05f,v));
+            col+=V{.020f,.075f,.092f}*(shafts(x,y,{1180,-640},c.now,1.1f)*ss(1.05f,.05f,v));
+            col+=V{.13f,.070f,.022f}*(c.flash*.35f*shafts(x,y,{1500,-520},c.now+3,1.1f)*ss(.95f,.05f,v));
             out=col*(1+.20f*f);
         });
     }
@@ -100,7 +100,6 @@ struct Murk {
     struct Well {V at;float wide,tall;V ink;};
     static constexpr Well WELL[]={{{-190,40,-700},150,1.9f,{.035f,1.10f,.74f}},{{150,70,-860},185,2.2f,{.24f,1.45f,1.08f}},{{800,40,-640},150,1.7f,{.05f,.98f,.60f}},
         {{-640,30,-330},150,1.3f,{.03f,.80f,.48f}},{{1300,-40,-560},235,2.3f,{.05f,.80f,2.10f}}};
-    float brink=1e6f;Well deep[2]={};               // for the bottle: how far south the lamps reach, and the trenches at the foot of the mountain
     static constexpr V VENT={Rapture::at(Rapture::HEPHAESTUS).x,Rapture::CONE-22,Rapture::at(Rapture::HEPHAESTUS).y-34};
     // Searchlights on the roofs, feeling about in the water above them.
     struct Beam {V at,to;};
@@ -148,7 +147,7 @@ struct Murk {
             const F8 reach=step*(F8{0,1,2,3,4,5,6,7}+float(o)+jitter);
             const F8 x=eye.x+d.x*reach,y=eye.y+d.y*reach,z=eye.z+d.z*reach,h=hi8(y,-.6f*y);        // and off the edge of the shelf the lamps fade again
             const F8 silt=.74f+.75f*field.f8<M>(x*.115f+z*.05f+seconds*1.3f,h*.21f-z*.07f)+.35f*field.f8<M>(x*.36f-seconds*2,h*.55f+z*.2f);
-            const F8 hx=x-World::HEART.x,hz=z-World::HEART.y,ix=x-170,near=exp8.of<M>(-(ix*ix+hz*hz)/sq(800)),mid=(.10f+.90f*near)*ss8(1100,-100,z)*(brink<1e5f?ss8(brink+190,brink-90,z):all8(1));
+            const F8 hx=x-World::HEART.x,hz=z-World::HEART.y,ix=x-170,near=exp8.of<M>(-(ix*ix+hz*hz)/sq(800)),mid=(.10f+.90f*near)*ss8(1100,-100,z);
             const F8 lamps=glow*mid*exp8.of<M>(-h/110)*3.3f,wash=glow*mid*exp8.of<M>(-h/360)*.62f,rise=glow*mid*exp8.of<M>(-h/330)*.42f;
             const F8 oy=y-150,bell=song8*exp8.of<M>(-(hx*hx+oy*oy+hz*hz)/sq(235));
             const F8 blue=(.40f+1.9f*ss8(260,ceiling,y))*(1-dim*ss8(620,240,y))*day;
@@ -156,7 +155,7 @@ struct Murk {
             F8 r=.006f*lamps+.003f*wash+1.f*bell+.003f*rise+.0022f*blue;
             F8 g=.570f*lamps+.125f*wash+.112f*rise+.60f*bell+.0175f*blue;
             F8 b=.250f*lamps+.066f*wash+.064f*rise+.24f*bell+.0275f*blue;
-            for(int w=0;w<int(std::size(WELL))+(brink<1e5f?2:0);w++){const Well& q=w<int(std::size(WELL))?WELL[w]:deep[w-int(std::size(WELL))];
+            for(const Well& q:WELL){
                 const F8 wx=x-q.at.x,wy=(y-q.at.y)*(1/q.tall),wz=z-q.at.z,on=(.95f*glow)*exp8.of<M>(-(wx*wx+wy*wy+wz*wz)*(1/sq(q.wide)));
                 r+=q.ink.x*on;g+=q.ink.y*on;b+=q.ink.z*on;
             }
@@ -174,7 +173,7 @@ void Plate::addSkyline(Scene& streets)const{
     const World& built=town();
     streets.all.push_back(Instance::turned(built.city));
     streets.all.push_back(Instance::turned(built.spire,World::SPIRE));
-    sights().far(streets.all,built);sights().put(streets.all,c.t);
+    sights().far(streets.all,built);sights().put(streets.all,c.t,c.now);
     if(dressCity)dressCity(streets);
 }
 
@@ -189,15 +188,12 @@ void Plate::skyline(const Scene* directed){
     if(c.shot==6){const Dive& d=dive;g.spot=d.glow()*(3.4f*(1-g.arrival));g.beam=d.beam;g.at=d.head+Dive::CITY;}
     const float lift=1.45f;                // the wide needs more light to read
     g.city*=lift;
-    // While the walls come in, the lens draws back much further than one could see in this water.
-    // It stays as clear between them as it was, or the city would go out before the glass is there.
-    const float drawn=c.held?min(1.f,2175/(c.pull.street.z+Pull::HEART.y*-1)):1.f;
-    Murk murk{drawn/1250,c.city*lift*1.30f,c.t,1080.f,c.flash};
+    Murk murk{1/1250.f,c.city*lift*1.30f,c.now,1080.f,c.flash};
     murk.day=day;murk.lights();
     fore.assign(img.size(),0);hid.assign(img.size(),0);
     const float close=c.whales.empty()?0:c.whales[0].among,among=c.whales.size()>1?c.whales[1].among:0;
     const int spp=citySamples;
-    int first=max(0,int((c.line-(c.held?90:24))*s));
+    int first=max(0,int((c.line-24)*s));
     vector<int> surface(w,0);
     for(int i=0;i<w;i++)surface[i]=max(0,int(lap((i+.5f)*px)*s)-1);
     g.pixelAngle=px/c.town.F;
@@ -208,7 +204,7 @@ void Plate::skyline(const Scene* directed){
         if(j<surface[i])continue;
         V light;
         uint32_t cell=hash32(i*73856093u^j*19349663u);
-        float jitter=rnd(cell+c.frame*7717u),reach=0,shaftReach=0,through;
+        float jitter=rnd(cell+c.tick*7717u),reach=0,shaftReach=0,through;
         for(int k=0;k<spp;k++){
             float jx=fract(rnd(cell)+.7548777f*(k+1)),jy=fract(rnd(cell+7)+.5698403f*(k+1));
             V d=c.town.ray((i+jx)*px,(j+jy)*px);Hit hit;
@@ -306,7 +302,7 @@ void Plate::skyline(const Scene* directed){
     box(0,y0-20,WIDTH,HEIGHT,[&](V& p,float x,float y){
         if(y*s<surface[std::clamp(int(x*s),0,w-1)])return;
         float fall=ss(330,10,y-y0);
-        float r=shafts(x,y,source,c.t,1.5f);
+        float r=shafts(x,y,source,c.now,1.5f);
         p+=V{.010f,.058f,.072f}*(r*fall*.95f*day);
         p+=V{.12f,.066f,.022f}*(r*fall*bell((x-c.lamp.x)/260)*(.12f+.6f*c.flash));
     });
@@ -319,8 +315,8 @@ void Plate::snow(int count,float light){
     for(int i=0;i<count;i++){
         float z=r(.35f,3.2f),x=r(-200,2200),y=r(-100,980),a=r(),b=r();
         float near=1/z;
-        x+=-drift*near+14*sinf(c.t*(.3f+.5f*a)+i)*near;
-        y+=(c.local*9+8*sinf(c.t*(.25f+.4f*b)+i*2.1f))*near;
+        x+=-drift*near+14*sinf(c.now*(.3f+.5f*a)+i)*near;
+        y+=(c.local*9+8*sinf(c.now*(.25f+.4f*b)+i*2.1f))*near;
         x=fract((x+200)/2400)*2400-200;y=fract((y+100)/1080)*1080-100;
         if(c.shot==6&&y<c.line+10)continue;
         float radius=near>1.9f?2.2f*near:.55f+.45f*near;
@@ -337,14 +333,14 @@ void Plate::shoal(P at,float size,int count,uint32_t seed,V tint,float heading){
     RNG r{seed};
     for(int i=0;i<count;i++){
         float a=r(0,TAU),q=sqrtf(r()),lag=r(-1,1),jy=r(-1,1);
-        float T=c.t*.9f+lag*.35f;
+        float T=c.now*.9f+lag*.35f;
         auto path=[&](float t){
-            return P{at.x+heading*(t-c.t*.9f)*size*.7f+size*q*cosf(a+.35f*sinf(t*.8f))*1.55f,
+            return P{at.x+heading*(t-c.now*.9f)*size*.7f+size*q*cosf(a+.35f*sinf(t*.8f))*1.55f,
                      at.y+size*.48f*q*sinf(a+.35f*sinf(t*.8f))+size*.16f*sinf(t*1.3f+q*2)+jy*size*.05f};};
         P p=path(T),v=path(T+.05f)-p;float l=len(v)+1e-4f;v=v/l;
         v=norm(V{v.x+heading*.8f,v.y*.8f,0}).xy();
-        float f=size*(.036f+.022f*r()),wag=sinf(c.t*11+i*1.7f);
-        float flash=powf(clamp(.5f+.5f*sinf(c.t*1.9f+a*1.0f+lag*2)),7);
+        float f=size*(.036f+.022f*r()),wag=sinf(c.now*11+i*1.7f);
+        float flash=powf(clamp(.5f+.5f*sinf(c.now*1.9f+a*1.0f+lag*2)),7);
         V ink=tint*(.30f+2.1f*flash);
         P tail=p-v*f,side={-v.y,v.x};
         line(tail,p+v*(f*.8f),f*.46f,ink,.85f,false,.45f);
@@ -353,12 +349,10 @@ void Plate::shoal(P at,float size,int count,uint32_t seed,V tint,float heading){
 }
 
 float Plate::lap(float x)const{
-    // As the glass closes, the line bends to where the water meets its near wall.
-    const float a=c.held?ss(43.55f,44.8f,c.pull.clock):0,bend=c.held?a*(c.pull.shore(x)-c.pull.shore(960)):0;
-    float swell=ocean.ready()?ocean.height({x*.22f+cam.eye.x,c.t*9},3)*.9f:0;
+    float swell=ocean.ready()?ocean.height({x*.22f+cam.eye.x,c.now*9},3)*.9f:0;
     // The sign lets go of the sea, and the ring reaches the lens.
     const float kick=c.late-40.72f-abs(x-1246)/5200;if(kick>0)swell+=7*expf(-2.6f*kick)*sinf(8.5f*kick);
-    return c.line+bend+(1-a)*(swell+4.5f*sinf(x*.0052f+c.t*1.35f)+2.2f*sinf(x*.0131f-c.t*2.1f));
+    return c.line+swell+4.5f*sinf(x*.0052f+c.now*1.35f)+2.2f*sinf(x*.0131f-c.now*2.1f);
 }
 
 // The split: air above, water below, and a bright lip of water on the port.
@@ -370,7 +364,7 @@ void Plate::meniscus(){
         float e=edge[std::clamp(int(x*s),0,w-1)],d=y-e;
         if(d>=0){
             // Underside of the surface, foreshortened to a glowing band.
-            float n=field.f(x*1.2f+c.t*16,d*9+c.t*5)+.6f*field.f(x*3.4f-c.t*22,d*23);
+            float n=field.f(x*1.2f+c.now*16,d*9+c.now*5)+.6f*field.f(x*3.4f-c.now*22,d*23);
             float band=expf(-d/30)*(.55f+.75f*clamp(n+.4f));
             p+=V{.026f,.115f,.120f}*(band*.62f);
             p+=V{.30f,.17f,.06f}*(band*bell((x-c.lamp.x)/150)*(.10f+.55f*c.flash+.35f*c.power));
@@ -380,7 +374,7 @@ void Plate::meniscus(){
             p=mix(p,p*V{.42f,.56f,.60f}+V{.006f,.017f,.020f},ss(-15,-1,d));
         }
         float lip=expf(-sq((d+1.4f)/1.15f));
-        float spark=.35f+.65f*ss(-.2f,.6f,field.f(x*1.7f+c.t*20,31));
+        float spark=.35f+.65f*ss(-.2f,.6f,field.f(x*1.7f+c.now*20,31));
         p+=V{.30f,.46f,.50f}*(lip*spark*.62f);
         p*=1-.62f*expf(-sq((d-2.2f)/1.7f));
     });

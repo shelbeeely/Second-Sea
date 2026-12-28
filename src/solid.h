@@ -9,7 +9,7 @@
 // water, light falling from the surface and rising from the city.
 struct Rig {
     V dir={-.62f,.50f,.42f},key,zenith,skyline,ground,haze;
-    float thin=1.f/9000,lamp=0,gate=0,berth=1,wet=1,seconds=0,city=0,song=0;
+    float thin=1.f/9000,lamp=0,gate=0,berth=1,wet=1,seconds=0,story=0,city=0,song=0;
     float neon=1,mark[2]={.07f,.07f};                       // the signs, in the order they come on; the lamps on the depth plates
     float arch[5]={.8f,.8f,.8f,.8f,1};                     // the entrance: the words on its four arches; its lamps
     V spot,beam,at;                                       // the searchlight: its colour, where it points, where it is
@@ -151,7 +151,7 @@ struct Shader {
                 float c1=min(1.f,abs(dot(n,d))),fr=.04f+.96f*powf(1-c1,5);
                 if(g.reflections&&g.under)fr=mix(.0035f,1.f,powf(1-c1,5));
                 glare+=tint*reflected(p+flat*.03f,d-n*(2*dot(d,n)),flat,850,depth)*(fr*.9f);
-                P bend;const float drop=g.dry?0:beads({atan2f(q.x,q.z)*World::GLOBE,q.y},g.seconds,bend);
+                P bend;const float drop=beads({atan2f(q.x,q.z)*World::GLOBE,q.y},g.seconds,bend);
                 V side=norm(cross({0,1,0},n));
                 if(drop>0&&dot(n,d)<0){
                     glare+=tint*V{.55f,.70f,.74f}*(drop*.10f*bell((bend.y-.52f)*5)*bell((bend.x+.25f)*3));
@@ -376,7 +376,7 @@ struct Shader {
             if(g.arrival&&id==3){
                 // The last brass letters lose power as the port approaches.
                 float x=dot(to,Entrance::side()),y=dot(to,Entrance::top());
-                float spark=bell((g.seconds-57.46f)*11)*bell((x-34)/7)*bell((y-54)/8);
+                float spark=bell((g.story-57.46f)*11)*bell((x-34)/7)*bell((y-54)/8);
                 base={.12f,.16f,.13f};
                 emit=V{1.f,.91f,.49f}*(.05f+2.1f*g.arch[3]*g.inscription[3])+V{.35f,.80f,1}*(12*spark);
             }
@@ -462,7 +462,7 @@ struct Shader {
                 }
                 if(id==14||id==3){
                     float dx=dot(to,Entrance::side())-34,dy=dot(to,Entrance::top())-54;
-                    emit+=V{.22f,.62f,1}*(g.arrival*1.8f*bell((g.seconds-57.46f)*11)*bell(dx/9)*bell(dy/11));
+                    emit+=V{.22f,.62f,1}*(g.arrival*1.8f*bell((g.story-57.46f)*11)*bell(dx/9)*bell(dy/11));
                 }
             }
             if((id==30 || id==20 || id==16) && g.dockLight>0){
@@ -501,7 +501,7 @@ struct Shader {
         case TUBE:{
             // The light of the lamps on the deck, lying on the glass behind them.
             const float seg=fract((q.x+q.z)*.040f),low=ss(1,.0f,abs(flat.y));
-            emit=(V{.30f,.86f,.66f}*(.16f+.30f*low)+V{1,.74f,.40f}*(.42f*expf(-sq((seg-.5f)/.17f))*low))*(g.city*(id==804?.22f:1.f));     // 804: down the cliff, where few lamps burn
+            emit=(V{.30f,.86f,.66f}*(.16f+.30f*low)+V{1,.74f,.40f}*(.42f*expf(-sq((seg-.5f)/.17f))*low))*g.city;
             base=V{.02f,.04f,.04f};gloss=.35f;power=50;
             break;}
         case NEON:{
@@ -603,21 +603,6 @@ struct Shader {
                 const float bent=8*field.n(q.x*.05f,q.z*.05f)+4*field.n(q.x*.16f+7,q.z*.16f),own=Rapture::lava(P{q.x+bent,q.z-bent});
                 if(own<70){const float torn=.45f+.75f*field.n(q.x*.09f-g.seconds*.12f,q.z*.09f+g.seconds*.05f)+.35f*field.n(q.x*.31f,q.z*.31f);
                     emit+=V{1,.20f,.028f}*(g.city*(7.5f*clamp(torn)*ss(12,3,own)+.60f*expf(-own/18)));base*=1-.5f*ss(30,8,own);}
-            }
-            // The bedrock where it meets the glass: flows of lava that cooled one over the other, each
-            // broken into columns, lit a little from the city above and from the crevice on the right.
-            if(id==2){
-                const float run=q.x+(q.x<Kept::MIDDLE.x?1.f:-1.f)*min(0.f,q.z-(Kept::MIDDLE.y+(Flask::DEEP-WALL)/Kept::CITY));          // round the corners it goes on
-                const float bend=26*field.n(run*.0031f,3)+9*field.n(run*.013f,8),deep=(q.y+bend)/74,layer=floorf(deep),up=fract(deep),old=rnd(hash32(uint32_t(int(layer)+500)));
-                const float lean=run/(17+15*old)+1.3f*field.n(run*.012f,q.y*.008f)+layer*3.7f,col=floorf(lean),in=fract(lean)-.5f,own_=rnd(hash32(uint32_t(int(col)*131+int(layer)*17+977)));
-                const float seam=ss(.10f,.02f,min(up,1-up)),crack=ss(.34f,.5f,abs(in))*ss(.95f,.55f,abs(up-.45f)*2);
-                n=norm(n+V{in*1.1f,.5f*(up-.5f)-.8f*seam,.3f*(own_-.5f)});
-                base=mix(V{.046f,.050f,.054f},V{.074f,.066f,.058f},old)*((.55f+.75f*own_)*(1-.72f*crack)*(1-.80f*seam)*(1+.55f*fbm3(q*.028f,4)));
-                const float split=Rapture::crevice({q.x,q.z}),lip=Rapture::ground({q.x,q.z});
-                emit+=base*(V{.30f,1.9f,1.35f}*(.75f*expf((q.y-lip)/95)+.16f)+V{.10f,1.1f,2.7f}*(1.7f*expf(-max(0.f,split-90)/170)));
-                // Fire in some of the seams, and in dykes that go up through them.
-                const float dyke=abs(fract(run/560+.33f+.05f*field.n(q.y*.012f,floorf(run/560)*5)+.012f*field.n(q.y*.06f,2))-.5f)*560,heat=ss(-.15f,.45f,field.n(run*.006f+3,layer*7))*ss(.74f,.86f,old);
-                emit+=V{1,.20f,.028f}*((2.2f*expf(-sq(dyke/3.2f))+.20f*expf(-dyke/20)+heat*(1.6f*expf(-sq(min(up,1-up)*74/3.f))+.16f*expf(-min(up,1-up)*74/12)))*(.55f+.55f*field.n(q.y*.04f-g.seconds*.3f,run*.03f))*ss(60,200,split));
             }
             // Lamplight along the avenue.
             emit+=V{.62f,.42f,.17f}*(g.city*.30f*expf(-sq((q.x-World::HEART.x)/46))*ss(-330,-130,q.z)*(1-steep)*(.55f+.45f*bell((fract((q.z-World::HEART.y-258)/58+.5f)-.5f)*4)));
