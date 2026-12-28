@@ -10,6 +10,8 @@ struct Room {
     struct Light { V at, power; };
     static constexpr V EYE{0, 1.15f, 1.25f};
     static constexpr float LENS = .46f, BACK = 1.9f, R = 2.1f, SILL = .59f;
+    // The window is this much wider to either side than the one of the game, or it cuts off the neon signs.
+    static constexpr float WIDER = .30f;
     static constexpr float SHAFT = -2.6f, SPEED = 1.45f;
 
     static V absv(V p) { return {fabsf(p.x), fabsf(p.y), fabsf(p.z)}; }
@@ -50,7 +52,7 @@ struct Room {
     static float opening(float x, float y, float sill) {
         const P p[] = {{-2, 1.80f}, {.52f, 1.80f}, {.62f, 1.70f}, {.70f, 1.58f}, {.875f, 1.51f}, {.85f, sill + .17f},
                        {.73f, sill + .05f}, {.66f, sill}, {-2, sill}};
-        return polygon(fabsf(x), y, p, 9);
+        return polygon(fabsf(x) - WIDER, y, p, 9);
     }
 
     // ---- The cabin ---------------------------------------------------------------------------------
@@ -63,9 +65,9 @@ struct Room {
         const float hull = length(V{p.x, p.y - 1.1f, p.z - BACK}) - 2.6f;
         add(std::max(hull, std::max(-o, fabsf(p.z + .05f) - .1f - deep)) * .7f, BRASS);
         // The hinge and the latch of the hatch, always in the corner of the eye.
-        add(box(p - V{.93f, 1.17f, .02f}, {.13f, .2f, .16f}, .025f), BRASS);
-        add(box(p - V{.98f, .82f, .0f}, {.08f, .13f, .12f}, .02f), BRASS);
-        add(rod(p, {.80f, 1.10f, .06f}, {.815f, 1.26f, .10f}, .012f, .018f), BRASS);
+        add(box(p - V{.93f + WIDER, 1.17f, .02f}, {.13f, .2f, .16f}, .025f), BRASS);
+        add(box(p - V{.98f + WIDER, .82f, .0f}, {.08f, .13f, .12f}, .02f), BRASS);
+        add(rod(p, {.80f + WIDER, 1.10f, .06f}, {.815f + WIDER, 1.26f, .10f}, .012f, .018f), BRASS);
         if (p.z < -.4f) return s;
         const float r = hypotf(p.x, p.z - BACK);
         const float a = atan2f(p.x, p.z - BACK);
