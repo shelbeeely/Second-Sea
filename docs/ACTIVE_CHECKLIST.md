@@ -13,6 +13,8 @@ Kept current with every push. `[x]` is done and tested, `[~]` is begun, `[ ]` is
 
 - [~] Review the [optional local Welcome to Rapture mix](DELIVERY.md#optional-local-music-for-either-camera) against the reveal at 1:32 and the ascent in both cuts. The default score remains unchanged.
 
+- [~] **Crash opening, both cameras.** Both camera options returned identical pixels at frames 60 and 185. The 252-frame preview and the glow and eye transition tests passed. Review frames 60, 108, 190, 215 and 216 for the fire, submerged wreck, Jack against the city and the dissolve to the eye. Compare gameplay around 1:26 and the announce trailer around 0:25. Refine the silhouette and the fire after review. Boarding and the ride keep their timings.
+
 ### What the owner asked for last
 
 On `main` and on the working branch `claude/dreamy-mccarthy-1pmfss`.
@@ -108,15 +110,15 @@ See the [district settings, assumptions and repeatable review](CITY_REBUILD.md).
 
 **Film**
 
-- [x] New order of scenes: whale, eye, lamp and lightning, storm sea, way down. On `main`
+- [x] Original sequence of whale, eye, lamp and storm sea. The crash now opens the film.
 - [x] Her eye turns into the lamp, under a small flash. On `main`
-- [x] One scale for everything, ten units to a metre: arches, signs, whales, diver, crabs, ships
+- [x] One scale for everything, ten units to a metre: arches, signs, whales, diver, crabs
 - [x] The city inside the crater: rim all round, one crevice, the Olympian platform
 - [x] The real city mirrored in the whale's eye
 - [x] The lighthouse straight out of open water on its shaft: square terrace, landing steps, air intakes (the mirrors came off again on the owner's word)
 - [x] The foot of the lighthouse as the owner described it: steps out of the sea, copper door, two chromium men who carry the lintel, WELCOME TO RAPTURE in metal, launches tied up behind. On `main` since `d61df8f`
 - [x] The lighthouse after the owner's ink drawing, entrance pictures and poster: harder taper, stone ribs, bronze lattice, gilded doors, two broad beams. Mirrors removed. On `main` since `d61df8f`, fast film drawn ([run 51729876519](https://github.com/shelbeeely/Second-Sea/actions/runs/51729876519))
-- [x] The North Atlantic in winter: silver overcast, slanting sun in place of the moon, spray, breakers, ice, icebergs (one knocks against the tower), platform ships, sentry launches, trawlers
+- [x] The North Atlantic in winter: silver overcast, slanting sun in place of the moon, spray, breakers, ice, icebergs (one knocks against the tower) (ships removed for the crash opening)
 - [x] All checks run on the new geometry, and a fast film drawn with them: [run 51703823953](https://github.com/shelbeeely/Second-Sea/actions/runs/51703823953) of `9d3827a`, 1,512 frames, −16.0 LUFS, peak −1.6 dBFS
 - [x] The other documents brought up to date with all of this
 - [x] The owner has seen all of that in a fast film and said yes: reviewed revision `88640cd` on 2026-12-25

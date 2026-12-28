@@ -4,7 +4,7 @@
 >
 > It is free and strictly non-commercial: never sold, never monetized, no ads, no donations, no merchandise. If you share it, keep it that way and keep this notice with it. The full wording is in [DISCLAIMER.md](DISCLAIMER.md).
 
-A whale sings three notes. A lighthouse answers with three flashes. A bathysphere descends beneath the tower to Rapture.
+Jack sinks through the wreckage above Rapture. A whale sings three notes. A lighthouse answers with three flashes. A bathysphere descends beneath the tower to Rapture.
 
 There is one film: 2:58.29 at 24 fps (4,279 frames), in one take from the lamp to the station. `make trailer` draws all of it to `build/The-Second-Sea.mp4`, and `make trailer TRAILER_WIDTH=640` a small one. The [storyboard](docs/STORYBOARD.md) goes through it, and [arrival.json](shots/arrival.json) holds the way down. Install the [director dependencies](docs/DIRECTOR.md) first.
 
@@ -85,8 +85,8 @@ The [renderer](src/main.cpp) accepts 24 fps and one shutter sample. Higher rates
 
 | Frames | Shot | Start here |
 |---|---|---|
-| 0–107 | Undertow | [Looking up through the surface](src/abyss.h), [whale](src/cetacean.h), [the glow of the city on her](src/cut.h) |
-| 108–251 | Iris | [Eye and hide](src/cetacean.h), [her three notes](score.py), [how it becomes the lamp](src/main.cpp) |
+| 0–107 | Undertow | [Broken tail and burning fuel](src/crash.h) |
+| 108–251 | Iris | [Jack over Rapture](src/crash.h), [eye and hide](src/cetacean.h), [her three notes](score.py), [how it becomes the lamp](src/main.cpp) |
 | 252–359 | The call | [Fresnel optic and guardian](src/model.h), [ray tracer](src/trace.h), [rain](src/weather.h), [thunder](score.py) |
 | 360–3942 | The second sea | [The storm sea](src/sea.h), [the bolts](src/bolt.h) and [when they strike](src/storm.h), [buoy and clapper](buoy.py), [Camera and staging](src/cut.h), [split water line](src/abyss.h) and [what is under it](src/descent.h), [the wait and the ride](director/main.cpp), [the bathysphere and its searchlight](src/dive.h), [what it passes on the way down](src/sights.h), [the plan of the city](src/rapture.h), [its landmarks](src/landmarks.h), [the arches and the station](src/entrance.h), [what must hold on that way](tests/descent.cpp), [the sign](src/sign.h), [its rise and the water coming off it](src/title.h) |
 | 3943–4278 | The lift | [The station](src/entrance.h), [the way up](director/ascent.hpp) |

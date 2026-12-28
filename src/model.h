@@ -229,7 +229,7 @@ struct Track {
 inline const Track& track(){static const Track t;return t;}
 struct World {
     vector<FacadeWall> facades;
-    Mesh tower,rock,lens,pod,line,doorL,doorR,buoy,tongue,city,spire,heights,floe[4],launch,vessel[5];
+    Mesh tower,rock,lens,pod,line,doorL,doorR,buoy,tongue,city,spire,heights,floe[4],vessel[2];
     static constexpr float GATE_Z=132,GATE_HALF=33,GATE_SPRING=-318;
     static constexpr float GLOBE=12.2f,LENS_BALL=11.2f,FEET=-98;   // the lamp glass, the lens inside it, the guardian's plinth
     static constexpr V GATE={0,-186,-24};       // offset of the submerged lock
@@ -853,10 +853,7 @@ struct World {
             return v;}();
         return all;
     }
-    // The launch that has come out from a ship: seven metres, clinker sides, a low cabin. It is tied up behind
-    // the tower's shoulder with a dinghy beside it, and leaves the steps free.
-    // What else floats out there. `size` is its length and `tall` its height, in world units.
-    enum Afloat {BERG,TOOTH,PLATFORM,SENTRY,TRAWLER};
+    enum Afloat {BERG,TOOTH};
     struct Hull {V at;float turn;int kind;float size,tall;};
     // One small berg drifts down on the lighthouse, and knocks against its terrace: score.py has the clang.
     static constexpr float KNOCK=38.8f,KNOCKED=-TERRACE-104;
@@ -864,11 +861,9 @@ struct World {
         const float go=t-30;
         return {{{-5200,SEA,-6400},.4f,BERG,900,330},{{7000,SEA,-7600},2.1f,BERG,900,330},{{-1450+5*go,SEA,-900},1.2f,TOOTH,240,120},
             {{KNOCKED-15*max(0.f,KNOCK-t)-3.5f*(1-expf(-max(0.f,t-KNOCK)*.9f)),SEA,34},2.6f-.9f*(1-expf(-fabsf(t-KNOCK)/22)),TOOTH,240,120},
-            {{-2650,SEA,-3300},.22f,PLATFORM,960,420},{{3050,SEA,-3900},-.35f,PLATFORM,960,420},
-            {{-74,SEA,-128},.10f,SENTRY,150,62},{{104,SEA,-150},-.12f,SENTRY,150,62},
-            {{-1700+11*go,SEA,-1500},.12f,TRAWLER,300,150},{{1500-9*go,SEA,-2100},PI-.2f,TRAWLER,300,150}};
+        };
     }
-    void shipping(){
+    void bergs(){
         // An iceberg: broken faces, a leaning top, and blue where it has only just broken.
         auto berg=[&](Mesh& m,float r,float h,uint32_t q){
             Builder b(m);b.mat=STONE;b.id=791;const int n=17,rows=7;
@@ -879,68 +874,6 @@ struct World {
             V mid;for(int i=0;i<n;i++)mid+=at(i,rows)/float(n);for(int i=0;i<n;i++)b.tri(mid,at(i,rows),at(i+1,rows));
         };
         berg(vessel[BERG],450,310,17);berg(vessel[TOOTH],118,105,71);
-        // A hull: sheer sides, a flared bow at +x, flat stern.
-        auto hull=[&](Builder& b,float half,float beam,float deck,float bow,Mat side,uint32_t id){
-            const int n=16;auto rib=[&](int i,float v){const float u=i/float(n),in=powf(max(0.f,1-powf(max(0.f,(u-.70f)/.30f),2.2f)),.7f),w=beam*max(.012f,in)*(.86f+.14f*ss(0,.12f,u));
-                return V{mix(-half,half,u)+(u>.8f?(v-.3f)*bow*.8f*(u-.8f)*5:0),mix(-.55f*deck,deck+bow*sq(max(0.f,u-.72f)/.28f),v),w*mix(.72f+.10f*in,1.f,v)};};
-            for(int i=0;i<n;i++){for(int e:{-1,1})for(int k=0;k<3;k++){V p=rib(i,k/3.f),q=rib(i+1,k/3.f),r=rib(i+1,(k+1)/3.f),s=rib(i,(k+1)/3.f);b.mat=k?side:HULLRED;b.id=k?id:0;if(e<0){p.z*=-1;q.z*=-1;r.z*=-1;s.z*=-1;b.quad(q,p,s,r);}else b.quad(p,q,r,s);}
-                const V a=rib(i,1),c=rib(i+1,1);b.mat=IRON;b.id=0;b.quad(a,c,{c.x,c.y,-c.z},{a.x,a.y,-a.z});}
-            const V a=rib(0,1),c=rib(0,0);b.mat=side;b.id=id;b.quad({c.x,c.y,-c.z},{c.x,c.y,c.z},{a.x,a.y,a.z},{a.x,a.y,-a.z});
-        };
-        auto panes=[&](Builder& b,float x0,float x1,float y,float z,int n,float h){b.mat=WINDOW;for(int k=0;k<n;k++){const float x=mix(x0,x1,(k+.5f)/n),w=.32f*(x1-x0)/n;b.id=2+k%2;b.quad({x-w,y,z},{x+w,y,z},{x+w,y+h,z},{x-w,y+h,z});}};
-        {   // Platform ship: a wide flat deck with a derrick over a well amidships, two cranes, winches.
-            Builder b(vessel[PLATFORM]);hull(b,450,85,62,26,IRON,0);
-            b.mat=IRON;b.id=0;b.box(-300,250,62,70,-92,92,2);
-            b.mat=STONE;b.id=248;b.box(-425,-320,62,122,-62,62,3);b.box(-410,-335,122,152,-50,50,2);b.box(-400,-350,152,172,-58,58,2);
-            panes(b,-415,-330,128,50.4f,6,12);panes(b,-396,-354,157,58.4f,4,9);panes(b,-420,-325,96,62.4f,8,8);
-            b.mat=HULLRED;b.id=0;b.lathe({{17,120},{17,214},{19,215},{19,222},{0,222}},20,{-372,0,0});
-            b.mat=CAGE;b.id=0;
-            for(int e:{-1,1})for(int f:{-1,1}){b.tube({{-30+e*62.f,70,f*62.f},{-30+e*12.f,390,f*12.f}},4,3,6);}
-            for(int k=0;k<6;k++){const float y0=70+320*k/6.f,y1=70+320*(k+1)/6.f,r0=mix(62.f,12.f,k/6.f),r1=mix(62.f,12.f,(k+1)/6.f);
-                for(int f:{-1,1}){b.tube({{-30-r0,y0,f*r0},{-30+r1,y1,f*r1}},1.8f,1.8f,5);b.tube({{-30+r0,y0,f*r0},{-30-r1,y1,f*r1}},1.8f,1.8f,5);b.tube({{-30-r1,y1,f*r1},{-30+r1,y1,f*r1}},2.2f,2.2f,5);b.tube({{-30+f*r1,y1,-r1},{-30+f*r1,y1,r1}},2.2f,2.2f,5);}}
-            b.mat=IRON;b.box(-48,-12,388,402,-18,18,2);b.tube({{-30,388,0},{-30,120,0}},1.6f,1.6f,5);b.box(-44,-16,96,122,-14,14,2);
-            for(int k=0;k<2;k++){const float x=k?205:-215,e=k?1:-1;                 // the cranes, their arms out over the side
-                b.mat=BRONZE;b.lathe({{17,70},{17,118},{22,120},{22,128},{0,128}},18,{x,0,-40*e});b.box(x-20,x+20,128,158,-40*e-18,-40*e+18,2);
-                const V foot={x,146,-40*e},tip={x+70*e,286,-40*e+150*e};b.mat=CAGE;for(int f:{-1,1})b.tube({foot+V{9.f*f,0,0},tip},3,2,6);
-                b.tube({foot+V{0,0,0},V{x-12*e,236,-40*e-16*e},tip},1.6f,1.4f,5);b.tube({tip,{tip.x,118,tip.z}},1.2f,1.2f,5);b.mat=IRON;b.box(tip.x-11,tip.x+11,98,118,tip.z-11,tip.z+11,2);}
-            b.mat=BRONZE;for(float x:{90.f,150.f}){Builder w(vessel[PLATFORM]);w.mat=BRONZE;w.O={x,88,-34};w.Y={0,0,1};w.Z={0,-1,0};w.lathe({{0,0},{26,0},{26,4},{13,5},{13,63},{26,64},{26,68},{0,68}},22);}
-            b.mat=GLOW;b.id=9;b.ball({-30,410,0},5,10);b.ball({-372,232,0},4,10);
-        }
-        {   // Sentry launch, armed: a gun on the foredeck, a searchlight on the wheelhouse.
-            Builder b(vessel[SENTRY]);hull(b,72,17,14,9,IRON,0);
-            b.mat=STONE;b.id=248;b.box(-34,14,13,29,-11,11,1.2f);b.box(-14,12,29,41,-9,9,1);panes(b,-32,12,18,11.3f,5,6);panes(b,-12,10,32,9.3f,3,6);
-            b.mat=IRON;b.id=0;b.lathe({{7,14},{6,20},{5,23},{0,23}},16,{40,0,0});b.box(35,44,21,29,-5,5,1);for(int f:{-1,1})b.tube({{42,26,2.f*f},{64,31,2.f*f}},.9f,.7f,7);
-            b.tube({{-6,41,0},{-6,62,0}},.8f,.5f,6);b.tube({{-6,55,-8},{-6,55,8}},.4f,.4f,5);b.mat=BRASS;b.ball({4,45,0},3.4f,12);b.mat=GLOW;b.id=9;b.ball({-6,63,0},1.3f,8);
-            b.mat=CAGE;b.id=0;b.tube({{60,20,8},{68,16,30},{74,24,46}},.6f,.6f,5);
-        }
-        {   // Trawler: high bow, wheelhouse aft, two masts with their gear, and a net drum that nobody uses.
-            Builder b(vessel[TRAWLER]);hull(b,145,34,24,22,HULLRED,0);
-            b.mat=STONE;b.id=248;b.box(-96,-40,24,48,-24,24,2);b.box(-84,-48,48,70,-18,18,1.5f);panes(b,-82,-50,54,18.4f,4,10);panes(b,-94,-42,31,24.4f,5,8);
-            b.mat=IRON;b.id=0;b.lathe({{8,48},{8,88},{9,89},{0,92}},16,{-90,0,0});b.box(-20,60,24,30,-14,14,1.5f);
-            b.mat=CAGE;b.tube({{66,24,0},{66,142,0}},2.4f,1.4f,7);b.tube({{-60,70,0},{-60,126,0}},1.8f,1.f,7);b.tube({{66,40,0},{8,104,0}},1.5f,1.1f,6);b.tube({{66,136,0},{8,104,0}},.6f,.6f,5);b.tube({{66,140,0},{140,48,0}},.6f,.6f,5);b.tube({{66,140,0},{-60,124,0}},.6f,.6f,5);
-            for(int f:{-1,1}){b.tube({{-116,24,24.f*f},{-116,62,20.f*f}},2,2,6);}b.tube({{-116,62,-20},{-116,62,20}},2,2,6);
-            b.mat=GLOW;b.id=9;b.ball({66,144,0},2.4f,8);b.ball({-60,128,0},2,8);
-        }
-    }
-    static constexpr V BERTH={TERRACE+46,SEA,-50};
-    void boat(){
-        Builder b(launch);const int n=14;const float half=36;
-        auto hull=[&](){
-        auto rib=[&](int i,float v){                             // along the hull, and up its side: from the keel to the rail
-            const float x=mix(-half,half,i/float(n)),u=i/float(n),wide=11.5f*powf(max(0.f,1-powf(max(0.f,(u-.35f)/.65f),2.4f)),.8f)*(.80f+.20f*ss(0,.35f,u));
-            return V{x+(u>.9f?5*v*(u-.9f)*10:0),mix(-7.f,7.f+4.5f*sq(max(0.f,u-.4f)/.6f),v),wide*powf(v,.55f)};};
-        b.mat=IRON;b.id=0;
-        for(int e:{-1,1})for(int i=0;i<n;i++)for(int k=0;k<5;k++){
-            V p=rib(i,k/5.f),q=rib(i+1,k/5.f),r=rib(i+1,(k+1)/5.f),s=rib(i,(k+1)/5.f);b.mat=k==4?STONE:HULLRED;b.id=k==4?248:0;
-            if(e<0){p.z=-p.z;q.z=-q.z;r.z=-r.z;s.z=-s.z;b.quad(q,p,s,r);}else b.quad(p,q,r,s);}
-        b.mat=BRASS;b.id=77;for(int i=0;i<n;i++){const V a=rib(i,.88f),c=rib(i+1,.88f);b.quad({a.x,a.y,a.z},{c.x,c.y,c.z},{c.x,c.y,-c.z},{a.x,a.y,-a.z});}
-        {const V a=rib(0,1);b.quad({a.x,-7,-2},{a.x,-7,2},{a.x,a.y,a.z},{a.x,a.y,-a.z});}
-        };
-        hull();b.k=.42f;b.O={-8,-1,-36};hull();b.k=1;b.O={};
-        b.mat=BRASS;b.id=77;b.box(-8,14,5,15,-7,7,1);b.mat=WINDOW;b.id=2;for(int e:{-1,1})for(float x:{-4.5f,2.5f,9.5f}){const float z=e*7.15f;b.quad({x-2.4f,9,z},{x+2.4f,9,z},{x+2.4f,13,z},{x-2.4f,13,z});}
-        b.mat=BRONZE;b.id=0;b.box(-9.5f,15.5f,15,16.2f,-8,8,.4f);b.tube({{4,16,0},{4,27,0}},.5f,.4f,6);b.mat=GLOW;b.id=9;b.ball({4,28,0},1.3f,10);
-        b.mat=CAGE;b.id=0;for(int e:{-1,1})b.tube({{-32,9,e*5.f},{-38,8.5f,e*7.f},{TERRACE+3-BERTH.x,13.5f,e*12.f}},.55f,.55f,5);
-        b.tube({{-22,3,-36},{-32,5,-34},{TERRACE+3-BERTH.x,13.5f,-30}},.45f,.45f,5);
     }
     // ---- The drowned city ------------------------------------------------
     // A city built to be sung to. Its towers are ranks of round pipes with
@@ -1225,9 +1158,9 @@ struct World {
         #pragma omp parallel
         #pragma omp single
         if(part==COAST){
-            shaft();lantern();guardian();gate();casing();bell();winter();boat();shipping();optic();bathysphere();cradle();
+            shaft();lantern();guardian();gate();casing();bell();winter();bergs();optic();bathysphere();cradle();
             leaf(doorL,-1);leaf(doorR,1);
-            Mesh* all[]={&tower,&rock,&lens,&pod,&line,&doorL,&doorR,&buoy,&tongue,&floe[0],&floe[1],&floe[2],&floe[3],&launch,&vessel[0],&vessel[1],&vessel[2],&vessel[3],&vessel[4]};
+            Mesh* all[]={&tower,&rock,&lens,&pod,&line,&doorL,&doorR,&buoy,&tongue,&floe[0],&floe[1],&floe[2],&floe[3],&vessel[0],&vessel[1]};
             for(Mesh* m:all){
                 #pragma omp task firstprivate(m)
                 m->build();

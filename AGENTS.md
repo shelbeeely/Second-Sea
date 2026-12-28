@@ -10,8 +10,8 @@ There is **one film with one length: 4,279 frames, 178.29 s, 24 fps.** Two camer
 
 | Frames | Time | What |
 |---|---|---|
-| 0–107 | 0:00 | The whale from below |
-| 108–251 | 0:04.5 | Her eye, which becomes the lamp under a small flash |
+| 0–107 | 0:00 | Burning wreckage at the surface |
+| 108–251 | 0:04.5 | Jack above the city, then the whale’s eye becomes the lamp |
 | 252–359 | 0:10.5 | The lamp, and back from it without a cut |
 | 360–2207 | 0:15 | The storm sea, then 71 seconds of waiting at the lighthouse from frame 504 on |
 | 2208–3942 | 1:32 | The ride. SECOND SEA rises near the end. "Would you kindly" is written under it once it is all out of the water |

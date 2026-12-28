@@ -10,6 +10,7 @@
 #include "optics.h"
 #include "options.h"
 #include "storm.h"
+#include "crash.h"
 #include <omp.h>
 #include <unistd.h>
 #include <chrono>
@@ -18,8 +19,18 @@
 // frames, so any frame can be rendered alone.
 void Plate::draw(){
     switch(c.shot){
-    case 2:abyss();whale(c.whales[0]);snow(900,1);break;
-    case 4:abyss();whale(c.whales[0]);focus(c.iris,300,1150,11*(1-c.near));snow(700,1-c.near);becomes();kindle();break;
+    case 2:Crash::draw(*this,false,c.local);break;
+    case 4:{
+        vector<V> wreck;
+        const float eye=ss(88,108,c.local*FPS);
+        if(eye<1){
+            Crash::draw(*this,true,c.local);
+            if(eye==0)break;
+            wreck=img;
+        }
+        abyss();whale(c.whales[0]);focus(c.iris,300,1150,11*(1-c.near));snow(700,1-c.near);becomes();kindle();
+        if(!wreck.empty())for(size_t i=0;i<img.size();i++)img[i]=mix(wreck[i],img[i],eye);
+        break;}
     case 6:split();kindle();break;
     }
 }

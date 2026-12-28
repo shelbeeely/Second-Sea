@@ -9,10 +9,10 @@
 
 | Shot | Frames | Time | Name | Dramatic beat |
 |---|---:|---:|---|---|
-| 01 | 0–107 | 00:00–00:04.5 | Undertow | Out of the dark: something vast rises toward a light, and the glow of a city lies on her |
-| 02 | 108–251 | 00:04.5–00:10.5 | Iris | A city lights her eye. She calls, and her eye becomes the lamp |
+| 01 | 0–107 | 00:00–00:04.5 | Undertow | Burning fuel and the broken airliner at sea level |
+| 02 | 108–251 | 00:04.5–00:10.5 | Iris | Jack tumbles over Rapture. The whale’s eye becomes the lamp |
 | 03 | 252–359 | 00:10.5–00:15 | The call | The lamp answers: three silent flashes, three bolts, and who holds the lamp |
-| 04 | 360–3942 | 00:15–02:44.3 | The second sea | One take. A light alone on the winter Atlantic among ice and ships, the storm moves off, the sun comes through the cloud and the lens sinks, for more than a minute. Both seas in one frame. The lock opens, and we watch the bathysphere go all the way down, over the city and in under the arches. Title |
+| 04 | 360–3942 | 00:15–02:44.3 | The second sea | One take. A light alone on the winter Atlantic among ice, the storm moves off, the sun comes through the cloud and the lens sinks, for more than a minute. Both seas in one frame. The lock opens, and we watch the bathysphere go all the way down, over the city and in under the arches. Title |
 | 05 | 3943–4278 | 02:44.3–02:58.3 | The lift | Up to the platform of the Welcome Center, and dark |
 
 The shots were staged after a split-level reference from the owner (REF-04 in the [asset register](ASSET_REGISTER.md)). On 2026-12-28 the owner asked for one version and one length: with the lamp shot, with the whole wait of 71 seconds, and without the bottle that used to end the film since 2026-12-22. On 2026-12-23 the owner asked for the bathysphere's descent to be played out in the lighthouse picture, for a slower move back, and then for the whale scene over the city to be merged with the descent. That scene, "The passing", is gone, and the film is 7.5 seconds shorter. Later that day the owner asked for the city to follow a map of Rapture, for the way down to begin at the dock in the lighthouse and end at the arches of the Bathysphere Station, for no bridges and no track, and for a bottle three times as tall as it is wide. [Where Things Are](RAPTURE_MAP.md) has the plan. Then the owner asked for the whale never to come out of the water. The shot "Breach" is gone, and with it 7.5 seconds: the film cuts from her rising to her eye. On 2026-12-24 the owner asked for the glow of the city on the whale, a softer way from her eye to the next scene, and lightning and thunder in place of the lighthouse's sounds. [PRODUCTION.md](../PRODUCTION.md#the-storm) has the table of the storm. Later that day the owner asked for a new order: the whale first, then her eye, which becomes the lighthouse's light, the lightning, the wide sea, and the descent. The first three scenes changed places, the wide sea and the descent became one take, and from 504 on the frames are the same. The code keeps the longest clock and takes pieces of it in the order of the film: see [PRODUCTION.md](../PRODUCTION.md). The earlier headland and storm transit are in Git history and in the `original-cut` branch.
@@ -21,13 +21,13 @@ The shots were staged after a split-level reference from the owner (REF-04 in th
 
 ### 01 — Undertow (0–107)
 
-- **Picture:** Fades in from black by 32. Up at the underside of the sea, all of it in motion, the lamp broken into pieces on the waves. She crosses it from below, throat grooves lit by the lamp, and never reaches the surface. The glow of the city reaches her from below, green with a little amber on her belly, and grows as she rises. No building shows yet, only haze in the low water. In real water the sky would shrink to one round window. It did here too until the owner took it for a hole in the surface, so it is left out on purpose.
-- **Sound:** Begins from nothing: pressure, bubbles, her low call. Low strings start to count time.
+- **Picture:** The tail settles behind a line of burning fuel. The water breaks the long reflections into streaks.
+- **Sound:** Fuel roar, a low impact and the first distant whale call.
 - **Review frames:** 6, 48, 78, 107.
 
 ### 02 — Iris (108–251)
 
-- **Picture:** Her eye, a blink, then green light and a curved reflection of the city she is looking at. The green does not drop at the cut from 107 to 108. On her last note the iris lights up amber and stays alight. From 190 the lens goes into it, until the iris is as large as the lamp's glass in the next scene and stands in the same place. Meanwhile it turns into it (219–246): the pupil draws together into the round middle of the lens and lights up, the fibres become its rings, the glint moves to where the lamp has its own, and the city goes out. A small warm flash at 247 carries the change of everything round it.
+- **Picture:** At frame 108 we look down past a broken fuselage and Jack at the lights of the city. From frames 196 to 216 the whale’s eye fades in and becomes the lamp.
 - **Sync:** Her three notes at 144, 162 and 198: A3, D4, E4. Nobody else sings them.
 - **Sound:** A heartbeat, her notes, then the water opens into air and rain while the lamp comes up.
 - **Review frames:** 107, 108, 128, 163, 198, 226, 232, 238, 244, 247, 251.
@@ -41,7 +41,7 @@ The shots were staged after a split-level reference from the owner (REF-04 in th
 
 ### 04 — The second sea (360–3942)
 
-The lens is still drawing back from the lamp when it starts. Then the storm lies open: the tower on the horizon with no land in sight, its windows and lamp the only warmth, a buoy on the left, ice on the water, bergs and platform ships behind it, steps coming up out of the sea to gilded double doors under a round copper disc, between two chromium men and two tall lamps, WELCOME TO RAPTURE over it, and launches tied up behind. The sky is silver grey. At 448 a last forked bolt stands far out, mirrored in the water. Meanwhile the lens drifts to where it will go down, the rain thins, the clouds open and a pale sun slants through them. A small berg drifts against the tower at 38.8 s of the clock (0:23.8), with a clang. There is no cut before the descent.
+The lens is still drawing back from the lamp when it starts. Then the storm lies open: the tower on the horizon with no land in sight, its windows and lamp the only warmth, a buoy on the left, ice on the water, bergs behind it, steps coming up out of the sea to gilded double doors under a round copper disc, between two chromium men and two tall lamps, WELCOME TO RAPTURE over it. The sky is silver grey. At 448 a last forked bolt stands far out, mirrored in the water. Meanwhile the lens drifts to where it will go down, the rain thins, the clouds open and a pale sun slants through them. A small berg drifts against the tower at 38.8 s of the clock (0:23.8), with a clang. There is no cut before the descent.
 
 The view does not change. The lens never follows the bathysphere and never goes inside it. The owner confirmed this after supplying a video of the same descent seen from within.
 
