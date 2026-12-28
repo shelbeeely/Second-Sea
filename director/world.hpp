@@ -43,7 +43,7 @@ struct Bounds {
                        max(0.f, max(lo.z - p.z, p.z - hi.z))});
     }
 };
-enum Finish { Stone, Glass, Brass, Light, Rock, Metal };
+enum Finish { Stone, Glass, Brass, Light, Rock, Metal, GreenSign };
 struct Face {
     int a, b, c;
     Finish mat;
@@ -114,11 +114,24 @@ Mesh readObj(fs::path path, bool normalize) {
     require(bool(in), "cannot stream " + path.string());
     Mesh m;
     Bounds b;
+    Finish finish = Metal;
     string line;
     while (std::getline(in, line)) {
         std::istringstream row(line);
         string tag;
         row >> tag;
+        if (tag == "usemtl") {
+            string material;
+            row >> material;
+            finish = Metal;
+            if (material.rfind("bsm_", 0) == 0) {
+                string kind = material.substr(material.rfind('_') + 1);
+                if (kind == "brass") finish = Brass;
+                if (kind == "light") finish = Light;
+                if (kind == "green") finish = GreenSign;
+                if (kind == "stone") finish = Stone;
+            }
+        }
         if (tag == "v") {
             V v;
             require(bool(row >> v.x >> v.y >> v.z) && dot(v, v) < 1e16f, "bad OBJ vertex");
@@ -137,7 +150,7 @@ Mesh readObj(fs::path path, bool normalize) {
             }
             require(ids.size() >= 3, "bad OBJ face");
             for (size_t i = 2; i < ids.size(); i++)
-                m.faces.push_back({ids[0], ids[i - 1], ids[i], Metal});
+                m.faces.push_back({ids[0], ids[i - 1], ids[i], finish});
         }
     }
     require(!m.faces.empty(), "empty OBJ " + path.string());
@@ -197,7 +210,8 @@ struct World {
         for (int i = -4; i <= 4; i++)
             link.box({i * .12f, .5f, 0}, {.012f, 1, 1}, Brass);
         using R = Rapture;
-        for (int i = 0; i < R::PLACES; i++) {
+        bool assetsOnly = scene.value("assetsOnly", false);
+        for (int i = 0; !assetsOnly && i < R::PLACES; i++) {
             auto n = R::Name(i);
             P p = R::at(n == R::PERSEPHONE ? R::FONTAINE_FUTURISTICS : n);
             places[R::PLACE[i].name] = {p.x, n == R::PERSEPHONE ? -150.f : 0.f, p.y};
@@ -227,6 +241,7 @@ struct World {
             require(std::isfinite(yaw), "bad yaw");
             add({id, p, s, 0, file("file"), file("medium"), file("low"), yaw});
         }
+        if (assetsOnly) return;
         for (int i = 0; i < R::PLACES; i++) {
             string id = R::PLACE[i].name;
             if (!unplaced.count(id))
