@@ -1,4 +1,5 @@
 #pragma once
+#include "neon.h"
 #include "scatter.h"
 #include "model.h"
 #include "cut.h"
@@ -520,6 +521,15 @@ struct Shader {
             base=V{.02f,.04f,.04f};gloss=.35f;power=50;
             break;}
         case NEON:{
+            if(id>=Neon::tag&&id<Neon::tag+Neon::count&&Neon::kit()){
+                unsigned panel=id-Neon::tag;
+                float mask;
+                V rgb=Neon::kit()->panels[panel].sample(uv,mask);
+                float on=ss(0,.18f,g.neon*2.1f-min(3u,panel)*.53f);
+                base=rgb*.36f;metal=.42f;gloss=.58f;power=72;
+                emit=(rgb*5.f+V{.24f,.18f,.12f})*(on*mask);
+                break;
+            }
             // Each letter catches in its turn, stutters, and holds.
             const int word=id/16%4;const float q=(g.neon*2.1f-(word*.53f+(id%16)*.022f+.05f*rnd(hash32(id))))*9;
             const float on=q<=0?0:q<1?(rnd(hash32(id*31+uint32_t(q*7)))<.35f+.55f*q?.9f:.06f):1-.035f*rnd(hash32(id*7+uint32_t(g.seconds*24)));

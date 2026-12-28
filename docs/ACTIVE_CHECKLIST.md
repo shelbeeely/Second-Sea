@@ -17,7 +17,10 @@ Kept current with every push. `[x]` is done and tested, `[~]` is begun, `[ ]` is
 - [x] [Private Lighthouse layout](LIGHTHOUSE.md). Package check passed. Native director inspected the 780-triangle final sign and rendered both ends of the approach with 909 placed instances in the scene.
 - [x] Recovered 106 BatPath guide centers and excluded the opaque guide and 14 light volumes from layout draws. Reviewed 120 frames of the approach with all four arches visible.
 - [x] Lighthouse diffuse mip check passed for 160 material references. Compared basic and detailed shading at layout second 3 and production entrance lighting at ride second 54.5. Station clearance 0.918 m over 4,235 samples.
-- [ ] Calibrate units and decode BathyPath animation timing. Translate normal, specular and additive light materials before replacing the production layout.
+- [x] [Source motion study](LIGHTHOUSE.md#source-motion-study) decoded 13 clips and 13,149 samples twice. Reviewed the entrance at 124, 126 and 132 seconds.
+- [~] Private neon geometry and masked emission reviewed in arrival.json at 54 seconds. Verify sign brightness, mount alignment and reflected lettering in motion.
+- [~] Compared storm frames 19, 44 and 73 against the waterline painting. Verify tower scale and foreground wave height with the imported coast.
+- [ ] Calibrate units, lens, source yaw and event timing. Translate normal, specular and additive light materials before replacing the production layout.
 
 - [~] Review the [optional local Welcome to Rapture mix](DELIVERY.md#optional-local-music-for-either-camera) against the reveal at 1:32 and the ascent in both cuts. The default score remains unchanged.
 

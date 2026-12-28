@@ -211,6 +211,11 @@ struct Storm {
         c.lamp.y=level-(368-10-ride)*SIZE;
         night.cam=c.view();night.set=Scene{};night.rig=Rig{};night.stage();
         night.sky();
+        // Backlight the spray behind the tower before tracing the coast.
+        night.box(0,0,WIDTH,HEIGHT,[&](V& o,float x,float y){
+            float veil=bell((x-1330)/480)*bell((y-460)/280);
+            o+=V{.82f,.68f,1.f}*(veil*(.035f+.28f*flash));
+        });
         for(const Fork& f:FORKS)night.fork(f,t,level);
         // The pools of fuel, as they stand in slick.h: their light comes through the crests before them.
         for(const P q:{P{-.82f,.9f},P{-.19f,.5f},P{.08f,1.f},P{.28f,.5f},P{.74f,1.2f}}){V at=night.cam.eye-night.cam.right*(q.x*385)+night.cam.fwd*385;at.y=SEA+26+night.ocean.height({at.x,at.z},30);
@@ -308,7 +313,7 @@ inline void draw(Plate& p,bool below,float t){
                 float seam=ss(.46f,.497f,fabsf(fract((o.y+d.y*h.t)*.115f)-.5f));
                 static const V ink[]={{.19f,.23f,.32f},{.020f,.065f,.25f},{.40f,.25f,.035f},{.004f,.008f,.03f},{.10f,.20f,.38f},{.10f,.13f,.21f}};
                 V tint=ink[min(k.id/4,5u)]*(metal*(1-.42f*seam)*(.25f+.75f*ss(95,15,o.y+d.y*h.t)));
-                col=k.mat==DOOR?V{.004f,.006f,.009f}:tint*(.20f+.9f*storm->flash)+V{1.f,.30f,.055f}*((.05f*max(0.f,dot(n,{.62f,-.45f,.3f}))+.10f*rim)*(.8f+.4f*field.n(t*7,3))*ss(150,10,o.y+d.y*h.t));
+                col=k.mat==DOOR?V{.004f,.006f,.009f}:tint*(.075f+.33f*storm->flash)+V{1.f,.30f,.055f}*((.05f*max(0.f,dot(n,{.62f,-.45f,.3f}))+.10f*rim)*(.8f+.4f*field.n(t*7,3))*ss(150,10,o.y+d.y*h.t));
             }else col+=V{.52f,.18f,.061f}*(albedo*(.09f+lit+rim*.26f)*(below?1.f:.30f));
             if(!below)col+=licks;
         }
@@ -351,13 +356,19 @@ inline void draw(Plate& p,bool below,float t){
                 for(int m=0;m<64;m++){Hit next;if(!mine.cast<false>(V{0,10,0}+at+d*(h.t+thick+.002f),d,next))break;thick+=next.t+.002f;}
                 sum+=Scatter::flesh(thick)*(V{1.5f,.62f,.20f}*(.20f*ss(810,520,y))+V{1.f,.80f,1.f}*(.28f*flash));
             }
-            if(cover>0)out=out*(1-cover/N)+sum/N;
+            if(cover>0)out=out*(1-cover/N)+sum*V{.14f,.24f,.32f}/N;
         });
         RNG r{77};                                                        // what runs and flies off it
         const float up=ss(.25f,1.25f,t);
         for(int i=0;i<70;i++){const float life=r(.35f,.8f),k=fract(t/life+r()),x=r(330,800)+k*r(-60,60),y=LEVEL+bob+r(-150,170)+230*k*k;const float w=r(1.2f,4.2f);p.disc({x,y},w,w*1.15f,r()>.6f?V{.55f,.30f,.18f}:V{.26f,.27f,.32f},.50f*up*ss(0,.15f,k)*ss(1,.6f,k),true);}
     }
-    if(!below)p.driven(t,storm->flash,storm->night.c.lamp,HEIGHT);
+    if(!below){
+        p.box(0,0,WIDTH,HEIGHT,[&](V& c,float,float){
+            float cold=(1-ss(.02f,.42f,luma(c)))*(1-ss(.01f,.12f,c.x-c.z));
+            c=c*mix(V{1,1,1},V{.58f,1.16f,1.21f},cold);
+        });
+        p.driven(t,storm->flash,storm->night.c.lamp,HEIGHT);
+    }
     if(below){
         // Scatter bright distant windows into their surroundings before adding bubbles.
         Pyramid scatter;

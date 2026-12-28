@@ -47,7 +47,7 @@ def dxt1(data, width, height):
     )
 
 
-def decode(b, textures=None):
+def package(b):
     if b[:8] != bytes.fromhex("c1832a9e8e003800"):
         raise ValueError("Expected Lighthouse BSM 142/56")
 
@@ -122,6 +122,10 @@ def decode(b, textures=None):
             yield names[n], (i, l)
             i += l
 
+    return rows, name, props, c, val, imports
+
+def decode(b, textures=None):
+    rows, name, props, c, val, imports = package(b)
     def mesh(p, s):
         for off in range(26, min(10000, s - 48)):
             try:

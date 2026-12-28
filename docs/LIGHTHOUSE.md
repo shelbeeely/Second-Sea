@@ -16,7 +16,7 @@ Choose a new output directory for each import. If using the prepared archive, un
 - layout.json preserves source locations, rotator ticks, uniform scale, mesh IDs, zero-based face ranges, material IDs, skin overrides and modifier references. A zero reference is empty. Join the actor's bindings to materials by numeric ID. Modifiers are recorded only.
 - scene.json uses the last entrance sign as origin. X, Z, Y become director X, Y, Z. The default --scale 0.1 is a working estimate. Verify against known dimensions before transferring to production. The five-second camera move is for inspection only.
 - OBJ variants share geometry across matching rotations and bindings. They carry UV0 and usemtl bsm_ID_finish tags. The native preview approximates green lettering, lights, stone and brass by name, with metal as fallback. The importer embeds available BC1 diffuse mips as #bsm_rgb comments. Other OBJ readers can ignore them. Material graphs, transparency and moving actors remain open.
-- assetsOnly removes generated city geometry in the director. Existing shots and both film cameras keep their usual world. The layout keeps 894 opaque placements. One unbound BatPath guide and 14 additive LightBeamShader volumes are recorded separately from opaque geometry.
+- assetsOnly removes generated city geometry in the director. Existing shots and all three film cameras keep their usual world. The layout keeps 894 opaque placements. One unbound BatPath guide and 14 additive LightBeamShader volumes are recorded separately from opaque geometry.
 
 The package check covers 910 static actors, including one without a mesh, 259 mesh definitions, 104 actors with skin arrays and the four sign sections. The importer validates triangle ranges and bounds. This reader assumes the observed Lighthouse serialization and trusted local input.
 
@@ -26,7 +26,7 @@ Reimport older scenes to get texture data. The reader validates mip dimensions a
 
 Use `layout.json` to inspect Diffuse, NormalMap, SpecularColorMap and Emissive references where present. Only diffuse images are sampled. Low-resolution mips cannot restore fine lettering. The unmodified final sign in the layout still ends at CIT. Production adds the Y.
 
-The 106 points in `routeGuide` are in director coordinates, from the centers of welded four-corner BatPath sections. The importer checks ring sizes and triangle continuity. This path includes the final upward bend. Use it for spatial comparisons only. The Havok BathyPath_Full and Full52a animation timing has yet to be decoded. The five-second preview is a straight test move, independent of the guide and the film.
+The 106 points in `routeGuide` are in director coordinates, from the centers of welded four-corner BatPath sections. The importer checks ring sizes and triangle continuity. This path includes the final upward bend. Use it for spatial comparisons only. The source motion study below decodes BathyPath_Full and Full52a separately. The five-second preview is a straight test move, independent of the guide and the film.
 
 ## Surface lighthouse in the film
 
@@ -46,3 +46,32 @@ The 142/56 exporter places 65 exterior components using the map transforms. It k
 The renderer supplies missing wall backing, cornices, landing and lamp bases with procedural geometry. It assigns four existing surface finishes. This is an exterior approximation with no walkable interior. The separate inspection GLB has the solid globe, available small textures and nine reconstructed objects labeled by name. It is for inspection only.
 
 Compare frames 324, 420 and 456 at the same exposure in both modes. Check the optic, wing silhouette and entrance against gameplay before approving the shot.
+
+## Source motion study
+
+Use the original local 142/56 base map, NumPy and SciPy. The layout argument points to a prepared directory containing layout.json, scene.json and its assets. Use a fresh output directory and a layout without source-ride.json.
+
+```sh
+python -m director.motion 0-Lighthouse.bsm local-assets/Motion --layout local-assets/Lighthouse-v3
+build/director local-assets/Lighthouse-v3/source-ride.json preview build/ride.ppm 126
+```
+
+The five known wrappers yield 13 clips. The decoder removes overlapping spline block samples and checks quaternion lengths. Names follow metadata order. NPZ stores seconds, local transforms (translation XYZ, rotation XYZW and scale XYZ) and optional reference XYZ and yaw. CSV uses the reference when available and otherwise reports the first local track. Skeleton binding and event timing remain unverified.
+
+The inspection scene uses the BatPath origin, reference translation and yaw, and a provisional 65 degree lens. BathyPath_Full has 6,001 samples over approximately 200 seconds including the end hold. Review the rings at 124, 126 and 132 seconds. All film cameras retain their shared edit.
+
+## Private neon kit
+
+Unpack Rapture-Neon-Assets.zip and point the compiler at the directory containing bindings.json. It requires NumPy and FFmpeg. Skip compilation if using the prepared neon.bin.
+
+```sh
+python -m director.neon local-assets/Neon local-assets/neon.bin
+export SECOND_SEA_NEON="$PWD/local-assets/neon.bin"
+build/director shots/arrival.json preview build/neon.ppm 54
+```
+
+Set the variable on each worker before launch. Unset it for the procedural signs. SSN1 stores 15 little-endian panels with triangle UVs and RGBA atlases. The four main signs, Collection, walking figure and hotel can use imported geometry. Other panels remain unmounted. Source mip resolution varies from 64 to 256 pixels. The tracer samples diffuse and emission separately, uses the existing reflection and bloom passes and approximates the gas intensity. Check the lettering in motion before approving brightness.
+
+## Opening reference
+
+Match 37192.webp from the waterline. Keep the wreck and dark reaching hand on the left and the beacon near 70 percent across the frame. Preserve deep teal troughs, warm fuel reflections, slanting rain and a lavender backlight behind the tower. Check frames 19, 44 and 73 for silhouette separation and wave occlusion. The wider film crop and the tower's apparent size still need review.

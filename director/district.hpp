@@ -103,6 +103,7 @@ inline void buildArcade(Builder &b, V a, V end, bool gallery=false) {
 }
 
 inline void bellaFace(Builder &b) {
+    if(placeNeon(b,1,106))return;
     auto oval=[](float w,float h,float z){
         vector<V> loop;
         for(int i=0;i<=48;i++)loop.push_back({w*cosf(TAU*i/48),h*sinf(TAU*i/48),z});
@@ -152,6 +153,7 @@ inline void theaterFronts(Builder &b, float artYaw) {
         V anchor=V{dot(foot,b.X),dot(foot,b.Y),dot(foot,b.Z)}/b.k;
         b.tube({{x,0,-3},{x,0,-10},anchor},1.35f,1.35f,7);
     }
+    if(placeNeon(b,4,60)){b.k=1;b.O={};b.yaw(0);return;}
     b.box(-30,30,-17,17,-5,-1,1);
     b.mat=GLOW;
     Letters::write(b,"COLLECTION",{0,6,0},6.1f,.55f,21,0,false,.20f);
@@ -180,7 +182,7 @@ inline void theaterMarquee(Builder &b, float foundation) {
     b.mat=BRASS;
     for(float x:{-33.f,-15.f})b.box(x-1,x+1,30,136,-7,-5,.4f);
     b.mat=GLOW;
-    Letters::write(b,"HOTEL",{-24,83,-4},14,1.1f,14,0,true);
+    if(!placeNeon(b,10,96,{-24,83,-4}))Letters::write(b,"HOTEL",{-24,83,-4},14,1.1f,14,0,true);
     bellaFace(b);
     b.O={};b.yaw(0);b.id=0;b.mat=STONE;
 }
@@ -230,22 +232,24 @@ inline void buildDistrict(Builder &b, const J &district, bool signs=true, bool r
             // A projecting marquee with a walking figure in warm glass tubing.
             b.mat=IRON;
             b.O={-184,94,-127};b.k=.72f;
-            b.box(-175,-107,324,437,-315,-304,1);
-            b.mat=NEON;b.id=6*64;
-            auto line=[&](vector<V> path){ b.tube(path,.94f,.94f,8); };
-            line({{-168,335,-302},{-144,375,-302},{-117,341,-302},{-124,337,-302},
-                  {-145,361,-302},{-161,331,-302},{-168,335,-302}});
-            line({{-145,375,-302},{-138,403,-302},{-130,400,-302},{-136,365,-302}});
-            line({{-166,380,-302},{-155,400,-302},{-137,402,-302},{-121,387,-302},{-110,404,-302}});
-            vector<V> head;
-            for(int i=0;i<=24;i++)head.push_back({-132+8*cosf(TAU*i/24),416+8*sinf(TAU*i/24),-302});
-            line(head);
-            // Brim, cuff and jacket lapels.
-            line({{-145,421,-302},{-120,421,-302}});
-            line({{-140,422,-302},{-138,429,-302},{-126,429,-302},{-124,422,-302}});
-            line({{-150,400,-302},{-143,385,-302},{-136,402,-302}});
-            line({{-163,386,-302},{-158,383,-302}});
-            line({{-116,400,-302},{-110,396,-302}});
+            if(!placeNeon(b,5,110,{-141,380,-302})){
+                b.box(-175,-107,324,437,-315,-304,1);
+                b.mat=NEON;b.id=6*64;
+                auto line=[&](vector<V> path){ b.tube(path,.94f,.94f,8); };
+                line({{-168,335,-302},{-144,375,-302},{-117,341,-302},{-124,337,-302},
+                      {-145,361,-302},{-161,331,-302},{-168,335,-302}});
+                line({{-145,375,-302},{-138,403,-302},{-130,400,-302},{-136,365,-302}});
+                line({{-166,380,-302},{-155,400,-302},{-137,402,-302},{-121,387,-302},{-110,404,-302}});
+                vector<V> head;
+                for(int i=0;i<=24;i++)head.push_back({-132+8*cosf(TAU*i/24),416+8*sinf(TAU*i/24),-302});
+                line(head);
+                // Brim, cuff and jacket lapels.
+                line({{-145,421,-302},{-120,421,-302}});
+                line({{-140,422,-302},{-138,429,-302},{-126,429,-302},{-124,422,-302}});
+                line({{-150,400,-302},{-143,385,-302},{-136,402,-302}});
+                line({{-163,386,-302},{-158,383,-302}});
+                line({{-116,400,-302},{-110,396,-302}});
+            }
             b.mat=IRON;
             b.box(-174,-108,319,325,-315,-304,1);
             b.k=1;b.O={};

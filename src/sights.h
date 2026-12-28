@@ -1,4 +1,5 @@
 #pragma once
+#include "neon.h"
 #include "dive.h"
 #include "landmarks.h"
 #include "entrance.h"
@@ -223,7 +224,11 @@ struct Sights : Letters {
                 std::reverse(p.begin(),p.end());return p;};
             const float half=s.down?s.cap*.5f:width(s.text,s.cap,.26f)/2;
             float low=-30,wide=half;
-            if(k==0){                                    // a blade like a tower of its own, stepped at the crown and down its sides
+            bool imported=placeNeon(b,k,k==0?280.f:2*half+36);
+            if(imported){
+                wide=k==0?30:half+18;
+                low=k==0?-140:k==3?-59:-32;
+            }else if(k==0){                                    // a blade like a tower of its own, stepped at the crown and down its sides
                 board({{-25,-121},{25,-121},{25,116},{-25,116}},OXBLOOD,-3);board({{-17,116},{17,116},{17,131},{-17,131}},OXBLOOD,-3);board({{-9,131},{9,131},{9,144},{-9,144}},OXBLOOD,-3);
                 board({{-35,-121},{35,-121},{35,64},{-35,64}},OXBLOOD,-7);board({{-44,-121},{44,-121},{44,8},{-44,8}},OXBLOOD,-11);
                 both({{0,144},{9,144},{9,131},{17,131},{17,116},{25,116},{25,-121}},GOLD,1,1.5f,-1.5f);
@@ -301,7 +306,7 @@ struct Sights : Letters {
                 }
                 low=-59;wide=w-26;
             }
-            b.mat=NEON;write(b,s.text,{0,k==2?5.5f:0.f,2.2f},s.cap,s.r,uint32_t((k%2?IVORY*64:0)+k*16),1,s.down,.26f,k==2?11*sq(half/(half+15)):0);
+            b.mat=NEON;if(!imported)write(b,s.text,{0,k==2?5.5f:0.f,2.2f},s.cap,s.r,uint32_t((k%2?IVORY*64:0)+k*16),1,s.down,.26f,k==2?11*sq(half/(half+15)):0);
             // District signs stand on ribbed piers. Keep the original film trusses intact.
             const float ground=bases?low-52:-s.at.y/b.k;
             if(bases){
