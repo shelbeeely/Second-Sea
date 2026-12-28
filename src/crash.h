@@ -4,6 +4,7 @@
 #include "flight.h"
 #include "bolt.h"
 #include "reach.h"
+#include "swimmer.h"
 
 // The first two clock pieces share a cut at 4.5 s. Camera space is in
 // decimetres, looking down -Z. Rotate that ray into the city below Jack.
@@ -11,12 +12,14 @@ namespace Crash {
 inline void passenger(Builder& b,float t){
     // Keep the swimmer inside the wide crop until he clears the view of the city.
     const float exit=ss(3.25f,5.35f,t);
+    const float seconds=t;
     t*=.78f;
     float a=.43f+.54f*t, roll=.72f*sinf(t*1.24f);
     b.Y={sinf(a),cosf(a),0};
     b.X={cosf(a)*cosf(roll),-sinf(a)*cosf(roll),sinf(roll)};
     b.Z=cross(b.X,b.Y);
     b.O={-4+1.55f*t+28*exit,-.85f+.48f*sinf(t*1.7f)-5*exit,-27+7*ss(0,2,t)-4*exit};
+    if(JackSwim::draw(b,seconds))return;
     auto limb=[&](V p,V q,float r,float end){
         b.tube({p,q},r,end,12);b.ball(p,r,10);b.ball(q,end,10);
     };

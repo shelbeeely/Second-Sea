@@ -11,6 +11,8 @@ This is the live execution checklist. [Creative Direction V2](CREATIVE_DIRECTION
 
 Kept current with every push. `[x]` is done and tested, `[~]` is begun, `[ ]` is not begun. The work goes on in a cloud session, so every change is pushed at once, to the working branch first.
 
+- [x] Wide Jack uses the rigged Burial at Sea body and an adjustable portrait sculpt. Reviewed frames 108–251 at 640×272. Frame 155 matched Director byte for byte and the city contrast test passed. See [swimmer notes](LIGHTHOUSE.md#wide-swimmer-at-45105-seconds).
+- [ ] Review the likeness against a side reference before approving close-ups.
 - [x] Prepared inputs and editable studies verified against 593 unpacked files. The wide swimmer clears the city before the surface cut. Confirmed frame 155 is identical in extended and follow and distinct in jack. Added that frame to the proof set. See [setup](../assets/README.md).
 
 - [~] [XR hand](LIGHTHOUSE.md#optional-hand-geometry) tested at 44, 73 and 155. Review the first-person wrist join and replace the wide passenger proxy once a rigged body is supplied.

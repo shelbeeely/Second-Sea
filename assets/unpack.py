@@ -54,6 +54,7 @@ with tempfile.TemporaryDirectory() as tmp:
     stage = Path(tmp)
     unpack(["production.tar.xz"], stage)
     (stage / "center.rgb").write_bytes(lzma.decompress(checked("center.rgb.xz")))
+    (stage / "swimmer.bin").write_bytes(lzma.decompress(checked("swimmer.bin.xz")))
     if args.studies:
         unpack(sorted(name for name in checks if name.startswith("studies.")), stage)
     files = [p for p in stage.rglob("*") if p.is_file()]

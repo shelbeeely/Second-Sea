@@ -78,7 +78,7 @@ Match 37192.webp from the waterline. Keep the wreck and dark reaching hand on th
 
 ## Optional hand geometry
 
-Use the XR hand GLB from the private upload. Blender 4.3 bakes five poses from its rest rig. The renderer interpolates those poses at the existing wrist anchors in the surface reach, first-person swim and wide passenger shots. The arm and body geometry remain procedural.
+Use the XR hand GLB from the private upload. Blender 4.3 bakes five poses from its rest rig. The renderer interpolates those poses at the existing wrist anchors in the surface reach, first-person swim and procedural fallback. The wide shot uses the full rig including its own hands.
 
 ```sh
 blender -b --python-exit-code 1 -P director/reach.py -- local-assets/Do_Hand_DetailedRiggedAnimated_shared_16022026.glb local-assets/reach.bin
@@ -101,3 +101,26 @@ The December 28 edit uses the supplied 3840 × 2160 underwater clip for the appe
 The opening has no whale insert, iris reflection, beacon close-up or transition flash. The three offscreen notes and thunder remain on their existing cues. No soundtrack, boarding, ascent or duration changes. The reference comparison pairs similar actions, so the two columns use different timestamps. The swimmer still uses a simplified body and the skyline needs more irregular building heights.
 
 To review locally, render frames 108 through 251 and 252 through 359 with the same settings. Inspect the last submerged frame beside the first surface frame. The Director match preset uses the same crash sequence and enables its free camera for the surface. The prepared caches are in the production pack.
+
+### Wide swimmer at 4.5–10.5 seconds
+
+Run `python assets/unpack.py` from the repository root. Both film and Director use
+`local-assets/swimmer.bin`. Set `SECOND_SEA_SWIMMER` to another SSJ1 file for
+comparison or an empty string for the procedural fallback. The texture-free
+silhouette uses the original camera move and exit timing.
+
+To rebuild, work in a disposable private directory with JackRyan.dae and
+MaleBodyJack_DIFF.png and MaleHeadJack_DIFF.png from the supplied archive.
+Run `blender -b --python-exit-code 1 -P /absolute/path/to/director/jack.py`
+with Blender 4.3. This replaces face.png, three.png, swim.png, Jack-Portrait.glb
+and swimmer.bin in that directory. The GLB reconstructs 59 joints from bind
+matrices and keeps the portrait geometry adjustable from 0 to 1. Hair and brow
+tints are vertex colors. The single frontal reference leaves profile depth
+approximate. The GLB is a textured rest model. Edit pose() to change motion.
+
+SSJ1 has a four-byte magic, then little-endian uint32 vertex, triangle and
+sample counts. The 12,576 uint16 index triples precede 61 samples at 10 Hz.
+Each holds 7,116 signed int16 XYZ triples at 2,000 units per decimetre,
+body first and head starting at vertex 4,809. Playback interpolates positions
+and rebuilds smooth normals. Compress with xz -4 and refresh assets/SHA256SUMS
+when replacing the pack. Unpacking retains existing local overrides.
