@@ -198,17 +198,6 @@ struct Landmarks : Letters {
         b.mat=GLOW;b.id=AMBER;b.ball({-4,34,10},2.4f,8);b.ball({15,42,30},1.6f,8);b.mat=IRON;b.id=0;b.tube({{15,42,30},{15,60,30}},.5f,.5f,4);
         b.mat=HULLRED;b.id=0;b.box(-14,-2,6,16,26,38,.6f);b.box(-10,0,16,24,28,38,.6f);b.box(6,15,6,15,22,32,.6f);      // crates
     }
-    // Only for a later visit, after the tail strikes the glass tunnel.
-    static void tail(Builder& b){
-        stand(b,R::TAIL,0);b.yaw(.42f);b.Y=norm(V{-.26f,1,-.10f});b.X=norm(cross(b.Y,b.Z));b.Z=cross(b.X,b.Y);b.k=2.2f;
-        auto fin=[&](const vector<P>& p,float z,Mat m,uint32_t id){b.mat=m;b.id=id;b.slab(p,-z,z);};
-        fin({{-26,-20},{24,-20},{31,62},{27,86},{14,92},{5,84}},2.6f,PLATE,0);
-        fin({{-13,34},{29.4f,40},{31,62},{1,56}},3.0f,HULLRED,0);
-        b.mat=PLATE;b.id=0;b.quad({-12,14,0},{34,14,0},{40,17,-58},{16,17,-58});b.quad({34,15,0},{-12,15,0},{16,18,-58},{40,18,-58});b.quad({-12,14,0},{34,14,0},{36,6,52},{14,6,52});b.quad({34,15,0},{-12,15,0},{14,7,52},{36,7,52});
-        b.O=b.O+b.dir({0,-6,0})*b.k;b.mat=PLATE;const V X=b.X,Y=b.Y;b.X=Y*-1;b.Y=X*-1;b.Z=cross(b.X,b.Y);b.lathe({{17,0},{16,20},{11,44},{4,60},{0,62}},18);b.lathe({{17,0},{17,-46},{12,-58}},18);
-        b.X=X;b.Y=Y;b.Z=cross(X,Y);b.mat=GLOW;b.id=PALE;b.tube({{4,50,3.4f},{26,53,3.4f}},.9f,.9f,5);b.id=RED;b.ball({14,93,0},1.6f,8);
-        b.k=1;b.yaw(0);b.O={};
-    }
     // ---- the middle and the north ---------------------------------------
     static void market(Builder& b){
         stand(b,R::at(R::FARMERS_MARKET));solid(b,rect(-58,58,-40,44),-20,12,810);

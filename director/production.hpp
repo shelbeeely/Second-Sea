@@ -6,6 +6,7 @@
 #include "district.hpp"
 #include "tagline.h"
 #include "cabin.hpp"
+#include "flight.h"
 
 namespace city {
 // Compose after all authored layers have been drawn, before the optical print.
@@ -204,6 +205,44 @@ struct Production {
         return extra;
     }
 
+    // The picture of the end that belongs to the plane at this time, if any.
+    const J *flightView(double t) const {
+        if (!riding() || !ride.contains("flight")) return nullptr;
+        // Both cameras end on these. The passenger is still on his way up when the first one starts, and joins it later.
+        for (const auto &view : ride.at("flight").at("views"))
+            if (t >= view.value(filmRide() ? "from" : "joins", view.at("from").get<double>()) && t < view.at("to").get<double>()) return &view;
+        return nullptr;
+    }
+    // Both pictures come out of the dark and go back to it, but for the first, which is a plain cut.
+    float flightFade(double t) const {
+        const J *view = flightView(t);
+        if (!view) return 1;
+        const float dip = view->value("dip", 0.f), in = t - view->at("from").get<double>(), left = view->at("to").get<double>() - t;
+        return (view->value("years", false) ? ss(0, dip, in) : 1.f) * (view->value("years", false) ? 1.f : ss(0, dip, left));
+    }
+    // The air that was in the tunnel goes up in a column, and silt hangs about the place where it was struck.
+    void air(Plate &plate, float t) const {
+        const auto &f = ride.at("flight");
+        const float after = t - f.at("strikes").get<float>();
+        if (after <= 0 || flightView(t)->value("years", false)) return;
+        const auto &c = plate.c.town;
+        auto disc = [&](V p, float r, V ink, float much, bool add) {
+            const V d = p - c.eye;
+            const float z = dot(d, c.fwd);
+            if (z < 20) return;
+            plate.disc(c.project(p), r * c.F / z, r * c.F / z, ink, much, add);
+        };
+        for (int i = 0; i < 900; i++) {
+            auto r = [&](int k) { return rnd(hash32(i * 17 + k + 4000)); };
+            const float born = 2.6f * sq(r(0)), age = after - born, size = .25f + 1.5f * sq(sq(r(1)));
+            if (age <= 0) continue;
+            const float up = (26 + 30 * sqrtf(size)) * age, wide = 5 + .20f * up;
+            const V p = ::Flight::HIT + V{(r(2) - .5f) * 26 + wide * (r(3) - .5f) + 2 * sinf(7 * age + i), 8 + up, (r(4) - .5f) * 40 + wide * (r(5) - .5f)};
+            const float much = .5f * ss(0, .1f, age) * ss(6.5f, 2.5f, age);
+            disc(p, size, V{.05f, .16f, .15f}, much, true);
+            disc(p + V{-.3f * size, .4f * size, 0}, size * .4f, V{.35f, .75f, .68f}, much, true);
+        }
+    }
     J draw(Frame &frame, double index, const Framing &crop, const J &req, float exposure = 1,
            float shutter = 1, const Camera *vehicle = nullptr, bool observer = false, float out = 1) {
         require(index >= 0 && index < FRAMES, "outside the film timeline");
@@ -233,6 +272,7 @@ struct Production {
         plate.rig.dockArt = !station.face.empty();
         plate.rig.reflections = reflectionSamples;
         Facades detail;
+        ::Mesh debris;                                                    // of the tunnel the tail strikes
         plate.rig.window = riding() && !observer && !vehicle;
         if (riding()) {
             // Both lenses sample the very same pose. The film set uses lighthouse coordinates.
@@ -350,6 +390,12 @@ struct Production {
                             if (i.mesh == &sights().word[k])
                                 i = ::Instance::turned(mounted[k].face.empty() ? *i.mesh : mounted[k], vec(ride.at("signs").at(k)),
                                     ride.contains("signYaw") ? ride.at("signYaw").at(k).get<float>()*PI/180 : 0.f);
+                if (ride.contains("flight")) {
+                    const auto &f = ride.at("flight");
+                    const float t = req.value("time", 0.f), sinks = f.at("sinks"), strikes = f.at("strikes");
+                    const J *view = flightView(t);
+                    ::flight().put(s.all, debris, t - sinks, strikes - sinks, vehicle && !observer && view && view->value("years", false));
+                }
                 if (observer) detail.build(s, plate.c.town.eye, facadeScale, plate.rig.floorPitch, districtWalls);
             };
         }
@@ -459,6 +505,7 @@ struct Production {
                     plate.hidden = Room::behind(frame.w, frame.h, shutter);
                 plate.skyline(&extra);
                 plate.snow(800, .75f);
+                if (vehicle && flightView(req.value("time", 0.f))) air(plate, req.value("time", 0.f));
             }
         }
         if (riding() && !observer) {

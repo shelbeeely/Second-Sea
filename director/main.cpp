@@ -365,13 +365,22 @@ struct Shot {
         const Camera vehicle = !production.riding() ? cam : production.filmRide() && production.ride.contains("film") ? craft(req.value("time", 0.)) : sample(req.value("time", 0.));
         double seconds=req.value("time",0.);
         bool lift=ascent.active(seconds);
-        if(lift && production.filmRide() && !req.contains("camera")){
+        const bool plane=lift && production.flightView(seconds);
+        if(lift && (production.filmRide() || plane) && !req.contains("camera")){
             cam.eye=mix(ascent.from,ascent.to,float((seconds-ascent.start)/ascent.duration));
             cam.target=ascent.aim;
+            // He is inside now. What is left of the shot belongs to the plane that brought him.
+            if(const J *view=production.flightView(seconds)){
+                const double a=view->at("from"),z=view->at("to");
+                const float u=float((seconds-a)/(z-a));
+                cam.eye=mix(vec(view->at("eye").at(0)),vec(view->at("eye").at(1)),u);
+                cam.target=mix(vec(view->at("aim").at(0)),vec(view->at("aim").at(1)),u);
+                cam.fov=view->at("fov");
+            }
         }
         const bool observer = production.filmRide() && !req.contains("camera") && !lift;
         const bool outside = !observer && production.riding() &&
-            (req.contains("camera") || (lift && production.filmRide()) || exterior(cam, req.value("time", 0.)));
+            (req.contains("camera") || (lift && (production.filmRide() || plane)) || exterior(cam, req.value("time", 0.)));
         J lock =
             req.value("lock", req.contains("camera") ? J(nullptr) : scene.value("lock", J(nullptr)));
         require(!production.riding() || lock.is_null(), "ride already controls the camera");
@@ -466,7 +475,7 @@ struct Shot {
                 ascent.draw(t,frame.w,frame.h,frame.image);
                 stats={{"renderer","ascent"}};
             } else if (lift) {
-                stats=production.draw(frame,1187,Framing(J::object()),req,.31f,1,&vehicle,false,ascent.fade(t));
+                stats=production.draw(frame,1187,Framing(J::object()),req,.31f,1,&vehicle,false,ascent.fade(t)*production.flightFade(t));
             } else if (t<0 && lead && !observer && !outside) {
                 require(op!="pick","boarding insert has no depth buffer");
                 cabin.draw(t+lead,frame.w,frame.h,frame.image);

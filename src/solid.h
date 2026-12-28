@@ -595,6 +595,14 @@ struct Shader {
         case PLATE:                                             // the skin of the airliner, dull after years
             base=V{.30f,.33f,.33f}*(1+.35f*fbm3(q*.10f,3));base*=1-.30f*ss(.03f,0,min(fract(q.y/17),fract(q.x/23)));
             emit=base*V{.10f,.50f,.36f}*(g.city*.34f*(.35f+.65f*clamp(.5f+.5f*n.z)));gloss=.3f;power=30;
+            // DF-0301 (flight.h), id = how far gone it is + 4 x its paint. Still bright when it comes down among the lamps of the
+            // houses. Green with years at the end.
+            if(id%4){
+                static const V ink[]={{.46f,.50f,.50f},{.035f,.12f,.36f},{.62f,.42f,.045f},{.012f,.025f,.085f},{.20f,.36f,.56f},{.27f,.30f,.31f}};
+                const V flat=ink[min(id/4,5u)]*(1+.22f*fbm3(q*.10f,3));
+                if(id%4==1){base=flat;emit=base*V{.85f,1.30f,1.25f}*(g.city*(.10f+.62f*sq(clamp(dot(n,V{.62f,.25f,.74f})))+.35f*clamp(-n.y))+1.5f*ss(230,560,p.y)*(.35f+.65f*abs(n.z)));}
+                else{base=mix(flat*.30f,V{.030f,.048f,.028f},.80f*ss(-.2f,.35f,fbm3(q*.06f,4)+.35f*n.y));emit=base*V{.60f,1.15f,1.0f}*(g.city*(.14f+.75f*sq(clamp(dot(n,V{-.45f,.45f,.77f})))));}
+            }
             break;
         case SEABED:{
             base=V{.050f,.062f,.056f}*(1+fbm3(q*.03f,4));
