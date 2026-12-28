@@ -21,7 +21,7 @@ The shots were staged after a split-level reference from the owner (REF-04 in th
 
 ### 01 — Undertow (0–107)
 
-- **Picture:** The tail settles behind a line of burning fuel. The water breaks the long reflections into streaks.
+- **Picture:** A broken wing burns to the left. On the right, foam builds around the tail as DF-0301 sinks. The running lights remain visible above the water. The water breaks the long reflections into streaks.
 - **Sound:** Fuel roar, a low impact and the first distant whale call.
 - **Review frames:** 6, 48, 78, 107.
 

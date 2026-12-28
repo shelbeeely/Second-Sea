@@ -37,6 +37,8 @@ struct Letters {
             case '\'':return{.06f,{{{.06f,1},{.02f,.76f}}}};
             case '0':return{.58f,{arc({.29f,.5f},.29f,.5f,q,q+TAU,20)}};
             case '1':return{.22f,{{{0,.80f},{.22f,1},{.22f,0}}}};
+            case '-':return{.43f,{{{0,.5f},{.43f,.5f}}}};
+            case '3':return{.56f,{join(arc({.24f,.75f},.29f,.25f,2.6f,-q,12),arc({.24f,.25f},.29f,.25f,q,-2.6f,12))}};
             case '8':return{.56f,{arc({.28f,.76f},.23f,.24f,-q,-q+TAU,16),arc({.28f,.26f},.28f,.26f,q,q+TAU,16)}};
         }
         return{.30f,{}};

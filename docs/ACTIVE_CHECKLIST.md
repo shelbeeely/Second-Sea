@@ -15,6 +15,8 @@ Kept current with every push. `[x]` is done and tested, `[~]` is begun, `[ ]` is
 
 - [~] **Crash opening, both cameras.** Both camera options returned identical pixels at frames 60 and 185. The 252-frame preview and the glow and eye transition tests passed. Review frames 60, 108, 190, 215 and 216 for the fire, submerged wreck, Jack against the city and the dissolve to the eye. Compare gameplay around 1:26 and the announce trailer around 0:25. The surface now uses a buoyant smoke and fire simulation. Review the gaps between fuel pools, the reflected light and the aircraft silhouette. Smoke depth around the tail remains open. Boarding and the ride keep their timings.
 
+- [~] **[Flight DF-0301](RAPTURE_MAP.md#flight-df-0301).** Check the tail lettering and lights against gameplay at 2:03. The burning wing, floating belongings, sinking cabin and tail are separate. The airline emblem needs a clear reference. Passenger cries and floating victims remain unstaged.
+
 ### What the owner asked for last
 
 On `main` and on the working branch `claude/dreamy-mccarthy-1pmfss`.

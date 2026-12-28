@@ -52,9 +52,17 @@ The lens looks north, so west is on the left and what is south is near. Every pl
 | Minerva's Den | In the south-west, set apart |
 | Point Prometheus | The northern end: a hall in steps, with a torch on it. No picture of the place was at hand. The torch is our own idea, for the one who stole the fire |
 | Olympus Heights, Adonis | In the north. The notes put Adonis near both Olympus Heights and the Welcome Center |
-| Flight DF-0301 | Its tail lies between Adonis and the Welcome Center |
+| Flight DF-0301 | Reserve the site between Adonis and the Welcome Center for the later tunnel impact |
 
 Three things depart from the maps. Fontaine's **Department Store** stands on the southern brink as well, a little west of Hephaestus, though the vents reach further south. The **lighthouse** stands in the north-west, on the rim of the old crater, because the picture needs it behind the roofs. The **four names** in neon stand where they can be read: FINLEY in the west, BELLA MIA'S, SIR PRIZE and FLEET HALL in the east. No source was found for the districts of all four.
+
+## Flight DF-0301
+
+In the supplied story notes, Apollo Airways Flight DF-0301 crashes in the North Atlantic in 1960. Jack is the sole survivor among 89 passengers and six crew. The notes give the intended crash site as 63°02′ N, 29°55′ W. The suggested San Francisco to London route is unconfirmed. These coordinates describe the crash target, not a new position for the lighthouse.
+
+The gameplay reference shows the burning wing around 1:26 and the sinking tail near 2:03. The camera can see **DF-0301** on the taper of the rear fuselage. In the [opening](../src/crash.h), the detached cabin sinks past Jack first. The illuminated tail stays afloat longer. Luggage, papers and panels drift on the surface. The winged A is a provisional mark.
+
+The tail strikes a glass tunnel after Jack reaches the city. Keep that wreck out of the shared arrival shots. The film ends at the Welcome Center lift, before this impact. The later reveal about Fontaine, the gift and the phrase “Would you kindly” belongs to Jack’s backstory. The opening keeps that reveal off screen.
 
 ## Persephone and the Luminescent Biomass
 

@@ -198,7 +198,7 @@ struct Landmarks : Letters {
         b.mat=GLOW;b.id=AMBER;b.ball({-4,34,10},2.4f,8);b.ball({15,42,30},1.6f,8);b.mat=IRON;b.id=0;b.tube({{15,42,30},{15,60,30}},.5f,.5f,4);
         b.mat=HULLRED;b.id=0;b.box(-14,-2,6,16,26,38,.6f);b.box(-10,0,16,24,28,38,.6f);b.box(6,15,6,15,22,32,.6f);      // crates
     }
-    // The tail of the airliner that brought him here.
+    // Only for a later visit, after the tail strikes the glass tunnel.
     static void tail(Builder& b){
         stand(b,R::TAIL,0);b.yaw(.42f);b.Y=norm(V{-.26f,1,-.10f});b.X=norm(cross(b.Y,b.Z));b.Z=cross(b.X,b.Y);b.k=2.2f;
         auto fin=[&](const vector<P>& p,float z,Mat m,uint32_t id){b.mat=m;b.id=id;b.slab(p,-z,z);};
@@ -308,7 +308,7 @@ struct Landmarks : Letters {
         metro(b);
         for(size_t i=0;i<std::size(R::TOWER);i++)tower(b,R::TOWER[i].at,R::TOWER[i].half,R::TOWER[i].height,900+uint32_t(i)*7);
         for(size_t i=0;i<std::size(R::WALK);i++){const auto& w=R::WALK[i];const auto &p=R::TOWER[w.from],&q=R::TOWER[w.to];const P d=norm(V{q.at.x-p.at.x,q.at.y-p.at.y,0}).xy(),a=p.at+d*(p.half*.90f),c=q.at-d*(q.half*.90f);gallery(b,{a.x,w.up,a.y+8},{c.x,w.up,c.y+8},40+uint32_t(i)*13,w.grow);}
-        hephaestus(b);store(b);den(b);depot(b);wharf(b);hideout(b);tail(b);market(b);range(b);resort(b);futuristics(b);persephone(b);arcadia(b);
+        hephaestus(b);store(b);den(b);depot(b);wharf(b);hideout(b);market(b);range(b);resort(b);futuristics(b);persephone(b);arcadia(b);
         b.O={};b.yaw(0);b.k=1;
     }
 };
