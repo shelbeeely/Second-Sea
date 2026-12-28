@@ -70,18 +70,20 @@ class Picture(unittest.TestCase):
         self.assertTrue((np.diff(end[1:]) < 0).all(), end)
         self.assertEqual((end[-1], of_the_film(0, 1).max()), (0, 0))
 
-    def test_the_sun_comes_out(self):
-        wide, last = film.describe(400), film.describe(500)
-        self.assertGreater(wide["rain"], .3)
-        self.assertLess(last["rain"], .05)
-        x, y = (round(v/4) for v in last["sun_xy"])
-        # Against the sky right beside it: the broad beam of the lamp goes over both alike.
-        frames = render_raw([400, 500], 2).astype(float).mean(axis=3)
-        disc = frames[:, y-6:y+6, x-6:x+6].mean(axis=(1, 2))
-        beside = np.concatenate([frames[:, y-6:y+6, x-44:x-32], frames[:, y-6:y+6, x+32:x+44]], axis=2).mean(axis=(1, 2))
-        before, after = disc/beside
-        self.assertLess(before, 1.15)
-        self.assertGreater(after, 1.5*before)
+    def test_the_storm_stays_and_the_moon_comes_through(self):
+        # Until 2026-12-28 the storm moved off and the sun came out. The owner wants the storm of the painting to the end.
+        self.assertGreater(film.describe(400)["rain"], .9)
+        self.assertGreater(film.describe(500)["rain"], .9)
+        # The moon stands in a thin place of the cloud now and then, and is gone in between.
+        def moon(at):
+            frame = of_the_film(at, at+1, 480)[0].mean(axis=2)
+            x, y = 1445/4, 76/4                                          # where src/cut.h has it once the lens is down
+            row, column = np.mgrid[:frame.shape[0], :480]
+            far = np.hypot(row-y, column-x)
+            return frame[far < 5].mean()/frame[(far > 16) & (far < 26)].mean()
+        shows, hidden = moon(2064), moon(1656)
+        self.assertGreater(shows, 1.25)
+        self.assertGreater(shows, 1.15*hidden)
 
 
 class Sound(unittest.TestCase):

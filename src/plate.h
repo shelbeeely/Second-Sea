@@ -22,14 +22,28 @@ struct Ocean {
     static constexpr Roller rollers[]={{1300,.50f,13,.0f},{870,.12f,8.5f,2.1f},{560,.96f,8.f,4.4f},{330,.28f,5.2f,1.2f},{190,1.25f,2.8f,3.3f}};
     static constexpr float HIGH=13+8.5f+8+5.2f+2.8f;
     float roll=0,calm=1;P lens;
+    // What does not change of each roller, worked out once: the march over the crests asks for them millions of times.
+    struct Run {
+        float k[5],c[5],s[5],pace[5];
+        Run(){for(int i=0;i<5;i++){const Roller& w=rollers[i];k[i]=TAU/w.length;c[i]=cosf(w.way);s[i]=sinf(w.way);pace[i]=sqrtf(98*k[i]);}}
+    };
+    static inline const Run run;
+    float share(P p)const{return roll*mix(calm,1.f,ss(150,1100,len(p-lens)));}
+    float phase(P p,int i)const{return run.k[i]*(p.x*run.c[i]+p.y*run.s[i])-run.pace[i]*seconds+rollers[i].start;}
+    float swell(P p)const{                        // the height alone
+        if(roll<=0)return 0;
+        float h=0;
+        for(int i=0;i<5;i++){const float s=.5f+.5f*sinf(phase(p,i));h+=rollers[i].tall*(1.9f*s*sqrtf(s)-.78f);}       // its mean is 0
+        return h*share(p);
+    }
     V rolling(P p)const{                          // slope in x and z, and height
         V r;if(roll<=0)return r;
-        for(const Roller& w:rollers){
-            const float k=TAU/w.length,a=k*(p.x*cosf(w.way)+p.y*sinf(w.way))-sqrtf(98*k)*seconds+w.start,s=.5f+.5f*sinf(a),q=sqrtf(s);
-            r.z+=w.tall*(1.9f*s*q-.78f);          // its mean is 0
-            const float g=w.tall*1.9f*1.5f*q*.5f*cosf(a)*k;r.x+=g*cosf(w.way);r.y+=g*sinf(w.way);
+        for(int i=0;i<5;i++){
+            const float a=phase(p,i),tall=rollers[i].tall,s=.5f+.5f*sinf(a),q=sqrtf(s);
+            r.z+=tall*(1.9f*s*q-.78f);
+            const float g=tall*1.9f*1.5f*q*.5f*cosf(a)*run.k[i];r.x+=g*run.c[i];r.y+=g*run.s[i];
         }
-        return r*(roll*mix(calm,1.f,ss(150,1100,len(p-lens))));
+        return r*share(p);
     }
     bool ready()const{return !mip.empty();}
     void load(const vector<V>& raw,float t){
@@ -84,7 +98,7 @@ struct Ocean {
             const Layer& L=layers[k];P q=along(p,k)/L.tile;
             h+=tap(foot.level[k],q.x+L.du,q.y+L.dv).h*L.height;
         }
-        return h*LIFT+rolling(p).z;
+        return h*LIFT+swell(p);
     }
     float height(P p,float foot)const{return height(p,Foot(foot));}
     // Two neighbouring mip levels, blended, for each layer.

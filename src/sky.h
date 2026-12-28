@@ -8,10 +8,10 @@ V Plate::gloom(float v,float a,float up,float x,float share)const{
     const float s=v+.34f*a,mass=field.f(s*.40f+70*p+now*3,a*.50f+60*q),puff=1-2.0f*abs(field.f(s*.72f+95*p-now*4,a*.80f+85*q+now*3)),fine=field.f(s*1.7f+90*q-now*7,a*1.5f+80*p);
     const float slant=field.f((v+.46f*a)*2.3f+now*6,a*.13f-now*26);                       // the veils of the rain
     const float low=ss(.95f,.02f,up-.34f*mass),back=bell((x-c.lamp.x-10)/(300+240*c.gale));
-    V out=mix(V{.0045f,.0125f,.0175f},V{.0260f,.0640f,.0690f},clamp(.08f+.66f*low+.80f*mass+.22f*slant+.12f*fine));
+    V out=mix(V{.0040f,.0125f,.0190f},V{.0230f,.0620f,.0760f},clamp(.08f+.66f*low+.80f*mass+.22f*slant+.12f*fine));
     const float vapour=ss(.0f,1.35f,.36f*puff+.60f*mass+.12f*fine+.95f*low+.45f*back-.34f)*(.84f+.42f*slant);
     const float lit=(.13f+1.0f*back*ss(1.05f,.12f,up))*(1+6.5f*glare);
-    out+=mix(V{.045f,.098f,.102f},V{.128f,.121f,.146f},clamp(.10f+.75f*back+1.5f*glare))*(vapour*lit*(.35f+.65f*low));
+    out+=mix(V{.038f,.095f,.114f},V{.108f,.121f,.153f},clamp(.10f+.75f*back+1.5f*glare))*(vapour*lit*(.35f+.65f*low));
     return out*(1+1.8f*glare);
 }
 void Plate::sky(){

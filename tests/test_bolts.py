@@ -51,8 +51,9 @@ class Bolts(unittest.TestCase):
     # The box each stands in, and the share of its rows that must show a thin bright line.
     # The second is out of focus, the seventh stays in the cloud, the eighth is a flicker. The
     # big one has forks side by side, and lights the sky next to it nearly white.
+    # The box of 558 ends where the high sea of the storm begins.
     BOXES = {448: ((440, 760, 60, 520), .85), 270: ((60, 380, 60, 640), 0), 288: ((1430, 1900, 20, 780), .85),
-             324: ((330, 760, 20, 290), .6), 540: ((930, 1140, 340, 510), .8), 558: ((210, 400, 280, 400), .7),
+             324: ((330, 760, 20, 290), .6), 540: ((930, 1140, 340, 510), .8), 558: ((210, 400, 280, 352), .7),
              594: ((1000, 1300, 100, 270), 0), 1008: ((1000, 1160, 215, 280), .5)}
 
     def test_every_strike_is_seen(self):

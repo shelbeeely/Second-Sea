@@ -51,9 +51,9 @@ MACHINES, WORTHWHILE = 18, 240          # machines at a time, and core-seconds t
 # Seconds a frame takes at 1280 pixels on the machines of GitHub Actions, up to each of these frames.
 # From 1030 on as measured in run 52205861770. Before that timed on another machine and scaled to it.
 # The opening stands in the storm sea with the lighthouse, timed on another machine. The lamp close by (234 to 330) is as dear as the city.
-MEASURED = ((108, 20), (234, 2), (252, 16.5), (330, 12), (400, 6), (620, 11.4), (800, 11.8), (1030, 12),
+MEASURED = ((108, 18), (234, 2), (252, 13), (330, 9), (400, 6), (620, 11.4), (800, 11.8), (1030, 12),
             (1362, 12), (1863, 12.3), (2075, 12), (2440, 12.7), (2652, 8.2), (2885, 13.9), (3278, 11.7), (3439, 8.6),
-            (3899, 13.2), (4030, 17.3), (4156, 18.9), (4279, 14.2))
+            (3899, 14.8), (4030, 16), (4156, 14), (4279, 10))
 
 
 def schedule(quality):
@@ -63,9 +63,9 @@ def schedule(quality):
 def most(quality):
     """How many parts at most. The large pictures go out as many small parts that wait in one queue:
     whichever machine is free takes the next, so a slow one holds up a few minutes and not the film."""
-    if quality.startswith("pixel"):
+    if PRESETS[quality][1] > 2000:
         return 250  # A matrix holds 256 jobs. Many small parts, or the slow ones run out of time.
-    return 64 if PRESETS[quality][1] > 3000 else 2*MACHINES          # two rounds of twenty minutes each for the fast film
+    return 2*MACHINES          # two rounds of twenty minutes each for the fast film
 
 
 def limit(quality):
@@ -106,14 +106,23 @@ def plan(quality):
     if quality == "pixel60":
         work *= 60 / film.FPS
     count = max(1, min(most(quality), round(work/WORTHWHILE)))
-    if quality.startswith("pixel"):
+    if PRESETS[quality][1] > 2000:
         # Half an hour of drawing each. A machine half as fast is still done before the limit.
         count = max(1, min(most(quality), round(work/4/1800)))
-    edges, done = [0], 0
-    for i, c in enumerate(cost):
-        if len(edges) < count and done+c/2 >= total*len(edges)/count:
-            edges.append(i)
-        done += c
+    # The smallest longest part that `count` parts can have.
+    def cut(most_):
+        edges, done = [0], 0
+        for i, c in enumerate(cost):
+            if done and done+c > most_:
+                edges.append(i)
+                done = 0
+            done += c
+        return edges
+    low, high = max(max(cost), total/count), total
+    for _ in range(40):
+        middle = (low+high)/2
+        low, high = (low, middle) if len(cut(middle)) <= count else (middle, high)
+    edges = cut(high)
     return [f"{a}-{b}" for a, b in zip(edges, edges[1:]+[FRAMES])]
 
 

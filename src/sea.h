@@ -92,7 +92,7 @@ void Plate::water(){
         }
         float foam=0;
         const bool near=depth<9000;               // farther out, foam fades to nothing
-        const float rise=ocean.rolling(at).z,crisp=W.h-.62f*rise;            // the foam is on the small waves, and more of it on the backs of the great ones
+        const float rise=ocean.swell(at),crisp=W.h-.62f*rise;            // the foam is on the small waves, and more of it on the backs of the great ones
         const float swirl[2]={near?field.f(at.x*2.3f+c.now*6,at.y*2.3f+c.now*2):0,near?field.f(at.x*7.7f,at.y*7.7f+c.now*12):0};
         V n=norm(V{-W.x,1,-W.z}),eye=norm(ray)*-1;
         float sigma2=W.s+.0016f,sigma=sqrtf(sigma2);

@@ -181,11 +181,14 @@ class Edit(unittest.TestCase):
 
     def test_one_storm(self):
         # The picture and the sound keep the same list of strikes, and light comes first.
-        seen = re.findall(r"\{([\d.]+)f?,([\d.]+)f?\}", Path("src/storm.h").read_text().split("STORM[]=")[1])
+        seen = re.findall(r"\{([\d.]+)f?,([\d.]+)f?\}", Path("src/storm.h").read_text().split("STORM[]=")[1].split(";")[0])
         self.assertEqual([(float(a), float(b)) for a, b in seen], [strike[:2] for strike in score.STRIKES])
         for name, file in (("WILD", "src/storm.h"), ("FORKS", "src/crash.h")):         # and so have the bolts of the painting
             table = Path(file).read_text().split(name+"[]=")[1].split(";")[0]
-            self.assertEqual([(float(a), float(b)) for a, b in re.findall(r"\{([\d.]+)f?,([\d.]+)f?,", table)], [tuple(map(float, x)) for x in getattr(score, name)])
+            seen = {}                                          # bolts that come down together make one clap, that of the brightest
+            for at, power in re.findall(r"\{([\d.]+)f?,([\d.]+)f?,\{", table):
+                seen[float(at)] = max(float(power), seen.get(float(at), 0))
+            self.assertEqual(list(seen.items()), [tuple(map(float, x)) for x in getattr(score, name)])
         for light, _, thunder in score.STRIKES:
             self.assertLess(score.film_time(score.passing(light)), score.film_time(score.passing(thunder)))
 
