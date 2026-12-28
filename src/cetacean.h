@@ -314,6 +314,13 @@ struct Rorqual {
             color+=V{.16f,.42f,.50f}*(powf(1-clamp(n.z),1.7f)*clamp(-n.y*.9f+.25f)*(.45f+.9f*net));
             color+=pigment*V{.30f,.85f,1.05f}*(.42f*clamp(.35f-n.y*.5f));into+=V{.30f,.85f,1.05f}*(.42f*clamp(.35f-n.y*.5f));
         }
+        if(c.shot==6&&a.among>0){
+            // The one close to the lens, over the lit city: pale pleats and flippers from the streets below, a
+            // cold edge from the surface, and the searchlights that slide along her as she crosses them.
+            const float pale=clamp(1.8f*(pigment.x+pigment.y+pigment.z)/3),beamed=bell((x+.35f*y-620)/90)+bell((x-.30f*y-1010)/110);
+            color+=pigment*V{.55f,1.25f,1.15f}*((.40f+.9f*down)*pale*hide+1.1f*beamed*(.3f+.7f*n.z));
+            color+=V{.10f,.40f,.52f}*(powf(1-clamp(n.z),2.4f)*(.25f+.75f*up)*(.6f+.6f*net));
+        }
         // The call reaches her: warm light rakes the brow on every note.
         float warm=c.shot==4?c.answer*.20f:c.shot==6?.5f*c.flash:c.shot==2?.32f*c.power:0;
         float rake=clamp(dot(n,norm(V{.55f,-.62f,.52f})));
@@ -327,7 +334,7 @@ struct Rorqual {
         return veil(color,y);
     }
     // Aerial perspective through air or water.
-    float murk()const{return c.shot==2?.34f:c.shot==4?.035f:.20f+.16f*clamp((900-L)/700)+(c.shot==6?a.among<-900?.16f:.13f:0);}
+    float murk()const{return c.shot==2?.34f:c.shot==4?.035f:.20f+.16f*clamp((900-L)/700)+(c.shot==6?a.among<-900?.16f:a.among>0?-.04f:.13f:0);}
     V veil(V color,float y)const{
         const float k=murk();
         V water=mix(V{.0045f,.030f,.045f},V{.006f,.090f,.060f},(c.city+.5f*(c.glow-c.city))*ss(330,816,y));

@@ -147,7 +147,7 @@ struct Sights : Letters {
                     const Frame h=frame(near);const float down=u*longer/(hull+r)*(far?.62f:.92f)+.10f,b_=angle+.35f*u*sinf(q*1.7f+k*2);
                     p=mix(p,at+(h.t*cosf(down)+round(h,b_)*sinf(down))*(hull+r+.4f+5*sq(1-u)*ss(.3f,0,u)),grip*ss(0,.22f,u));
                 }
-                const V o=p-at;const float d=sqrtf(dot(o,o)),least=hull+1.25f*r+.8f;if(d<least)p=at+o*(least/d);         // it slides off, never through
+                const V o=p-at;const float d=sqrtf(dot(o,o)),least=hull+1.25f*r+(.8f+3.4f*free);if(d<least)p=at+o*(least/d);         // it slides off, never through
                 path.push_back(p);thick.push_back(r);
             }
             b.id=0;vector<Frame> along(n+1);V ref=frame(head).a;

@@ -39,8 +39,9 @@ void Plate::scene(){sky();mirror();shaft(false);water();lighthouse();}
 void Plate::split(const Scene* directed){
     scene();birds();spray();shaft(true);glare();
     skyline(directed);behind.build(img,w,h,s,8);
-    if(!animalHit)for(int k=int(c.whales.size())-1;k>=0;k--)whale(c.whales[k]);   // behind the rock and the bathysphere, and the near one before the far one
-    drowned();
+    // The far one behind the rock and the bathysphere. The near one swims between them and the lens.
+    auto pass=[&](bool near){if(!animalHit)for(int k=int(c.whales.size())-1;k>=0;k--)if((c.whales[k].among>0)==near)whale(c.whales[k]);};
+    pass(false);drowned();pass(true);
     shoal({1500-60*(c.t-52),c.line+330},74,90,81,V{.03f,.20f,.13f},-1);
     hoist();
     snow(800,.75f);meniscus();

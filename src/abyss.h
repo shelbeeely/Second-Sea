@@ -195,7 +195,7 @@ void Plate::skyline(const Scene* directed){
     Murk murk{drawn/1250,c.city*lift*1.30f,c.t,1080.f,c.flash};
     murk.day=day;murk.lights();
     fore.assign(img.size(),0);hid.assign(img.size(),0);
-    const float among=c.whales.size()>1?c.whales[1].among:0;
+    const float close=c.whales.empty()?0:c.whales[0].among,among=c.whales.size()>1?c.whales[1].among:0;
     const int spp=citySamples;
     int first=max(0,int((c.line-(c.held?90:24))*s));
     vector<int> surface(w,0);
@@ -214,10 +214,11 @@ void Plate::skyline(const Scene* directed){
             V d=c.town.ray((i+jx)*px,(j+jy)*px);Hit hit;
             if(!streets.nearest(c.town.eye,d,hit)){reach+=3600;shaftReach+=3600;continue;}
             // The mountain is drawn after the city, as part of the coast. What stands well
-            // south of it, Hephaestus most of all, is in front of it. She goes behind that
-            // too, and behind every name in neon, so that they shine before her dark side.
+            // south of it, Hephaestus most of all, is in front of it. The calf goes behind that
+            // too, and behind every name in neon, so that they shine before its dark side. Its mother
+            // swims close to the lens, in front of all that stands further off than she is.
             const Mesh* m=streets.all[hit.inst].mesh;const bool name=m>=sights().word&&m<sights().word+4;
-            if(name||c.town.eye.z+d.z*hit.t>-440)fore[size_t(j)*w+i]+=1.f/spp;
+            if(c.town.eye.z+d.z*hit.t>close)fore[size_t(j)*w+i]+=1.f/spp;
             if(name||c.town.eye.z+d.z*hit.t>among)hid[size_t(j)*w+i]+=1.f/spp;
             Shader sh{streets,g,cell+k*977u,0};
             V col;
