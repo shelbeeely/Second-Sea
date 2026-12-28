@@ -47,8 +47,8 @@ for quality in d.PRESETS:
         assert ticks == list(range(10698))
 print(d.FRAMES, "frames, all delivery plans passed")
 
-# Exercise both camera choices even when CI was dispatched for only one.
-for name, view in (("extended", "film"), ("bathysphere", "passenger")):
+# Exercise every camera even when CI was dispatched for only one.
+for name, view in (("extended", "film"), ("jack", "passenger"), ("follow", "follow")):
     with patch.dict("os.environ", SECOND_SEA_CUT=name):
         cut = Cut()
     assert json.loads(cut.shot.read_text())["production"]["ride"]["view"] == view

@@ -11,7 +11,7 @@ on:
       cut:
         description: Camera after the shared 21-second opening
         type: choice
-        options: [extended, bathysphere]
+        options: [extended, jack, follow]
         default: extended
         required: true
       quality:

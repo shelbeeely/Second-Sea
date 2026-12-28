@@ -281,6 +281,7 @@ struct Shot {
     // station, at one even pace, and there the craft looks where it is going.
     static constexpr int STEPS=2*FPS;                      // so many poses a second
     vector<V> way, bow;                                     // where it is, and where it is headed
+    vector<V> tail;                                         // where the lens that follows it is
     void chart() {
         const J &film=production.ride.at("film");
         const double end=scene.at("keys").back().at("time"), leaves=film.at("leaves"), arrives=film.at("arrives");
@@ -333,6 +334,53 @@ struct Shot {
             if (sure>0) bow[i]=norm(mix(told[i],norm(V{d.x,d.y*.5f,d.z}),sure));
         }
     }
+    // The lens that follows comes along the very way the craft has gone, so it goes round every tower with it.
+    void trail() {
+        const J &follow=production.ride.at("follow");
+        const float back=follow.at("back"), above=follow.at("above");
+        const int n=way.size();
+        vector<V> raw(n);
+        for (int i=0;i<n;i++) {
+            int k=i;
+            while (k>0 && length(way[k]-way[i])<back) k--;
+            const float have=length(way[k]-way[i]);
+            raw[i]=way[k]-bow[k]*max(0.f,back-have)+V{0,above,0};
+        }
+        // As a swimmer would, not as if it hung on a rod.
+        tail.resize(n);
+        for (int i=0;i<n;i++) {
+            V sum{};
+            float all=0;
+            for (int k=-3*STEPS/2;k<=3*STEPS/2;k+=2) {
+                const float w=sq(cosf(PI*k/(3*STEPS+4)));
+                sum+=raw[std::clamp(i+k,0,n-1)]*w;
+                all+=w;
+            }
+            tail[i]=sum/all;
+        }
+    }
+    Camera behind(double time) {
+        if (tail.empty()) { if (way.empty()) chart(); trail(); }
+        const double x=(time+lead)*STEPS;
+        const int i=std::clamp(int(x),0,int(tail.size())-2);
+        const float u=x-i, ahead=production.ride.at("follow").at("ahead");
+        Camera c=craft(time);
+        c.target=mix(way[i],way[i+1],u)+norm(mix(bow[i],bow[i+1],u))*ahead;
+        // It swings from one quarter to the other, for a ball looks the same from dead astern all the way.
+        const V flat=norm(cross(V{0,1,0},mix(bow[i],bow[i+1],u)));
+        c.eye=mix(tail[i],tail[i+1],u)+flat*(production.ride.at("follow").at("aside").get<float>()*sinf(TAU*(time+lead)/38));
+        // Where the way turns back on itself the lens would run up to the craft. It keeps off.
+        const V hull=mix(way[i],way[i+1],u), off=c.eye-hull;
+        const float back=production.ride.at("follow").at("back"), far=length(off), least=.85f*back;
+        if (far<least+20) c.eye=hull+off/max(1.f,far)*(least+20*sq(ss(least-60,least+20,far)));
+        // It looks ahead of the craft, but never so far that the craft leaves the middle of the picture.
+        const V to=norm(hull-c.eye), look=norm(c.target-c.eye);
+        const float turned=acosf(clamp(dot(to,look))), most=.34f;
+        if (turned>1e-3f) c.target=c.eye+norm(mix(to,look,most*tanhf(turned/most)/turned))*length(c.target-c.eye);
+        c.fov=production.ride.at("follow").at("fov");
+        c.roll=0;
+        return c;
+    }
     Camera craft(double time) {
         if (way.empty()) chart();
         const double end=scene.at("keys").back().at("time"), x=(time+lead)*STEPS;
@@ -373,14 +421,18 @@ struct Shot {
             if(const J *view=production.flightView(seconds)){
                 const double a=view->at("from"),z=view->at("to");
                 const float u=float((seconds-a)/(z-a));
-                cam.eye=mix(vec(view->at("eye").at(0)),vec(view->at("eye").at(1)),u);
-                cam.target=mix(vec(view->at("aim").at(0)),vec(view->at("aim").at(1)),u);
-                cam.fov=view->at("fov");
+                // Where he has eyes of his own in it, he is there himself.
+                const J &from=!production.filmRide() && view->contains("jack") ? view->at("jack") : *view;
+                cam.eye=mix(vec(from.at("eye").at(0)),vec(from.at("eye").at(1)),u);
+                cam.target=mix(vec(from.at("aim").at(0)),vec(from.at("aim").at(1)),u);
+                cam.fov=from.at("fov");
             }
         }
-        const bool observer = production.filmRide() && !req.contains("camera") && !lift;
+        const bool follows = production.follows(seconds) && !req.contains("camera") && !lift;
+        if (follows) cam=behind(seconds);
+        const bool observer = production.filmRide() && !req.contains("camera") && !lift && !follows;
         const bool outside = !observer && production.riding() &&
-            (req.contains("camera") || (lift && (production.filmRide() || plane)) || exterior(cam, req.value("time", 0.)));
+            (req.contains("camera") || follows || (lift && (production.filmRide() || plane)) || exterior(cam, req.value("time", 0.)));
         J lock =
             req.value("lock", req.contains("camera") ? J(nullptr) : scene.value("lock", J(nullptr)));
         require(!production.riding() || lock.is_null(), "ride already controls the camera");
@@ -483,8 +535,8 @@ struct Shot {
             } else if (production.riding()) {
                 const double source = curve(t, "sourceFrame", 0);
                 stats = production.draw(frame, source,
-                                        Framing(J::object()), req, curve(t, "exposure", 1),
-                                        curve(t, "shutter", 1), outside || observer ? &vehicle : nullptr, observer);
+                                        Framing(J::object()), req, follows ? production.ride.at("follow").at("exposure").get<double>() : curve(t, "exposure", 1),
+                                        follows ? 1 : curve(t, "shutter", 1), outside || observer ? &vehicle : nullptr, observer);
             } else {
                 require(t >= 0 && t < FRAMES / double(FPS), "invalid film time");
                 stats =
@@ -584,6 +636,7 @@ int main(int argc, char **argv) {
                     // The story itself, before the ride has begun.
                     Plate plate(sampleClock(shot.lead ? authored-earliest : authored), w, "build/cache");
                     plate.shutterScale = shutterScale;
+                    plate.own = shot.lead && !prod.filmRide();
                     plate.draw();
                     vector<unsigned char> pixels(w * h * 3);
                     plate.print(pixels.data());

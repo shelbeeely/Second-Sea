@@ -6,7 +6,13 @@ correct the document in the same commit.
 
 ## The film
 
-There is **one film with one length: 4,279 frames, 178.29 s, 24 fps.** Two camera options share this timeline. Keep both `extended` (wide default) and `bathysphere` (passenger after the opening, made after the owner's gameplay video 36692.mp4). No shorter edit or bottle.
+There is **one film with one length: 4,279 frames, 178.29 s, 24 fps.** Three cameras share this timeline. No shorter edit or bottle.
+
+| Camera | What it is |
+|---|---|
+| `extended` | The wide view, and the default |
+| `jack` | Jack's own eyes. His arms in the water after the crash, the cabin and its hatch from 0:21 (made after the owner's gameplay video 36692.mp4), and the tail breaking into the tunnel he stands in. Until 2026-12-28 it was called `bathysphere` |
+| `follow` | The wide view until 0:45, then a lens that follows the bathysphere from behind, from the lock to the ring of the port. It goes back to the wide view at 2:38 for the sign |
 
 | Frames | Time | What |
 |---|---|---|
@@ -21,12 +27,12 @@ A movie of 63 or 143 seconds, or one that opens on the lighthouse, is an old ren
 
 ## Settled by the owner. Do not undo
 
-- One timeline, two selectable cameras, the full wait.
+- One timeline, three selectable cameras, the full wait. What we see from inside the bathysphere is Jack's view.
 - Everything to scale and in proportion: 10 units are 1 metre.
 - No bottle, no mirrors on the lighthouse, no track or bridges, no whale out of the water, no small print on the picture.
 - It is night, moonlit, with a rough sea, burning fuel, smoke, ice, and haze round the tower.
 - The lamp throws two broad fans, by night too, and its entrance is the one of the owner’s pictures.
-- One night and one world: each cut is another point of view in it. The wreck of DF-0301 burns by the lighthouse, and its tail goes from the surface past the city to the tunnel and to the rocks. Both cameras show it.
+- One night and one world: each cut is another point of view in it. The wreck of DF-0301 burns by the lighthouse, and its tail goes from the surface past the city to the tunnel and to the rocks. Every camera shows it.
 - DF-0301 is a Boeing 707 to scale, in the blue and yellow of Apollo Airways.
 - Her eye and the lamp match and morph. The lamp shot and the storm sea are one take.
 - The squid is a whole giant squid that swirls away. It does not pop in or out.
@@ -52,7 +58,7 @@ A movie of 63 or 143 seconds, or one that opens on the lighthouse, is an old ren
 | Flight DF-0301: tail, fall, tunnel, resting place; its fires by the lighthouse; the opening | `src/flight.h`, `src/wreck.h`, `src/crash.h`; times and views under `production.ride.flight` in `shots/arrival.json` |
 | Ride: keys, the film's own route, squid, tagline | `shots/arrival.json`, under `production.ride` |
 | The passenger's cabin, shaft, slides and landing | `director/cabin.hpp`, `boarding.hpp`, `slides.hpp`, `ascent.hpp` |
-| Camera and craft of the ride | `director/main.cpp`, `director/production.hpp` |
+| Camera and craft of the ride | `director/main.cpp`, `director/production.hpp`. The lens that follows: `production.ride.follow` in `shots/arrival.json` |
 | Sound | `score.py` |
 | Render parts, formats, checks of a movie | `deliver.py`, `.github/workflows/render.yml` |
 | Why it is as it is | `docs/STORYBOARD.md`, `docs/VISUAL_BIBLE.md`, `docs/RAPTURE_MAP.md`, `docs/REVIEW_LOG.md` (history, not rules) |
@@ -65,14 +71,14 @@ pip install -r requirements.txt
 make bake director            # caches, score, build/renderer, build/director
 python3 -m director.trailer   # again after every change of shots/arrival.json, or the old route is drawn
 make -j4 test                 # everything in tests/
-make test-director-film       # and director/check_arrival.py, check_district.py, check_station.py
+make test-director-film       # and director/check_arrival.py, check_follow.py, check_district.py, check_station.py
 build/director build/trailer.json raw FIRST END WIDTH > frames.rgb
 ```
 
 - Do not bake or build while something renders from the same `build/`.
 - Look at stills before and after a change of the picture. A test that passes does not show that it looks right.
 - Do not loosen the limit of a test to make it pass. Say so in the commit if a limit was wrong.
-- A changed route needs `director/check_arrival.py`: even pace, bow along the way, clear of every tower.
+- A changed route needs `director/check_arrival.py`: even pace, bow along the way, clear of every tower. It needs `check_follow.py` too: the lens behind it touches nothing and never loses it.
 
 ## Git
 

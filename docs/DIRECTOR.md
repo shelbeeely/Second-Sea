@@ -81,7 +81,7 @@ Set `composite` to false for isolated underwater exploration and ray picking. Th
 
 ## The film's own ride
 
-[The arrival shot](../shots/arrival.json) runs 3,775 frames at 24 fps for either camera, from boarding to the platform of the Welcome Center. Both deliveries include the same 504 opening frames. Select `bathysphere` for the passenger lens from boarding onward or `extended` for the wide camera.
+[The arrival shot](../shots/arrival.json) runs 3,775 frames at 24 fps for every camera, from boarding to the platform of the Welcome Center. All deliveries begin with the same 504 frames, but for Jack's own arms at 0:05 in `jack`. Select `jack` for his eyes, `extended` for the wide camera or `follow` for the lens behind the craft. That one is `production.ride.follow`: director times `from` and `to`, the distance `back`, the height `above`, the swing `aside`, in units of 10 cm. [check_follow.py](../director/check_follow.py) checks that it touches nothing and keeps the craft in sight.
 
 | Film frames | Director time | Wide view | Passenger view |
 |---|---|---|---|
@@ -98,7 +98,7 @@ make director bake
 python3 director/trailer.py
 build/director build/trailer.json preview build/wide.ppm 36
 build/director shots/arrival.json preview build/passenger.ppm 36
-SECOND_SEA_CUT=bathysphere python3 film.py movie --width 640 -o build/passenger.mp4
+SECOND_SEA_CUT=jack python3 film.py movie --width 640 -o build/passenger.mp4
 make trailer TRAILER_WIDTH=640
 python3 director/check_arrival.py
 ```

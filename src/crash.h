@@ -106,6 +106,33 @@ template<class Sea> void surfaceDebris(Mesh& m,Sea sea,float t){          // `se
         }
     }
 }
+// The same man from inside: his own two arms, feeling for a hold in the water.
+inline void arms(Builder& b,float t){
+    b.O={};b.X={1,0,0};b.Y={0,1,0};b.Z={0,0,1};
+    auto limb=[&](V p,V q,float r,float end){b.tube({p,q},r,end,18);b.ball(p,r,14);b.ball(q,end,14);};
+    for(float s:{-1.f,1.f}){
+        const float w=1.9f*t+(s>0?1.1f:0),out=.5f+.5f*sinf(w),up=.5f+.5f*cosf(w);
+        const V elbow={s*(2.5f+.5f*out),-3.1f+.3f*up,-3.0f},wrist={s*(1.25f+1.5f*out),-1.75f+1.25f*up,-5.3f-.5f*up};
+        const V along=norm(wrist-elbow),side=norm(cross(along,V{0,1,0})),over=cross(side,along);
+        b.mat=STONE;limb({s*2.6f,-3.4f,.5f},elbow,.80f,.64f);
+        const V cuff=mix(elbow,wrist,.80f);limb(elbow,cuff,.62f,.47f);b.tube({cuff-along*.22f,cuff+along*.05f},.52f,.52f,18);
+        b.mat=SKIN;b.tube({cuff,wrist},.33f,.29f,16);b.ball(wrist,.30f,14);
+        // The chain on his wrist.
+        b.mat=IRON;
+        for(int k=0;k<7;k++){const float a=TAU*k/7;const V o=mix(cuff,wrist,.62f),r=side*cosf(a)+over*sinf(a),q=side*-sinf(a)+over*cosf(a);
+            vector<V> ring;for(int i=0;i<=10;i++){const float c=TAU*i/10;ring.push_back(o+r*.325f+q*(.15f*cosf(c))+(k%2?r*.02f:along)*(.055f*sinf(c)));}b.tube(ring,.016f);}
+        b.mat=SKIN;
+        const V palm=wrist+along*.62f;b.tube({wrist,palm},.30f,.40f,14);
+        for(int k:{-1,0,1})b.ball(palm+side*(.24f*k)-along*.05f,.27f,12);
+        const float curl=.25f+.30f*(1-out);
+        for(int j=0;j<4;j++){                                              // four fingers of three joints
+            const float a=(j-1.5f),size=j==0||j==3?.86f:1.f;V p=palm+side*(.235f*a)+along*.16f;V d=norm(along+side*(.17f*a));
+            for(int k=0;k<3;k++){const float r=.125f-.016f*k;const V q=p+d*((.42f-.07f*k)*size);limb(p,q,r,r-.014f);p=q;d=norm(d-over*(curl*(.7f+.3f*k+.1f*j)));}
+        }
+        V p=wrist+along*.26f-side*(s*.26f),d=norm(along*.65f-side*(s*.75f));             // and the thumb inside
+        for(int k=0;k<2;k++){const V q=p+d*(.42f-.08f*k);limb(p,q,.15f-.02f*k,.13f-.02f*k);p=q;d=norm(d+along*.6f);}
+    }
+}
 inline void fuselage(Builder& b,float t){
     b.O={-25-27*t,13-23*t,-66-7*t};
     float a=-.45f-.18f*t;
@@ -175,7 +202,7 @@ inline void draw(Plate& p,bool below,float t){
     }
     if(below){
         Builder cabin(m);fuselage(cabin,t);
-        Builder jack(m);passenger(jack,t);
+        Builder jack(m);if(p.own)arms(jack,t);else passenger(jack,t);
         Builder gun(m);const float roll=.7f+1.1f*t;gun.X=norm({cosf(roll),sinf(roll),.35f});gun.Z=norm(cross(gun.X,{.2f,-.3f,1}));gun.Y=cross(gun.Z,gun.X);
         gun.O={4.1f-.25f*t,2.6f-1.35f*t,-9.5f};pistol(gun);
         RNG r{385};

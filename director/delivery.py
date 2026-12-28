@@ -7,15 +7,17 @@ from director.trailer import trailer
 
 
 class Cut:
-    """Both cameras share the opening, edit boundaries and soundtrack."""
+    """Every camera has the same story, edit boundaries and soundtrack."""
+    VIEWS = {"extended": "film", "jack": "passenger", "follow": "follow"}     # and what the director calls them
     def __init__(self, name=None):
         self.name = os.environ.get("SECOND_SEA_CUT", "extended") if name is None else name
-        if self.name not in ("extended", "bathysphere"):
+        if self.name not in self.VIEWS:
             raise ValueError(f"Unknown cut: {self.name}")
-        self.shot = Path("shots/arrival.json") if self.name == "bathysphere" else trailer()
+        view = self.VIEWS[self.name]
+        self.shot = Path("shots/arrival.json") if view == "passenger" else trailer(view=view)
         config = json.loads(self.shot.read_text())
         ride = config["production"]["ride"]
-        if ride["view"] != ("passenger" if self.name == "bathysphere" else "film"):
+        if ride["view"] != view:
             raise ValueError("Wrong camera for selected cut")
         self.start, self.ride = film.ride_edit(config)
         self.opening = ride["boarding"]["wideStart"]
@@ -24,6 +26,8 @@ class Cut:
         self.offset = self.start - self.boarding - self.opening          # what the director calls the first frame
         self.departs = self.opening + self.boarding                      # the bathysphere is on its way
         self.frames = self.departs + self.ride + self.ascent
+        self.joins = self.departs + round(ride["follow"]["from"]*film.FPS)              # where the lens that follows takes over
+        self.leaves = self.departs + round(ride["follow"]["to"]*film.FPS)
         self.audio = film.BUILD / "film"
 
     def raw(self, first, end, width):

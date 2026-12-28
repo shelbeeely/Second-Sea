@@ -55,7 +55,10 @@ struct Production {
     vector<FacadeWall> districtWalls;
     int samples;
     bool riding() const { return !ride.is_null(); }
-    bool filmRide() const { return riding() && ride.value("view", "passenger") == "film"; }
+    // From outside, on the craft's own route: from afar, or close behind it for the part of the ride given to that lens.
+    bool chase() const { return riding() && ride.value("view", "passenger") == "follow"; }
+    bool filmRide() const { return chase() || (riding() && ride.value("view", "passenger") == "film"); }
+    bool follows(double t) const { return chase() && t >= ride.at("follow").at("from").get<double>() && t < ride.at("follow").at("to").get<double>(); }
     std::map<std::pair<string, std::array<float, 3>>, ::Mesh> geometry;
 
     explicit Production(const J &scene, const fs::path &root) {
@@ -241,6 +244,30 @@ struct Production {
             const float much = .5f * ss(0, .1f, age) * ss(6.5f, 2.5f, age);
             disc(p, size, V{.05f, .16f, .15f}, much, true);
             disc(p + V{-.3f * size, .4f * size, 0}, size * .4f, V{.35f, .75f, .68f}, much, true);
+        }
+    }
+    // The beam of the craft in the water, its lamps and its wake, as far as something stands in front of them.
+    void lamps(Plate &plate, const Scene &city) const {
+        Scene all = city;
+        plate.addSkyline(all);
+        const auto &lens = plate.c.town;
+        #pragma omp parallel for schedule(dynamic, 2)
+        for (int y = 0; y < plate.h; y++) for (int x = 0; x < plate.w; x++) {
+            const V d = lens.ray((x + .5f) * plate.px, (y + .5f) * plate.px);
+            Hit hit;
+            const float far = all.nearest(lens.eye, d, hit) ? hit.t : 4000;
+            V &out = plate.img[size_t(y) * plate.w + x];
+            if (far < 4000 && all.all[hit.inst].mesh == &::world().pod) {
+                // The pale water above and the glow of the town behind it model the cast hull.
+                const auto &on = all.all[hit.inst];
+                const auto &skin = on.mesh->skin[hit.tri];
+                const V n = norm(on.grown(skin.n[0] * (1 - hit.u - hit.v) + skin.n[1] * hit.u + skin.n[2] * hit.v));
+                const V metal = skin.mat == BRASS ? V{1.5f, 1.05f, .55f} : skin.mat == IRON ? V{.35f, .37f, .38f} : V{.80f, .72f, .52f};
+                const float top = sq(clamp(.5f + .5f * n.y)), edge = sq(1 - fabsf(dot(n, d)));
+                const float shine = powf(clamp(dot(norm(V{.25f, 1, .1f} - d), n)), 40);
+                out += metal * (V{.10f, .20f, .19f} * top + V{.10f, .24f, .22f} * edge + V{.5f, .8f, .75f} * (.5f * shine));
+            }
+            out += plate.dive.light(lens.eye - Dive::CITY, d, far, ride.at("follow").at("lamp"));
         }
     }
     J draw(Frame &frame, double index, const Framing &crop, const J &req, float exposure = 1,
@@ -484,7 +511,15 @@ struct Production {
                         }
                         room.push_back(xyz(least));
                     }
-                    return {{"room", room}};
+                    // And how far one sees from there towards another place.
+                    J sight = J::array();
+                    if (req.contains("toward"))
+                        for (size_t k = 0; k < req.at("around").size(); k++) {
+                            const V o = vec(req.at("around")[k]);
+                            Hit hit;
+                            sight.push_back(extra.nearest(o, norm(vec(req.at("toward").at(k)) - o), hit) ? hit.t : 1e9f);
+                        }
+                    return {{"room", room}, {"sight", sight}};
                 }
                 V ray = view.ray((x + .5f) * plate.px, (y + .5f) * plate.px);
                 Hit hit;
@@ -504,6 +539,7 @@ struct Production {
                 if (riding() && !vehicle && req.value("port", ride.value("port", false)))
                     plate.hidden = Room::behind(frame.w, frame.h, shutter);
                 plate.skyline(&extra);
+                if (follows(req.value("time", 0.))) lamps(plate, extra);
                 plate.snow(800, .75f);
                 if (vehicle && flightView(req.value("time", 0.f))) air(plate, req.value("time", 0.f));
             }

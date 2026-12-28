@@ -13,7 +13,7 @@ There is one film, 178.29 s or 4,279 frames at 24 fps. Choose a camera under **c
 | 2208–3942 | 1:32–2:44.3 | The ride through the city, and the title |
 | 3943–4278 | 2:44.3–2:58.3 | The lift to the platform |
 
-The second to fourth part follow [the arrival route](../shots/arrival.json). The default `extended` camera stays wide until the lift. The `bathysphere` camera switches to the [passenger view](DIRECTOR.md#passenger-viewport) at 0:21. It follows the cabin, projector, city approach and platform rise. The two cameras retain their own authored paths and share the same edit, soundtrack and presentation timestamps. CI uses the procedural entrance when the private OBJ is absent.
+The second to fourth part follow [the arrival route](../shots/arrival.json). The default `extended` camera stays wide until the lift. The `jack` camera sees with Jack's eyes: his own arms in the water at 0:05, the [cabin and its hatch](DIRECTOR.md#passenger-viewport) from 0:21, and the tail breaking into the tunnel at 2:50. The `follow` camera leaves the wide view at 0:45 and goes behind the bathysphere until 2:38. The cameras retain their own authored paths and share the same edit, soundtrack and presentation timestamps. CI uses the procedural entrance when the private OBJ is absent.
 
 Pushes to `main` default to `fast`. A commit subject starting with `[pixel24]`, `[pixel60]` or `[pixelvfr]` selects that preset instead. Pushes for different presets can run together. A newer push for the same preset replaces its earlier run. Pull requests render proofs. Changes confined to Markdown and `review/` skip automatic runs.
 
@@ -34,7 +34,7 @@ The suite runs once alongside the frame workers and reuses their bake. It covers
 
 ### Passenger timing
 
-For local delivery run `SECOND_SEA_CUT=bathysphere python3 deliver.py fast`. Keep the same environment variable for every stage of a distributed render. Use a clean parts directory when switching cameras. The soundtrack is included in delivery. `build/director shots/arrival.json preview` and `raw` draw it, without sound. It begins on the approach to the open cabin in 36692.mp4, omits the loading screen and ends after the station lift. On this clock zero is 0:21 of the film. Cue times below are estimates from sampled gameplay. The interior is modelled after the capture.
+For local delivery run `SECOND_SEA_CUT=jack python3 deliver.py fast`. Keep the same environment variable for every stage of a distributed render. Use a clean parts directory when switching cameras. The soundtrack is included in delivery. `build/director shots/arrival.json preview` and `raw` draw it, without sound. It begins on the approach to the open cabin in 36692.mp4, omits the loading screen and ends after the station lift. On this clock zero is 0:21 of the film. Cue times below are estimates from sampled gameplay. The interior is modelled after the capture.
 
 | Passenger clock | Capture | Event |
 |---|---|---|

@@ -181,6 +181,7 @@ struct Caustics {
 struct Plate : Canvas {
     Cut c;
     float shutterScale=1;
+    bool own=false;              // seen with Jack's own eyes
     float out=1;                 // how far the picture has gone out at the very end of the film
     std::string cache;
     struct Drop {V pos,vel;float radius;};
