@@ -48,11 +48,12 @@ PLAN = film.BUILD/"plan.json"
 MACHINES, WORTHWHILE = 18, 240          # machines at a time, and core-seconds that justify one
 
 
-# Seconds a frame took at 1280 pixels on the machines of GitHub Actions: in the opening, and then
-# one value for each eighteenth of the rest (run 52191629476). The last one, with the ascent, ran out of time
-# there. It was timed beside the one before it on another machine.
-OPENING = 1.8
-MEASURED = (1.8, 2.2, 4.4, 7.8, 6.6, 10.4, 9.8, 11.2, 12.8, 11.1, 8.4, 11.8, 10.4, 13.7, 15.2, 13.3, 16.8, 18.0)
+# Seconds a frame takes at 1280 pixels on the machines of GitHub Actions, up to each of these frames.
+# From 1030 on as measured in run 52205861770. Before that timed on another machine and scaled to it.
+# The lamp close by (234 to 330) is as dear as the city.
+MEASURED = ((108, 4.2), (234, 2), (252, 16.5), (330, 12), (504, 3.4), (620, 4.2), (800, 5.4), (1030, 6.8),
+            (1362, 9.1), (1863, 8), (2075, 11), (2440, 12.7), (2652, 8.2), (2885, 13.9), (3278, 11.7), (3439, 8.6),
+            (3899, 13.2), (4030, 17.3), (4156, 18.9), (4279, 14.2))
 
 
 def schedule(quality):
@@ -71,14 +72,15 @@ def limit(quality):
     """Minutes a part may take before it is given to another machine. Most take under fifteen in the
     large sizes. One machine in a hundred or so is several times slower than the others."""
     if quality.startswith("pixel"):
-        return 75  # Match the retry window so long city parts can finish once.
+        return 90  # As long as the second try has. The longest parts of `pixel60` need 64 on a usual machine.
     return 45 if PRESETS[quality][1] > 3000 else 60
 
 
 def costs():
     """What each frame costs, in core-seconds at 960 pixels, by the measured times."""
-    at = [i*len(MEASURED)//(FRAMES-CUT.opening) for i in range(FRAMES-CUT.opening)]
-    return [4*(960/1280)**2*seconds for seconds in [OPENING]*CUT.opening+[MEASURED[k] for k in at]]
+    at = [0, *(end for end, _ in MEASURED)]
+    assert at[-1] == FRAMES
+    return [4*(960/1280)**2*seconds for (end, seconds), first in zip(MEASURED, at) for _ in range(first, end)]
 
 
 def plan(quality):

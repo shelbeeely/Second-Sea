@@ -102,15 +102,6 @@ def bake():
     stamp.write_text(f"{fingerprint}\n{version}\n")
 
 
-# Measured seconds a frame at 960 pixels on one core. deliver.py uses it to share
-# the film out evenly between machines. It changes how long a render takes, never
-# what it draws.
-COST = ((0, .8), (20, .85), (90, 1.75), (107, 1.6), (108, .9), (233, 1.1), (234, 4.9), (251, 4.6), (252, 3.7),
-        (280, 2.7), (300, 1.75), (340, .85), (359, .6), (360, 1.2), (440, 1), (480, .8), (504, .9),
-        (562, 2.4), (586, 2.8), (670, 2.4), (810, 3.1), (930, 3.2), (970, 2.6), (1020, 2.5), (1090, 2.7),
-        (1187, 3.3))
-
-
 def checked_index(value):
     n = int(value)
     if not 0 <= n < FRAMES:
