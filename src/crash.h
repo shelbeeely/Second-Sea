@@ -14,7 +14,7 @@ inline void passenger(Builder& b,float t){
     const float exit=ss(3.25f,5.35f,t);
     const float seconds=t;
     t*=.78f;
-    float a=.43f+.54f*t, roll=.72f*sinf(t*1.24f);
+    float a=.67f+.67f*ss(0,2.3f,t)-.56f*ss(2.3f,4,t), roll=.26f+.91f*sinf(t*1.44f);
     b.Y={sinf(a),cosf(a),0};
     b.X={cosf(a)*cosf(roll),-sinf(a)*cosf(roll),sinf(roll)};
     b.Z=cross(b.X,b.Y);
@@ -278,6 +278,18 @@ inline void draw(Plate& p,bool below,float t){
         Builder b(m);const float a=.5f+.10f*t+.08f*sinf(1.7f*t),x=6+1.f*t,z=-36+1.2f*t;
         b.X={cosf(a),.10f*sinf(2.1f*t),-sinf(a)};b.X=norm(b.X);b.Z=norm(cross(b.X,{0,1,0}));b.Y=cross(b.Z,b.X);b.O={x,storm->height(x,z,5)+.2f,z};b.X=b.X*.6f;b.Y=b.Y*.6f;b.Z=b.Z*.6f;gift(b);
     }
+    constexpr uint32_t swimmerId=30001;
+    float waterline=0;
+    if(!below&&!p.own){
+        Builder jack(m);
+        jack.id=swimmerId;
+        jack.yaw(2.68f+.18f*sinf(2.3f*t));
+        const float x=-3+.87f*t,z=-29-1.4f*t;
+        // Follow a foreground crest with a limited heave relative to the bobbing lens.
+        waterline=6.9f+1.18f*tanhf(storm->height(x,z,5)*.24f);
+        jack.O={x,waterline-4.4f+.6f*sinf(4*t),z};
+        JackSwim::draw(jack,t);
+    }
     if(below){
         school(m,t);
         Builder cabin(m);fuselage(cabin,t);
@@ -325,7 +337,9 @@ inline void draw(Plate& p,bool below,float t){
             float heat=gas.x*max(0.f,1+.51f*f+.34f*eddy+.45f*curl);
             float smoke=1-expf(-7.5f*gas.y*max(0.f,1+.95f*eddy+.55f*f+.27f*curl));
             col=out;
-            if(solid&&storm->night.drowned(25-h.t*d.z,x,y))solid=false;
+            if(solid&&m.skin[h.tri].id==swimmerId){
+                if(o.y+d.y*h.t<waterline+.32f*wave)solid=false;
+            }else if(solid&&storm->night.drowned(25-h.t*d.z,x,y))solid=false;
             if(hidden){smoke=0;heat=0;}
             const float clear=1-ss(.13f,.24f,u)*ss(.62f,.54f,u);heat*=clear;smoke*=.35f+.65f*clear;            // none before the tower
             const float lick=solid?heat*ss(.17f,.03f,height+.05f*f)*ss(-.1f,.35f,curl+eddy):0;                 // it burns round the foot of the tail, on both sides
@@ -343,6 +357,11 @@ inline void draw(Plate& p,bool below,float t){
             float albedo=k.mat==STONE?1.f:k.mat==IRON?.22f:.55f;
             if(below)col+=V{.014f,.028f,.025f}*(albedo*(.11f+.49f*lit+rim*3))
                      +V{.16f,.65f,.52f}*(rim*sq(max(0.f,-n.y+.18f*n.x))*(.06f+.23f*ss(0,2,t)));
+            else if(k.id==swimmerId){
+                col=V{.018f,.034f,.042f}*((k.mat==SKIN?.28f:1.f)*(.4f+lit+storm->flash))
+                    +V{1,.31f,.09f}*(rim*.68f*max(0.f,-n.x)) + V{.32f,.52f,.64f}*(rim*(.15f+storm->flash));
+                licks={};
+            }
             else if(k.mat==BEACON)col+=V{9,.035f,.006f}*(.34f+.66f*sq(cosf(t*3.5f)));
             else if(k.mat==PILOT)col+=V{.04f,3,.95f};
             else if(k.mat==PLATE || k.mat==DOOR){
@@ -374,7 +393,7 @@ inline void draw(Plate& p,bool below,float t){
             p.line(at,at+P{-1,2.5f},1.65f,V{4,1,.15f},light,true);
         }
     }
-    if(!below){                                                          // close to the eye and out of focus
+    if(!below&&p.own){                                                   // close to the eye and out of focus
         Mesh mine;{Builder b(mine);hand(b,t);}mine.build();
         const float flash=storm->flash;constexpr int N=28;
         p.box(60,300,900,HEIGHT,[&](V& out,float x,float y){

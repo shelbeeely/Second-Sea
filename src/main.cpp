@@ -23,7 +23,7 @@ int main(int argc,char** argv){
     }
     vector<std::string> wanted(argv+min(argc,3),argv+argc);Options ask;
     if(!ask.take(wanted)||wanted.empty()){
-        fprintf(stderr,"Usage: renderer CACHE WIDTH [--shape pixel] [--rate 24|60|120] [--shutter N] [--grade tv|pixel|archive] [--light FILE] FRAME [FRAME ...]\n");
+        fprintf(stderr,"Usage: renderer CACHE WIDTH [--crash-pov wide|jack] [--shape pixel] [--rate 24|60|120] [--shutter N] [--grade tv|pixel|archive] [--light FILE] FRAME [FRAME ...]\n");
         return 2;
     }
     if(ask.rate!=FPS){fprintf(stderr,"--rate is not built yet\n");return 2;}
@@ -52,7 +52,7 @@ int main(int argc,char** argv){
     #pragma omp parallel for num_threads(jobs) schedule(dynamic,1) ordered
     for(int i=0;i<frames;i++){
         vector<unsigned char> buf(size_t(w)*h*3);
-        if(!failed){Plate plate(order[i],w,argv[1],ask.pixel);plate.draw();plate.print(buf.data());}
+        if(!failed){Plate plate(order[i],w,argv[1],ask.pixel);plate.own=ask.own;plate.draw();plate.print(buf.data());}
         #pragma omp ordered
         {
             if(!failed&&fwrite(buf.data(),1,buf.size(),stdout)!=buf.size())failed=true;

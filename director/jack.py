@@ -48,6 +48,23 @@ for j in r.findall('.//node[@type="JOINT"]'):
     for k in j.findall("node"):
         if k.get("sid") in heads:
             bones[k.get("sid")].parent = bones[j.get("sid")]
+# Parallel deformation bones keep the imported hierarchy intact.
+twists = {}
+for side in "LR":
+    for start, end in [
+        ("Upperarm", "Forearm1"),
+        ("Forearm1", "Palm"),
+        ("Thigh", "Calf"),
+        ("Calf", "Foot"),
+    ]:
+        prefix = "GenericHuman" + side
+        key = prefix + start
+        axis = heads[prefix + end] - heads[key]
+        helper = bones.new(key + "Twist")
+        helper.parent = bones[key]
+        helper.head = heads[key] + 0.4 * axis
+        helper.tail = heads[key] + axis
+        twists[key] = axis
 b.ops.object.mode_set(mode="OBJECT")
 objects = []
 for name, mesh, ctrl in zip(
@@ -93,6 +110,28 @@ for name, mesh, ctrl in zip(
         for g, w in idx[off : off + count]:
             groups[g].add([i], weights[w], "REPLACE")
         off += count
+    if name == "Body":
+        for key, axis in twists.items():
+            helper = o.vertex_groups.new(name=key + "Twist")
+            sources = [o.vertex_groups[key]]
+            if "arm" in key:
+                sources.append(o.vertex_groups[key.rstrip("1") + "2"])
+            for v in m.vertices:
+                u = (v.co - heads[key]).dot(axis) / axis.length_squared
+                mix = 0.8 * max(0, min(1, (u - 0.18) / 0.7))
+                if not mix:
+                    continue
+                weights_here = {g.group: g.weight for g in v.groups}
+                for source in sources:
+                    w = weights_here.get(source.index, 0)
+                    if w:
+                        source.add([v.index], w * (1 - mix), "REPLACE")
+                        helper.add([v.index], w * mix, "ADD")
+            assert any(
+                g.group == helper.index and g.weight > 0.01
+                for v in m.vertices
+                for g in v.groups
+            ), key
     o.parent = rig
     o.modifiers.new("Skin", "ARMATURE").object = rig
     if name == "Head":
@@ -206,6 +245,7 @@ b.ops.export_scene.gltf(
     filepath="Jack-Portrait.glb",
     use_selection=True,
     export_vertex_color="ACTIVE",
+    export_all_influences=True,
     export_animations=False,
 )
 import struct
@@ -225,20 +265,65 @@ def pose(t):
     for bone in rig.pose.bones:
         bone.matrix_basis = Matrix.Identity(4)
     b.context.view_layer.update()
-    bend("Spine2", -0.16 + 0.12 * sin(t * 1.7), "X")
-    bend("Head", 0.29 + 0.19 * sin(2 * t), "X")
-    bend("Head", 0.28 * sin(1.7 * t), "Z")
+
+    # Curl on impact, recover one shoulder, then let the other hand catch up.
+    def pulse(center, width):
+        return exp(-(((t - center) / width) ** 2))
+
+    curl = pulse(0.34, 0.64) + 0.68 * pulse(2.25, 0.52)
+    bend("Spine2", 0.37 * curl - 0.12, "X")
+    bend("Spine2", 0.35 * sin(1.87 * t + 0.42), "Z")
+    bend("Head", 0.28 * curl - 0.22, "X")
+    bend("Head", 0.46 * sin(1.65 * t - 0.7), "Z")
+
+    def aim_segment(start, end, direction):
+        parent = rig.pose.bones["GenericHuman" + side + start]
+        child = rig.pose.bones["GenericHuman" + side + end]
+        q = (child.head - parent.head).rotation_difference(Vector(direction))
+        mat = parent.matrix.copy()
+        result = q.to_matrix().to_4x4() @ mat
+        result.translation = mat.translation
+        parent.matrix = result
+        b.context.view_layer.update()
+
     for side, sign in [("L", 1), ("R", -1)]:
-        wave = sin(2.05 * t + sign * 1.48)
-        bend(side + "Upperarm", -sign * (1.22 + 0.77 * wave), "Y")
-        bend(side + "Upperarm", -0.55, "X")
-        bend(side + "Forearm1", sign * (-0.2 + 0.32 * wave), "Y")
-        bend(side + "Forearm1", -0.73 + 0.32 * wave, "X")
-        bend(side + "Palm", sign * 0.21, "Z")
-        bend(side + "Thigh", -sign * (0.13 + 0.09 * wave), "Y")
-        bend(side + "Thigh", 0.36 + 0.46 * sign * sin(2.76 * t), "X")
-        bend(side + "Calf", -0.66 - 0.48 * sign * sin(2.76 * t - 0.85), "X")
-        bend(side + "Foot", -0.44, "X")
+        reach = pulse(1.37 if sign == 1 else 3.23, 0.61)
+        pull = pulse(2.02 if sign == 1 else 3.97, 0.48)
+        lag = pulse(1.57 if sign == 1 else 3.46, 0.66)
+        aim_segment(
+            "Upperarm",
+            "Forearm1",
+            (
+                sign * (0.32 + 0.48 * pull),
+                -0.33 - 0.65 * reach + 0.52 * pull,
+                -0.86 + 1.7 * reach + 0.42 * curl,
+            ),
+        )
+        aim_segment(
+            "Forearm1",
+            "Palm",
+            (
+                sign * (-0.64 + 0.68 * lag + 0.38 * pull),
+                -0.83 + 0.36 * lag,
+                0.4 + 0.68 * lag - 1.2 * pull,
+            ),
+        )
+        bend(side + "Palm", sign * 0.23 * sin(3 * t), "Z")
+        kick = 0.5 + 0.5 * sin(3.27 * t + sign * 1.57 + 0.36 * sin(2 * t))
+        bend(side + "Thigh", -sign * (0.12 + 0.24 * kick), "Y")
+        bend(side + "Thigh", -0.12 + 0.98 * kick + 0.65 * curl, "X")
+        bend(side + "Calf", -0.33 - 0.92 * kick - 0.47 * curl, "X")
+        bend(side + "Foot", -0.36 - 0.24 * kick, "X")
+        for part, angle in [
+            ("Upperarm", 0.26 * reach - 0.15 * pull),
+            ("Forearm1", 0.41 * sin(2.6 * t + sign)),
+            ("Thigh", 0.19 * kick),
+            ("Calf", -0.16 * kick),
+        ]:
+            bone = rig.pose.bones["GenericHuman" + side + part + "Twist"]
+            bone.rotation_mode = "XYZ"
+            bone.rotation_euler.y = sign * angle
+    b.context.view_layer.update()
 
 
 def posed():
@@ -270,3 +355,27 @@ s.camera.location = (0, -4, 1)
 s.camera.data.ortho_scale = 2.1
 aim(s.camera)
 render("swim")
+
+# Author a separate editable action after baking, so F-curves cannot change SSJ1.
+s.render.fps = 10
+s.frame_start = 0
+s.frame_end = 60
+for i in range(61):
+    pose(i / 10)
+    for bone in rig.pose.bones:
+        prop = (
+            "rotation_quaternion"
+            if bone.rotation_mode == "QUATERNION"
+            else "rotation_euler"
+        )
+        bone.keyframe_insert(data_path=prop, frame=i)
+rig.animation_data.action.name = "Recovery"
+s.frame_set(0)
+b.ops.export_scene.gltf(
+    filepath="Jack-Recovery.glb",
+    use_selection=True,
+    export_vertex_color="ACTIVE",
+    export_all_influences=True,
+    export_animations=True,
+    export_animation_mode="ACTIVE_ACTIONS",
+)

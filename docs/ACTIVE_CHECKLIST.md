@@ -11,11 +11,13 @@ This is the live execution checklist. [Creative Direction V2](CREATIVE_DIRECTION
 
 Kept current with every push. `[x]` is done and tested, `[~]` is begun, `[ ]` is not begun. The work goes on in a cloud session, so every change is pushed at once, to the working branch first.
 
-- [x] Wide Jack uses the rigged Burial at Sea body and an adjustable portrait sculpt. Reviewed frames 108–251 at 640×272. Frame 155 matched Director byte for byte and the city contrast test passed. See [swimmer notes](LIGHTHOUSE.md#wide-swimmer-at-45105-seconds).
+- [x] Verified 67 joints and all eight added skin weights in the GLB. Reworked the underwater motion and separated the lighthouse wide from the first-person hand. Checked surface frames 20, 44, 73 and 101.
+- [ ] Review shoulder immersion and the staggered underwater reach in motion before approving the opening.
+- [x] Wide Jack uses the rigged Burial at Sea body and an adjustable portrait sculpt. Reviewed frames 108–251 at 640×272. Frame 155 matched Director byte for byte and the city contrast test passed. See [swimmer notes](LIGHTHOUSE.md#wide-swimmer).
 - [ ] Review the likeness against a side reference before approving close-ups.
 - [x] Prepared inputs and editable studies verified against 593 unpacked files. The wide swimmer clears the city before the surface cut. Confirmed frame 155 is identical in extended and follow and distinct in jack. Added that frame to the proof set. See [setup](../assets/README.md).
 
-- [~] [XR hand](LIGHTHOUSE.md#optional-hand-geometry) tested at 44, 73 and 155. Review the first-person wrist join and replace the wide passenger proxy once a rigged body is supplied.
+- [~] [XR hand](LIGHTHOUSE.md#optional-hand-geometry) tested at 44, 73 and 155. Review the first-person wrist join. The wide shot now uses the body rig’s own hands.
 
 - [x] [Surface lighthouse import](LIGHTHOUSE.md#surface-lighthouse-in-the-film). Verified 65 source placements, 87,256 triangles after removing the solid globe and working lens timing in both modes. Compared frames 324, 420 and 456.
 - [ ] Review stair orientation, reconstructed wall backing and beacon scale against the surface gameplay before approving the imported tower.

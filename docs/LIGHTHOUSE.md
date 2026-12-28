@@ -74,7 +74,7 @@ Set the variable on each worker before launch. Unset it for the procedural signs
 
 ## Opening reference
 
-Match 37192.webp from the waterline. Keep the wreck and dark reaching hand on the left and the beacon near 70 percent across the frame. Preserve deep teal troughs, warm fuel reflections, slanting rain and a lavender backlight behind the tower. Check frames 19, 44 and 73 for silhouette separation and wave occlusion. The wider film crop and the tower's apparent size still need review.
+Match 37192.webp from the waterline. In first person keep the wreck and dark reaching hand on the left and the beacon near 70 percent across the frame. Preserve deep teal troughs, warm fuel reflections, slanting rain and a lavender backlight behind the tower. Check frames 19, 44 and 73 for silhouette separation and wave occlusion. The wider film crop and the tower's apparent size still need review.
 
 ## Optional hand geometry
 
@@ -93,30 +93,39 @@ The December 28 edit uses the supplied 3840 × 2160 underwater clip for the appe
 
 | Frames at 24 fps | Action | Check |
 |---|---|---|
-| 0–107 | Burning wreck and lighthouse at water level | Keep the reaching hand dark against the fire. |
+| 0–107 | Burning wreck and lighthouse at water level | Check Jack from behind in wide and his reaching hand in first person. |
 | 108–251 | City below | Start dark. The wide swimmer crosses close to the lens. Jack sees his own arms. Green light builds between roofs, with a few amber windows. A school crosses behind the wreck. |
 | 252–359 | The call | Cut straight to the storm at 10.5 seconds. Keep the entire tower in view. Check lightning at 270, 288 and 324. |
 | 360 onward | The second sea | Continue the storm move into the descent. Preserve the city whale and calf, their camera locks and the later bathysphere route. |
 
-The opening has no whale insert, iris reflection, beacon close-up or transition flash. The three offscreen notes and thunder remain on their existing cues. No soundtrack, boarding, ascent or duration changes. The reference comparison pairs similar actions, so the two columns use different timestamps. The swimmer still uses a simplified body and the skyline needs more irregular building heights.
+The opening has no whale insert, iris reflection, beacon close-up or transition flash. The three offscreen notes and thunder remain on their existing cues. No soundtrack, boarding, ascent or duration changes. The reference comparison pairs similar actions, so the two columns use different timestamps. The skyline needs more irregular building heights.
 
 To review locally, render frames 108 through 251 and 252 through 359 with the same settings. Inspect the last submerged frame beside the first surface frame. The Director match preset uses the same crash sequence and enables its free camera for the surface. The prepared caches are in the production pack.
 
-### Wide swimmer at 4.5–10.5 seconds
+### Wide swimmer
 
 Run `python assets/unpack.py` from the repository root. Both film and Director use
 `local-assets/swimmer.bin`. Set `SECOND_SEA_SWIMMER` to another SSJ1 file for
-comparison or an empty string for the procedural fallback. The texture-free
-silhouette uses the original camera move and exit timing.
+comparison or an empty string for the procedural fallback. Without the pack the surface omits the swimmer and the underwater view uses a procedural proxy.
+Remove an older local swimmer.bin before unpacking the new revision.
+
+At the surface the wide camera sees Jack facing the tower. The foreground
+waterline follows a limited range of wave heights to retain his shoulders in
+the crop. This is a staged waterline, without buoyancy simulation. The first
+person view retains the hand. Compare with `build/renderer build/cache 480
+--crash-pov jack 44 155` and the same command with `wide` (raw RGB24).
+Underwater the spine curls and turns, the left arm reaches before the right,
+and the knees flex out of phase. The last storm wide remains a distant tower
+shot. No cut timing changed.
 
 To rebuild, work in a disposable private directory with JackRyan.dae and
 MaleBodyJack_DIFF.png and MaleHeadJack_DIFF.png from the supplied archive.
 Run `blender -b --python-exit-code 1 -P /absolute/path/to/director/jack.py`
 with Blender 4.3. This replaces face.png, three.png, swim.png, Jack-Portrait.glb
-and swimmer.bin in that directory. The GLB reconstructs 59 joints from bind
-matrices and keeps the portrait geometry adjustable from 0 to 1. Hair and brow
+Jack-Recovery.glb and swimmer.bin in that directory. The rig reconstructs 59 joints from bind
+matrices, adds eight weighted twist joints across the upper arms, forearms, thighs and calves, and keeps the portrait geometry adjustable from 0 to 1. Hair and brow
 tints are vertex colors. The single frontal reference leaves profile depth
-approximate. The GLB is a textured rest model. Edit pose() to change motion.
+approximate. Jack-Portrait is the rest model. Jack-Recovery includes the six-second action at 10 Hz in local space. The film supplies world motion. Both GLBs use multiple weight sets. Edit pose() to change motion.
 
 SSJ1 has a four-byte magic, then little-endian uint32 vertex, triangle and
 sample counts. The 12,576 uint16 index triples precede 61 samples at 10 Hz.

@@ -7,8 +7,8 @@ import numpy as np
 COMMAND = ["build/renderer", "build/cache", "480"]
 
 
-def drawn(way, *frames):
-    raw = sp.run([*COMMAND, way, "scatter", *map(str, frames)], stdout=sp.PIPE, stderr=sp.DEVNULL, check=True).stdout
+def drawn(way, *frames, pov="wide"):
+    raw = sp.run([*COMMAND, "--crash-pov", pov, way, "scatter", *map(str, frames)], stdout=sp.PIPE, stderr=sp.DEVNULL, check=True).stdout
     return np.frombuffer(raw, np.uint8).reshape(len(frames), -1, 480, 3)
 
 
@@ -36,7 +36,7 @@ class Scattering(unittest.TestCase):
 
     def test_fire_and_lightning_shine_through(self):
         # The opening: a hand and wave crests between us and the light.
-        old, new = drawn("--plain", 75)[0].astype(float), drawn("--new", 75)[0].astype(float)
+        old, new = drawn("--plain", 75, pov="jack")[0].astype(float), drawn("--new", 75, pov="jack")[0].astype(float)
         change = (new - old)[95:204, 110:230].reshape(-1, 3)
         self.assertGreater(np.percentile(change[:, 0], 98), 6)
         self.assertGreater(change[:, 0].mean(), 1.5 * change[:, 2].mean())
