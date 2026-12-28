@@ -173,7 +173,7 @@ void Plate::addSkyline(Scene& streets)const{
     const World& built=town();
     streets.all.push_back(Instance::turned(built.city));
     streets.all.push_back(Instance::turned(built.spire,World::SPIRE));
-    sights().far(streets.all,built);sights().put(streets.all,c.t,c.now);
+    sights().far(streets.all,built);sights().put(streets.all,c.ride,c.now);
     if(dressCity)dressCity(streets);
 }
 
@@ -311,12 +311,12 @@ void Plate::skyline(const Scene* directed){
 // Marine snow with depth: near flakes are large, soft and quick.
 void Plate::snow(int count,float light){
     RNG r{9031u+97u*c.shot};
-    float drift=c.shot==4?120*c.u:c.shot==6?60*(c.t-36)/28.5f:60*c.u;
+    float drift=c.shot==4?120*c.u:c.shot==6?60*(c.now-36)/28.5f:60*c.u;
     for(int i=0;i<count;i++){
         float z=r(.35f,3.2f),x=r(-200,2200),y=r(-100,980),a=r(),b=r();
         float near=1/z;
         x+=-drift*near+14*sinf(c.now*(.3f+.5f*a)+i)*near;
-        y+=(c.local*9+8*sinf(c.now*(.25f+.4f*b)+i*2.1f))*near;
+        y+=((c.shot==6?c.now-36:c.local)*9+8*sinf(c.now*(.25f+.4f*b)+i*2.1f))*near;
         x=fract((x+200)/2400)*2400-200;y=fract((y+100)/1080)*1080-100;
         if(c.shot==6&&y<c.line+10)continue;
         float radius=near>1.9f?2.2f*near:.55f+.45f*near;

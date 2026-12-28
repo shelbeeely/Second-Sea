@@ -342,13 +342,13 @@ struct Sights : Letters {
         Instance n=Instance::turned(north,Rapture::NORTHERN);for(V* v:{&n.x,&n.y,&n.z})*v=*v*(1/Rapture::LARGE);all.push_back(n);
     }
     // The quarter, its names and the other bathysphere.
-    void put(vector<Instance>& all,float t,float now)const{
+    void put(vector<Instance>& all,float ride,float now)const{
         all.push_back(Instance::turned(quarter));all.push_back(Instance::turned(route));
         for(int k=0;k<4;k++){
             all.push_back(Instance::turned(word[k],SIGNS[k].at));
         }
-        if(t>50)all.push_back(round(t));
-        for(int k=0;k<2;k++)all.push_back(afar(k,t));
+        if(ride>30)all.push_back(round(ride));
+        for(int k=0;k<2;k++)all.push_back(afar(k,ride));
         for(size_t k=0;k<std::size(WEED);k++){
             const V o=WEED[k];Instance i=Instance::turned(weed,{o.x,Rapture::ground({o.x,o.y})-3,o.y},k*1.7f);const float a=.085f*sinf(now*.8f+k*1.9f)+.04f*sinf(now*1.7f+k),c=cosf(a),q=sinf(a);
             for(V* v:{&i.x,&i.y,&i.z})*v=V{v->x*c+v->y*q,v->y*c-v->x*q,v->z}*(1/o.z);
@@ -400,13 +400,13 @@ struct Sights : Letters {
         }
     }
     // It leaves its stop as ours comes down.
-    Instance round(float t)const{
-        const float x=FIRST+14+75*ramp(54,56,t);
+    Instance round(float ride)const{
+        const float x=FIRST+14+36*ramp(50,55,ride);
         Instance i;i.mesh=&world().pod;i.at=lane(x);i.z=norm(lane(x+1)-lane(x-1));i.x=norm(cross(V{0,1,0},i.z));i.y=cross(i.z,i.x);return i;
     }
     // And two far off among the towers, hardly more than their lamps.
-    static Instance afar(int k,float t){
-        const V o=k?V{430+13*(t-40),348+7*sinf(t*.31f),-716}:V{-470-12*(t-40),380+5*sinf(t*.27f+2),-620},z={k?1.f:-1.f,0,.10f};
+    static Instance afar(int k,float ride){
+        const V o=k?V{430+11*max(-20.f,ride),348+7*sinf(ride*.31f),-716}:V{-470-10*max(-20.f,ride),380+5*sinf(ride*.27f+2),-620},z={k?1.f:-1.f,0,.10f};
         Instance i;i.mesh=&world().pod;i.at=o;i.z=norm(z);i.x=norm(cross(V{0,1,0},i.z));i.y=cross(i.z,i.x);return i;
     }
     Sights(){

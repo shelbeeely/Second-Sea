@@ -15,7 +15,7 @@ void Plate::split(const Scene* directed){
     // The far one behind the rock and the bathysphere. The near one swims between them and the lens.
     auto pass=[&](bool near){if(!animalHit)for(int k=int(c.whales.size())-1;k>=0;k--)if((c.whales[k].among>0)==near)whale(c.whales[k]);};
     pass(false);drowned();pass(true);
-    shoal({1500-60*(c.t-52),c.line+330},74,90,81,V{.03f,.20f,.13f},-1);
+    shoal({1500-18*(c.ride-36),c.line+330},74,90,81,V{.03f,.20f,.13f},-1);
     hoist();
     snow(800,.75f);meniscus();
     if(c.t<37)rain();

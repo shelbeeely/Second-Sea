@@ -148,15 +148,15 @@ static void rounds(){
     float roof=1e9f,ball=1e9f,free=1e9f;const int N=38;
     #pragma omp parallel for schedule(dynamic,1) reduction(min:roof,ball,free)
     for(int k=0;k<N;k++){
-        const float t=55+k*.25f;const Instance i=sights().round(t);
+        const float t=48+k*.62f;const Instance i=sights().round(t);         // by the seconds of the ride, as `Cut::ride`
         // The tower close to the lens is built about its own foot and stands at SPIRE.
         for(const Mesh* m:{&town().city,&town().spire,&town().heights,&sights().quarter}){
             const V at=m==&town().spire?i.at-World::SPIRE:i.at;
             for(const Mesh::Face& q:m->face){if(fabsf(q.a.x-at.x)>160||fabsf(q.a.z-at.z)>160)continue;roof=min(roof,apart(at,q));}}
         // Between the stops nothing carries it: there is only water under it and round it.
         if(fabsf(i.at.x-(Sights::FIRST+Sights::LAST)/2)<420)for(const Mesh::Face& q:sights().route.face)free=min(free,apart(i.at,q));
-        for(int j=0;j<2;j++){const Instance a=Sights::afar(j,40+k);for(const Mesh* m:{&town().city,&town().heights,&sights().quarter})for(const Mesh::Face& q:m->face)if(fabsf(q.a.x-a.at.x)<90&&fabsf(q.a.z-a.at.z)<90)roof=min(roof,apart(a.at,q));}
-        const Cut c(min(COUNT-1,int(t*FPS)));if(c.shot==6)ball=min(ball,len(c.town.project(i.at)-c.view().project(Dive(c.t).at)));
+        for(int j=0;j<2;j++){const Instance a=Sights::afar(j,3.9f*k-71);for(const Mesh* m:{&town().city,&town().heights,&sights().quarter})for(const Mesh::Face& q:m->face)if(fabsf(q.a.x-a.at.x)<90&&fabsf(q.a.z-a.at.z)<90)roof=min(roof,apart(a.at,q));}
+        const Cut c(min(COUNT-1,int((40.5f+t/3.01f)*FPS)));if(c.shot==6)ball=min(ball,len(c.town.project(i.at)-c.view().project(Dive(c.t).at)));
     }
     printf("The second bathysphere is %.0f from anything of its own line in mid-water, passes %.0f from the nearest roof and %.0f px from the first.\n",free,roof,ball);
     assert(free>60&&roof>World::HULL*1.32f+4&&ball>60);

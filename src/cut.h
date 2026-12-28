@@ -36,6 +36,10 @@ struct Cut {
     // The time that really passes, for all that lives by itself: waves, clouds, rain, flakes, the lamp's
     // round and the lightning. It is `t`, unless the film dwells somewhere. `tick` counts its frames, `part` is what is left over.
     float now;int tick;float part;
+    // Seconds since the bathysphere came round the rock, for what swims and travels in the city. The story takes its
+    // 24 seconds of that at a very uneven pace, and by that clock an animal would hang in the water. Without the
+    // ride the story is taken evenly.
+    float ride;
     float skyX=0,skyY=0,horizon=560;
     P lamp={2000,0},sun={-400,0};
     float size=0,lens=1600,yaw=0,beam=0,turn=0,power=0,flash=0,answer=0,clear=0,rain=1;
@@ -71,6 +75,9 @@ struct Cut {
     // `passed` is the time that really passes, in seconds, where that is not the clock of the story.
     Cut(float f,int as=-1,float passed=-1):opens(as==1||(f>=marks[1]&&f<marks[2])),frame(int(f)+(opens?OPENS:0)),shot(0),beat(f/float(FPS)),clockFrame(f+(opens?OPENS:0)),t(clockFrame/float(FPS)),late(t-RIDE),now(passed<0?t:passed),tick(frame),part(clockFrame-frame){
         if(passed>=0){tick=int(now*FPS+.01f);part=now*FPS-tick;if(part<.01f)part=0;}
+        ride=passed<0?(t-40.5f)*3.01f:passed-107;
+        // The sign is hauled up as the bathysphere goes in, and then hangs there for as long as it takes to write under it.
+        if(passed>=0&&ride>64)late=38+ride-64;
 
         while(shot<6&&clockFrame>=marks[shot+1])shot++;
         if(opens)shot=6;
@@ -142,10 +149,10 @@ struct Cut {
             // comes up. The calf comes out from behind the mountain when she has gone, high up
             // among the towers. It dives through the searchlights, passes behind Olympus Heights and is
             // off into the haze over the abyss.
-            const float q=t-48,by=ss(0,11.5f,q),stroke=1.458f*(t-52.5f)-PI/2,on=t-54.6f,down=ss(1.5f,8.5f,on);
+            const float q=.254f*(ride-20.3f),by=ss(0,11.5f,q),stroke=.9f*ride-PI/2,on=.45f*(ride-47.9f),beat=2*ride,down=ss(1.5f,8.5f,on);
             whales.push_back({{-60+186*q+5*sinf(stroke),560-46*by-14*sinf(q*.42f+.3f)},452-14*by,-.05f+.05f*cosf(.62f*q),stroke,.55f,
                 -.14f+.28f*by,.34f-.52f*by,.44f-.62f*by,0,.10f,755,ss(62.4f,65.2f,t)});
-            whales.push_back({{600+42*on-1.3f*sq(max(0.f,-4-on))+.5f*max(0.f,on)*on+1.f*sq(max(0.f,on-6.4f))+1.4f*sinf(p*2.7f),449+34*down+6*sinf(on*.5f)},92-3*down,.12f-.06f*ss(5,10.5f,on)+.02f*sinf(.8f*on),p*2.7f+.9f,.9f,
+            whales.push_back({{600+42*on-1.3f*sq(max(0.f,-4-on))+.5f*max(0.f,on)*on+1.f*sq(max(0.f,on-6.4f))+1.4f*sinf(beat),449+34*down+6*sinf(on*.5f)},92-3*down,.12f-.06f*ss(5,10.5f,on)+.02f*sinf(.8f*on),beat+.9f,.9f,
                 .10f+.10f*sinf(on*.45f),.42f-.26f*down,.16f-.14f*down,0,.07f,-1010,ss(62.8f,65.6f,t)});
             day=.86f;wind=.62f*ss(61.f,55.f,t);
             // Before that it was a storm. The lens stands higher and closer to the tower, with the open sea on

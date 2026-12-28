@@ -4,6 +4,7 @@
 #include "facades.hpp"
 #include "entrance.hpp"
 #include "district.hpp"
+#include "tagline.h"
 
 namespace city {
 // Compose after all authored layers have been drawn, before the optical print.
@@ -272,7 +273,7 @@ struct Production {
             set.erase(std::remove_if(set.begin(), set.end(), [&](const ::Instance &i) { return i.mesh == &plate.beast; }), set.end());
             if (ride.contains("squid")) {
                 const auto &squid = ride.at("squid");
-                const float q = rideTime - squid.at("time").get<float>();
+                const float q = rideTime - (filmRide() && ride.contains("film") ? ride.at("film").at("squid") : squid.at("time")).get<float>();
                 if (::Sights::prowling(q)) {
                     const V at = vec(squid.at("at")) - Dive::CITY, off = vec(squid.value("off", squid.at("at"))) - Dive::CITY;
                     plate.beast = {};
@@ -417,6 +418,26 @@ struct Production {
                 int x = req.at("x"), y = req.at("y");
                 require(x >= 0 && x < frame.w && y >= 0 && y < frame.h, "outside image");
                 plate.addSkyline(extra);
+                if (req.contains("around")) {
+                    // How much room there is about each of these places, looking every way from it.
+                    // Three numbers for each: the way to the nearest thing.
+                    J room = J::array();
+                    for (const auto &place : req.at("around")) {
+                        const V o = vec(place);
+                        V least = V{0, 0, 1} * 1e9f;
+                        #pragma omp parallel for
+                        for (int k = 0; k < 600; k++) {
+                            const float up = 1 - (2 * k + 1) / 600.f, r = sqrtf(1 - up * up), a = k * 2.39996f;
+                            const V d{r * cosf(a), up, r * sinf(a)};
+                            Hit hit;
+                            if (!extra.nearest(o, d, hit)) continue;
+                            #pragma omp critical
+                            if (hit.t < length(least)) least = d * hit.t;
+                        }
+                        room.push_back(xyz(least));
+                    }
+                    return {{"room", room}};
+                }
                 V ray = view.ray((x + .5f) * plate.px, (y + .5f) * plate.px);
                 Hit hit;
                 if (!extra.nearest(view.eye, ray, hit))
@@ -451,6 +472,14 @@ struct Production {
                 }
         }
         crop.apply(plate);
+        // Not before the whole sign is out of the water and hangs still. They go with the cut into the lift.
+        if (filmRide() && ride.contains("tagline")) {
+            const auto &line = ride.at("tagline");
+            const float t = req.value("time", 0.f);
+            static const ::Tagline words("shots/tagline.bin");
+            plate.tagline(words, (t - line.at("begins").get<float>()) * line.at("speed").get<float>(), ss(line.at("gone"), line.at("runs"), t),
+                          {line.at("middle")[0].get<float>(), line.at("middle")[1].get<float>()}, line.at("wide"));
+        }
         plate.print(frame.image.data());
         return {{"renderer", "production"},
                 {"mode", mode},

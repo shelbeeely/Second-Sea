@@ -275,6 +275,76 @@ struct Shot {
         }
         return Camera(cam.json());
     }
+    // The bathysphere as the film sees it. The passenger's view stops to look at things, turns its head and
+    // backs away from them, and goes where no tower is in the way of the lens. From outside that is a craft that
+    // hangs in the water and swims astern. So the film has a route of its own between the lock and the
+    // station, at one even pace, and there the craft looks where it is going.
+    static constexpr int STEPS=2*FPS;                      // so many poses a second
+    vector<V> way, bow;                                     // where it is, and where it is headed
+    void chart() {
+        const J &film=production.ride.at("film");
+        const double end=scene.at("keys").back().at("time"), leaves=film.at("leaves"), arrives=film.at("arrives");
+        const int n=int(ceil((end+lead)*STEPS))+1, off=int((leaves+lead)*STEPS), on=int((arrives+lead)*STEPS);
+        require(0<off && off<on && on<n,"invalid film route");
+        way.resize(n);
+        bow.resize(n);
+        for (int i=0;i<n;i++) {
+            const Camera c=sample(std::min(double(i)/STEPS-lead,end));
+            way[i]=c.eye;
+            bow[i]=norm(c.target-c.eye);
+        }
+        // Through the points of the route, and on both sides of it along the way it has anyway.
+        vector<V> mark{way[off-STEPS],way[off]};
+        for (auto &p : film.at("route")) mark.push_back(vec(p));
+        mark.insert(mark.end(),{way[on],way[on+STEPS]});
+        vector<V> line;
+        vector<double> run;
+        for (size_t k=1;k+2<mark.size();k++)
+            for (int j=0;j<32;j++) {
+                const V &a=mark[k-1], &b=mark[k], &c=mark[k+1], &d=mark[k+2];
+                const float u=j/32.f;
+                line.push_back((b*2+(c-a)*u+(a*2-b*5+c*4-d)*(u*u)+(b*3-a-c*3+d)*(u*u*u))*.5f);
+                run.push_back(run.empty() ? 0 : run.back()+length(line.back()-line[line.size()-2]));
+            }
+        // It starts and ends at the speed it has there, and takes the same pace all the way between.
+        const double first=length(way[off]-way[off-1]), last=length(way[on+1]-way[on]);
+        const int m=on-off, ease=3*STEPS;
+        vector<double> gone(m+1), share(m+1);
+        double fixed=0, open=0;
+        for (int i=1;i<=m;i++) {
+            const double a=1-ss(0,ease,i), b=1-ss(0,ease,m-i);
+            gone[i]=first*a+last*b;
+            share[i]=1-a-b;
+            fixed+=gone[i];
+            open+=share[i];
+        }
+        const double pace=(run.back()-fixed)/open;
+        double s=0;
+        for (int i=1,k=1;i<m;i++) {
+            s+=gone[i]+pace*share[i];
+            while (k+1<int(run.size()) && run[k]<s) k++;
+            way[off+i]=mix(line[k-1],line[k],float(std::clamp((s-run[k-1])/std::max(1e-9,run[k]-run[k-1]),0.,1.)));
+        }
+        // It looks along its way, a little ahead, and its nose dips and lifts by half as much as the way does.
+        const auto told=bow;
+        for (int i=0;i<n;i++) {
+            const V d=way[std::min(i+STEPS,n-1)]-way[std::max(i-STEPS/2,0)];
+            const float sure=ss(3,14,length(d))*ss(off-22*STEPS,off-16*STEPS,i)*ss(on+6*STEPS,on,i);
+            if (sure>0) bow[i]=norm(mix(told[i],norm(V{d.x,d.y*.5f,d.z}),sure));
+        }
+    }
+    Camera craft(double time) {
+        if (way.empty()) chart();
+        const double end=scene.at("keys").back().at("time"), x=(time+lead)*STEPS;
+        Camera c=sample(time);
+        if (time>=end) return c;
+        const int i=std::clamp(int(x),0,int(way.size())-2);
+        const float u=x-i;
+        c.eye=mix(way[i],way[i+1],u);
+        c.target=c.eye+norm(mix(bow[i],bow[i+1],u))*100;
+        c.roll=0;
+        return c;
+    }
     bool exterior(Camera &cam, double time) const {
         if (!production.riding() || !production.ride.contains("exteriors")) return false;
         for (const auto &cut : production.ride.at("exteriors")) {
@@ -292,7 +362,7 @@ struct Shot {
     J execute(const J &req, bool live = false) {
         string op = req.at("op");
         Camera cam = req.contains("camera") ? Camera(req.at("camera")) : sample(req.value("time", 0.));
-        const Camera vehicle = production.riding() ? sample(req.value("time", 0.)) : cam;
+        const Camera vehicle = !production.riding() ? cam : production.filmRide() && production.ride.contains("film") ? craft(req.value("time", 0.)) : sample(req.value("time", 0.));
         double seconds=req.value("time",0.);
         bool lift=ascent.active(seconds);
         if(lift && production.filmRide() && !req.contains("camera")){

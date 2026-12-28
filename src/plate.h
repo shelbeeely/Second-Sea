@@ -254,6 +254,7 @@ struct Plate : Canvas {
     void shoal(P at,float size,int count,uint32_t seed,V tint,float heading);
     void meniscus();
     float lap(float x)const;       // lens waterline in the split shot
+    void tagline(const struct Tagline& words,float q,float left,P middle,float wide);     // the words under it, tagline.h
     void hoist();                  // the sign, and the water coming off it
     void focus(P at,float sharp,float soft,float blur);
     void print(unsigned char* buf);
