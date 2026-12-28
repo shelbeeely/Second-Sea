@@ -2,12 +2,12 @@
 #include "abyss.h"
 #include "cetacean.h"
 #include "title.h"
-#include "lighthouse.h"
+#include "wreck.h"
 #include "sky.h"
 #include "sea.h"
 #include "weather.h"
 // The wide shot, layer by layer: the open sea with the lighthouse, and under it the second sea.
-void Plate::scene(){sky();mirror();shaft(false);water();lighthouse();}
+void Plate::scene(){sky();mirror();shaft(false);water();wreck();lighthouse();}
 // The second sea, in depth order.
 void Plate::split(const Scene* directed){
     scene();birds();spray();shaft(true);glare();

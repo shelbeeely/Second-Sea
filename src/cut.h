@@ -154,7 +154,7 @@ struct Cut {
                 -.14f+.28f*by,.34f-.52f*by,.44f-.62f*by,0,.10f,755,ss(62.4f,65.2f,t)});
             whales.push_back({{600+42*on-1.3f*sq(max(0.f,-4-on))+.5f*max(0.f,on)*on+1.f*sq(max(0.f,on-6.4f))+1.4f*sinf(beat),449+34*down+6*sinf(on*.5f)},92-3*down,.12f-.06f*ss(5,10.5f,on)+.02f*sinf(.8f*on),beat+.9f,.9f,
                 .10f+.10f*sinf(on*.45f),.42f-.26f*down,.16f-.14f*down,0,.07f,-1010,ss(62.8f,65.6f,t)});
-            day=.86f;wind=.62f*ss(61.f,55.f,t);
+            day=0;wind=.62f*ss(61.f,55.f,t);
             // Before that it was a storm. The lens stands higher and closer to the tower, with the open sea on
             // its left, and drifts over to where it will go down. The storm goes off while it does.
             if(t<37){

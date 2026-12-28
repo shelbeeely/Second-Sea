@@ -238,6 +238,7 @@ struct Plate : Canvas {
     void span(int k,P& top,P& foot)const;
     void channel(int k);          // see bolt.h
     void hits();
+    void wreck();                  // what burns on the water: wreck.h
     void mirror();
     void lighthouse();
     void drowned();
