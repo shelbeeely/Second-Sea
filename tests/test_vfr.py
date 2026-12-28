@@ -9,15 +9,15 @@ from director.vfr import Schedule, load
 
 class VariableRate(unittest.TestCase):
     def test_every_partition(self):
-        for cut, frames, offset in (("extended", 3775, -1092), ("bathysphere", 3775, -1092)):
-            schedule = load(cut, frames)
-            durations = [b-a for a,b in zip(schedule.ticks, schedule.ticks[1:]+[schedule.end])]
-            self.assertEqual(set(durations), {1, 2, 5})
-            self.assertEqual(sum(durations), frames*5)
-            for a in range(frames):
-                cmd = schedule.raw("shot", offset, a, a+1, 160)
-                self.assertEqual(cmd[3], schedule.ticks[schedule.index(a)] + offset*5)
-                self.assertEqual(cmd[4]-cmd[3], sum(durations[schedule.index(a):schedule.index(a+1)]))
+        frames, offset = 4279, -1596
+        schedule = load(frames)
+        durations = [b-a for a,b in zip(schedule.ticks, schedule.ticks[1:]+[schedule.end])]
+        self.assertEqual(set(durations), {1, 2, 5})
+        self.assertEqual(sum(durations), frames*5)
+        for a in range(frames):
+            cmd = schedule.raw("shot", offset, a, a+1, 160)
+            self.assertEqual(cmd[3], schedule.ticks[schedule.index(a)] + offset*5)
+            self.assertEqual(cmd[4]-cmd[3], sum(durations[schedule.index(a):schedule.index(a+1)]))
 
     def test_bad_cues(self):
         for start, fps in [(0, 60), (-1, 60), (.01, 24), (.125, 30), (1, 24), (.05, 60)]:

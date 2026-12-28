@@ -16,9 +16,9 @@ BUILD = Path("build")
 CACHE = BUILD / "cache"
 RENDERER = BUILD / "renderer"
 RIDE = 21                        # seconds the bathysphere is given on its way down, as in src/core.h
-DRAW = 6                         # and seconds the last move is drawn out by
 # From which frame of the clock each piece of the film runs, and for how long, as in src/core.h.
-EDIT = ((252, 108), (540, 144), (144, 108), (720, (21+RIDE+DRAW)*24))
+EDIT = ((252, 108), (540, 144), (144, 108), (720, 324+RIDE*24))
+# The story at its own pace. The film dwells on the way down it: see director/delivery.py.
 FPS, FRAMES = 24, sum(count for _, count in EDIT)
 # The film does not say this on screen, so every copy carries it. The same words
 # open DISCLAIMER.md and the README.
@@ -27,7 +27,8 @@ DISCLAIMER = ("The Second Sea is an unofficial, non-profit fan work. It is not a
 # The one thing in the picture made by somebody else (src/colossus.h). Its license asks for this.
 CREDIT = ('Statue in the city: "BioShock statue" by JlJ, cults3d.com/en/3d-model/gadget/bioshock-statue, '
           "CC BY 4.0 (creativecommons.org/licenses/by/4.0), changed.")
-SWELL = 1656                     # frames of the clock with open sea in them; by then the glass has closed over it
+HELD = 66.5                      # seconds of sound for the wait at the lighthouse, before frame 612 of the story
+SWELL = 1656                     # frames of the clock with open sea in them. `Plate::swell` goes round in the last thousand
 BLENDER = os.environ.get("BLENDER", "blender")
 JOBS = max(1, int(os.environ.get("JOBS", os.cpu_count() or 1)))
 os.environ.update(OMP_NUM_THREADS=str(JOBS), OPENBLAS_NUM_THREADS="1")
@@ -107,8 +108,7 @@ def bake():
 COST = ((0, .8), (20, .85), (90, 1.75), (107, 1.6), (108, .9), (233, 1.1), (234, 4.9), (251, 4.6), (252, 3.7),
         (280, 2.7), (300, 1.75), (340, .85), (359, .6), (360, 1.2), (440, 1), (480, .8), (504, .9),
         (562, 2.4), (586, 2.8), (670, 2.4), (810, 3.1), (930, 3.2), (970, 2.6), (1020, 2.5), (1090, 2.7),
-        (1187, 3.3), (1188, 10), (1204, 10), (1240, 15.5), (1256, 20), (1288, 19), (1324, 14), (1390, 13.5),
-        (1430, 6), (1511, 6))
+        (1187, 3.3))
 
 
 def checked_index(value):
@@ -120,12 +120,12 @@ def checked_index(value):
 
 def describe(n):
     state = json.loads(sp.check_output([RENDERER, "--inspect", str(n)]))
-    start = n * 48000 // FPS
+    start = round((n/FPS + (HELD if n >= 612 else 0)) * 48000)
     state["audio_samples"] = [start, start + 48000 // FPS]
     cues = BUILD / "score.json"
     if cues.exists():
         state["active_events"] = [e for e in json.loads(cues.read_text())
-                                  if e["start"] < (n+1)/FPS and e["end"] > n/FPS]
+                                  if e["start"] < start/48000 + 1/FPS and e["end"] > start/48000]
     # The timeline is authored once, in C++. This lookup only points to
     # functions and data that explain how to review a particular output frame.
     solid = ["src/model.h", "src/trace.h", "src/solid.h"]
@@ -135,8 +135,7 @@ def describe(n):
         "The call": [*tower, "src/weather.h"],
         "Undertow": ["src/abyss.h", *whale],
         "Iris": [*whale, "src/abyss.h"],
-        "The second sea": [*tower, *city, *whale, "src/dive.h", "src/sights.h", "src/sea.h", "src/title.h", "src/sign.h"],
-        "The bottle": ["src/bottle.h", *tower, *city, *whale, "src/dive.h", "src/sights.h", "src/title.h", "src/sign.h"]
+        "The second sea": [*tower, *city, *whale, "src/dive.h", "src/sights.h", "src/sea.h", "src/descent.h", "src/title.h", "src/sign.h"]
     }
     state["sources"] = ["src/cut.h", "src/main.cpp", "src/sky.h", "src/volume.h",
                         "physics.py", "src/optics.h", "score.py", *maps[state["shot"]]]
@@ -174,34 +173,7 @@ def ride_edit(config):
     return start, length
 
 
-def score_graph(first, end, edit=None):
-    """Conform the score once before trimming so partial exports stay in sync."""
-    prefix = "[1:a]"
-    if edit:
-        start, length = edit
-        tempo = (1188 - start) / length
-        filters = []
-        while tempo < .5:
-            filters.append("atempo=0.5")
-            tempo *= 2
-        while tempo > 2:
-            filters.append("atempo=2")
-            tempo /= 2
-        filters.append(f"atempo={tempo:.12f}")
-        a, b, n = start * 2000, 1188 * 2000, length * 2000
-        fade = min(480, n // 2)
-        prefix = (
-            "[1:a]asplit=3[open][ride][tail];"
-            f"[open]atrim=end_sample={a},afade=t=out:ss={a-fade}:ns={fade}[pre];"
-            f"[ride]atrim=start_sample={a}:end_sample={b},asetpts=PTS-STARTPTS,"
-            f"{','.join(filters)},apad=whole_len={n},atrim=end_sample={n},asetpts=N/SR/TB,"
-            f"afade=t=in:ns={fade},afade=t=out:ss={n-fade}:ns={fade}[mid];"
-            f"[tail]atrim=start_sample={b},asetpts=PTS-STARTPTS,afade=t=in:ns={fade}[post];"
-            "[pre][mid][post]concat=n=3:v=0:a=1[extended];[extended]")
-    return prefix + f"atrim=start_sample={first*2000}:end_sample={end*2000},asetpts=PTS-STARTPTS[a]"
-
-
-def render(first, end, width, internal, out, still=False, pixel=False, shot=None, edit=None, score=None, input_fps=FPS, timing=None, shot_offset=0):
+def render(first, end, width, internal, out, still=False, pixel=False, shot=None, score=None, input_fps=FPS, timing=None, shot_offset=0):
     """Write directly to the encoder. Never stage a sequence of input images."""
     out.parent.mkdir(parents=True, exist_ok=True)
     height = round(width * 1080 / 2424) if pixel else width * 816 // 1920
@@ -219,7 +191,7 @@ def render(first, end, width, internal, out, still=False, pixel=False, shot=None
         rate = 14*(width/1920)**1.7
         graph = (f"[0:v]{resize},split=2[scene][checks];"
                  "[scene]scale=in_range=pc:out_range=tv:out_color_matrix=bt709,format=yuv420p[film];"
-                 + score_graph(first, end, edit))
+                 + f"[1:a]atrim=start_sample={first*2000}:end_sample={end*2000},asetpts=PTS-STARTPTS[a]")
         command += ["-i", str(score or BUILD/"score.wav"), "-filter_complex_threads", "2",
                     "-filter_complex", graph, "-map", "[film]", "-map", "[a]",
                     *(timing.mux_args() + ["-fps_mode:v", "passthrough"] if timing else []),
@@ -251,7 +223,7 @@ def cli():
     inspect.add_argument("frame", type=checked_index)
     for mode in ("movie", "frame"):
         job = sub.add_parser(mode)
-        job.add_argument("--shot", type=Path, help="Use a production director JSON with absolute film frames")
+        job.add_argument("--shot", type=Path, help="Draw another shot than the film: a production director JSON, by absolute frames of the story")
         job.add_argument("--width", type=width_arg, default=1920, help="Output width")
         job.add_argument("--internal", type=width_arg, help="Supersampling width. Defaults to 2560 at 1920")
         job.add_argument("-o", "--output", type=Path)
@@ -275,13 +247,15 @@ def cli():
     still = args.command == "frame"
     config = json.loads(args.shot.read_text()) if args.shot else {}
     edit = ride_edit(config)
-    limit = sum(edit) + FRAMES - 1188 if edit else FRAMES
+    limit = sum(edit) if edit else FRAMES
     journey = None
-    if edit and "boarding" in config["production"]["ride"]:
+    if args.shot is None:
         from director.delivery import Cut
-        view = config["production"]["ride"]["view"]
-        journey = Cut("extended" if view == "film" else "bathysphere", args.shot)
+        run("make", "-s", "director")
+        journey = Cut()
         limit = journey.frames
+        if args.shape != "cinema":
+            parser.error("The Pixel shape comes from `python3 deliver.py pixel24`")
     first, end = (args.frame, args.frame+1) if still else (args.start, limit if args.end is None else args.end)
     if not 0 <= first < end <= limit:
         parser.error(f"Choose a valid frame range up to {limit} exclusive")
@@ -295,17 +269,17 @@ def cli():
         origin = production.get("start", 0)
         if production["mode"] == "match" and end > 360:
             parser.error("match supports frames 0 through 359")
-        if not edit and (first < origin or (production["mode"] == "city" and (first < 360 or (end > 1188 and not production.get("composite"))))):
+        if not edit and (first < origin or (production["mode"] == "city" and (first < 360 or end > 1188))):
             parser.error("choose valid production frames (isolated city supports 360 through 1187)")
         run("make", "-s", "director")
     bake()
     if journey:
         if not still:
             journey.conform(speakers_only=True)
-        render(first, end, args.width, scale, out, still, shot=args.shot,
+        render(first, end, args.width, scale, out, still, shot=journey.shot,
                score=journey.audio/"score.wav", shot_offset=journey.offset)
     else:
-        render(first, end, args.width, scale, out, still, args.shape == "pixel", args.shot, edit)
+        render(first, end, args.width, scale, out, still, args.shape == "pixel", args.shot)
 
 
 if __name__ == "__main__":

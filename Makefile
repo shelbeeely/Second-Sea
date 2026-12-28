@@ -19,7 +19,7 @@ preview:
 	python3 film.py movie --width 960 -o build/preview.mp4
 
 # The parts do not depend on each other: `make -j4 test` runs them side by side.
-CHECKS = mounts glow blocking lighthouse lanes sign descent bottle storm scatter
+CHECKS = mounts glow blocking lighthouse lanes sign descent storm scatter
 .PHONY: unit $(CHECKS:%=check-%)
 test: unit $(CHECKS:%=check-%)
 
@@ -54,9 +54,7 @@ test-director: director
 test-director-film: director bake
 	python3 director/check_film.py
 
-# The original film camera observes the gameplay-timed vehicle.
 TRAILER_WIDTH ?= 1920
 .PHONY: trailer
-trailer: director
-	python3 director/trailer.py
-	python3 film.py movie --shot build/trailer.json --width $(TRAILER_WIDTH) -o build/Second-Sea-Trailer.mp4
+trailer:
+	python3 film.py movie --width $(TRAILER_WIDTH) -o build/The-Second-Sea.mp4

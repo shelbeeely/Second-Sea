@@ -1,52 +1,47 @@
-"""Map delivery frame numbers to the director and conform the original baked mixes."""
+"""The film from its first frame to its last: which frames the director draws, and the sound cut to fit."""
 import json
-from pathlib import Path
 import film
+from director.trailer import trailer
 
 
 class Cut:
-    def __init__(self, name, shot=None):
-        if name not in ("extended", "bathysphere"):
-            raise ValueError(f"Unknown film cut {name}")
-        self.name = name
-        self.shot = shot or Path("build/trailer.json" if name == "extended" else "shots/arrival.json")
+    """There is one film. It opens on the story's first 21 seconds (src/core.h). The storm sea then runs on into the
+    wait at the lighthouse, the ride and the lift, as shots/arrival.json has them, without a cut."""
+    def __init__(self):
+        self.shot = trailer()
         config = json.loads(self.shot.read_text())
-        self.edit = start, length = film.ride_edit(config)
-        passenger = name == "bathysphere"
-        if config["production"]["ride"]["view"] != ("passenger" if passenger else "film"):
-            raise ValueError("Wrong camera for cut")
-        self.boarding = config["production"]["ride"]["boarding"]["duration"] * film.FPS
-        self.offset = start - self.boarding
-        self.ascent = config["production"]["ride"].get("ascent", {}).get("seconds", 0) * film.FPS
-        self.frames = self.boarding + length + self.ascent
-        self.audio = film.BUILD / name
+        ride = config["production"]["ride"]
+        self.start, self.ride = film.ride_edit(config)
+        self.opening = ride["boarding"]["wideStart"]
+        self.boarding = ride["boarding"]["duration"] * film.FPS
+        self.ascent = ride["ascent"]["seconds"] * film.FPS
+        self.offset = self.start - self.boarding - self.opening          # what the director calls the first frame
+        self.departs = self.opening + self.boarding                      # the bathysphere is on its way
+        self.frames = self.departs + self.ride + self.ascent
+        self.audio = film.BUILD / "film"
 
     def raw(self, first, end, width):
         if not 0 <= first < end <= self.frames:
-            raise ValueError("Outside cut")
+            raise ValueError("Outside the film")
         return ["build/director", self.shot, "raw", first+self.offset, end+self.offset, width]
 
     def conform(self, *, speakers_only=False):
-        self.audio.mkdir(exist_ok=True)
-        first = self.offset + self.boarding
-        graph = film.score_graph(first, first+self.edit[1], self.edit).replace("[1:a]", "[0:a]")
-        if self.boarding:
-            # Loop the low-frequency opening bed under the enclosed section.
-            # Leave the exterior mix and its sample-accurate splice intact.
-            n = self.boarding * 2000
-            graph = ("[0:a]asplit[bed][music];"
-                     f"[bed]atrim=end_sample=960000,lowpass=f=115,volume=0.45,"
-                     f"aloop=loop=-1:size=960000,atrim=end_sample={n},asetpts=N/SR/TB,"
-                     f"afade=t=in:ns=24000,afade=t=out:ss={n-48000}:ns=48000[intro];"
-                     + graph.replace("[0:a]", "[music]").replace("[a]", "[city]")
-                     + ";[intro][city]concat=n=2:v=0:a=1[a]")
-        if self.ascent:
-            # Append station ambience without stretching any existing cue.
-            n = self.ascent * 2000
-            graph = ("[0:a]asplit[main][lift];" + graph.replace("[0:a]", "[main]").replace("[a]", "[rideout]")
-                     + f";[lift]lowpass=f=210,volume=0.4,apad=whole_len={n},atrim=end_sample={n},"
-                     f"afade=t=in:ns=24000,afade=t=out:ss={n-48000}:ns=48000[station];"
-                     "[rideout][station]concat=n=2:v=0:a=1[a]")
+        """The score fits the picture as it is, but for the way down: that takes 24 seconds in it, and is drawn out."""
+        self.audio.mkdir(parents=True, exist_ok=True)
+        told = film.FRAMES - self.start
+        a, b = self.departs*2000, (self.departs+told)*2000
+        long, over = self.ride*2000, 2400                                # the pieces overlap by a twentieth of a second
+        tempo, steps = told/self.ride, []
+        while tempo < .5:
+            steps.append("atempo=0.5")
+            tempo *= 2
+        steps.append(f"atempo={tempo:.12f}")
+        graph = ("[0:a]asplit=3[x][y][z];"
+                 f"[x]atrim=end_sample={a+over}[open];"
+                 f"[y]atrim=start_sample={a}:end_sample={b+over},asetpts=PTS-STARTPTS,{','.join(steps)},"
+                 f"apad=whole_len={long+over},atrim=end_sample={long+over},asetpts=N/SR/TB[down];"
+                 f"[z]atrim=start_sample={b}:end_sample={b+self.ascent*2000},asetpts=PTS-STARTPTS[lift];"
+                 f"[open][down]acrossfade=ns={over}:c1=tri:c2=tri[most];[most][lift]acrossfade=ns={over}:c1=tri:c2=tri[a]")
         for name in (("score.wav",) if speakers_only else ("score.wav", "surround.wav")):
             film.run("ffmpeg", "-nostdin", "-v", "error", "-y", "-i", film.BUILD/name,
                      "-filter_complex", graph, "-map", "[a]", "-c:a", "pcm_s24le", self.audio/name)

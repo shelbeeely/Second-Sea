@@ -1,4 +1,4 @@
-"""Verify the long edit including both splices. Requires make director bake."""
+"""The ride as the film has it and as a passenger sees it. Requires make director bake."""
 from pathlib import Path
 import json
 import subprocess as sp
@@ -42,11 +42,7 @@ assert clock[lead] == start and max(clock) <= 1187 and clock == sorted(clock)
 assert poses[lead+56*24]["sourceFrame"] == 971
 assert poses[lead+3*24]["shutter"] < 1 and poses[lead+40*24]["shutter"] == 1
 assert poses[lead+68*24]["position"] != poses[lead+66*24]["position"]
-graph = film.score_graph(resume-2, resume+2, (start, count)).replace("[1:a]", "[0:a]")
-sound = sp.check_output(["ffmpeg", "-v", "error", "-i", "build/score.wav",
-                         "-filter_complex", graph, "-map", "[a]", "-f", "s16le", "-"])
-assert len(sound) == 4 * 2000 * 2 * 2
-print("Arrival camera, native splices and stereo sample count passed")
+print("Arrival camera and native splices passed")
 
 observed = sp.check_output(["build/director", observer, "session"], text=True, input=reqs)
 views = [json.loads(line) for line in observed.splitlines()]

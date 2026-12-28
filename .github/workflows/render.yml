@@ -1,5 +1,5 @@
 name: Render film
-run-name: The Second Sea · ${{ inputs.cut || 'extended' }} · ${{ inputs.quality || (github.event_name == 'pull_request' && 'proofs' || startsWith(github.event.head_commit.message, '[pixel24]') && 'pixel24' || startsWith(github.event.head_commit.message, '[pixel60]') && 'pixel60' || startsWith(github.event.head_commit.message, '[pixelvfr]') && 'pixelvfr' || 'fast') }}
+run-name: The Second Sea · ${{ inputs.quality || (github.event_name == 'pull_request' && 'proofs' || startsWith(github.event.head_commit.message, '[pixel24]') && 'pixel24' || startsWith(github.event.head_commit.message, '[pixel60]') && 'pixel60' || startsWith(github.event.head_commit.message, '[pixelvfr]') && 'pixelvfr' || 'fast') }}
 on:
   push:
     branches: [main]
@@ -8,12 +8,6 @@ on:
     paths-ignore: ['**.md', 'review/**']
   workflow_dispatch:
     inputs:
-      cut:
-        description: Extended wide trailer or bathysphere passenger descent
-        type: choice
-        options: [extended, bathysphere]
-        default: extended
-        required: true
       quality:
         description: fast is 720p, master 1080p, uhd 4K; Pixel presets make native HDR phone editions
         type: choice
@@ -29,12 +23,11 @@ permissions:
   contents: read
 
 concurrency:
-  group: second-sea-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}-${{ inputs.cut || 'extended' }}-${{ inputs.quality || (github.event_name == 'pull_request' && 'proofs' || startsWith(github.event.head_commit.message, '[pixel24]') && 'pixel24' || startsWith(github.event.head_commit.message, '[pixel60]') && 'pixel60' || startsWith(github.event.head_commit.message, '[pixelvfr]') && 'pixelvfr' || 'fast') }}
+  group: second-sea-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}-${{ inputs.quality || (github.event_name == 'pull_request' && 'proofs' || startsWith(github.event.head_commit.message, '[pixel24]') && 'pixel24' || startsWith(github.event.head_commit.message, '[pixel60]') && 'pixel60' || startsWith(github.event.head_commit.message, '[pixelvfr]') && 'pixelvfr' || 'fast') }}
   cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
 
 env:
   DEBIAN_FRONTEND: noninteractive
-  SECOND_SEA_CUT: ${{ inputs.cut || 'extended' }}
   QUALITY: ${{ inputs.quality || (github.event_name == 'pull_request' && 'proofs' || startsWith(github.event.head_commit.message, '[pixel24]') && 'pixel24' || startsWith(github.event.head_commit.message, '[pixel60]') && 'pixel60' || startsWith(github.event.head_commit.message, '[pixelvfr]') && 'pixelvfr' || 'fast') }}
   PYTHONUNBUFFERED: '1'
 

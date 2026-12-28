@@ -9,7 +9,7 @@ how how the two are mixed while the line divides the frame.
 
 The film is mixed twice from the same sounds: in stereo, and for five speakers and
 a subwoofer (`SEATS`). The second is no stereo spread out. Every sound is given its
-own place in the room, and the sea is all around until the bottle closes over it.
+own place in the room, and the sea is all around.
 """
 from pathlib import Path
 import argparse
@@ -21,11 +21,14 @@ from scipy.io import wavfile
 
 SR = 48000
 RIDE = 21                        # seconds of the bathysphere's way down, as in src/core.h
-DRAW = 6                         # and by how many the last move is drawn out
-END = RIDE + DRAW                # what the last notes are late by
 # From which second of the clock each piece of the film runs, and for how long, as in src/core.h:
-# the whale, her eye, the lamp, and from the storm on all the rest.
-EDIT = [(10.5, 4.5), (22.5, 6), (6, 4.5), (30, 21 + END)]
+# the whale, her eye, the lamp, and from the storm on all the rest. But the lens waits at the lighthouse
+# for a good minute before the bathysphere is on its way (shots/arrival.json), and stays for the lift at the end. What
+# is heard while it waits has a stretch of the clock to itself, from `HOLD` on. director/delivery.py then
+# draws out the way down, from 40.5 to 64.5, to the length of the ride.
+WAIT, HOLD, BRAKE = 66.5, 200, 1.25
+LIFT = 14
+EDIT = [(10.5, 4.5), (22.5, 6), (6, 4.5), (30, 10.5), (HOLD, WAIT), (40.5, 24 + LIFT)]
 DURATION = sum(length for _, length in EDIT)
 N = round(SR * DURATION)
 TAU = 2 * np.pi
@@ -37,13 +40,13 @@ SEATS = ("L", "R", "C", "LFE", "Ls", "Rs")
 ROOM = {
     "Thunder": (.75, .2), "Ice": (.4, .4), "Buoy bell": (.15, .3), "Bubbles": (.6, .1), "Mother": (.7, .2), "Mother sings the signal": (.45, .5), "Calf": (.7, .1),
     "Heartbeat": (.35, .6), "Swell": (.55, .2), "Strings awake": (.7, .1), "Arm on the window": (.5, .2), "Crabs": (.2, .3),
-    "City lights": (.55, .1), "The wave": (.6, .1), "Water off the sign": (.4, .3), "Sign dripping": (.35, .2), "Glass closing": (.3, .2),
-    "The glass closes": (.5, .2), "Solo cello": (.05, .6), "Solo viola": (.05, .6), "Violin alone": (.05, .7),
+    "City lights": (.55, .1), "The wave": (.6, .1), "Water off the sign": (.4, .3), "Sign dripping": (.35, .2),
+    "Solo cello": (.05, .6), "Solo viola": (.05, .6), "Violin alone": (.05, .7),
     "Bathysphere pressure motor": (.1, .6), "Depth plate": (0, .6), "Depth plate bell": (0, .6), "Neon": (0, .4), "Arches": (.1, .6),
     "Title bell": (.15, .5), "Mother outside": (0, .5),
 }
 # What shakes the floor as well, and how hard. A receiver plays the subwoofer 10 dB louder.
-FLOOR = {"Thunder": .4, "Ice": .3, "Heartbeat": .35, "Downbeat": .4, "Mother": .25, "Mother sings the signal": .15, "Station": .3,
+FLOOR = {"Thunder": .4, "Ice": .3, "Heartbeat": .35, "Downbeat": .4, "Mother": .25, "Mother sings the signal": .15, "Station": .3, "Lift": .3,
          "Arm on the window": .3, "Sign hauled up": .25}
 BEAT = .75                       # 80 bpm; one beat is eighteen frames
 LOUDNESS = -16.0                 # integrated target, LUFS
@@ -53,9 +56,7 @@ LOUDNESS = -16.0                 # integrated target, LUFS
 CALL = [(6.75, 69), (7.5, 74), (9, 76)]
 REPLY = [(24, 57), (24.75, 62), (26.25, 64)]
 RETURN = [(37.5, 69), (38.25, 74), (39.75, 76)]
-# Once more at the very end, as silent: the lamp in the bottle.
-KEPT = [(46.5 + END, 69), (47.25 + END, 74), (48.75 + END, 76)]
-# The storm, in seconds of the clock: when a strike is seen, how bright, and when it is
+# The storm, by the time that really passes (`passing`): when a strike is seen, how bright, and when it is
 # heard. `STORM` in src/storm.h has the same strikes. The nearest is the fourth. The first
 # is seen after it, far out, as the storm moves off.
 KNOCK = 38.8                        # ice against the lighthouse
@@ -83,6 +84,15 @@ CHORDS = [
     (36, 38, (45, 53, 57, 64), .54),             # the sun is out, and only the light is left
     (38.25, 34, (41, 50, 57, 62), .54),
     (39.75, 31, (43, 50, 58, 65), .52),
+    (HOLD + .75, 38, (45, 50, 57), .24),         # the long wait: a chord every ten beats, no pulse under it,
+    (HOLD + 8.25, 34, (41, 50, 57), .20),        # and nothing that would say how long it will take
+    (HOLD + 15.75, 31, (43, 50, 58), .22),
+    (HOLD + 23.25, 33, (45, 52, 57), .20),
+    (HOLD + 30.75, 38, (45, 52, 53), .20),
+    (HOLD + 38.25, 36, (43, 52, 55), .22),
+    (HOLD + 45.75, 34, (41, 50, 57), .24),
+    (HOLD + 53.25, 31, (43, 50, 58), .27),
+    (HOLD + 60.75, 33, (45, 52, 55, 62), .30),
     (41.25, 38, (45, 50, 53), .15),              # off down the line. The bass goes down with it, half
     (43.5, 37, (45, 52, 55), .15),               # a step to a bar, and there is next to nothing above it
     (45.75, 36, (45, 50, 53), .16),
@@ -97,20 +107,21 @@ CHORDS = [
     (60, 31, (43, 50, 58, 65), .74),
     (40.5 + RIDE, 34, (41, 50, 57, 64), .62),
     (42 + RIDE, 38, (45, 53, 57, 62, 64, 69), .80),     # title
-    (43.5 + RIDE, 31, (50, 58, 65), .20),               # drawing back: only a thread of it
+    (43.5 + RIDE, 31, (50, 58, 65), .20),               # at the station: only a thread of it
     (46.5 + RIDE, 28, (50, 58, 64), .16),               # and the bass sinks from under it once more
-    (49.5 + RIDE, 33, (50, 57, 64), .24),
-    (45 + END, 34, (41, 50, 57, 65), .30),              # B flat, C, D: the whole bottle, and the room
-    (46.5 + END, 36, (43, 52, 55, 64), .27),
-    (48 + END, 38, (45, 52, 57, 64), .25),              # and there it stands, neither glad nor sorry, and nearly still
+    (49.5 + RIDE, 34, (41, 50, 57, 65), .28),           # B flat, C, D, as the lift goes up
+    (51.75 + RIDE, 36, (43, 52, 55, 64), .30),
+    (54 + RIDE, 38, (45, 52, 57, 64), .32),             # and there it stands, neither glad nor sorry
 ]
 # Solo line, mostly in the cello register. (start, length, pitch, level)
 MELODY = [
     (11.25, 1.4, 60, .30), (12.75, 1.4, 62, .36), (14.25, .8, 65, .46),
     (31.5, 2.6, 57, .30), (34.5, 1.6, 53, .24),
+    (HOLD + 5.25, 2.8, 57, .28), (HOLD + 12.75, 2.2, 60, .24), (HOLD + 20.25, 2.8, 62, .28),
+    (HOLD + 35.25, 2.8, 57, .26), (HOLD + 42.75, 2.4, 64, .26), (HOLD + 50.25, 2.8, 65, .32), (HOLD + 57.75, 2.6, 64, .28),
     (51, 1.4, 61, .40),
     (40.5 + RIDE, 1.4, 65, .44), (42 + RIDE, 1.45, 65, .50),
-    (45 + END, 1.5, 65, .24), (46.5 + END, 1.5, 67, .22), (48 + END, 2.2, 64, .20),
+    (49.5 + RIDE, 2.1, 65, .26), (51.75 + RIDE, 2.1, 67, .26), (54 + RIDE, 2.6, 64, .24),
 ]
 # Nothing here has a tune to dance to. Low strings count the time, two strokes to
 # a beat and never a different length: as she swims up, where they break off at the cut to her eye, and all the way down
@@ -130,7 +141,7 @@ ALONE = [
 ]
 # It is there as soon as the storm lets go.
 FIRST = [(31.1, 1.7, 81, .34), (32.8, .7, 82, .40), (33.5, 2.2, 81, .32)]
-# And again when the lens draws back: one thin note with nothing under it, that
+# And again when it is in the station: one thin note with next to nothing under it, that
 # sinks to the first one of the signal.
 LAST = [(64.9, 2.6, 88, .34), (67.5, 1.5, 87, .30), (69, 2.6, 86, .32), (71.6, .4, 82, .24), (72, 1.4, 81, .30)]
 # What it turns into: the violins alone at first, slow and very high by the end.
@@ -142,16 +153,9 @@ SOAR = [
     (63, 1.4, 77, .70),
 ]
 # Which side of the surface the lens is on: 0 in air, 1 under water. While the
-# line divides the frame it rests at .72, more below than above, and it
-# comes back to air as the glass closes. While her eye becomes the lamp, water becomes air.
-UNDER = [(0, 0), (10.49, 0), (10.5, 1), (27.6, 1), (28.5, 0), (36.9, 0), (39.4, .72), (43.5 + RIDE, .72), (47.7 + RIDE, 0), (DURATION + 15, 0)]
-# Then the lens draws back and the sea turns out to be in a bottle. There is no
-# cut: the walls come into the frame at 66.3 s and have closed by 70, when the
-# lens comes to rest, and the surf goes small behind them as a quiet room opens. The room is ashore, and
-# the first sea is a long way off behind its window.
-GLASS = 45.3 + RIDE
-CLOSED = 49 + RIDE
-
+# line divides the frame it rests at .72, more below than above. The lift is seen from
+# under water. While her eye becomes the lamp, water becomes air. By `story`.
+UNDER = [(0, 0), (10.49, 0), (10.5, 1), (27.6, 1), (28.5, 0), (36.9, 0), (39.4, .72), (43.49 + RIDE, .72), (43.5 + RIDE, .9), (90, .9)]
 
 def hz(midi):
     return 440 * 2 ** ((midi - 69) / 12)
@@ -185,6 +189,23 @@ def on_clock(film):
         at = np.where(film >= begin, film - begin + start, at)
         begin += length
     return at
+
+
+def passing(at):
+    """What lives by itself in the wide shot, such as the lightning, does not wait while the film dwells:
+    this is where on the clock a moment lies that is seen when `Cut::now` in src/cut.h shows `at`."""
+    return at if at < 40.5 else HOLD + at - 40.5
+
+
+def story(film):
+    """What the picture has come to: the clock, but slow while the lens sinks at the lighthouse.
+    The same curve as `Shot::curve` in director/main.cpp."""
+    film = np.asarray(film, float)
+    begins = film_time(36)
+    waited = np.clip(film - begins, 0, 4.5 + WAIT)
+    coast = lambda t: BRAKE * (1 - np.exp(-t / BRAKE))
+    sunk = 36 + coast(waited) + (4.5 - coast(4.5 + WAIT)) * smooth(waited / (4.5 + WAIT))
+    return np.where((film < begins) | (film > begins + 4.5 + WAIT), on_clock(film), sunk)
 
 
 def smooth(t):
@@ -265,7 +286,7 @@ def thunder(storm, at, length, far):
         sound += low(sound, 90) * 2 / (1 + 2 * far)               # close by, the ground takes the blow as well
         sound *= smooth(t / (.002 + .08 * far)) * smooth((length - t) / (.5 * length))
         # Water lets nothing but the deepest of it through.
-        wet = curve(UNDER, on_clock(film_time(at) + t))
+        wet = curve(UNDER, story(film_time(at) + t))
         both.append(sound * (1 - wet) + .6 * low(sound, 260) * wet)
     return 4 * np.tanh(np.array(both) / np.std(both) / 4)
 
@@ -286,9 +307,10 @@ def render(cache, output):
     hall, deep = np.zeros((2, N)), np.zeros((2, N))
     five, beside, sub = np.zeros((5, N)), np.zeros((5, N)), np.zeros(N)       # L R C Ls Rs, in the water and at the ear
     film = clock(DURATION)
-    T = on_clock(film)
-    run = film + 15                                    # what has to swing on without a step: the clock of the last piece
+    T = story(film)
+    run = film + 15                                    # what has to swing on without a step
     wet = curve(UNDER, T)
+    beneath = lambda at: float(curve(UNDER, story(film_time(at) + .1)))
     events = []
 
     def place(name, start, signal, gain, pan=0, room=.23, pitch=None, sea=0, near=0.):
@@ -452,8 +474,8 @@ def render(cache, output):
         place("Ice", at, (iron * smooth(t / .004) + 1.3 * crack), .030 * level, .25, .75, sea=.35)
     # ---- Music ------------------------------------------------------------
     for k, (at, bass, voicing, amp) in enumerate(CHORDS):
-        length = film_time(CHORDS[k + 1][0] if k + 1 < len(CHORDS) else 50.3 + END) - film_time(at)
-        below = float(curve(UNDER, at + .1))
+        length = film_time(CHORDS[k + 1][0] if k + 1 < len(CHORDS) else 57 + RIDE) - film_time(at)
+        below = beneath(at)
         sea = .55 * below
         lead = .10 if amp > .8 else .30
         strings("Low strings", at - lead, length, bass, .060 * amp, 0, .30 if amp > .8 else .7, 1.4, .8, 4, sea)
@@ -464,7 +486,7 @@ def render(cache, output):
                     [-.42, .40, -.60, .22, .62, -.10][j], .35 if amp > .8 else .85, 1.6,
                     .75 + .9 * amp * (1 - .45 * below), 5, sea)
     for at, length, key, level in MELODY:
-        below = float(curve(UNDER, at + .1))
+        below = beneath(at)
         strings("Solo cello" if key < 66 else "Solo viola", at - .06, length, key, .062 * level, -.12,
                 .16, .8, 1.25, 2, .6 * below)
     # The count. It grows as the city comes up, and is gone under the title.
@@ -509,9 +531,6 @@ def render(cache, output):
         glass(55.4 + 3.4 * rng.random(), int(rng.choice(glow[[0, 1, 2, 3, 4, 6, 7, 8]])), .006 * (.4 + rng.random()), rng.uniform(-.9, .9))
     for i, key in enumerate((74, 81, 88)):
         glass(42 + RIDE + .012 * i, key, .021 - .005 * i, -.3 + .3 * i, "Title bell", .7)
-    kept = np.random.default_rng(4350)                 # its own draws, like the sign's
-    for i in range(12):                                # the walls catch the light as they come in
-        glass(GLASS + .1 + 3.6 * kept.random(), int(kept.choice(glow[[2, 3, 4, 6, 7, 8]])) + 12, .0042 * (.4 + kept.random()), kept.uniform(-.8, .8), "Glass closing", .5)
 
     # ---- Voices -----------------------------------------------------------
     whale("Mother", 11.0, [(0, 62), (.9, 118), (2.0, 146), (2.8, 139), (3.9, 74)], .080, -.25, 210)
@@ -522,18 +541,14 @@ def render(cache, output):
     whale("Mother", 54.2, [(0, 104), (.9, 165), (2.0, 174), (3.2, 98)], .034, .25, 260, .05, .8)      # over the first lamps
     whale("Mother", 40.9 + RIDE, [(0, 110), (.9, 147), (1.9, 165), (2.9, 147), (3.6, 110)], .054, .40, 260)
     whale("Calf", 42.75 + RIDE, [(0, 440), (.4, 587), (1.2, 660), (1.7, 587)], .022, .75, 760, .02)
-    # And once more from far out on the first sea, with nothing beside her.
-    whale("Mother outside", 48.3 + END, [(0, 98), (.55, 146), (1.1, 147), (1.35, 164), (1.9, 165), (2.5, 112)], .034, .30, 190, .02, .95)
+    # From far off while the lens waits: something is down there. And once more at the end, outside the station.
+    whale("Mother", HOLD + 27.4, [(0, 68), (.9, 104), (2.0, 131), (3.1, 123), (4.4, 73)], .026, .35, 230, .05, .95)
+    whale("Mother outside", 51.6 + RIDE, [(0, 98), (.55, 146), (1.1, 147), (1.35, 164), (1.9, 165), (2.5, 112)], .034, .30, 190, .02, .95)
 
     # ---- The sea, from both sides ----------------------------------------
     calm = 1 - .80 * smooth((T - 31.5) / 5.5)                         # the storm goes off as the lens drifts
-    closing = smooth((T - GLASS + .25) / (CLOSED - GLASS + .25))     # one long ease, as the picture has
-    calm *= 1 - .9 * closing
-    rain = (1 - .97 * smooth((T - 32.2) / 4.8)) ** 2 * (1 - wet) * (1 - closing)
+    rain = (1 - .97 * smooth((T - 32.2) / 4.8)) ** 2 * (1 - wet)
     glassy = smooth((T - 6) / .3) * smooth((10.5 - T) / .04)       # inside the lantern
-    # The same surf again, and then behind glass.
-    size = 1 - .96 * closing
-    room = smooth((T - GLASS) / (CLOSED - GLASS + .5))
     def water(out, ch, dice):
         """Both sides of the sea, and the city's own voice, into one speaker."""
         swell = .62 + .26 * np.sin(1.11 * run + ch * .7) + .16 * np.sin(.59 * run + ch)
@@ -544,12 +559,12 @@ def render(cache, output):
         gust = np.clip(.5 + drift(N, .7, .34, dice), 0, 1.4)
         out += noise(N, 340, 880, dice) * gust * (1 - wet) * calm * .012       # wind
         # The farewell is calm but wide awake: surf at the tower, air over it.
-        last = smooth((T - 31.5) / 5.5) * (1 - wet) ** 1.4 * size
+        last = smooth((T - 31.5) / 5.5) * (1 - wet) ** 1.4
         out += noise(N, 900, 9500, dice) * last * (.0068 + .0042 * np.sin(.92 * run + 1.1 * ch))
         out += noise(N, 240, 1300, dice) * last * (.55 + .45 * np.sin(.92 * run - .5 + ch)) * .0085
         # Drops: on water, and close and bright on the panes.
-        for gate, count, f0, sweep, decay, gain in ((rain * (1 - glassy), 6800, 2630, 89000, 255, .060),
-                                                    (rain * glassy, 9200, 4100, -52000, 420, .085)):
+        for gate, count, f0, sweep, decay, gain in ((rain * (1 - glassy), int(108 * DURATION), 2630, 89000, 255, .060),
+                                                    (rain * glassy, int(146 * DURATION), 4100, -52000, 420, .085)):
             hits = np.zeros(N)
             hits[dice.integers(0, N, count)] = dice.uniform(.06, .8, count) ** 2
             t = clock(.035)
@@ -561,32 +576,22 @@ def render(cache, output):
         out += noise(N, 110, 420, dice) * wet * near * (.75 + .25 * np.sin(.83 * run + ch)) * .013
         out += noise(N, 700, 1500, dice) * wet * near * .0016
         # The city has a voice: transformers, pumps, ventilation.
-        power = .8 * smooth((T - 52.4) / 5.6) * (1 - .62 * closing)
+        power = .8 * smooth((T - 52.4) / 5.6)
         hum = sum(a * np.sin(TAU * f * T * (1 + .0006 * ch) + ch) for f, a in
                   ((36.7, .6), (73.4, 1), (110.1, .5), (146.9, .32), (220.2, .13)))
         out += power * hum * .0072 * (.86 + .14 * np.sin(TAU * .31 * T + ch))
         out += power * noise(N, 160, 640, dice) * .0058
 
-    def indoors(out, ch, dice):
-        """The room: still air, and beyond the window the tide on the stones."""
-        wave = np.clip(.5 + .5 * np.sin(1.35 * T - 1.2 + .25 * ch), 0, 1) ** 2
-        out += noise(N, 45, 160, dice) * room * .0065 * (.55 + .45 * wave)
-        out += noise(N, 160, 900, dice) * room * .0050 * (.25 + .75 * wave)
-        out += noise(N, 700, 3200, dice) * room * .0016 * (.15 + .85 * wave)
-
-    beds = np.zeros((2, 4, N))                             # the sea and the room, in front and behind
+    beds = np.zeros((4, N))                                # in front and behind
     behind = np.random.default_rng(5101)                   # the speakers behind have water of their own
     for ch in range(4):
-        water(beds[0, ch], ch, rng if ch < 2 else behind)
-        indoors(beds[1, ch], ch, rng if ch < 2 else behind)
-    mix += beds[:, :2].sum(axis=0)
-    # The sea is all round the listener. As the glass closes it draws off to the front, and
-    # the room stays. The front gives up as much as the back is given.
-    for bed, back in zip(beds, (.8 * (1 - closing), .6 * np.ones(N))):
-        five[:2] += bed[:2] * np.sqrt(1 - .5 * back * back)
-        five[3:] += bed[2:] * back
+        water(beds[ch], ch, rng if ch < 2 else behind)
+    mix += beds[:2]
+    # The sea is all round the listener. The front gives up as much as the back is given.
+    five[:2] += beds[:2] * np.sqrt(1 - .5 * .8 ** 2)
+    five[3:] += beds[2:] * .8
     # Bubbles, thickest just after anything large has passed.
-    for start, length, count, level in ((10.6, 4.2, 70, .020), (22.6, 5.6, 40, .012), (39.6, 3.4, 70, .018), (43, 12, 60, .010)):
+    for start, length, count, level in ((10.6, 4.2, 70, .020), (22.6, 5.6, 40, .012), (HOLD + 2, 9, 110, .012), (43, 12, 60, .010)):
         for _ in range(count):
             t = clock(.09 + .10 * rng.random())
             f = rng.uniform(260, 980)
@@ -607,8 +612,8 @@ def render(cache, output):
     skip(19.44)                                        # a second one, and the clockwork that turned the lamp
     storm = np.random.default_rng(1752)
     for (_, _, at), (far, length, level, side) in zip(STRIKES[1:], ROLLS):
-        for pan, sound in zip((side - .6, side + .6), thunder(storm, at, length, far)):
-            place("Thunder", at, sound, level, pan, .35 + .1 * far, None, .1 * far)
+        for pan, sound in zip((side - .6, side + .6), thunder(storm, passing(at), length, far)):
+            place("Thunder", passing(at), sound, level, pan, .35 + .1 * far, None, .1 * far)
 
     thump("Downbeat", 58.5, 56, 36, .13, 3, 1.4)
     thump("Downbeat", 42 + RIDE, 58, 36.7, .20, 3, 1.5)
@@ -656,14 +661,16 @@ def render(cache, output):
     groan = sum(a * np.sin(TAU * f * t * (1 - .012 * t)) * np.exp(-d * t) for f, a, d in ((87.3, 1, 1.9), (146.8, .6, 2.3), (221.5, .34, 3.1), (394, .13, 4.4)))
     place("Sign hauled up", 41.96 + RIDE, groan * smooth(t / .006), .052, .16, .5)
 
-    # The lock opens at 39.2 s and the bathysphere is off from 40.4 s.
+    # Five seconds into the wait the lock opens, and 1.7 s later the bathysphere is off, as `boarding` has it.
+    # The cues are written for a lock at 39.2 s.
+    off = lambda at: passing(at + 1.8)
     # What clanks last is the cradle, swinging back empty: it runs on no rail.
     for at, strength in [(39.22, 1.), (39.80, .55), (40.42, .72), (41.3, .30)]:
         t = clock(1.5)
         body = np.sin(TAU * (92 * t - 17 * t * t)) * np.exp(-4.6 * t)
         ring = np.sin(TAU * 311 * t) * np.exp(-5.2 * t) + .6 * np.sin(TAU * 617 * t) * np.exp(-8.4 * t)
         clank = (body * .8 + ring * .30 + low(rng.normal(size=len(t)), 1300) * 1.1 * np.exp(-24 * t)) * smooth(t / .002)
-        place("Pressure lock and cradle", at, clank, .070 * strength, -.40, .2, None, .8)
+        place("Pressure lock and cradle", off(at), clank, .070 * strength, -.40, .2, None, .8)
     # Its draws from here on are its own as well.
     ride = np.random.default_rng(4040)
 
@@ -674,8 +681,8 @@ def render(cache, output):
     for at, length, level in ((39.16, 1.5, .030), (40.36, 2.1, .046)):       # the rams let go of their pressure
         t = clock(length)
         hiss = (rush(length, 2400, 10500) + .6 * rush(length, 500, 2400)) * smooth(t / .03) * np.exp(-t * 2.6)
-        place("Hydraulics", at, hiss, level, -.32, .25, None, .4)
-    thump("Off the sill", 40.42, 82, 34, .17, 1.8, 3.2, -.35, .25)
+        place("Hydraulics", off(at), hiss, level, -.32, .25, None, .4)
+    thump("Off the sill", off(40.42), 82, 34, .17, 1.8, 3.2, -.35, .25)
     # Its screw turns faster as it is carried off over the city, and slows at the
     # statue, before the arches and at the berth, as `Dive::gone` has it.
     length = 21.4
@@ -687,6 +694,11 @@ def render(cache, output):
     over_city = smooth((t - 6) / 4.5) * (1 - .45 * smooth((t - 12.8) / 2))
     for side, share in ((-.38, 1 - over_city), (.16, over_city)):
         place("Bathysphere pressure motor", 40.4, motor * near * share * smooth(t / .5) * smooth((length - t) / 1.6), .040, side, .15, None, .5)
+    # On its way down the shaft, before the lens is low enough to see it.
+    t = clock(17)
+    turns = TAU * np.cumsum(44 + 22 * np.exp(-t / 1.4)) / SR
+    place("Bathysphere pressure motor", off(40.4), (.72 * np.sin(turns) + .30 * np.sin(turns * 2.013 + .4) + .10 * rush(17, 90, 460))
+          * smooth(t / .5) * np.exp(-t / 5) * smooth((17 - t) / 3), .030, -.36, .2, None, .6)
     for k in range(64):                                # its breath, a few at a time, thinner as it draws away
         far = k / 64
         t, f = clock(.16), ride.uniform(300, 760)
@@ -738,6 +750,17 @@ def render(cache, output):
         t = clock(1.2)
         clunk = (np.sin(TAU * (104 * t - 20 * t * t)) * np.exp(-6 * t) + .28 * np.sin(TAU * 347 * t) * np.exp(-7 * t) + .5 * rush(1.2, 80, 1200) * np.exp(-26 * t)) * smooth(t / .002)
         place("Station", at, clunk, .030 * strength, -.12, .5, None, .6)
+    # The lift: the lock goes dark, rams take the ball up 2.4 s later, the water runs off it, and it settles at the platform.
+    at, length = 43.5 + RIDE, 11.4
+    t = clock(length)
+    climb = smooth(t / 1.2) * smooth((length - t) / 1.6)
+    turns = TAU * np.cumsum(52 + 9 * smooth(t / 5) - 14 * smooth((t - 8.5) / 2.5)) / SR
+    place("Lift", at + 2.4, (.7 * np.sin(turns) + .3 * np.sin(2.01 * turns + 1) + .22 * rush(length, 120, 900)) * climb, .030, 0, .4, None, .3, .4)
+    t = clock(5)
+    for side in (-.55, .5):
+        place("Lift", at + 8.6, rush(5, 500, 5200) * smooth(t / 1.4) * np.exp(-np.maximum(0, t - 1.4) * .9) * smooth((5 - t) / 1.5), .020, side, .35, None, .2, .4)
+    thump("Lift", at + 1.0, 90, 48, .060, 1.4, 4.2, 0, .5)
+    thump("Lift", at + 13.2, 104, 52, .070, 1.2, 5.0, 0, .5)
     # The arm: a soft weight against the hull, then skin dragged over wet glass.
     thump("Arm on the window", 45.70, 96, 52, .10, .9, 7, -.30, .15)
     length = 1.35
@@ -747,14 +770,6 @@ def render(cache, output):
     squeak = np.sin(TAU * np.cumsum(pitch) / SR) + .5 * np.sin(TAU * np.cumsum(pitch * 2.02) / SR) + .22 * np.sin(TAU * np.cumsum(pitch * 3.05) / SR)
     slip = (.35 + .65 * np.abs(np.sin(TAU * np.cumsum(17 + 14 * grip) / SR))) * (.4 + .6 * grip)
     place("Arm on the window", 45.80, (squeak * .8 + .5 * rush(length, 900, 3600)) * slip * np.sin(np.pi * np.minimum(t / length, 1)) ** .8, .015, -.30, .3)
-
-    # The walls of the bottle come into the frame: a ring too low for a wine
-    # glass, swelling with them, and the air of a room on the other side.
-    t = clock(6)
-    ring = sum(a * np.sin(TAU * f * t + f) * np.exp(-d * np.maximum(0, t - 2.4)) for f, a, d in ((412, 1, 1.7), (418, .7, 1.9), (1130, .42, 2.8), (2170, .20, 4.5), (3480, .07, 7)))
-    place("The glass closes", GLASS - .1, ring * smooth(t / 2.9), .0036, .12, .45)
-    t = clock(4.8)
-    place("The glass closes", GLASS - .7, band(kept.normal(size=len(t)), 180, 1300) * np.sin(np.pi * t / 4.8) ** 2, .016, .05, .2)
 
     # The bell is struck at peak excursions of Bullet's independent clapper.
     motion = np.fromfile(cache / "buoy.bin", "<f4").reshape(-1, 4)[108:]        # the lamp comes before it
@@ -785,7 +800,7 @@ def render(cache, output):
             else:
                 five[k + 1] += tail_ * back
     # Under water nothing sharp survives. Music keeps a little of its air.
-    fade = smooth(film / .5) * smooth((50.96 + END - T) / 1.5)
+    fade = smooth(film / .5) * smooth((DURATION - .04 - film) / 1.5)
 
     def under(bus):
         for k, x in enumerate(bus):
