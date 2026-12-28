@@ -757,7 +757,7 @@ def render(cache, output):
     place("The glass closes", GLASS - .7, band(kept.normal(size=len(t)), 180, 1300) * np.sin(np.pi * t / 4.8) ** 2, .016, .05, .2)
 
     # The bell is struck at peak excursions of Bullet's independent clapper.
-    motion = np.fromfile(cache / "buoy.bin", "<f4").reshape(144, 4)
+    motion = np.fromfile(cache / "buoy.bin", "<f4").reshape(-1, 4)[108:]        # the lamp comes before it
     distance = np.abs(motion[:, 3] - motion[:, 2])
     last = -28
     for idx in range(1, 143):

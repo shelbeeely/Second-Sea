@@ -17,10 +17,9 @@
 // frames, so any frame can be rendered alone.
 void Plate::draw(){
     switch(c.shot){
-    case 1:sky();lighthouse();glare();rain();kindle();break;
     case 2:abyss();whale(c.whales[0]);snow(900,1);break;
     case 4:abyss();whale(c.whales[0]);focus(c.iris,300,1150,11*(1-c.near));snow(700,1-c.near);becomes();kindle();break;
-    case 6:split();break;
+    case 6:split();kindle();break;
     case 7:bottle();break;
     }
 }
@@ -29,7 +28,7 @@ void Plate::draw(){
 // in the few frames in which the flash comes up.
 void Plate::becomes(){
     const int left=Cut::marks[5]-c.frame;const float k=ss(OVER+1,4,left);if(left>OVER)return;
-    Plate lamp(Cut::marks[1]-left,w,cache,false,oy!=0,1);lamp.sky();lamp.lighthouse();lamp.glare();lamp.rain();
+    Plate lamp(Cut::marks[1]-left,w,cache,false,oy!=0,true);lamp.split();
     for(size_t i=0;i<img.size();i++)img[i]=mix(img[i],lamp.img[i],k);
 }
 // The flash: light from the middle of the lamp, bright there and faint at the edges of the frame.
@@ -51,7 +50,7 @@ int main(int argc,char** argv){
             Cut c(onClock(f));
             printf("{\"frame\":%d,\"seconds\":%.6f,\"shot\":\"%s\",\"local\":%.6f,"
                    "\"horizon\":%.3f,\"clouds_x\":%.3f,\"lamp_xy\":[%.3f,%.3f],\"power\":%.4f,\"rain\":%.4f,"
-                   "\"tower_scale\":%.4f,\"rotation\":%.5f,\"call\":%.5f,\"reply\":%.5f,\"sun_xy\":[%.3f,%.3f],\"sun_radius\":%.3f,\"mist_clearance\":%.4f,\"fade\":%.4f,\"storm\":%.4f,\"whales\":[",f,f/float(FPS),Cut::names[c.shot],(c.frame-Cut::marks[c.shot])/float(FPS),c.horizon,c.skyX+c.local*5,c.lamp.x,c.lamp.y,c.power,c.rain,c.size,c.turn,c.flash,c.answer,c.sun.x,c.sun.y,c.radius,c.clear,c.fade(),stormlight(c.t));
+                   "\"tower_scale\":%.4f,\"rotation\":%.5f,\"call\":%.5f,\"reply\":%.5f,\"sun_xy\":[%.3f,%.3f],\"sun_radius\":%.3f,\"mist_clearance\":%.4f,\"fade\":%.4f,\"storm\":%.4f,\"whales\":[",f,f/float(FPS),Cut::names[c.opens?1:c.shot],c.opens?c.beat-6:(c.frame-Cut::marks[c.shot])/float(FPS),c.horizon,c.skyX+c.local*5,c.lamp.x,c.lamp.y,c.power,c.rain,c.size,c.turn,c.flash,c.answer,c.sun.x,c.sun.y,c.radius,c.clear,c.fade(),stormlight(c.beat));
             for(size_t i=0;i<c.whales.size();i++){
                 Whale a=c.whales[i];
                 printf("%s{\"nose\":[%.3f,%.3f],\"length\":%.3f,\"pitch\":%.5f,\"phase\":%.5f}",i?",":"",a.nose.x,a.nose.y,a.length,a.pitch,a.phase);
@@ -75,7 +74,7 @@ int main(int argc,char** argv){
     for(int i=0;i<frames;i++){
         const int f=atoi(wanted[i].c_str());
         if(f<0||f>=FRAMES)return 2;
-        Cut c(order[i]=onClock(f));coast|=c.size>0||c.shot==7||(c.shot==4&&Cut::marks[5]-c.frame<=Plate::OVER);city|=c.shot==6||(c.shot==7&&c.pull.traced<1);last|=c.shot==7;title|=c.shot==7||(c.shot==6&&c.late>=Hoist::FROM);
+        Cut c(order[i]=onClock(f));coast|=c.size>0||c.shot==7||(c.shot==4&&Cut::marks[5]-c.frame<=Plate::OVER);city|=c.shot==6||(c.shot==4&&Cut::marks[5]-c.frame<=Plate::OVER)||(c.shot==7&&c.pull.traced<1);last|=c.shot==7;title|=c.shot==7||(c.shot==6&&c.late>=Hoist::FROM);
     }
     if(coast)world();
     if(city)town();

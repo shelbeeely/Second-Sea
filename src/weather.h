@@ -4,7 +4,7 @@
 // A particle whose center crosses z=0 turns into an expanding impact ring.
 void Plate::rain(){
     if(c.rain<.03f)return;
-    float horizon=c.shot==1?460:c.horizon;
+    float horizon=c.horizon;
     float camera=3.8f,F=1150;
     for(const Drop& d:drops){
         float z=12.2f+d.pos.y,mag=F/z;
@@ -14,7 +14,6 @@ void Plate::rain(){
         float l=bell((x-c.lamp.x)/156)*bell((y-c.lamp.y)/182);
         V tint=mix(rgb(0x9dcce2),rgb(0xffcf8f)*2,clamp(l*c.power*2));
         if(d.pos.z<0){
-            if(c.shot==1)continue;
             float age=d.pos.z/d.vel.z;
             float shift=d.pos.x-d.vel.x*age;
             P center={960+mag*shift,horizon+mag*camera};

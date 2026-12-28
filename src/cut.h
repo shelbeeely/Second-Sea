@@ -95,9 +95,11 @@ struct View {
 };
 struct Cut {
     // Those without a name stand for stretches of the clock that are not in the film: see core.h.
-    static constexpr int marks[]={0,144,252,360,540,684,WIDE,1044+RIDE*FPS,COUNT};
+    static constexpr int marks[]={0,CALL,252,360,540,684,WIDE,1044+RIDE*FPS,COUNT};
     static constexpr const char* names[]={"","The call","Undertow","","Iris","","The second sea","The bottle"};
-    int frame,shot;
+    bool opens;                                     // the lamp, close up: the storm sea before the lens has drawn back
+    int frame,shot;                                 // for the lamp, those of the take it opens
+    float beat;                                     // the clock of the strikes and the notes. It is `t` everywhere but at the lamp
     bool held=false;                                // the farewell still running, for the inside of the glass
     float t,u,local,late,close;                     // `late` leaves the ride out: the clock of the sign. `close` is that of the last seconds
     float skyX=0,skyY=0,horizon=560;
@@ -116,7 +118,7 @@ struct Cut {
     vector<Whale> whales;
     static constexpr float LAMP=36*12.2f;            // the lamp's glass as it is first seen, in pixels from its middle
     float note(float onset,float sustain=.35f)const{
-        return ss(onset-.09f,onset+.025f,t)*ss(onset+sustain+.25f,onset+sustain-.11f,t);
+        return ss(onset-.09f,onset+.025f,beat)*ss(onset+sustain+.25f,onset+sustain-.11f,beat);
     }
     float near=0;                                   // how far the lens has gone into her eye
     P iris;                                         // its middle
@@ -129,20 +131,22 @@ struct Cut {
     // The optic turns one panel per beat. A panel is square-on to the lens at
     // every note of the call, so the flash is the mechanism, not an overlay.
     // The lamp has one of its lenses square on us when its scene begins, and holds it there until then.
-    float spin()const{return yaw+((shot==1?max(t,6.f):t)-6.75f)/.75f*PI/3;}
-    Cut(int f,bool sea=false,int as=-1):frame(f),shot(0),t(f/float(FPS)),late(f/float(FPS)-RIDE),close(late-DRAW),pull(f/float(FPS)){
-        while(shot<7&&f>=marks[shot+1])shot++;
-        if(shot==4||shot==1){
+    // `OPENS` is a whole number of beats, so the notes fall on the same panels by either clock.
+    float spin()const{return yaw+(max(t,25.5f)-6.75f)/.75f*PI/3;}
+    // `early` asks for the lamp before its scene begins: her eye turns into it.
+    Cut(int f,bool sea=false,bool early=false):opens(early||(f>=marks[1]&&f<marks[2])),frame(f+(opens?OPENS:0)),shot(0),beat(f/float(FPS)),t(frame/float(FPS)),late(t-RIDE),close(late-DRAW),pull(t){
+        while(shot<7&&frame>=marks[shot+1])shot++;
+        if(opens)shot=6;
+        if(shot==4||opens){
             // In frames from the join. It is up in five frames and gone before the first bolt.
-            const float j=(t-(shot==4?28.5f:6.f))*24;kindle=j<-5?ss(-10,-5,j):expf(-(j+5)/3.3f)*ss(15,8,j);
+            const float j=(beat-(shot==4?28.5f:6.f))*24;kindle=j<-5?ss(-10,-5,j):expf(-(j+5)/3.3f)*ss(15,8,j);
         }
         if(sea&&shot==7){held=true;shot=6;}
-        if(as>=0)shot=as;                           // the lamp is there before its scene begins: her eye turns into it
         local=shot==6?t-36:t-marks[shot]/float(FPS);
-        u=(f-marks[shot])/float(marks[shot+1]-marks[shot]);
+        u=(frame-marks[shot])/float(marks[shot+1]-marks[shot]);
         flash=note(6.75f)+note(7.5f)+note(9,.73f)+note(37.5f)+note(38.25f)+note(39.75f,.7f)+note(46.5f+RIDE+DRAW)+note(47.25f+RIDE+DRAW)+note(48.75f+RIDE+DRAW,.7f);
         // Her answer swells into each note and out of it. An iris is not a shutter.
-        auto swell=[&](float onset,float sustain){return ss(onset-.30f,onset+.02f,t)*ss(onset+sustain+.45f,onset+sustain-.11f,t);};
+        auto swell=[&](float onset,float sustain){return ss(onset-.30f,onset+.02f,beat)*ss(onset+sustain+.45f,onset+sustain-.11f,beat);};
         answer=min(1.f,swell(24,.40f)+swell(24.75f,.5f)+swell(26.25f,1.05f));
         clear=ss(10,36,t);rain=1-.98f*ss(14,35,t);
         if(shot==6){gale=ss(37,32.2f,t);clear=1-gale;rain=.02f+.98f*sq(gale);}      // it moves off while the lens drifts
@@ -152,15 +156,6 @@ struct Cut {
         berth=mix(1.f,.2f,ss(41.8f,45.5f,t));
         float p=t*1.08f;
         switch(shot){
-        case 1:{
-            // Pull straight back off the optic until the guardian who carries
-            // it is revealed, seen from the height of her girdle.
-            float k=smooth(clamp((u-.06f)/.90f));
-            size=LAMP/12.2f*powf(5.55f/(LAMP/12.2f),k);
-            lamp={960-20*k,mix(418.f,266.f,k)};lens=2300;yaw=-.36f+.13f*k;
-            horizon=lamp.y+mix(7.f,58.f,k)*size;
-            skyX=120*u;skyY=-235;power=.42f+flash*1.75f;day=.55f;
-            break;}
         case 2:{
             float k=u*u*(1.6f-.6f*u);
             whales.push_back({{640+1010*u+560*k,690-190*u-600*k},1750.f+620*u,-.16f-.52f*ss(.25f,1,u),p*1.5f,.4f,
@@ -228,6 +223,14 @@ struct Cut {
                 skyX=mix(skyX,8.7f*v,a);skyY=mix(skyY,1.7f*v,a);
                 turn=mix(turn,-1.36f+.45f*v,a);power=mix(power,.8f+.22f*cosf(.83f*v),a);
                 cover=max(cover,ss(36.6f,33.4f,t));
+                // It opens on the lamp, as large as her iris was, and draws straight back from there past the
+                // guardian who carries it to where the whole tower stands in the sea. By equal ratios, on a
+                // straight line, and without a halt: it is under way at the end of the lamp's own scene.
+                const float b=1-smooth((t-25.75f)/6.65f);
+                size*=powf(LAMP/12.2f/size,b);lens=mix(lens,2300.f,b);yaw=mix(yaw,-.36f,b);
+                lamp=mix(lamp,P{960,418},b);horizon=mix(horizon,670.f,b);
+                skyX+=264*b;skyY+=162*b;                                    // the lens turns while it does, and the clouds stay where they are
+                power=mix(power,.42f,b)+(opens?flash*1.75f:0);
             }
             break;}
         case 7:{

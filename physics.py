@@ -95,7 +95,7 @@ def ocean():
     pos = np.empty((257, 257, 3), dtype="<f4")
     normal = np.empty_like(pos)
     for frame in range(1656):
-        if frame < 252 or 360 <= frame < 720:
+        if frame < 252 or 360 <= frame < 603:
             continue  # No water plane in the frame there, or not in the film.
         path = ROOT / f"sea{frame:04d}.bin"
         if path.exists() and path.stat().st_size == 256 * 256 * 12:

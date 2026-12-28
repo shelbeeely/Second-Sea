@@ -27,7 +27,7 @@ void Plate::water(){
     // With Scatter: light that has gone into the back of a wave and comes out of its face, or
     // out of the thin top of it. Along the eye's way into the water, at three depths, what the sea there
     // turns towards the eye. `to` points at the light, `light` is how much of it there is.
-    V strike;if(squall>.01f&&striking(c.t)>=0){P top,foot;span(striking(c.t),top,foot);strike=cam.ray((top.x+foot.x)*.5f,min(level-6,(top.y+foot.y)*.5f));strike=norm(strike);}
+    V strike;if(squall>.01f&&striking(c.beat)>=0){P top,foot;span(striking(c.beat),top,foot);strike=cam.ray((top.x+foot.x)*.5f,min(level-6,(top.y+foot.y)*.5f));strike=norm(strike);}
     auto through=[&](V p,V n,V in,V to,V light,float side)->V{
         constexpr float M=Ocean::LIFT;                                // world units in a metre
         const V eye=Scatter::bend(in,n);V sum;

@@ -57,7 +57,7 @@ def bake():
     scripts = ["physics.py", "buoy.py"]
     fingerprint = hashlib.sha256(version.encode()+b"".join(Path(p).read_bytes() for p in scripts)).hexdigest()
     stamp = CACHE / "solver.id"
-    expected = ([f"sea{i:04d}.bin" for i in range(SWELL) if 252 <= i < 360 or i >= 720]
+    expected = ([f"sea{i:04d}.bin" for i in range(SWELL) if 252 <= i < 360 or i >= 603]
                 + [f"rain{i:03d}.bin" for i in range(288)]
                 + ["buoy.bin"])
     stale = not stamp.exists() or stamp.read_text().split("\n")[0] != fingerprint or not all(

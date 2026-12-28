@@ -3,28 +3,21 @@
 void Plate::sky(){
     const float weather=c.clear;
     float dusk=weather;
-    float roll=c.shot==1?1000.f:5.f;
-    float sx=c.skyX+c.local*5+roll,sy=c.skyY;
-    float band=c.shot==1?570:c.horizon;
+    float sx=c.skyX+c.local*5+5,sy=c.skyY;
+    float band=c.horizon;
     V zenith=mix(rgb(0x0e263b),rgb(0x061225),dusk);
     V mist=mix(rgb(0x78a0b2),rgb(0x4f8da8),dusk);
     // The sea covers everything under the horizon, so stop just below it.
     const float floor=ocean.ready()&&c.size>0?min(float(HEIGHT),c.horizon+4*px+4):HEIGHT;
-    P soft[14];for(int k=1;k<14;k++){float r=125*sqrtf(k/13.f),q=k*2.39996f;soft[k]={r*cosf(q),r*sinf(q)*.8f};}
     // The first strike lights the cloud that was always lit from behind, the others the
     // cloud round their own channel.
-    const int now=striking(c.t);P top,foot,arm[14];
+    const int now=striking(c.beat);P top,foot,arm[14];
     if(now>=0){channel(now);span(now,top,foot);for(int k=0;k<14;k++){const float r=STAND[now].soft*sqrtf((k+.5f)/14),q=k*2.39996f;arm[k]={r*cosf(q),r*sinf(q)};}}
-    const P heart=mix(top,foot,.3f),wide=c.shot==1?P{620,430}:P{380,190};const float all=now==3?.75f:.05f,near=mix(2.2f,1.1f,c.gale);
+    const P heart=mix(top,foot,.3f),wide={380,190};const float all=now==3?.30f:.05f,near=mix(2.2f,1.1f,c.gale);
     box(0,0,WIDTH,floor,[&](V& out,float x,float y){
         float v=x+sx,a=y-sy;
         float f=field.f(v*.89f+c.t*3,a*1.14f),g=field.f(v*.25f,a*.48f+.8f*c.t);
         V vol=cloud.at(v+f*6,a+g*14+f*3);
-        if(c.shot==1){
-            // A long lens on the optic leaves the weather soft behind it.
-            for(int k=1;k<14;k++)vol+=cloud.at(v+soft[k].x+f*20,a+g*14+soft[k].y+f*9);
-            vol=vol/14;
-        }
         float d=max(0.f,band-y);
         float h=bell(d*.0028f);
         float scatter=bell((v-706)/476)*bell((a-268)/290);
@@ -62,7 +55,6 @@ void Plate::sky(){
         fog=max(fog*.60f,.86f*ss(150,0,d+34*f));
         out=mix(out,mist*(.46f+.31f*scatter),fog);
         out*=clamp(1+f*.18f+g*.21f,.54f,1.45f);
-        if(c.shot==1)out*=.27f+.30f*bell((v-1300)/420)*bell((y-250)/330);
         if(c.gale>0)out*=mix(1.f,.77f+.32f*bell((v-725)/400),c.gale);
         if(c.day>0){
             // A winter day out here: bleak cloud of silver and grey, one bank under another, and the sun
@@ -72,11 +64,8 @@ void Plate::sky(){
             const float dx=x-c.sun.x,dy=y-c.sun.y,far=len(P{dx,dy}),way=dx/max(40.f,dy+70);
             const float gap=ss(.02f,.46f,field.n(way*5.1f+c.t*.05f,c.t*.10f)+.6f*field.n(way*14.3f+4,c.t*.16f+7))*(.55f+.9f*clamp(.5f+f+g));
             const float down=ss(40,230,dy)*ss(1300,260,far)*ss(2.1f,.7f,abs(way));
-            if(c.shot!=1){
-                grey+=V{1.f,.94f,.80f}*(.125f*gap*down*(1-.75f*c.gale)*(1-.55f*c.cover));
-                grey+=V{1.f,.95f,.85f}*((.17f*bell(far/330)+.30f*bell(far/75))*(1-c.cover)*(.4f+.6f*transmit));
-            }
-            if(c.shot==1)grey=V{.95f,1.f,1.05f}*l;
+            grey+=V{1.f,.94f,.80f}*(.125f*gap*down*(1-.75f*c.gale)*(1-.55f*c.cover));
+            grey+=V{1.f,.95f,.85f}*((.17f*bell(far/330)+.30f*bell(far/75))*(1-c.cover)*(.4f+.6f*transmit));
             out=mix(out,grey,c.day);
         }
         if(now<0)return;

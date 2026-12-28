@@ -14,7 +14,7 @@ from mathutils import Vector
 root = Path(sys.argv[sys.argv.index("--") + 1])
 sc = bpy.context.scene
 sc.render.fps = 24
-sc.frame_end = 240
+sc.frame_end = 360
 bpy.ops.object.select_all(action="SELECT")
 bpy.ops.object.delete(use_global=False)
 
@@ -57,13 +57,13 @@ hinge("Bell stops", float_, clapper, 0, 1.36, .28)
 world = sc.rigidbody_world
 world.substeps_per_frame = 10
 world.solver_iterations = 24
-world.point_cache.frame_end = 240
-# Pre-roll the solver against the time-reversed lead-in, then the shot: the first six
-# seconds of the storm sea, which the lens sees from this frame of the clock on.
-WIDE = 720
+world.point_cache.frame_end = 360
+# Pre-roll the solver against the time-reversed lead-in, then the take: the lamp and the
+# storm sea after it, which the lens sees from this frame of the swell on.
+START = 612
 travel = []
-for i in range(1, 217):
-    n = WIDE + abs(i - 73)
+for i in range(1, 325):
+    n = START + abs(i - 73)
     wave = np.fromfile(root / f"sea{n:04d}.bin", "<f4").reshape(256, 256, 3)
     dx, dy, h = wave[131:137, 44:50].mean((0, 1))
     travel.append((-.98*dx + .32*dy, 0, .8*h))
@@ -73,7 +73,7 @@ for i, point in enumerate(travel, 1):
     anchor.keyframe_insert(data_path="location", frame=i)
 
 out = []
-for n in range(1, 217):
+for n in range(1, 325):
     sc.frame_set(n)
     if n >= 73:
         x, _, z = travel[n-1]

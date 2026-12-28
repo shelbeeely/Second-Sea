@@ -23,8 +23,8 @@ void Plate::stage(){
     }
     if(moored()){
         // The solver's anchor rides the same swell. Position is fixed at sea.
-        auto motion=readData<float>(cache+"/buoy.bin",144*4);
-        const float* q=motion.data()+std::clamp(c.frame-WIDE,0,143)*4;
+        auto motion=readData<float>(cache+"/buoy.bin",252*4);
+        const float* q=motion.data()+std::clamp(c.frame-(WIDE-108),0,251)*4;
         V at=World::MOORED;
         float swell=ocean.height({at.x,at.z},14);
         at=at+V{q[0]*World::BUOY,swell-3.2f,0};
@@ -42,12 +42,13 @@ void Plate::stage(){
         rig.zenith=mix(V{.018f,.040f,.066f},V{.040f,.072f,.094f},g);rig.skyline=mix(V{.080f,.150f,.190f},V{.120f,.180f,.205f},g);
         rig.ground=mix(V{.010f,.026f,.036f},V{.014f,.030f,.038f},g);rig.thin=1/mix(11000.f,7600.f,g);
         rig.key=mix(rig.key,V{.80f,.80f,.74f}*(1.35f+2.2f*squall),.75f*c.day);rig.zenith=mix(rig.zenith,V{.15f,.17f,.185f},.75f*c.day);rig.skyline=mix(rig.skyline,V{.21f,.235f,.25f},.75f*c.day);
-    }else if(c.shot==1){
-        // For a moment the strike is the key light: behind her on the left, behind her on
-        // the right, then on her left wing. It changes places only while none burns.
-        const V from=norm(V{-.70f,.50f,-.50f}),bolt=norm(c.t<7.3f?V{-.90f,.30f,.30f}:c.t<8.5f?V{.92f,.30f,.25f}:V{-.68f,.48f,-.55f});
-        rig.dir=aim(mix(from,bolt,squall/(squall+.12f)));rig.key=V{.40f,.55f,.63f}*1.75f+V{.62f,.80f,1}*(6.5f*squall);
-        rig.zenith=V{.045f,.078f,.098f}*(1+3*squall);rig.skyline=V{.120f,.185f,.215f}*(1+3*squall);rig.ground={.012f,.022f,.028f};rig.thin=1.f/26000;
+        if(c.opens&&squall>0){
+            // For a moment the strike is the key light: behind her on the left, behind her on
+            // the right, then on her left wing. It changes places only while none burns.
+            const V bolt=c.beat<7.3f?V{-.90f,.30f,.30f}:c.beat<8.5f?V{.92f,.30f,.25f}:V{-.68f,.48f,-.55f};
+            rig.dir=norm(mix(rig.dir,aim(bolt),squall/(squall+.12f)));rig.key+=V{.62f,.80f,1}*(4.5f*squall);
+            rig.zenith=rig.zenith*(1+2*squall);rig.skyline=rig.skyline*(1+2*squall);
+        }
     }
 }
 
@@ -77,11 +78,6 @@ void Plate::lighthouse(){
     if(c.size<=0)return;
     const float k=c.size;
     rig.haze=haze;
-    if(c.shot==1){
-        trace(set,cam,rig,0,0,WIDTH,HEIGHT,6,[](V,float,float){return true;});
-        hits();
-        return;
-    }
     // Clip against the swell at the point of contact, not a flat line.
     auto dry=[&](V p,float,float y){return p.y>SEA+ocean.height({p.x,p.z},4)-1&&(c.shot!=6||y<c.line+40);};
     // The ice is drawn floe by floe, from far to near, what is behind the tower before it and the rest after.
@@ -110,6 +106,7 @@ void Plate::lighthouse(){
         P o=cam.project(World::MOORED);
         trace(set,cam,rig,o.x-90,o.y-130,o.x+90,o.y+40,7,dry);
     }
+    hits();
 }
 
 // The wind snaps the tops off the waves and carries them off as spray, and where a breaker meets the
@@ -206,13 +203,17 @@ void Plate::mirror(){
 // Two beams, one to each side of the lens, that open into broad fans. Integrate the medium around the optical axis in three
 // dimensions, so it foreshortens and flares as it swings past the lens.
 void Plate::shaft(bool front){
-    if(c.size<=0||c.shot==1)return;
+    if(c.size<=0)return;
     const float to=(cosf(c.turn)>0)==front?1:-1;                 // one comes toward the lens, the other goes away from it
     float k=c.size,dir=sinf(c.turn)*to;
     float side=dir>0?1:-1;
     const float open=.060f+.13f*c.day,strong=1+2.0f*c.day;      // by day it takes more to be seen
     float limit=c.shot==6?min(c.horizon+4,c.line):c.horizon+4;
-    box(0,0,WIDTH,limit,[&](V& out,float x,float y){
+    // Its notes are for the lens: they light the glass, and the beam beside it stays as it is.
+    const float power=c.power-(c.opens?1.6f*c.flash:0);
+    // From afar it ends at the horizon. Close by, it is in front of the sea as well.
+    const float below=ss(.2f,2.f,logf(k));
+    box(0,0,WIDTH,below>0?min(float(HEIGHT),c.line):limit,[&](V& out,float x,float y){
         float across=(x-c.lamp.x)*side;
         if(across<0)return;
         float dist=across/(.15f+abs(dir));
@@ -222,7 +223,7 @@ void Plate::shaft(bool front){
         float light=ss(3*k,20*k,across)*1.75f/(1+dist/(k*210))*ss(1900*k,500*k,dist);
         float mist=clamp(field.f((x+c.t*22)*.75f,y*1.3f)+.55f*field.f((x+c.t*41)*2.1f,y*3.3f),-.8f,.8f);
         const float b=mix(expf(-v*v*1.9f)*.62f+expf(-v*v*9)*.42f,.44f*ss(1.12f,.88f,abs(v))+.20f*expf(-v*v*40),c.day);     // a fan with an edge to it
-        out+=V{1,.70f,.36f}*(.150f*strong*(1+.30f*mist)*b*light*c.power*ss(0,.22f,abs(dir)));
+        out+=V{1,.70f,.36f}*(.150f*strong*(1+.30f*mist)*b*light*power*ss(0,.22f,abs(dir))*(y<limit?1:below));
     });
 }
 
@@ -233,14 +234,16 @@ void Plate::glare(){
     float k=c.size,panel=c.spin()-c.yaw;
     float on=expf(-sq((fract(panel/(PI/3)+.5f)-.5f)*PI/3/.13f));
     P o=c.lamp;
-    if(c.shot==1){
-        float a=c.power*(.10f+.90f*on);
+    // Close by, the lamp is a thing to look at and not a light in one's eyes: the glare goes over from one to the other.
+    const float close=ss(.2f,2.f,logf(k));
+    if(close>0){
+        const float a=c.power*(.10f+.90f*on)*close;
         glow(o,150+11*k,130+10*k,V{1,.56f,.20f}*(.11f*a));
         glow(o,1500,900,V{1,.50f,.18f}*(.028f*a));
         glow(o,1700,7+1.6f*k,V{1,.66f,.34f}*(.10f*a));
-        return;
+        if(close>=1)return;
     }
-    float a=c.power*(.45f+1.5f*on);
+    const float a=c.power*(.45f+1.5f*on)*(1-close);
     glow(o,30*k,30*k,V{1,.72f,.38f}*(1.6f*a));
     glow(o,150*k,120*k,V{1,.52f,.19f}*(.17f*a));
     glow(o,520*k,330*k,V{1,.52f,.22f}*(.022f*a));

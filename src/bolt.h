@@ -42,14 +42,13 @@ struct Bolt {
     static P unit(P p){return p/(len(p)+1e-9f);}
 };
 // Where each strike stands: the cloud it comes from and its foot. x lies on the clouds, y
-// is counted up from the horizon, or from the lower edge of the frame while the lens is on
-// the optic. The nearest is counted from the lamp instead, in the statue's own measure: it
+// is counted up from the horizon. The nearest is counted from the lamp instead, in the statue's own measure: it
 // comes in from the left, and its last leap is to the edge of her wing.
 struct Stand {P top,foot;float wide,hot,soft;int forks;float bow;uint32_t seed;};
 inline constexpr Stand STAND[STRIKES]={
     {{655,530},{545,-6},3.0f,26,0,9,.05f,41},
-    {{270,860},{95,-110},3.2f,17,20,4,-.04f,17},
-    {{1590,860},{1720,-70},4.2f,28,5,9,.05f,23},
+    {{440,860},{265,-6},3.2f,17,10,4,-.04f,17},
+    {{1590,860},{1690,-6},4.2f,28,3,9,.05f,23},
     {{-68,-41},{-19.4f,0},7.0f,60,0,12,-.15f,8},
     {{1052,222},{1004,-6},1.7f,15,0,6,.05f,12},
     {{300,176},{326,-6},1.6f,13,0,6,-.05f,5},
@@ -64,7 +63,7 @@ inline const Bolt& bolt(int k){
 }
 void Plate::span(int k,P& top,P& foot)const{
     const Stand& q=STAND[k];
-    auto at=[&](P p){return k==3?c.lamp+p*c.size:P{p.x-c.skyX-c.local*5,(c.shot==1?float(HEIGHT):c.horizon)-p.y};};
+    auto at=[&](P p){return k==3?c.lamp+p*c.size:P{p.x-c.skyX-c.local*5,c.horizon-p.y};};
     top=at(q.top);foot=at(q.foot);
 }
 // The channel of strike k and nothing else, for cloud, lens and air to do as they will with.
@@ -73,7 +72,7 @@ void Plate::channel(int k){
     P top,foot;span(k,top,foot);const P d=foot-top,side={d.y,-d.x};const Stand& q=STAND[k];
     // While it comes down it is faint, but for its tips. Then all of it flashes at once, the
     // forks go out before the trunk does, and it is dark before the light it threw has faded.
-    const float x=c.t-STORM[k].at,f=flare(k,c.t),come=x<0?1+x/FALL:1e9f,trunk=x<0?f:powf(f,1.6f),twig=trunk*mix(.2f,1.f,ss(.11f,.05f,x));
+    const float x=c.beat-STORM[k].at,f=flare(k,c.beat),come=x<0?1+x/FALL:1e9f,trunk=x<0?f:powf(f,1.6f),twig=trunk*mix(.2f,1.f,ss(.11f,.05f,x));
     vector<V> lit(img.size());
     for(const Bolt::Step& z:bolt(k).step){
         const float part=min(1.f,(come-z.from)/(z.to-z.from+1e-9f));if(part<=0)continue;    // not there yet
@@ -104,7 +103,7 @@ void Plate::channel(int k){
 void Plate::hits(){
     if(arc.level.empty())return;
     box(0,0,WIDTH,HEIGHT,[&](V& p,float x,float y){p+=V{.80f,.90f,1}*arc.tap(0,x,y).x;});
-    P top,foot;span(3,top,foot);const float f=flare(3,c.t),k=c.size;
+    P top,foot;span(3,top,foot);const float f=flare(3,c.beat),k=c.size;
     glow(foot,3.4f*k,3.4f*k,V{.75f,.88f,1}*(15*f));
     glow(foot,20*k,20*k,V{.40f,.64f,1}*(1.1f*f));
     arc={};

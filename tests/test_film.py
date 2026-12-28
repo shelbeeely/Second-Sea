@@ -296,7 +296,7 @@ class Edit(unittest.TestCase):
 
 class Solvers(unittest.TestCase):
     def test_bullet_buoy_and_clapper(self):
-        states = np.fromfile(film.CACHE/"buoy.bin", "<f4").reshape(144, 4)
+        states = np.fromfile(film.CACHE/"buoy.bin", "<f4").reshape(252, 4)
         self.assertTrue(np.isfinite(states).all())
         self.assertGreater(np.ptp(states[:, 2]), .08)
         self.assertLess(abs(states[:, 2]).max(), .55)
