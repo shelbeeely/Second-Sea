@@ -1,5 +1,19 @@
 #pragma once
 #include "bolt.h"
+// The clouds of the owner's painting: great soft masses, teal and nearly black overhead. Low down, behind the tower, pale vapour
+// billows up in the light, and the rain draws all of it out aslant. `v` and `a` lie on the clouds, `up` is 0 at the horizon and 1 at the top.
+V Plate::gloom(float v,float a,float up,float x)const{
+    const float now=c.now,p=field.f(v*.36f+now*2,a*.46f+20),q=field.f(v*.36f+310,a*.46f-now*1.4f);
+    // Everything leans with the rain and is drawn out along it.
+    const float s=v+.34f*a,mass=field.f(s*.40f+70*p+now*3,a*.50f+60*q),puff=1-2.0f*abs(field.f(s*.72f+95*p-now*4,a*.80f+85*q+now*3)),fine=field.f(s*1.7f+90*q-now*7,a*1.5f+80*p);
+    const float slant=field.f((v+.46f*a)*2.3f+now*6,a*.13f-now*26);                       // the veils of the rain
+    const float low=ss(.95f,.02f,up-.34f*mass),back=bell((x-c.lamp.x-10)/(300+240*c.gale));
+    V out=mix(V{.0045f,.0125f,.0175f},V{.0260f,.0640f,.0690f},clamp(.08f+.66f*low+.80f*mass+.22f*slant+.12f*fine));
+    const float vapour=ss(.0f,1.35f,.36f*puff+.60f*mass+.12f*fine+.95f*low+.45f*back-.34f)*(.84f+.42f*slant);
+    const float lit=(.13f+1.0f*back*ss(1.05f,.12f,up))*(1+5.5f*squall);
+    out+=mix(V{.045f,.098f,.102f},V{.128f,.121f,.146f},clamp(.10f+.75f*back+squall))*(vapour*lit*(.35f+.65f*low));
+    return out*(1+1.6f*squall);
+}
 void Plate::sky(){
     const float weather=c.clear;
     float dusk=weather;
@@ -36,7 +50,8 @@ void Plate::sky(){
         V indirect=rgb(0x315069)*(.32f+.52f*h+.37f*scatter);
         out=transmitSky*transmit+(light*vol.y+indirect*vol.z+rgb(0x08111e)*(1-vol.x))*cover;
         out+=rgb(0x52879f)*(.26f*rim+.16f*scatter+flash*.62f);
-        out=out*V{.48f,.72f,.82f}*((.37f+.25f*h+.23f*scatter+.14f*weather)*(1-.42f*c.gale));      // it is a black storm
+        out=out*mix(V{.40f,.63f,.66f},V{.42f,.62f,.62f},c.gale)*((.37f+.25f*h+.23f*scatter+.14f*weather)*(1-.55f*c.gale));      // a black storm, and teal: the owner's painting
+        const V bare=out;
         if(mr<7&&c.cover<1){
             const float shows=1-c.cover;
             float albedo=1;
@@ -51,11 +66,13 @@ void Plate::sky(){
             out+=rgb(0xffefd2)*(albedo*1.05f*transmit*ss(1.005f,mix(.994f,.90f,c.day),mr)*sq(shows));
             out+=rgb(0xc3ecff)*((.25f*bell(mr*1.48f)+.125f*bell(mr*.73f))*(.65f+.35f*transmit)*ss(7,3.2f,mr)*shows);
         }
+        const V moon=out-bare;
         float fog=ss(400,0,d)*clamp(.84f+g*.73f+f*.23f);
         fog=max(fog*.60f,.86f*ss(150,0,d+34*f));
-        out=mix(out,mist*(.46f+.31f*scatter),fog);
+        out=mix(out,mist*mix(V{.66f,.70f,.66f},V{.62f,.55f,.56f},c.gale)*(.46f+.31f*scatter),fog);
         out*=clamp(1+f*.18f+g*.21f,.54f,1.45f);
         if(c.gale>0)out*=mix(1.f,.77f+.32f*bell((v-725)/400),c.gale);
+        if(c.gale>0)out=mix(out,gloom(v,a,d/max(260.f,band),x)+moon*(1-.5f*fog),ss(0,.6f,c.gale));
         if(c.day>0){
             // A winter day out here: bleak cloud of silver and grey, one bank under another, and the sun
             // behind it. Through the gaps its light comes down slantwise, now in one place and now in another.
@@ -76,7 +93,7 @@ void Plate::sky(){
         float core=0;const float soft=STAND[now].soft;
         if(soft>0){const float l=arc.depth(soft*.45f);for(int k=0;k<14;k++)core+=arc.blend(x+arm[k].x,y+arm[k].y,l).x/14;}
         else core=arc.tap(0,x,y).x;
-        out+=V{.80f,.90f,1}*(core*(.34f+.66f*transmit)*(1-.45f*fog));
+        out+=V{1,.84f,1}*(core*(.34f+.66f*transmit)*(1-.45f*fog));
     });
     if(now!=3)arc={};
     if(weather>.3f&&c.day<=0){

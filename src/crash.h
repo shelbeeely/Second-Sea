@@ -2,6 +2,7 @@
 #include "plate.h"
 #include "slick.h"
 #include "flight.h"
+#include "bolt.h"
 
 // The first two clock pieces share a cut at 4.5 s. Camera space is in
 // decimetres, looking down -Z. Rotate that ray into the city below Jack.
@@ -59,13 +60,14 @@ inline void pistol(Builder& b){                                        // 22 cm 
     b.tube({{-.12f,-.18f,0},{-.20f,-.42f,0},{-.46f,-.44f,0},{-.58f,-.18f,0}},.03f,.03f,6);
     b.mat=BRASS;b.tube({{-.68f,-.02f,0},{-.86f,-.45f,0},{-1.02f,-.92f,0}},.12f,.15f,10);
 }
+constexpr float TAIL=262;                          // how far off it is, in decimetres
 template<class Sea> void surfaceDebris(Mesh& m,Sea sea,float t){          // `sea` is how high the water stands there, seen from the lens
     // The tail of a 707 to scale: flight.h. Broken end down, its fin in profile, its number still above the water.
     Builder tail(m);
     const float a=1.14f+.035f*t+.022f*sinf(2*t),turn=.38f+.05f*sinf(1.3f*t);
     const V along={cosf(a),sinf(a),0},fin={-sinf(a),cosf(a),0},deep={0,0,-1};
     tail.X=along;tail.Y=norm(fin*cosf(turn)-deep*sinf(turn));tail.Z=cross(tail.X,tail.Y);
-    tail.O=V{-152,0,-385}-along*(16+4.5f*t)+V{0,sea(-152,-385,60),0};
+    tail.O=V{-112,0,-TAIL}-along*(16+4.5f*t)+V{0,sea(-112,-TAIL,60),0};
     Flight::tail(tail,Flight::AFLOAT);
 
     Builder wing(m);
@@ -133,6 +135,25 @@ inline void arms(Builder& b,float t){
         for(int k=0;k<2;k++){const V q=p+d*(.42f-.08f*k);limb(p,q,.15f-.02f*k,.13f-.02f*k);p=q;d=norm(d+along*.6f);}
     }
 }
+// The painting's hand: his left, held up out of the sea towards the tower. Its back is to us.
+inline void hand(Builder& b,float t){
+    const float up=ss(.25f,1.25f,t)*ss(4.35f,3.6f,t),sway=.10f*sinf(1.9f*t),open=.5f+.5f*sinf(1.3f*t-.6f);
+    const V wrist={-1.95f+.10f*t+sway,7.65f+1.25f*up+.08f*sinf(2.6f*t),-4.9f};
+    const V along=norm(V{.26f+.5f*sway,1,-.22f}),side=norm(cross(along,V{.10f,0,1})),over=cross(side,along);      // side: to the thumb; over: out of the back
+    b.O={};b.X={1,0,0};b.Y={0,1,0};b.Z={0,0,1};
+    auto limb=[&](V p,V q,float r,float end){b.tube({p,q},r,end,18);b.ball(p,r,14);b.ball(q,end,14);};
+    b.mat=STONE;limb(wrist-along*2.6f-side*.5f,wrist-along*.55f,.62f,.46f);
+    b.mat=SKIN;limb(wrist-along*.7f,wrist,.31f,.29f);
+    const V palm=wrist+along*.88f;
+    for(int k=-3;k<=3;k++)limb(wrist+side*(.075f*k)+along*.08f,palm+side*(.122f*k),.25f,.22f);
+    for(int j=0;j<4;j++){                                                  // the little finger first
+        static constexpr float LONG[]={.74f,.95f,1.02f,.93f};
+        const float a=j-1.5f;V p=palm+side*(.235f*a)+along*(j?.06f:-.04f),d=norm(along+side*(a*(.10f+.10f*open)));
+        for(int k=0;k<3;k++){const float w=.150f-.014f*k;const V q=p+d*((.46f-.09f*k)*LONG[j]);limb(p,q,w,w-.012f);p=q;d=norm(d-over*(.16f+.22f*(1-open)+.07f*k+.05f*j)+side*(a*-.045f*k));}
+    }
+    V p=wrist+along*.22f+side*.24f,d=norm(along*.50f+side*.86f);
+    for(int k=0;k<3;k++){const V q=p+d*(.44f-.07f*k);limb(p,q,.215f-.03f*k,.19f-.03f*k);p=q;d=norm(d+along*.28f-over*.08f);}
+}
 inline void fuselage(Builder& b,float t){
     b.O={-25-27*t,13-23*t,-66-7*t};
     float a=-.45f-.18f*t;
@@ -170,32 +191,49 @@ inline V skyline(V d,float t){
     V lamp=rnd(m.skin[h.tri].id)>.84f?V{2,.62f,.12f}:V{.5f,1.6f,1.25f};
     return fog*(.1f+.46f*fabsf(n.x)+.8f*max(0.f,n.y)+.34f*ss(100,540,p.y))+lamp*(windows*expf(-h.t/770)*pool);
 }
-// The night round it, after the owner's painting: the lighthouse of the second sea with its storm, seen from the wreck. We
-// look at its entrance, as in the painting. The clock of the
-// storm runs so that its first bolt falls while the tail burns.
+// The night round it, after the owner's painting (37192): low in a high sea, the black tower over us on the right with its
+// entrance alight, pale violet haze and bolts behind it, rain on the slant, and the tail burning on the left.
+constexpr float LEVEL=596;                         // the row of the horizon: one looks up out of the trough
+// The bolts of the painting.
+constexpr Fork FORKS[]={{.80f,.55f,{1690,500},{1545,185},3.4f,6,.05f,31},{1.85f,1.f,{1190,330},{1085,20},4.2f,8,-.05f,23},{1.85f,.8f,{1265,410},{1205,60},2.4f,6,.06f,41},{3.05f,.85f,{1745,560},{1590,120},4.4f,7,-.05f,17}};
 struct Storm {
-    static constexpr float CLOCK=31.8f,FAR=1180,SIZE=1120/FAR;
-    Plate night;float ride=0;                      // the lens rides the swell: how high just now
+    static constexpr float CLOCK=31.8f,FAR=730,SIZE=1120/FAR;
+    Plate night;float ride=0,flash=0;              // the lens rides the swell: how high just now
     Storm(Plate& p,float t,float level):night((CLOCK+t)*FPS,p.w,p.cache,p.oy!=0){
         Cut& c=night.c;
-        c.lens=1120;c.size=SIZE;c.horizon=level;c.line=1500;c.yaw=.62f;c.lamp={1275,level};
-        c.skyX+=700;c.gale=c.rain=1;c.cover=.30f;c.clear=.25f;c.sun={800,86};c.radius=27;         // the moon, through a break in the cloud
-        c.wind=1;c.power=.9f;c.turn=-1.2f+.45f*t;
-        night.cam=c.view();night.toss(1.35f);night.ocean.calm=1;
+        c.lens=1120;c.size=SIZE;c.horizon=level;c.line=1500;c.yaw=.62f;c.lamp={1335,level};
+        c.skyX+=700;c.gale=c.rain=1;c.cover=1;c.clear=.12f;c.sun={800,86};c.radius=27;           // the moon is behind the cloud
+        c.wind=1;c.power=.24f;c.turn=-1.2f+.45f*t;c.beat=3;                                       // no bolts but ours
+        for(const Fork& f:FORKS)flash=max(flash,f.power*burns(f,t));
+        night.squall=.42f*flash;
+        night.cam=c.view();night.toss(2.f);night.ocean.calm=1;
         ride=night.ocean.height({night.cam.eye.x,night.cam.eye.z},30);
         c.lamp.y=level-(368-10-ride)*SIZE;
         night.cam=c.view();night.set=Scene{};night.rig=Rig{};night.stage();
-        night.sky();night.mirror();night.shaft(false);night.water();night.lighthouse();night.mist();night.spray();night.shaft(true);night.glare();
+        // It stands against the light: what there is comes from behind.
+        night.rig.key=night.rig.key*.05f;night.rig.skyline=night.rig.skyline*.28f;night.rig.zenith=night.rig.zenith*.25f;night.rig.thin*=.25f;
+        night.sky();
+        for(const Fork& f:FORKS)night.fork(f,t,level);
+        night.mirror();night.shaft(false);night.water();night.lighthouse();foot(t,level);night.spray();night.shaft(true);night.glare();
+        // The lamp is white in the rain.
+        night.glow(c.lamp,22,30,V{3.2f,2.7f,1.9f});night.glow(c.lamp,120,110,V{.30f,.26f,.19f});night.glow(c.lamp+P{-40,60},330,300,V{.060f,.055f,.044f});
         p.img=night.img;
+    }
+    // Spray and haze round its foot only: over that it stands clear and black.
+    void foot(float t,float level){
+        night.box(850,level-260,WIDTH,level+30,[&](V& o,float x,float y){
+            const float bank=.5f+.6f*field.f(x*.7f-t*30,y*1.4f+t*18)+.3f*field.f(x*2.1f-t*60,y*3.3f);
+            o=mix(o,V{.21f,.195f,.225f}*(.8f+1.3f*flash),clamp(.80f*ss(.15f,.95f,bank)*expf(-max(0.f,level-y)/85)*ss(850,1050,x)*ss(level+30,level-12,y)));
+        });
     }
     // The sea at a place given from the lens, as high as it looks from there.
     float height(float x,float z,float foot)const{const V w=night.cam.eye+night.cam.right*x-night.cam.fwd*z;return night.ocean.height({w.x,w.z},foot)-ride;}
 };
 inline void draw(Plate& p,bool below,float t){
     Mesh m;
-    const float bob=below?0:4*sinf(3*t)+2*sinf(6*t);
+    const float bob=below?0:7*sinf(2.2f*t)+3*sinf(4.7f*t);
     std::optional<Storm> storm;
-    if(!below){storm.emplace(p,t,394+bob);surfaceDebris(m,[&](float x,float z,float foot){return storm->height(x,z,foot);},t);}
+    if(!below){storm.emplace(p,t,LEVEL+bob);surfaceDebris(m,[&](float x,float z,float foot){return storm->height(x,z,foot);},t);}
     if(!below){                                                          // adrift between the tail and the tower
         Builder b(m);const float a=.5f+.10f*t+.08f*sinf(1.7f*t),x=6+1.f*t,z=-36+1.2f*t;
         b.X={cosf(a),.10f*sinf(2.1f*t),-sinf(a)};b.X=norm(b.X);b.Z=norm(cross(b.X,{0,1,0}));b.Y=cross(b.Z,b.X);b.O={x,storm->height(x,z,5)+.2f,z};b.X=b.X*.6f;b.Y=b.Y*.6f;b.Z=b.Z*.6f;gift(b);
@@ -218,11 +256,11 @@ inline void draw(Plate& p,bool below,float t){
     }
     m.build();
     p.box(0,0,WIDTH,HEIGHT,[&](V& out,float x,float y){
-        float u=(x-960)/1120,v=(394+bob-y)/1120;
+        float u=(x-960)/1120,v=((below?394:LEVEL)+bob-y)/1120;
         V d=norm({u,v,-1}),o={0,below?0.f:10.f,0};
         Hit h;
         bool solid=m.cast<false>(o,d,h);
-        V col;
+        V col,licks;
         if(below){
             float mist=field.f(x*.8f+t*16,y*.9f-t*33);
             col=solid?V{}:skyline(d,t)*(.84f+.68f*mist);
@@ -248,9 +286,11 @@ inline void draw(Plate& p,bool below,float t){
             col=out;
             if(solid&&storm->night.drowned(25-h.t*d.z,x,y))solid=false;
             if(hidden){smoke=0;heat=0;}
-            if(solid)col={};
+            const float clear=1-ss(.13f,.24f,u)*ss(.62f,.54f,u);heat*=clear;smoke*=.35f+.65f*clear;            // none before the tower
+            const float lick=solid?heat*ss(.17f,.03f,height+.05f*f)*ss(-.1f,.35f,curl+eddy):0;                 // it burns round the foot of the tail, on both sides
             smoke*=.62f+.38f*ss(.30f,.05f,height);
             V flame=V{2.05f,.27f,.014f}*ss(.18f,.44f,heat)+V{4,2.6f,.42f}*ss(.44f,.92f,heat);
+            if(solid){col={};licks=(V{2.05f,.27f,.014f}*ss(.18f,.44f,lick)+V{4,2.6f,.42f}*ss(.44f,.92f,lick));heat=0;smoke=0;}
             V soot=V{.006f,.005f,.007f}+V{.43f,.084f,.019f}*(heat*(.85f+.45f*f));
             V lit=mix(col,soot,smoke)+flame;
             col=sea?mix(col,lit,.36f*ss(-.23f,.53f,wave)):lit;
@@ -269,11 +309,12 @@ inline void draw(Plate& p,bool below,float t){
                 float seam=ss(.46f,.497f,fabsf(fract((o.y+d.y*h.t)*.115f)-.5f));
                 static const V ink[]={{.19f,.23f,.32f},{.020f,.065f,.25f},{.40f,.25f,.035f},{.004f,.008f,.03f},{.10f,.20f,.38f},{.10f,.13f,.21f}};
                 V tint=ink[min(k.id/4,5u)]*(metal*(1-.42f*seam)*(.25f+.75f*ss(95,15,o.y+d.y*h.t)));
-                col=k.mat==DOOR?V{.004f,.006f,.009f}:tint+fire*(rim*.08f)+V{.034f,.012f,.004f}*lit;
-            }else col+=V{.52f,.18f,.061f}*(albedo*(.09f+lit+rim*.26f));
+                col=k.mat==DOOR?V{.004f,.006f,.009f}:tint*(.20f+.9f*storm->flash)+V{1.f,.30f,.055f}*((.05f*max(0.f,dot(n,{.62f,-.45f,.3f}))+.10f*rim)*(.8f+.4f*field.n(t*7,3))*ss(150,10,o.y+d.y*h.t));
+            }else col+=V{.52f,.18f,.061f}*(albedo*(.09f+lit+rim*.26f)*(below?1.f:.30f));
+            if(!below)col+=licks;
         }
         if(!below){
-            const float horizon_=(storm->height(-.43f*385,-385,60)-10)/385;
+            const float horizon_=(storm->height(-.43f*TAIL,-TAIL,60)-10)/TAIL;
             float chop=field.f(x*1.5f+t*70,y*4-t*121);
             float spray=bell((u+.43f)/.125f)*bell((v-horizon_+.020f-.024f*chop)/.022f);
             col+=V{.51f,.58f,.77f}*(spray*ss(-.31f,.45f,chop+.2f));
@@ -287,9 +328,38 @@ inline void draw(Plate& p,bool below,float t){
             float u=r(-.87f,.87f),life=r(.36f,1.55f),age=fract(t/life+r());
             float energy=slick().sample(u,.024f,max(0.f,t-age*life)).x;
             float rise=r(45,315)*energy;
-            P at={960-1120*u+age*age*89+14*sinf(7*age+i),394+bob-1120*(storm->height(-u*385,-385,30)-10)/385-rise*age*(1.5f-.5f*age)};
+            P at={960-1120*u+age*age*89+14*sinf(7*age+i),LEVEL+bob-1120*(storm->height(-u*385,-385,30)-10)/385-rise*age*(1.5f-.5f*age)};
             float light=energy*energy*ss(0,.15f,age)*ss(1,.55f,age);
             p.line(at,at+P{-1,2.5f},1.65f,V{4,1,.15f},light,true);
+        }
+    }
+    if(!below){                                                          // close to the eye and out of focus
+        Mesh mine;{Builder b(mine);hand(b,t);}mine.build();
+        const float flash=storm->flash;constexpr int N=28;
+        p.box(60,300,900,HEIGHT,[&](V& out,float x,float y){
+            V sum;float cover=0;const float turn=TAU*rnd(hash32(int(x*7)+int(y*7)*7919));
+            const V far=V{(x-960)/1120,(LEVEL+bob-y)/1120,-1}*400;
+            for(int k=0;k<N;k++){
+                const float a=turn+k*2.39996f,q=.042f*sqrtf((k+.5f)/N);const V at={q*cosf(a),q*sinf(a),0},d=norm(far-at);Hit h;
+                if(!mine.cast<false>(V{0,10,0}+at,d,h))continue;
+                const Mesh::Skin& s=mine.skin[h.tri];const V n=norm(s.n[0]*(1-h.u-h.v)+s.n[1]*h.u+s.n[2]*h.v),w=V{0,10,0}+at+d*h.t;
+                const float rim=sq(1-fabsf(dot(n,d))),wet=ss(.25f,.55f,field.f(w.x*150,w.y*150));
+                const float fire=max(0.f,dot(n,norm(V{.55f,.25f,-.78f})))+.10f*max(0.f,n.x);
+                sum+=V{.0035f,.0050f,.0070f}*(s.mat==SKIN?1.4f:.8f)+V{1.f,.27f,.055f}*(1.5f*fire*rim+.10f*wet*max(0.f,.15f+n.x)+.028f*max(0.f,n.x))+V{.30f,.24f,.34f}*((.10f+1.2f*flash)*rim*max(0.f,.2f+n.y+.4f*n.x));
+                cover++;
+            }
+            if(cover>0)out=out*(1-cover/N)+sum/N;
+        });
+        RNG r{77};                                                        // what runs and flies off it
+        const float up=ss(.25f,1.25f,t);
+        for(int i=0;i<70;i++){const float life=r(.35f,.8f),k=fract(t/life+r()),x=r(330,800)+k*r(-60,60),y=LEVEL+bob+r(-150,170)+230*k*k;const float w=r(1.2f,4.2f);p.disc({x,y},w,w*1.15f,r()>.6f?V{.55f,.30f,.18f}:V{.26f,.27f,.32f},.50f*up*ss(0,.15f,k)*ss(1,.6f,k),true);}
+    }
+    if(!below){                                                           // the rain, driven by the wind, from drops at the lens to a veil far off
+        const float seen=1+2.2f*storm->flash;RNG r{901};const P lamp=storm->night.c.lamp;
+        for(int i=0;i<2600;i++){
+            const float z=1/mix(1.f,.09f,sqrtf(r())),fall=fract(r()+t*(1.9f+.5f*r())/z*1.6f),x=r(-100,WIDTH+500)-fall*430,y=-90+fall*(HEIGHT+180);
+            const float length=115/z,light=.016f+.10f*bell((x-lamp.x)/330)*bell((y-lamp.y)/330)+.022f*bell((x-1250)/420);
+            p.line({x,y},{x-.46f*length,y+length},.7f+.9f/z,V{.80f,.84f,.88f}*(light*seen),1,true,.6f);
         }
     }
     if(below){

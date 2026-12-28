@@ -139,7 +139,7 @@ void Plate::water(){
         }
         if(c.day>0)body=mix(body,V{.010f,.058f,.060f}+V{.020f,.120f,.105f}*ss(-6,14,W.h),.62f*c.day);         // rough, green-blue
         // Close under the lens one looks into it, and there is a city down there.
-        if(c.shot==6&&v>70)body+=V{.012f,.160f,.098f}*((1-c.gale)*c.city*ss(70,240,v)*(.45f+.55f*expf(-sq((x-1180)/760)))*(.75f+.7f*ss(-9,15,W.h)));
+        if(c.shot==6&&v>70)body+=V{.012f,.160f,.098f}*(ss(1.f,Cut::STAYS,c.gale)*c.city*ss(70,240,v)*(.45f+.55f*expf(-sq((x-1180)/760)))*(.75f+.7f*ss(-9,15,W.h)));
         V out=body*(1-fresnel)+sky*fresnel;
         // Analytic glitter for the lamp and the sun.
         auto glitter=[&](V to){

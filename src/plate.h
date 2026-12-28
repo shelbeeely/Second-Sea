@@ -226,6 +226,7 @@ struct Plate : Canvas {
             ocean.load(surface,c.now);
         }
         squall=stormlight(c.beat);
+        if(c.shot==6&&c.t>=36)for(const Fork& f:WILD)squall=max(squall,.30f*f.power*burns(f,c.now));
         if(caustics)net.build(c.now*.9f);
         if(c.size>0){cam=c.view();toss(mix(.42f,1.1f,c.gale));}
         if(c.shot==6)day=mix(1.f,.26f,ss(36.6f,39,c.t)*ss(56.5f,52,c.t));
@@ -259,9 +260,12 @@ struct Plate : Canvas {
     static const Pyramid& before(const std::string& cache);
     void split(const Scene* directed=nullptr);                  // the second sea: air above the line, city below it
     void sky();
+    V gloom(float v,float a,float up,float x)const;
     void span(int k,P& top,P& foot)const;
     void channel(int k);          // see bolt.h
     void hits();
+    void fork(const Fork& f,float t,float level,float x0=0);
+    void tempest();
     void wreck();                  // what burns on the water: wreck.h
     void mirror();
     void lighthouse();

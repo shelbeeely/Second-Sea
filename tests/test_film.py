@@ -183,6 +183,9 @@ class Edit(unittest.TestCase):
         # The picture and the sound keep the same list of strikes, and light comes first.
         seen = re.findall(r"\{([\d.]+)f?,([\d.]+)f?\}", Path("src/storm.h").read_text().split("STORM[]=")[1])
         self.assertEqual([(float(a), float(b)) for a, b in seen], [strike[:2] for strike in score.STRIKES])
+        for name, file in (("WILD", "src/storm.h"), ("FORKS", "src/crash.h")):         # and so have the bolts of the painting
+            table = Path(file).read_text().split(name+"[]=")[1].split(";")[0]
+            self.assertEqual([(float(a), float(b)) for a, b in re.findall(r"\{([\d.]+)f?,([\d.]+)f?,", table)], [tuple(map(float, x)) for x in getattr(score, name)])
         for light, _, thunder in score.STRIKES:
             self.assertLess(score.film_time(score.passing(light)), score.film_time(score.passing(thunder)))
 

@@ -93,6 +93,11 @@ STRIKES = [(33.65, .62, 34.62), (6.75, .45, 7.35), (7.5, .70, 7.80), (9, 1.15, 9
 ROLLS = [(2.4, 3.2, .034, 0), (.9, 3.0, .048, .15), (.05, 5.4, .082, 0),
          (2.2, 3.2, .036, -.1), (2.8, 3.6, .031, .1), (3.6, 4.6, .027, .25), (3.2, 1.7, .045, 0)]
 
+# The bolts that stand behind the tower through the wide shot, by the time that really passes, and how bright. `WILD` in
+# src/storm.h has the same ones. In the opening there are three, counted from its first frame: `FORKS` in src/crash.h.
+WILD = [(47.2, .75), (61.5, .55), (74.1, .85), (88.6, .6), (101.3, .8), (113.9, .6), (126.4, .85), (138.2, .6), (151.7, .8), (163.5, .6)]
+FORKS = [(.80, .55), (1.85, 1), (3.05, .85)]
+
 # Start, bass, voicing, level. D minor with the third withheld until the
 # eye opens, and withheld again in the last chord. It never turns major.
 CHORDS = [
@@ -612,11 +617,13 @@ def render(cache, output, welcome=None):
     flames = noise(len(t), 70, 690, crash) + .26 * noise(len(t), 1500, 6800, crash)
     flames *= smooth(t / .28) * smooth((4.5 - t) / .14) * (.8 + .19 * np.sin(8 * t))
     place("Burning fuel", 10.5, flames, .044, .16, .08, near=.85)
-    # The same storm that stands round the lighthouse afterwards, and a bolt far out at 1.85 s, with its thunder after it.
+    # The same storm that stands round the lighthouse afterwards, and its bolts.
     gust = noise(len(t), 160, 900, crash) * (.7 + .3 * np.sin(TAU * .31 * t)) + .5 * noise(len(t), 2400, 7800, crash)
     place("Storm at the wreck", 10.5, gust * smooth(t / .4) * smooth((4.5 - t) / .12), .030, -.2, .15, near=.6)
-    r = clock(1.8)
-    place("Storm at the wreck", 13.2, noise(len(r), 34, 170, crash) * smooth(r / .05) * np.exp(-1.6 * r) * smooth((1.8 - r) / .3), .075, -.5, .5, near=.5)
+    for at, power in FORKS:                            # close by: the crack comes with the light, and rolls until the cut
+        r = clock(4.42 - at)
+        roll = noise(len(r), 34, 170, crash) * smooth(r / .05) * np.exp(-1.5 * r) + .22 * noise(len(r), 700, 4200, crash) * np.exp(-11 * r) * smooth(r / .002)
+        place("Storm at the wreck", 10.5 + at + .06, roll * smooth((r[-1] - r) / .3), .075 * power, .35, .5, near=.5)
     # Seen from the lighthouse the fuel still burns, and burns down through the wait.
     t = clock(80)
     far = noise(len(t), 90, 620, crash) * (.75 + .25 * np.sin(5.3 * t) * np.sin(1.9 * t))
@@ -719,6 +726,11 @@ def render(cache, output, welcome=None):
     for (_, _, at), (far, length, level, side) in zip(STRIKES[1:], ROLLS):
         for pan, sound in zip((side - .6, side + .6), thunder(storm, passing(at), length, far)):
             place("Thunder", passing(at), sound, level, pan, .35 + .1 * far, None, .1 * far)
+
+    wild = np.random.default_rng(1787)
+    for at, power in WILD:                             # quieter once the lens is in the water, for the ride has its own sounds
+        for pan, sound in zip((-.7, .5), thunder(wild, passing(at + 1.1), 4.2, 1.3)):
+            place("Thunder", passing(at + 1.1), sound, .030 * power, pan, .5, None, .13)
 
     thump("Downbeat", 58.5, 56, 36, .13, 3, 1.4)
     thump("Downbeat", 42 + RIDE, 58, 36.7, .20, 3, 1.5)

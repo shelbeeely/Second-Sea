@@ -119,7 +119,7 @@ void Plate::mist(){
     box(0,foot-430*k,WIDTH,min(c.line+4,foot+150*k),[&](V& p,float x,float y){
         const float up=(foot-y)/k,wx=(x-c.lamp.x)/k;
         const float bank=.5f+.62f*field.f(wx*.55f-c.now*9,up*1.2f+c.now*1.5f)+.34f*field.f(wx*1.7f-c.now*17+90,up*3.1f);
-        const float lie=up>0?expf(-up/(70+190*clamp(bank))):ss(-150,0,up);
+        const float lie=up>0?expf(-up/(70+190*clamp(bank)))*ss(430,250,up):ss(-150,0,up);
         const float a=thick*ss(.18f,.95f,bank)*lie;
         // The lamp and the windows light it from inside.
         p=mix(p,light+V{.20f,.10f,.035f}*(c.power*.35f*expf(-sq(wx/150))*ss(520,200,abs(up-368))),a);

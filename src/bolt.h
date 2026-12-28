@@ -1,5 +1,6 @@
 #pragma once
 #include "plate.h"
+#include <map>
 // A lightning channel, as a path alone. It comes down from (0,0) to (0,1), with x across,
 // in the same measure. It has a kink at every scale, and forks that fork again.
 struct Bolt {
@@ -94,7 +95,7 @@ void Plate::channel(int k){
     for(int j=0;j<H;j++)for(int i=0;i<W;i++)for(const P wide:{P{26,.20f},P{85,.40f},P{270,.75f}}){
         const float l=arc.depth(wide.x*.5f);float sum=0,all=0;
         for(int n=0;n<N;n++){const float q=powf((n+.5f)/N,.7f),a=n*2.39996f,share=q*expf(-2.5f*q*q);all+=share;sum+=share*arc.blend(i*8+4+1.7f*wide.x*q*cosf(a),j*8+4+1.7f*wide.x*q*sinf(a),l).x;}
-        soft[j*W+i]+=V{.36f,.62f,.98f}*((k==3?.36f:1.f)*wide.y*sum/all);
+        soft[j*W+i]+=V{.70f,.52f,.95f}*((k==3?.36f:1.f)*wide.y*sum/all);
     }
     halo.build(soft,W,H,1/8.f,1);
 }
@@ -102,9 +103,30 @@ void Plate::channel(int k){
 // bronze it burns.
 void Plate::hits(){
     if(arc.level.empty())return;
-    box(0,0,WIDTH,HEIGHT,[&](V& p,float x,float y){p+=V{.80f,.90f,1}*arc.tap(0,x,y).x;});
+    box(0,0,WIDTH,HEIGHT,[&](V& p,float x,float y){p+=V{1,.84f,1}*arc.tap(0,x,y).x;});
     P top,foot;span(3,top,foot);const float f=flare(3,c.beat),k=c.size;
-    glow(foot,3.4f*k,3.4f*k,V{.75f,.88f,1}*(15*f));
-    glow(foot,20*k,20*k,V{.40f,.64f,1}*(1.1f*f));
+    glow(foot,3.4f*k,3.4f*k,V{.95f,.82f,1}*(15*f));
+    glow(foot,20*k,20*k,V{.70f,.54f,.98f}*(1.1f*f));
     arc={};
+}
+// A bolt of the painting, into the sky behind everything. `x0` is where its x is counted from.
+void Plate::fork(const Fork& f,float t,float level,float x0){
+    const float on=burns(f,t);if(on<=.004f)return;
+    const P top={x0+f.top.x,level-f.top.y},foot={x0+f.foot.x,level-f.foot.y},d=foot-top,side={d.y,-d.x};
+    static std::map<uint32_t,Bolt> made;const Bolt* bolt;
+    #pragma omp critical(forks)
+    bolt=&made.try_emplace(f.seed,f.seed,f.forks,f.bow,atan2f(-d.x,d.y)).first->second;
+    const float come=1+(t-f.at)/.04f;
+    for(const Bolt::Step& z:bolt->step){
+        if(z.from>come)continue;
+        const P a=top+side*z.a.x+d*z.a.y,b=top+side*z.b.x+d*z.b.y;
+        line(a,b,f.wide*z.wide*1.5f,V{1.f,.78f,1.f}*(6*on*z.hot),1,true);
+        if(z.trunk)glow(mix(a,b,.5f),34,34,V{.62f,.36f,.72f}*(.075f*on));
+    }
+    glow(mix(top,foot,.55f),260,.62f*len(d),V{.60f,.42f,.70f}*(.20f*on*f.power));
+}
+// The wide shot stands under the same storm.
+void Plate::tempest(){
+    if(c.shot!=6||c.t<36||c.gale<=0)return;
+    for(const Fork& f:WILD)fork(f,c.now,c.horizon,c.lamp.x);
 }
