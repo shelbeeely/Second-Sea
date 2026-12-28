@@ -30,7 +30,10 @@ class Thunder(unittest.TestCase):
 
     def test_every_strike_is_heard_and_nothing_else(self):
         heard = {e["start"] for e in self.events if "thunder" in e["source"].lower()}
-        self.assertEqual(heard, {score.film_time(score.passing(at)) for _, _, at in score.STRIKES})
+        # The strikes of the clock, and the bolts behind the tower: light first, thunder 1.1 s after it.
+        due = {score.film_time(score.passing(at)) for _, _, at in score.STRIKES}
+        due |= {score.film_time(float(score.on_clock(at-15+1.1))) for at, _ in score.WILD}
+        self.assertEqual(heard, due)
         self.assertEqual(len(score.ROLLS), len(score.STRIKES)-1)
 
     def test_the_lighthouse_is_silent(self):
