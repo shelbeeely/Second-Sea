@@ -200,6 +200,9 @@ void Plate::skyline(const Scene* directed){
     const bool bubbles=g.bubblePower>0 && g.dockTime>62 && g.arrival>.1f;
     vector<float> dockDepth(bubbles?img.size():0);
     vector<V> lamps(img.size());
+    // What the passenger sees at the end of the streets: pale water above the roofs, and a green glow down between them.
+    const float dawn=g.window&&g.waterDepth>0?ss(335,530,c.town.eye.y)*ss(60,330,c.town.eye.z)*ss(900,650,c.town.eye.z):0;
+    auto mist=[&](V d){return mix(V{.105f,.285f,.285f}*ss(.55f,.05f,d.y),V{.10f,.46f,.37f},expf(-sq((d.y+.27f)/.13f)));};
     for(int j=first;j<h;j++)for(int i=0;i<w;i++){
         if(j<surface[i]||(!hidden.empty()&&hidden[size_t(j)*w+i]))continue;
         V light;
@@ -208,7 +211,7 @@ void Plate::skyline(const Scene* directed){
         for(int k=0;k<spp;k++){
             float jx=fract(rnd(cell)+.7548777f*(k+1)),jy=fract(rnd(cell+7)+.5698403f*(k+1));
             V d=c.town.ray((i+jx)*px,(j+jy)*px);Hit hit;
-            if(!streets.nearest(c.town.eye,d,hit)){reach+=3600;shaftReach+=3600;continue;}
+            if(!streets.nearest(c.town.eye,d,hit)){reach+=3600;shaftReach+=3600;light+=mist(d)*(.92f*dawn);continue;}
             // The mountain is drawn after the city, as part of the coast. What stands well
             // south of it, Hephaestus most of all, is in front of it. The calf goes behind that
             // too, and behind every name in neon, so that they shine before its dark side. Its mother
@@ -227,8 +230,9 @@ void Plate::skyline(const Scene* directed){
                 const float path=max(0.f,hit.t-110)*g.waterDepth;
                 // Brighter upper water scatters the distant skyline behind the rock.
                 const float veil=ss(335,530,c.town.eye.y)*ss(110,450,c.town.eye.z)*ss(900,650,c.town.eye.z);
-                const float scatter=veil*(1-expf(-max(0.f,path-160)*.0036f));
-                col=mix(col,V{.065f,.29f,.32f}*(.65f+.35f*ss(-.35f,.10f,d.y)),scatter);
+                // Through the passenger's window the near towers stand dark, one row behind another, before the glow.
+                const float scatter=(g.window?dawn:veil)*(g.window?.92f*(1-expf(-sq(max(0.f,path-280)/600))):1-expf(-max(0.f,path-160)*.0036f));
+                col=mix(col*(g.window?1-.6f*dawn:1.f),g.window?mist(d):V{.065f,.29f,.32f}*(.65f+.35f*ss(-.35f,.10f,d.y)),scatter);
                 col=col*V{expf(-path*.00068f),expf(-path*.00019f),expf(-path*.00008f)};
             }
             float peak=max({col.x,col.y,col.z});col*=min(1.f,5/(peak+1e-5f));
@@ -249,7 +253,7 @@ void Plate::skyline(const Scene* directed){
                 *ss(110,390,height)*g.waterDepth;
             pix(i,j)+=V{.06f,.24f,.22f}*(shaft*g.galleryLight);
             float haze=1-expf(-max(0.f,reach/spp-130)*.0007f*g.waterDepth);
-            pix(i,j)+=mix(V{.009f,.064f,.085f},V{.029f,.18f,.185f},ss(900,650,c.town.eye.z))*(haze*day*ss(-.8f,.14f,d.y));
+            pix(i,j)+=mix(V{.009f,.064f,.085f},V{.029f,.18f,.185f},ss(900,650,c.town.eye.z))*(haze*day*ss(-.8f,.14f,d.y)*(g.window?1-.6f*ss(335,530,c.town.eye.y):1.f));
         }
     }
     // Independent rising streams along both jambs. Keep their paths fixed in
