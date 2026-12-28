@@ -76,7 +76,7 @@ def most(quality):
 def limit(quality):
     """Minutes a part may take before it is given to another machine. Most take under fifteen in the
     large sizes. One machine in a hundred or so is several times slower than the others."""
-    if quality.startswith("pixel"):
+    if quality == "pixelvfr" or quality.startswith("pixel") and CUT:
         return 75  # Match the retry window so long city parts can finish once.
     return 45 if PRESETS[quality][1] > 3000 else 60
 

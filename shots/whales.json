@@ -3,7 +3,7 @@
   "fps": 24,
   "render": {"width": 960, "height": 408},
   "keys": [
-    {"time": 0, "position": [-635, 463, 70], "target": [-635, 445, -440], "fov": 29},
-    {"time": 3, "position": [-340, 400, -75], "target": [-270, 460, -440], "fov": 31}
+    {"time": 0, "position": [95, 608, 1265], "target": [95, 590, 755], "fov": 29},
+    {"time": 3, "position": [391, 545, 1120], "target": [461, 605, 755], "fov": 31}
   ]
 }

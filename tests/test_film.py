@@ -88,11 +88,19 @@ class Edit(unittest.TestCase):
         for n, a, b in zip(ids, small, large):
             self.assertLess(np.abs(a.mean(axis=(0, 1))-b.mean(axis=(0, 1))).max(), 5, n)
 
+    def test_no_pixel_goes_missing(self):
+        """Looking straight at the ball of the lamp, one point of it came out as no number at all,
+        and the glow made a black square of it (296 at 960 pixels)."""
+        raw = sp.run(["build/renderer", "build/cache", "960", "295", "296", "297"], stdout=sp.PIPE, stderr=sp.DEVNULL, check=True).stdout
+        ball = np.frombuffer(raw, np.uint8).reshape(3, 408, 960, 3)[:, 130:260, 460:560].astype(float)
+        self.assertGreater(ball.mean(axis=(1, 2, 3)).min(), 60)
+
     def test_exposure_is_continuous(self):
         # Away from cuts, notes and lightning, no shot may flicker. The turn from
-        # her eye to the lamp has a test of its own: see test_joins. The last
+        # her eye to the lamp has a test of its own: see test_joins. The lens of the
+        # lamp faces us at 306 and 324, and close up that shows. The last
         # shot begins at 1188, and nothing may show there: no cut, no flash.
-        for first in (60, 160, 302, 380, 420, 480, 502, 532, 618, 700, 840, 912, 930, 970, 1020, 1122, 1154, 1184, 1186, 1224, 1272, 1468):
+        for first in (60, 160, 308, 380, 420, 480, 502, 532, 618, 700, 840, 912, 930, 970, 1020, 1122, 1154, 1184, 1186, 1224, 1272, 1468):
             frames = render_raw(range(first, first+4), 4).astype(float)
             self.assertLess(abs(np.diff(frames.mean(axis=(1,2,3)))).max(), 1.5, first)
 

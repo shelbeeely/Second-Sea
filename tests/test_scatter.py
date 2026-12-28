@@ -19,7 +19,7 @@ class Scattering(unittest.TestCase):
         self.assertNotEqual(sp.run([*COMMAND, "--new", "nonsense", "100"], stdout=sp.DEVNULL, stderr=sp.DEVNULL).returncode, 0)
 
     def test_what_it_does_and_what_it_leaves_alone(self):
-        frames = [380, 160, 900]
+        frames = [420, 160, 900]
         old, new = (np.asarray(x).astype(float) for x in (render_raw(frames, 3), scattered(*frames)))
         change = new - old
         # The sky over the sea, and the whale's skin as a whole, are as they were.
@@ -27,7 +27,7 @@ class Scattering(unittest.TestCase):
         self.assertLess(abs(change[1].mean()), .6)
         self.assertLess(np.percentile(abs(change[1]), 99), 5)
         # Beaten water at the foot of the tower is turquoise: green and blue gain, red the least.
-        red, green, blue = change[0, 136:150, 280:400].reshape(-1, 3).mean(0)
+        red, green, blue = change[0, 144:151, 310:370].reshape(-1, 3).mean(0)
         self.assertGreater(green, 1.5)
         self.assertGreater(blue, 1.5)
         self.assertGreater(green, 1.5 * red)

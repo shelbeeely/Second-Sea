@@ -148,7 +148,7 @@ struct Shader {
             }
             if(m==PANE&&pass<2){
                 n=I.out(norm(q));if(dot(n,flat)<0)n=n*-1;      // a true ball: no facets in its highlight
-                float c1=abs(dot(n,d)),fr=.04f+.96f*powf(1-c1,5);
+                float c1=min(1.f,abs(dot(n,d))),fr=.04f+.96f*powf(1-c1,5);
                 if(g.reflections&&g.under)fr=mix(.0035f,1.f,powf(1-c1,5));
                 glare+=tint*reflected(p+flat*.03f,d-n*(2*dot(d,n)),flat,850,depth)*(fr*.9f);
                 P bend;const float drop=g.dry?0:beads({atan2f(q.x,q.z)*World::GLOBE,q.y},g.seconds,bend);
@@ -175,7 +175,7 @@ struct Shader {
             // The dome of Arcadia is clear. The light of the gardens hangs in the air under
             // it, thickest low down, and the panes show as a fine net of bars.
             if(m==CLEARDOME&&pass<2){
-                const V mid={World::HEART.x,150,World::HEART.y};const float c1=abs(dot(n,d)),fr=.04f+.96f*powf(1-c1,5),line=clamp((past+h.t)/9000)*.5f;
+                const V mid={World::HEART.x,150,World::HEART.y};const float c1=min(1.f,abs(dot(n,d))),fr=.04f+.96f*powf(1-c1,5),line=clamp((past+h.t)/9000)*.5f;
                 const float x=abs(fract(uv.x/15.5f)-.5f)*15.5f,y=abs(fract(uv.y/15)-.5f)*15,bar=1-ss(.35f,.9f+line*2,min(x,y));
                 if(g.reflections){
                     float weight=mix(g.under?.0035f:.04f,1.f,powf(1-c1,5));
