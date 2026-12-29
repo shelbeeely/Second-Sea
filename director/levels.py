@@ -1,0 +1,191 @@
+"""Export Welcome and Medical static studies with embedded BC1 previews."""
+
+import json, struct
+from pathlib import Path
+import numpy as np
+from PIL import Image
+from io import BytesIO
+from .lighthouse import decode, rotation
+import sys
+
+
+def build(path):
+    textures = {}
+    actors, meshes, materials = decode(path.read_bytes(), textures)
+    groups = [
+        "Rooms and props",
+        "Facade and buildings",
+        "Windows",
+        "Effects",
+        "City backdrop",
+    ]
+    colors = [
+        [0.47, 0.51, 0.53],
+        [0.72, 0.39, 0.14],
+        [0.08, 0.42, 0.51],
+        [0.78, 0.69, 0.34],
+        [0.12, 0.21, 0.29],
+    ]
+    nodes = [dict(name=n, children=[]) for n in groups]
+    data = bytearray()
+    views = []
+    acc = []
+    models = []
+    cache = {}
+
+    def add(x, t):
+        x = np.ascontiguousarray(x)
+        views.append(dict(buffer=0, byteOffset=len(data), byteLength=x.nbytes))
+        data.extend(x.tobytes())
+        data.extend(bytes(-len(data) % 4))
+        a = dict(
+            bufferView=len(views) - 1,
+            componentType=5126 if t != "SCALAR" else 5125,
+            count=len(x),
+            type=t,
+        )
+        if t == "VEC3":
+            a.update(min=x.min(0).tolist(), max=x.max(0).tolist())
+        acc.append(a)
+        return len(acc) - 1
+
+    mats = [
+        dict(
+            name=n,
+            doubleSided=True,
+            pbrMetallicRoughness=dict(
+                baseColorFactor=c + [0.32 if i in (2, 3) else 1], metallicFactor=0
+            ),
+            alphaMode="BLEND" if i in (2, 3) else "OPAQUE",
+        )
+        for i, (n, c) in enumerate(zip(groups, colors))
+    ]
+    images = []
+    bindings = {}
+
+    def material(ref, g):
+        if ref not in textures:
+            return g
+        if ref in bindings:
+            return bindings[ref]
+        w, h, rgb = textures[ref]
+        stream = BytesIO()
+        Image.frombytes("RGB", (w, h), rgb).save(stream, format="PNG")
+        payload = stream.getvalue()
+        images.append(dict(bufferView=len(views), mimeType="image/png"))
+        views.append(dict(buffer=0, byteOffset=len(data), byteLength=len(payload)))
+        data.extend(payload)
+        data.extend(bytes(-len(data) % 4))
+        bindings[ref] = len(mats)
+        mats.append(
+            dict(
+                name=materials[ref]["name"],
+                doubleSided=True,
+                pbrMetallicRoughness=dict(
+                    baseColorTexture=dict(index=len(images) - 1), metallicFactor=0
+                ),
+            )
+        )
+        return bindings[ref]
+
+    P = np.eye(3)[:, [0, 2, 1]]
+    for a in actors:
+        k = a["mesh"]
+        if k not in meshes:
+            continue
+        n, x, uv, f, sections = meshes[k]
+        s = n.lower()
+        g = (
+            4
+            if "skybox" in s
+            else (
+                1
+                if "facade" in s or "building_" in s
+                else (
+                    2
+                    if "window" in s
+                    else (
+                        3
+                        if any(t in s for t in ["beam", "glow", "flare", "shaftlight"])
+                        else 0
+                    )
+                )
+            )
+        )
+        ids = tuple(
+            (a["skins"][i] if i < len(a["skins"]) else 0) or section["material"]
+            for i, section in enumerate(sections)
+        )
+        key = (k, ids)
+        if key not in cache:
+            assert (
+                len(x) == len(uv)
+                and f.max() < len(x)
+                and np.isfinite(x).all()
+                and np.isfinite(uv).all()
+            )
+            attr = dict(
+                POSITION=add((x @ P * 0.01).astype("<f4"), "VEC3"),
+                TEXCOORD_0=add(uv.astype("<f4"), "VEC2"),
+            )
+            parts = []
+            for ref, part in zip(ids, sections):
+                start = part["firstFace"]
+                if not part["faces"]:
+                    continue
+                indices = f[start : start + part["faces"], ::-1].astype("<u4").flatten()
+                parts.append(
+                    dict(
+                        attributes=attr,
+                        indices=add(indices, "SCALAR"),
+                        material=material(ref, g),
+                        extras={"sourceMaterial": ref},
+                    )
+                )
+            cache[key] = len(models)
+            models.append(dict(name=n, primitives=parts))
+        M = np.eye(4)
+        M[:3, :3] = P @ np.diag(a["scale3"]) @ rotation(a["rotation"]) @ P * a["scale"]
+        M[3, :3] = np.array(a["location"]) @ P * 0.01
+        nodes[g]["children"].append(len(nodes))
+        nodes.append(
+            dict(
+                name=n + " " + a["id"],
+                mesh=cache[key],
+                matrix=M.flatten().tolist(),
+                extras=a,
+            )
+        )
+    print(path, [len(z["children"]) for z in nodes[:5]], len(models))
+    d = dict(
+        asset=dict(version="2.0"),
+        scene=0,
+        scenes=[
+            dict(name=path.stem, nodes=[0, 1, 2]),
+            dict(name="Effects and backdrop", nodes=[3, 4]),
+        ],
+        nodes=nodes,
+        materials=mats,
+        meshes=models,
+        accessors=acc,
+        bufferViews=views,
+        buffers=[dict(byteLength=len(data))],
+    )
+    if images:
+        d.update(images=images, textures=[dict(source=i) for i in range(len(images))])
+    print(len(images), "embedded previews")
+    j = json.dumps(d, separators=(",", ":"), allow_nan=False).encode()
+    j += b" " * (-len(j) % 4)
+    out = path.with_suffix(".glb")
+    out.write_bytes(
+        struct.pack("<4sIII4s", b"glTF", 2, 28 + len(j) + len(data), len(j), b"JSON")
+        + j
+        + struct.pack("<I4s", len(data), b"BIN\0")
+        + data
+    )
+    path.with_suffix(".actors.json").write_text(json.dumps(actors, indent=1))
+
+
+if __name__ == "__main__":
+    for p in sys.argv[1:]:
+        build(Path(p))
