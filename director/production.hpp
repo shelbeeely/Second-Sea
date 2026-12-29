@@ -216,6 +216,15 @@ struct Production {
             if (t >= view.value(filmRide() ? "from" : "joins", view.at("from").get<double>()) && t < view.at("to").get<double>()) return &view;
         return nullptr;
     }
+    // Where Jack has eyes of his own in it, he is there himself, and the lens that follows is behind him.
+    bool withJack(const J &view) const { return (!filmRide() || chase()) && view.contains("jack"); }
+    Camera jackSees(const J &view, double t) const {
+        const double a = view.at("from"), z = view.at("to");
+        const float u = float((t - a) / (z - a));
+        const J &from = withJack(view) ? view.at("jack") : view;
+        const auto along = [&](const char *k) { return xyz(mix(vec(from.at(k).at(0)), vec(from.at(k).at(1)), u)); };
+        return Camera(J{{"position", along("eye")}, {"target", along("aim")}, {"fov", from.at("fov")}});
+    }
     // Both pictures come out of the dark and go back to it, but for the first, which is a plain cut.
     float flightFade(double t) const {
         const J *view = flightView(t);
@@ -299,7 +308,7 @@ struct Production {
         plate.rig.dockArt = !station.face.empty();
         plate.rig.reflections = reflectionSamples;
         Facades detail;
-        ::Mesh debris;                                                    // of the tunnel the tail strikes
+        ::Mesh debris, figure;                                                    // of the tunnel the tail strikes
         plate.rig.window = riding() && !observer && !vehicle;
         if (riding()) {
             // Both lenses sample the very same pose. The film set uses lighthouse coordinates.
@@ -421,7 +430,21 @@ struct Production {
                     const auto &f = ride.at("flight");
                     const float t = req.value("time", 0.f), sinks = f.at("sinks"), strikes = f.at("strikes");
                     const J *view = flightView(t);
-                    ::flight().put(s.all, debris, t - sinks, strikes - sinks, vehicle && !observer && view && view->value("years", false));
+                    ::flight().put(s.all, debris, t - sinks, strikes - sinks, vehicle && !observer && view && view->value("years", false) && !withJack(*view),
+                        view && view->value("years", false) && withJack(*view));
+                    // Behind him: there he stands, and turns to look.
+                    if (chase() && vehicle && view && withJack(*view)) {
+                        const Camera his = jackSees(*view, t);
+                        const V look = his.target - his.eye, fwd = norm(V{look.x, 0, look.z}), up = norm(V{0, 1, 0} + fwd * .06f);
+                        figure = {};
+                        Builder b(figure);
+                        b.Z = norm(fwd - up * dot(fwd, up)); b.Y = up; b.X = cross(b.Y, b.Z);
+                        b.O = his.eye - b.Y * 7.7f - b.Z * 1.2f;
+                        JackSwim::draw(b, 4.55f + .25f * sinf(1.1f * t));
+                        for (auto &skin : figure.skin) skin.mat = skin.mat == SKIN ? STONE : IRON;
+                        figure.build();
+                        s.all.push_back(::Instance::turned(figure));
+                    }
                 }
                 if (observer) detail.build(s, plate.c.town.eye, facadeScale, plate.rig.floorPitch, districtWalls);
             };
@@ -555,7 +578,7 @@ struct Production {
         }
         crop.apply(plate);
         // Not before the whole sign is out of the water and hangs still. They go with the cut into the lift.
-        if (filmRide() && ride.contains("tagline")) {
+        if (filmRide() && !chase() && ride.contains("tagline")) {
             const auto &line = ride.at("tagline");
             const float t = req.value("time", 0.f);
             static const ::Tagline words("shots/tagline.bin");

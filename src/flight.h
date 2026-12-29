@@ -200,7 +200,7 @@ struct Flight : Landmarks {
         for(int i=0;i<16;i++){const float a=TAU*rnd(hash32(i*3+5)),r=60+44*rnd(hash32(i*3+6));strand(b,g+V{r*cosf(a),4,.5f*r*sinf(a)},-(24+34*rnd(hash32(i+40))),hash32(i*9+4),1.f);}
     }
 
-    Mesh fallen,wreck,ends,north_,south_,southDark,middle,stone;
+    Mesh fallen,wreck,ends,north_,south_,southDark,middle,stone,walk;
     Flight(){
         {Builder b(fallen);tail(b,FALLING);}
         {Builder b(wreck);tail(b,RESTING);}
@@ -212,6 +212,10 @@ struct Flight : Landmarks {
         {Builder b(middle);bay(b,BAY0,BAY1,4759);}
         {Builder b(stone);rocks(b);}
         for(Mesh* m:{&fallen,&wreck,&ends,&north_,&south_,&southDark,&middle,&stone})m->build();
+        // Where Jack sees it at rest: the next tunnel, from which one looks out over the rocks. Nothing blinds the glass.
+        Mesh all;{Builder b(all);gallery(b,{196,46,-522},{336,46,-522},4763,WIDE);}
+        for(size_t i=0;i<all.face.size();i++)if(all.skin[i].mat!=TUBE){walk.face.push_back(all.face[i]);walk.skin.push_back(all.skin[i]);}
+        walk.build();
     }
     // The bay as it bursts: ribs thrown about, plates of deck and glass that tumble and sink. Drawn anew for each picture.
     static void burst(Mesh& m,float after){
@@ -233,8 +237,9 @@ struct Flight : Landmarks {
         for(int e:{-1,1})for(int k=0;k<4;k++){const float z=e<0?BAY0:BAY1,x=HIT.x-18+12.f*k;b.tube({{x,26,z},{x+2*e,24-3.f*k,z-e*(9.f+3*k)},{x+5*e,13-4.f*k,z-e*(15.f+4*(k%3))}},1.f,.5f,6);}
         m.build();
     }
-    // Everything of it that the city shows `t` seconds after the tail went under. `years`: long afterwards.
-    void put(vector<Instance>& all,Mesh& pieces,float t,float strikes,bool years)const{
+    // Everything of it that the city shows `t` seconds after the tail went under. `years`: long afterwards. `settled`: the
+    // same night, as soon as it has slid off the tunnel and come to rest, for those who still stand in there.
+    void put(vector<Instance>& all,Mesh& pieces,float t,float strikes,bool years,bool settled=false)const{
         all.push_back(Instance::turned(stone));all.push_back(Instance::turned(ends));all.push_back(Instance::turned(north_));
         if(years){all.push_back(Instance::turned(southDark));all.push_back(placed(wreck,resting()));return;}
         const float after=t-strikes;
@@ -242,7 +247,8 @@ struct Flight : Landmarks {
         all.push_back(Instance::turned(lamps?south_:southDark));
         if(after<0)all.push_back(Instance::turned(middle));
         else{pieces={};burst(pieces,after);all.push_back(Instance::turned(pieces));}
-        if(t>0)all.push_back(placed(fallen,falling(t,strikes)));
+        if(settled)all.push_back(Instance::turned(walk));
+        if(t>0)all.push_back(placed(fallen,settled?resting():falling(t,strikes)));
     }
 };
 inline const Flight& flight(){static const Flight f;return f;}

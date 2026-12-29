@@ -45,6 +45,7 @@ struct Shot {
         }
         if (production.riding() && production.ride.contains("boarding")) {
             cabin.cues = production.ride.at("boarding");
+            if (production.chase()) cabin.cues["leaves"] = cabin.cues.at("duration").get<double>() + production.ride.at("follow").at("from").get<double>();
             const auto &b = cabin.cues;
             require(b.at("duration").is_number_integer() && b.at("duration")<=600 &&
                     b.at("gate")>0 && b.at("gate")<b.at("shaft") && b.at("shaft")<b.at("screen") &&
@@ -361,7 +362,9 @@ struct Shot {
     }
     Camera behind(double time) {
         if (tail.empty()) { if (way.empty()) chart(); trail(); }
-        const double x=(time+lead)*STEPS;
+        // Before the ring of the port it slows down and lets the craft go in alone.
+        const double rests=production.ride.at("follow").at("rests"), seen=time<rests ? time : rests+1.5*(1-exp((rests-time)/1.5));
+        const double x=(seen+lead)*STEPS;
         const int i=std::clamp(int(x),0,int(tail.size())-2);
         const float u=x-i, ahead=production.ride.at("follow").at("ahead");
         Camera c=craft(time);
@@ -419,18 +422,22 @@ struct Shot {
             cam.target=ascent.aim;
             // He is inside now. What is left of the shot belongs to the plane that brought him.
             if(const J *view=production.flightView(seconds)){
-                const double a=view->at("from"),z=view->at("to");
-                const float u=float((seconds-a)/(z-a));
-                // Where he has eyes of his own in it, he is there himself.
-                const J &from=!production.filmRide() && view->contains("jack") ? view->at("jack") : *view;
-                cam.eye=mix(vec(from.at("eye").at(0)),vec(from.at("eye").at(1)),u);
-                cam.target=mix(vec(from.at("aim").at(0)),vec(from.at("aim").at(1)),u);
-                cam.fov=from.at("fov");
+                cam=production.jackSees(*view,seconds);
+                if(production.chase()&&production.withJack(*view)){
+                    const V look=norm(cam.target-cam.eye);
+                    // As far back as the tunnel behind him allows.
+                    const float room=min(27.f,(view->at("jack").at("back").get<float>()-cam.eye.z)/-look.z);
+                    cam.eye=cam.eye-look*room+norm(cross(look,V{0,1,0}))*view->at("jack").at("aside").get<float>()+V{0,3,0};
+                }
+            }else if(production.chase()){
+                // It went in and the lens stayed out.
+                cam=behind(scene.at("keys").back().at("time").get<double>());
             }
         }
         const bool follows = production.follows(seconds) && !req.contains("camera") && !lift;
         if (follows) cam=behind(seconds);
-        const bool observer = production.filmRide() && !req.contains("camera") && !lift && !follows;
+        const bool sinks = production.chase() && lead && seconds < production.ride.at("follow").at("from").get<double>() && !req.contains("camera");      // down the shaft, behind the craft
+        const bool observer = production.filmRide() && !req.contains("camera") && !lift && !follows && !sinks;
         const bool outside = !observer && production.riding() &&
             (req.contains("camera") || follows || (lift && (production.filmRide() || plane)) || exterior(cam, req.value("time", 0.)));
         J lock =
@@ -530,6 +537,7 @@ struct Shot {
                 stats=production.draw(frame,1187,Framing(J::object()),req,.31f,1,&vehicle,false,ascent.fade(t)*production.flightFade(t));
             } else if (t<0 && lead && !observer && !outside) {
                 require(op!="pick","boarding insert has no depth buffer");
+                cabin.behind=production.chase();
                 cabin.draw(t+lead,frame.w,frame.h,frame.image);
                 stats={{"renderer","boarding"}};
             } else if (production.riding()) {
