@@ -47,3 +47,20 @@ The Lighthouse pool aligns with the eastern Welcome pool above the three tunnel 
 This is a free-camera inspection build. It has no collision controller, animated cabin or moving doors. The shaft and passage checks do not certify a walkable route. Verify exterior gaps, transparency, light volumes, air/water boundaries, floor heights and map overlaps before production integration. The desktop scene can be heavy on phones.
 
 Check the three short passage probes with `python -m director.check_continuous local-assets/Second-Sea.glb`.
+
+## Exterior camera study
+
+After building the continuous world, run these commands from the repository root with the viewer dependencies installed.
+
+```sh
+python -m director.exterior local-assets
+python -m director.check_continuous local-assets/Second-Sea-Exterior.glb
+npx esbuild director/explore.js --bundle --minify --outfile=local-assets/viewer.js
+python -m director.pack_world local-assets/Second-Sea-Exterior.glb local-assets/viewer.js
+```
+
+Open Second-Sea-Exterior.html and press Follow to track a copy of Medical's vehicle for the final approach. The 19 second camera study uses six route samples and an estimated camera offset. Pause and scrub to inspect the entrance. Choosing a location resets the camera to free flight and restores the full Ride timeline. The GLB contains the architecture. The viewer adds the moving vehicle and camera.
+
+A separate Welcome exterior study node adds a segmented collar, bronze ribs, pier lights and a stepped crown. These inferred details use the original tunnel and pillar positions. The script hides selected scenery near the route, including rocks and a duplicate building from Welcome. The hidden node indices remain in scene extras. Inspect distant views and the reverse face for gaps before adopting the changes in production.
+
+Five centerline chords and the three opening probes passed. These are thin rays. Vehicle volume, the interpolated trajectory, camera clearance and the rest of the envelope still need review. No production shot settings change.

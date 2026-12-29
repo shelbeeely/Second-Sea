@@ -26,6 +26,17 @@ def check(path):
         (pool + [0, -2.4, 0], [0, 2, 1], 2.9)
     ]
 
+    # Exterior approach chords use a local frame with depth along travel.
+    chords = []
+    if "hiddenScenery" in scene["extras"]:
+        path = np.array(scene["extras"]["route"][-14:-8])
+        for start, end in zip(path, path[1:]):
+            axis = (end - start) / np.linalg.norm(end - start)
+            side = np.cross(axis, [0, 1, 0])
+            side /= np.linalg.norm(side)
+            frame = np.column_stack((side, np.cross(axis, side), axis))
+            chords.append(((start + end) / 2, frame, np.linalg.norm(end - start) / 2))
+
     def cross(u, v):
         return u[:, 0] * v[:, 1] - u[:, 1] * v[:, 0]
 
@@ -39,11 +50,15 @@ def check(path):
         for p in d["meshes"][n["mesh"]]["primitives"]:
             xyz = acc(p["attributes"]["POSITION"]).reshape(-1, 3) @ m[:3, :3] + m[3, :3]
             lo, hi = xyz.min(0), xyz.max(0)
-            for o, axes, limit in probes:
+            for o, axes, limit in probes + chords:
                 if np.any(lo > o + limit) or np.any(hi < o - limit):
                     continue
                 a, b, c = (
-                    (xyz - o)[:, axes][acc(p["indices"])]
+                    (
+                        (xyz - o)[:, axes]
+                        if isinstance(axes, list)
+                        else (xyz - o) @ axes
+                    )[acc(p["indices"])]
                     .reshape(-1, 3, 3)
                     .transpose(1, 0, 2)
                 )
@@ -58,6 +73,7 @@ def check(path):
 
     for r in scene["nodes"]:
         trace(r, np.eye(4))
+    print(len(chords), "approach chords checked")
     print("Shaft and transfer openings clear on three sampled lines")
 
 

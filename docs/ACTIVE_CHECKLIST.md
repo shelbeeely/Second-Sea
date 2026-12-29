@@ -12,6 +12,7 @@ This is the live execution checklist. [Creative Direction V2](CREATIVE_DIRECTION
 - [x] Export static Welcome and Medical studies with embedded diffuse previews. [Validation and counts](LEVELS.md).
 - [x] Recover compiled BSP geometry for both maps. [Plane checks and triangle counts](LEVELS.md#compiled-architecture).
 - [x] Register three districts in a single inspection scene. [Measured anchors and passage checks](LEVELS.md#continuous-world-study).
+- [x] Preview the exterior port with a following camera. [Five approach probes and build instructions](LEVELS.md#exterior-camera-study).
 - [ ] Verify the complete travel route, façade coverage, cabin and water boundaries before film integration.
 
 - [x] [Welcome to Rapture](DELIVERY.md#welcome-to-rapture) is the shared default cue. Verified the 58.122375 s start and 168.122375 s end in score.json. Stereo and surround tests passed. Cross-correlation with the source over four seconds around 1:32 peaked at zero lag in the stereo and Pixel speaker masters.

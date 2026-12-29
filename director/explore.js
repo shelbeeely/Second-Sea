@@ -22,10 +22,50 @@ async function openWorld() {
   $("data").remove();
   const { scene } = await new GLTFLoader().parseAsync(bytes.buffer, "");
   const marks = scene.userData.marks.map((p) => new T.Vector3(...p));
+  marks.push(
+    new T.Vector3(696, -260, -354),
+    new T.Vector3(804, -201, -312),
+    new T.Vector3(715, -260, -360),
+  );
   const route = new T.CatmullRomCurve3(
     scene.userData.route.map((p) => new T.Vector3(...p)),
   );
   route.arcLengthDivisions = 2048;
+  // Copy the vehicle before instancing so the original stays at Medical.
+  const vehicleSource =
+    scene.getObjectByName("bath_Vehicle_Complete_StaticMeshActor_34") ||
+    scene.getObjectByProperty(
+      "name",
+      "bath_Vehicle_CompleteStaticMeshActor_34",
+    );
+  let source = vehicleSource;
+  scene.traverse((o) => {
+    if (!source && /^bath_Vehicle_Complete/i.test(o.name)) source = o;
+  });
+  const vehicle = new T.Group();
+  if (!source) throw Error("Medical vehicle missing");
+  const body = source.clone(true);
+  body.position.set(0, 0, 0);
+  body.quaternion.identity();
+  body.updateMatrixWorld(true);
+  body.position.sub(
+    new T.Box3().setFromObject(body).getCenter(new T.Vector3()),
+  );
+  vehicle.add(body);
+  const lamp = new T.PointLight(0xffbd71, 65, 13);
+  lamp.position.set(-3, 2, 2);
+  vehicle.add(lamp);
+  const approach = new T.CatmullRomCurve3(
+    scene.userData.route.slice(-14, -8).map((p) => new T.Vector3(...p)),
+  );
+  let outside = false;
+  function track(t) {
+    const center = approach.getPointAt(t);
+    vehicle.position.copy(center);
+    camera.position.copy(center).add(new T.Vector3(-15, 1.35, 1.65));
+    camera.lookAt(center.clone().add(new T.Vector3(5, 2.6, 0)));
+    $("seek").value = t;
+  }
   // Keep the original transforms and reuse identical mesh/material pairs.
   scene.updateMatrixWorld(true);
   const groups = new Map();
@@ -47,9 +87,11 @@ async function openWorld() {
     });
     scene.add(inst);
   }
-  scene.add(new T.HemisphereLight(0xe5ffff, 0xb2b1a5, 2.0));
+  vehicle.visible = false;
+  scene.add(vehicle);
+  scene.add(new T.HemisphereLight(0xb5f7ff, 0x567888, 1.6));
   const key = new T.DirectionalLight(0xffe4be, 1.65);
-  key.position.set(5, 10, 4);
+  key.position.set(-5, 10, 4);
   scene.add(key);
   const light = new T.PointLight(0xffebcb, 12, 18);
   scene.add(light);
@@ -66,29 +108,44 @@ async function openWorld() {
   sea.rotation.x = -Math.PI / 2;
   sea.position.set(-21, 1.24, -46);
   scene.add(sea);
-  scene.background = new T.Color(0x0b2837);
-  scene.fog = new T.FogExp2(0x0b2837, 0.003);
+  scene.background = new T.Color(0x062731);
+  scene.fog = new T.FogExp2(0x062731, 0.009);
   const keys = new Set();
   let ride = false,
     travel = 0,
     last = performance.now(),
     dirty = true;
   function go(i) {
+    outside = false;
+    vehicle.visible = false;
+    travel = 0;
+    $("seek").value = 0;
     ride = false;
     camera.position.copy(marks[i]);
     camera.lookAt(
       [
         new T.Vector3(-21, 22, -46),
         route.getPointAt(0.01),
-        new T.Vector3(772,-237,-367),
+        new T.Vector3(772, -237, -367),
         new T.Vector3(732, -229, -383),
         new T.Vector3(642, -213, -550),
         new T.Vector3(662, -209, -530),
+        new T.Vector3(738, -252, -367),
+        new T.Vector3(751, -232, -380),
+        new T.Vector3(738, -259, -367),
       ][i],
     );
     dirty = true;
   }
-  go(0);
+  go(6);
+  $("outside").onclick = () => {
+    outside = true;
+    vehicle.visible = true;
+    ride = true;
+    travel = 0;
+    dirty = true;
+    track(0);
+  };
   $("places").onchange = (e) => go(+e.target.value);
   $("ride").onclick = () => {
     if (travel >= 1) travel = 0;
@@ -102,6 +159,10 @@ async function openWorld() {
     dirty = true;
   };
   function follow() {
+    if (outside) {
+      track(travel);
+      return;
+    }
     camera.position.copy(route.getPointAt(travel));
     camera.lookAt(camera.position.clone().add(route.getTangentAt(travel)));
     $("seek").value = travel;
@@ -154,15 +215,16 @@ async function openWorld() {
       camera.position.y += axis("KeyE", "KeyQ");
     }
     if (ride) {
-      travel = Math.min(1, travel + dt / 95);
+      travel = Math.min(1, travel + dt / (outside ? 19 : 95));
       follow();
       if (travel >= 1) ride = false;
     }
     $("ride").textContent = ride ? "Pause" : "Ride";
     light.position.copy(camera.position);
     status.textContent =
-      (ride ? "Ride  ·  " : "Free camera  ·  ") +
+      (ride ? (outside ? "Follow  ·  " : "Ride  ·  ") : "Free camera  ·  ") +
       camera.position.toArray().map(Math.round).join("  /  ");
+    scene.fog.density = camera.position.y < -170 ? 0.014 : 0.003;
     renderer.render(scene, camera);
   }
   tick(last);
