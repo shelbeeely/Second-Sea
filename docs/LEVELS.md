@@ -1,5 +1,7 @@
 # Welcome Center and Medical Pavilion
 
+[One Rapture](ONE_RAPTURE.md) is the required world model. Individual map exports are inspection inputs. Use the joined scene for all cameras.
+
 Run from the repository root with NumPy and Pillow installed.
 
 ```sh
@@ -59,4 +61,4 @@ The Lighthouse pool aligns with the eastern Welcome pool above the three tunnel 
 
 A separate Welcome exterior study node adds a segmented collar, bronze ribs, pier lights and a stepped crown. These inferred details use the original tunnel and pillar positions. The script hides selected scenery near the route, including rocks and a duplicate building from Welcome. The hidden node indices remain in scene extras. Inspect distant views and the reverse face for gaps before adopting the changes in production.
 
-The browser adds water, fog, lighting and the moving craft to the static GLB. The film's C++ renderer still uses its own scene and timing. This preview has no walking collision, moving doors or guaranteed clearance in narrow shafts.
+The browser adds water, fog, lighting and the moving craft to the static GLB. The C++ film renderer still needs to consume the shared world. Its current differences in geometry and timing are an integration gap. This preview has no walking collision, moving doors or guaranteed clearance in narrow shafts.

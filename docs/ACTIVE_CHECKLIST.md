@@ -9,6 +9,10 @@ This is the live execution checklist. [Creative Direction V2](CREATIVE_DIRECTION
 
 ## 0. What is being worked on now
 
+**[One Rapture](ONE_RAPTURE.md) applies to all work below.** The split-level city, the bathysphere route and the districts entered on foot occupy the same world.
+
+- [ ] Verify the shared production world with matched Wide, Jack and Follow frames, a Free camera check and a continuous trace from the lighthouse through Welcome to Medical. [Evidence required](ONE_RAPTURE.md#evidence-required-for-production). Keep browser evidence distinct.
+
 - [x] Export static Welcome and Medical studies with embedded diffuse previews. [Validation and counts](LEVELS.md).
 - [x] Recover compiled BSP geometry for both maps. [Plane checks and triangle counts](LEVELS.md#compiled-architecture).
 - [x] Register three districts in a single inspection scene. [Measured anchors and passage checks](LEVELS.md#continuous-world-study).

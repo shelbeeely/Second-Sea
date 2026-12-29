@@ -4,6 +4,14 @@ The Second Sea is a trailer drawn by its own C++ ray tracer, with a score writte
 says what is current and what the owner has settled. If a document says otherwise, this file and the code are right:
 correct the document in the same commit.
 
+## One Rapture
+
+**Every POV observes the same physical world.** Read [One Rapture](docs/ONE_RAPTURE.md) before changing geometry, cameras, timing or rendering. This is an owner decision and applies even where the current code falls short.
+
+- The split-level shot looks down at the very city the bathysphere enters. The lighthouse, shaft, route, Welcome Center exterior and rooms, and Medical Pavilion share one placement and scale.
+- At a given story instant, switching Wide, Jack, Follow or Free changes the camera only. Keep the same buildings, vehicle, events and simulation state. Never build a second skyline or move a landmark for a shot.
+- Fix conflicts in the shared world. Preserve landmark positions and connections at every level of detail. Report preview and production evidence separately.
+
 ## The film
 
 There is **one film with one length: 4,279 frames, 178.29 s, 24 fps.** Three cameras share this timeline. No shorter edit or bottle.
@@ -93,7 +101,7 @@ build/director build/trailer.json raw FIRST END WIDTH > frames.rgb
 
 - `main` is what counts. Work happens on a branch and is pushed after every change, for cloud sessions vanish.
 - Look at `main` before you begin and before you finish. Never force it.
-- A push to `main` starts a fast render of about an hour and **cancels the one that is running**.
+- A push to `main` that triggers the render workflow starts a fast render of about an hour and **cancels the one that is running**.
 - Update section 0 of the checklist in the same commit. `[x]` needs evidence.
 - As of 2026-12-28 only `main` and `claude/dreamy-mccarthy-1pmfss` are current. All other branches are from
   22 to 24 December: `screens-*`, `original-cut`, `creative-direction-v2` and the rest. Do not build on them or merge them.

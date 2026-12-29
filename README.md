@@ -6,6 +6,8 @@
 
 Jack sinks through the wreckage above Rapture. A whale sings three notes. A lighthouse answers with three flashes. A bathysphere descends beneath the tower to Rapture.
 
+**[One Rapture](docs/ONE_RAPTURE.md)** is the project’s continuity rule. The city beneath the lighthouse in the split-level shot is the city the bathysphere enters. Every camera observes that same world.
+
 There is one film: 2:58.29 at 24 fps (4,279 frames), in one take from the lamp to the station. `make trailer` draws all of it to `build/The-Second-Sea.mp4`, and `make trailer TRAILER_WIDTH=640` a small one. The [storyboard](docs/STORYBOARD.md) goes through it, and [arrival.json](shots/arrival.json) holds the way down. Install the [director dependencies](docs/DIRECTOR.md) first.
 
 ## Explore the underwater city
