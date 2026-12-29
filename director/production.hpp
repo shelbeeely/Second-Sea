@@ -5,7 +5,7 @@
 #include "entrance.hpp"
 #include "district.hpp"
 #include "cabin.hpp"
-#include "flight.h"
+#include "breach.h"
 
 namespace city {
 // Compose after all authored layers have been drawn, before the optical print.
@@ -360,21 +360,22 @@ struct Production {
         const float after = t - f.at("strikes").get<float>();
         if (after <= 0 || flightView(t)->value("passed", false)) return;
         const auto &c = plate.c.town;
-        auto disc = [&](V p, float r, V ink, float much, bool add) {
+        auto disc = [&](V p, float rx, float ry, V ink, float much) {
             const V d = p - c.eye;
             const float z = dot(d, c.fwd);
             if (z < 20) return;
-            plate.disc(c.project(p), r * c.F / z, r * c.F / z, ink, much, add);
+            plate.disc(c.project(p), rx * c.F / z, ry * c.F / z, ink, much, true);
         };
-        for (int i = 0; i < 900; i++) {
-            auto r = [&](int k) { return rnd(hash32(i * 17 + k + 4000)); };
-            const float born = 2.6f * sq(r(0)), age = after - born, size = .25f + 1.5f * sq(sq(r(1)));
+        for (int i = 0; i < 1500; i++) {
+            const uint32_t id = hash32(i * 17 + 4000);
+            const auto &gulp = Breach::GULP[std::min(5, int(6 * sq(rnd(id + 5))))];
+            const float age = after - gulp.at - .25f * rnd(id + 6), size = .10f + 1.4f * sq(sq(rnd(id + 7)));
             if (age <= 0) continue;
-            const float up = (26 + 30 * sqrtf(size)) * age, wide = 5 + .20f * up;
-            const V p = ::Flight::HIT + V{(r(2) - .5f) * 26 + wide * (r(3) - .5f) + 2 * sinf(7 * age + i), 8 + up, (r(4) - .5f) * 40 + wide * (r(5) - .5f)};
-            const float much = .5f * ss(0, .1f, age) * ss(6.5f, 2.5f, age);
-            disc(p, size, V{.05f, .16f, .15f}, much, true);
-            disc(p + V{-.3f * size, .4f * size, 0}, size * .4f, V{.35f, .75f, .68f}, much, true);
+            const V p = ::Flight::HIT + V{(rnd(id + 8) - .5f) * 12, 6, (rnd(id + 9) - .5f) * 34} + Bubble::inside(gulp.volume, 2 * size, age, id);
+            // The large ones are caps, wide and flat.
+            const float flat = ss(.15f, .6f, size), much = .5f * ss(0, .1f, age) * ss(9.f, 4.f, age);
+            disc(p, size * (1 + .3f * flat), size * (1 - .3f * flat), V{.05f, .16f, .15f}, much);
+            disc(p + V{-.3f * size, .4f * size, 0}, size * .4f, size * (.4f - .15f * flat), V{.35f, .75f, .68f}, much);
         }
     }
     // The silt it raises where it comes down, in front of the rocks and behind whatever stands nearer.

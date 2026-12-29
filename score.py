@@ -94,6 +94,10 @@ RETURN = [(37.5, 69), (38.25, 74), (39.75, 76)]
 # heard. `STORM` in src/storm.h has the same strikes. The nearest is the fourth. The first
 # is seen after it, far out, as the storm moves off.
 KNOCK = 38.8                        # ice against the lighthouse
+# What falls from the bay the tail breaks and strikes something hard: seconds after the strike, of what it is, how hard, and
+# how far to the side. The pieces themselves say so (src/breach.h), and tests/breach.cpp compares.
+CLANKS = [(0.48, "iron", 5.1, 0), (0.72, "stone", 5.2, 20), (1.01, "iron", 2.9, 28), (1.28, "stone", 6.6, 37), (1.75, "iron", 3.6, 73),
+          (2.06, "iron", 4.2, -18), (2.40, "stone", 2.0, 21), (2.57, "iron", 2.5, 52), (2.96, "iron", 2.3, 12)]
 STRIKES = [(33.65, .62, 34.62), (6.75, .45, 7.35), (7.5, .70, 7.80), (9, 1.15, 9.04), (37.5, .30, 38.40),
            (38.25, .22, 39.35), (39.75, .14, 41.15), (57, .10, 57.70)]
 # How all but the first of them sound: far and dull behind the lamp, nearer, overhead. Then the storm
@@ -657,6 +661,17 @@ def render(cache, output, welcome=WELCOME):
     glass_ = noise(len(t), 2100, 7600, crash) * (np.exp(-16 * t) + .5 * np.exp(-9 * np.maximum(0, t - .16)) * (t > .16) + .3 * np.exp(-7 * np.maximum(0, t - .42)) * (t > .42))
     place("Tail on the tunnel", aboard(strikes + .02), glass_ * smooth(t / .002), .040, .15, .45, None, .5)
     place("Tail on the tunnel", aboard(strikes + .05), noise(len(t), 60, 760, crash) * smooth(t / .3) * np.exp(-.7 * t) * smooth((3.7 - t) / 1.2), .055, .10, .3, None, .7)
+    # Ribs, rails and pieces of the deck strike the hull, one another and the rocks. Iron rings, but not for long under water.
+    bay = np.random.default_rng(301)
+    for after, what, force, side in CLANKS:
+        pan, level = float(np.clip((side - 20) / 110, -.6, .6)), min(1., force / 5) ** .7
+        if what == "stone":
+            thump("Tail on the tunnel", aboard(strikes + after), 88, 34, .085 * level, 1.4, 3.4, pan, .5, near=.4, dice=bay)
+            continue
+        t, tone = clock(1.9), bay.uniform(150, 260) / level ** .4
+        iron = sum(a * np.sin(TAU * tone * k * t + bay.uniform(0, TAU)) * np.exp(-t * d) for k, a, d in ((1, 1, 3.2), (2.76, .6, 4.6), (5.40, .30, 7), (8.93, .12, 11)))
+        place("Tail on the tunnel", aboard(strikes + after), (iron + .7 * noise(len(t), 160, 1500, bay) * np.exp(-t * 34)) * smooth(t / .003) * smooth((1.9 - t) / .3),
+              .030 * level, pan, .5, None, .4, near=.35)
     # Then it slides off and comes to rest: the torn end in the rocks, a second later all the rest of it. Muffled, through the glass.
     t = clock(2.7)
     moan = np.sin(TAU * np.cumsum(84 - 22 * smooth(t / 2.6) + 5 * np.sin(TAU * 3.3 * t)) / SR) * (.6 + .4 * np.sin(TAU * 17 * t) ** 2)

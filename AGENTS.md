@@ -71,9 +71,10 @@ A movie of 63 or 143 seconds, or one that opens on the lighthouse, is an old ren
 |---|---|
 | Times, lens and light of each shot | `src/cut.h` |
 | Whales, city, lighthouse, title, tagline | `src/cetacean.h`, `src/rapture.h` and `src/sights.h`, `src/model.h`, `src/title.h`, `src/tagline.h` |
-| Flight DF-0301: tail, fall, tunnel, resting place; its fires by the lighthouse; the opening | `src/flight.h`, `src/wreck.h`, `src/crash.h`; times and views under `production.ride.flight` in `shots/arrival.json` |
+| Flight DF-0301: tail, fall, tunnel, resting place; the bay it breaks, as bodies that fall and strike; its fires by the lighthouse; the opening | `src/flight.h`, `src/breach.h`, `src/wreck.h`, `src/crash.h`; times and views under `production.ride.flight` in `shots/arrival.json` |
 | Jack's swim and the steps, one path for three cameras, and what he sees of it himself (`Swim::Own`); the wide lens for it is in `src/cut.h` | `src/swim.h` |
-| What his body does there and in the tunnel, hands and boots on the stone; packed with `python3 -m director.dress_jack` | `director/act_jack.py`, `director/dress_jack.py`; sampled by `src/jack.h` |
+| Bubbles: how fast air rises, everywhere in the film | `src/bubble.h` |
+| What his body does there and in the tunnel, hands and boots on the stone, and his clothes as cloth on that body; packed with `python3 -m director.dress_jack` (three minutes) | `director/act_jack.py`, `director/dress_jack.py`; sampled by `src/jack.h` |
 | Ride: the one route of the craft (`film`), its keys at the lock and the station, squid | `shots/arrival.json`, under `production.ride` |
 | The passenger's cabin, shaft, projector and landing; the shaft from behind the craft (`Boarding::follow`) | `director/cabin.hpp`, `boarding.hpp`, `ascent.hpp` |
 | Camera and craft of the ride | `director/main.cpp`, `director/production.hpp`. The lens that follows: `production.ride.follow` in `shots/arrival.json` |

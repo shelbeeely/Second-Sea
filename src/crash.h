@@ -2,6 +2,7 @@
 #include "plate.h"
 #include "slick.h"
 #include "flight.h"
+#include "bubble.h"
 #include "bolt.h"
 #include "jack.h"
 #include "title.h"
@@ -398,8 +399,8 @@ inline void draw(Plate& p,bool below,float t){
         p.snow(1450,1);
         RNG air{116};
         for(int i=0;i<210;i++){
-            float z=air(.45f,2),r=air(1,5)/z;
-            P at={960+air(-860,860)/z+18*sinf(i+t),fract(air()-t*.21f/z)*1000-90};
+            float z=air(.45f,2),wide=air(.02f,.10f),r=50*wide/z;                 // two to ten millimetres, a hundred pixels to the unit at a metre
+            P at={960+air(-860,860)/z+18*sinf(i+t),fract(air()-t*.1f*Bubble::speed(wide)/z)*1000-90};
             p.disc(at,r,r,{.02f,.08f,.07f},.43f);
             p.disc(at+P{-.28f*r,.52f*r},r*.48f,r*.21f,{.31f,.64f,.55f},.36f,true);
         }

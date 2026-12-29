@@ -4,16 +4,7 @@
 namespace Jack {
 // SSJ4 is one hip-relative rig with four 120 Hz motion clips and the give of his clothes. The shot owns the
 // character's path, not the cache. Every lens draws this same pose: director/act_jack.py and dress_jack.py.
-struct Q {
-    float w=0;V v={};
-    Q operator+(Q b)const{return {w+b.w,v+b.v};}
-    Q operator*(float k)const{return {w*k,v*k};}
-    Q operator*(Q b)const{return {w*b.w-dot(v,b.v),v*b.w+b.v*w+cross(v,b.v)};}
-    Q conj()const{return {w,v*-1};}
-    float inner(Q b)const{return w*b.w+dot(v,b.v);}
-    Q unit()const{return *this*(1/sqrtf(inner(*this)));}
-    V rotate(V p)const{const V t=cross(v,p)*2;return p+t*w+cross(v,t);}
-};
+using Q=Quat;
 struct Transform {Q q;V t;};
 struct Dual {Q q,d;};
 enum class Motion { Recovery, Surface, Travel, Stand };

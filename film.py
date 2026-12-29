@@ -127,11 +127,11 @@ def describe(n):
     # The timeline is authored once, in C++. This lookup only points to
     # functions and data that explain how to review a particular output frame.
     solid = ["src/model.h", "src/trace.h", "src/solid.h"]
-    tower, city, whale = ["src/lighthouse.h", *solid], ["src/abyss.h", *solid], ["src/cetacean.h"]
+    tower, city, whale = ["src/lighthouse.h", *solid], ["src/abyss.h", "src/bubble.h", *solid], ["src/cetacean.h"]
     maps = {
         "Open water": ["buoy.py", *tower, "src/sea.h", "src/weather.h"],
         "The call": [*tower, "src/weather.h"],
-        "Undertow": ["src/crash.h", "src/jack.h", "src/slick.h"],
+        "Undertow": ["src/crash.h", "src/jack.h", "src/slick.h", "src/bubble.h"],
         "City below": ["src/crash.h", "src/jack.h", "src/pipeline.h", "src/split_swimmer.h", "src/descent.h", *tower, *city],
         "The second sea": [*tower, *city, *whale, "src/dive.h", "src/sights.h", "src/sea.h", "src/descent.h", "src/title.h", "src/sign.h"]
     }

@@ -164,16 +164,24 @@ reads both). It has little-endian mesh counts, triangle indices and face masks, 
 hip-relative bind mesh and up to five weights per vertex, a left-wrist
 anchor, then four dense arrays of 69 rigid skin transforms: recovery with
 769 original samples, surface 721, travel 1,309 and stand 1,273; then the give of
-his clothes as a few shapes and how much of each there is thirty times a second. The native evaluator blends dual quaternions and interpolates at
-fractional film times. Blender and reference video are not runtime
+his clothes as 32 shapes and how much of each there is thirty times a second. The
+native evaluator blends dual quaternions and interpolates at fractional film times. Blender and reference video are not runtime
 dependencies. The old SSJ1 and separate SSJ2 caches have been removed.
 The original underwater animation was independently authored, not extracted
 from the game; `director/act_jack.py` writes travel and stand with two-bone
 reaches, so that hands and boots go to places in the world.
 
+Pullover and trousers are cloth, simulated once in `director/dress_jack.py`: threads
+that hardly stretch, cut up to 15% wider than he is, heavy in the air and nearly
+weightless in the water, which drags at them. They are sewn on at collar, cuffs, belt and
+shoes and cannot go into him. The packet keeps only how far each point leaves the
+skin before it is posed, to 3 mm on average. So it stays one mesh on one rig, the
+same for every camera, and nothing is simulated while a frame is drawn.
+
 `make check-jack` checks all motions, finite geometry, fractional recovery,
 that his own view is the same body without the head, that his face hides none of
-it from both of his eyes, that he does not look into his clothes from within,
+it from both of his eyes, that he does not look into his clothes from within, that his clothes move, stay on him
+and stay whole at the seams,
 and missing/corrupt asset rejection. `make check-blocking` holds his boots, his
 hands on the lowest steps and his palm at the door to the stone (6 cm for a boot and for the palm at the door, 9 cm for the hands on the steps). The previous V4 native-to-Blender
 comparison found 0.067 mm RMS and 0.149 mm maximum displacement, and the

@@ -1,6 +1,7 @@
 #include "jack.h"
 #include <cassert>
 #include <limits>
+#include <map>
 
 // Deterministic native cache, including actual skinned triangles and subframes.
 int main(int argc,char** argv){
@@ -47,6 +48,32 @@ int main(int argc,char** argv){
         printf("Motion %d at %.1f s: %d of 10880 pixels are himself, %d hidden by his face, %d from within\n",int(motion),t,seen,hidden,inside);
         if(body)assert(seen>400);
         assert(hidden<=seen/50+4&&inside<=seen/100+4);
+    }
+    // His clothes move on him: they never leave him by more than eight centimetres (they are cut to give 7.5) or go into him, stay whole at the seams,
+    // and hands, face and boots are as the bones have them. They are cut up to 15% wider than he is, and hardly stretch. They hang one way in the water and another way ashore.
+    Jack::Rig bare=c;std::fill(bare.weights.begin(),bare.weights.end(),0);
+    vector<V> cut;for(auto& v:c.vertices)cut.push_back({v.p[0]*.001f,v.p[1]*.001f,v.p[2]*.001f});
+    vector<char> worn(c.count,0);for(auto v:c.cloth)worn[v]=1;
+    for(auto [motion,length]:{std::pair{Motion::Recovery,5.8f},{Motion::Surface,3.f},{Motion::Travel,11.5f},{Motion::Stand,10.f}}){
+        double off=0,moves=0;float most=0,gap=0,stretch=0;size_t inward=0,n=0;vector<V> was;
+        for(float t=0;t<length;t+=.25f){
+            const auto p=c.positions(motion,t),q=bare.positions(motion,t);vector<V> normal(c.count),away(c.count);
+            for(auto [i,j,k]:c.faces){const V d=cross(q[j]-q[i],q[k]-q[i]);for(auto v:{i,j,k})normal[v]+=d;}
+            std::map<std::array<int,3>,V> seam;                         // one point of the body, several of the mesh
+            for(unsigned i=0;i<c.count;i++){
+                const V d=away[i]=p[i]-q[i];if(!worn[i]){assert(dot(d,d)==0);continue;}
+                const float far=sqrtf(dot(d,d));off+=far;most=max(most,far);inward+=dot(d,norm(normal[i]))<-.12f;n++;
+                if(was.size()){const V m=d-was[i];moves+=sqrtf(dot(m,m));}
+                const std::array<int,3> place{c.vertices[i].p[0],c.vertices[i].p[1],c.vertices[i].p[2]};
+                auto [other,first]=seam.insert({place,p[i]});if(!first){const V g=other->second-p[i];gap=max(gap,sqrtf(dot(g,g)));}
+            }
+            vector<float> longer;for(auto [i,j,k]:c.faces)if(worn[i]&&worn[j]){const V a=p[i]-p[j],b=q[i]-q[j],e=cut[i]-cut[j];const float l=sqrtf(max(dot(b,b),dot(e,e)));if(l>.15f)longer.push_back(sqrtf(dot(a,a))/l);}
+            std::nth_element(longer.begin(),longer.begin()+longer.size()*49/50,longer.end());stretch=max(stretch,longer[longer.size()*49/50]);
+            was=away;
+        }
+        printf("Clothes in motion %d: %.1f cm off the skin, at most %.1f, %.2f cm moved in a quarter of a second; %.2f in a hundred go in, seams within %.2f cm, one thread in fifty is %.2f of his skin\n",
+               int(motion),10*off/n,10*most,10*moves/n,100.*inward/n,10*gap,stretch);
+        assert(off/n>.05&&most<.8f&&moves/n>.005&&inward<n/50&&gap<.02f&&stretch<1.15f*1.1f);
     }
     // Every action draws the exact same weighted vertices and triangle list.
     for(auto motion:{Motion::Travel,Motion::Surface,Motion::Stand}){

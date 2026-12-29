@@ -139,6 +139,17 @@ struct V {
 inline float dot(V a,V b){return a.x*b.x+a.y*b.y+a.z*b.z;}
 inline V cross(V a,V b){return{a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x};}
 inline V norm(V v){return v/sqrtf(dot(v,v)+1e-16f);}
+// A turn.
+struct Quat {
+    float w=0;V v={};
+    Quat operator+(Quat b)const{return {w+b.w,v+b.v};}
+    Quat operator*(float k)const{return {w*k,v*k};}
+    Quat operator*(Quat b)const{return {w*b.w-dot(v,b.v),v*b.w+b.v*w+cross(v,b.v)};}
+    Quat conj()const{return {w,v*-1};}
+    float inner(Quat b)const{return w*b.w+dot(v,b.v);}
+    Quat unit()const{return *this*(1/sqrtf(inner(*this)));}
+    V rotate(V p)const{const V t=cross(v,p)*2;return p+t*w+cross(v,t);}
+};
 inline float luma(V c){return dot(c,{.22f,.69f,.09f});}
 inline V rgb(int c){return {sq(((c>>16)&255)/255.f),sq(((c>>8)&255)/255.f),sq((c&255)/255.f)};}
 constexpr V white={1,1,1}, fire={1,.42f,.10f}, ice={.13f,.81f,1};

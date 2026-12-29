@@ -221,36 +221,7 @@ struct Flight : Landmarks {
         for(size_t i=0;i<all.face.size();i++)if(all.skin[i].mat!=TUBE){walk.face.push_back(all.face[i]);walk.skin.push_back(all.skin[i]);}
         walk.build();
     }
-    // The bay as it bursts: ribs thrown about, plates of deck and glass that tumble and sink. Drawn anew for each picture.
-    static void burst(Mesh& m,float after){
-        Builder b(m);
-        for(int i=0;i<90;i++){
-            auto r=[&](int k){return rnd(hash32(i*13+k));};
-            const float slow=1.4f*(1-expf(-after/1.4f)),z=mix(BAY0,BAY1,r(0)),side=r(1)<.5f?-1.f:1.f;
-            const V from{HIT.x+side*19*r(2),HIT.y-16+34*r(3),z},go{side*(18+42*r(4))-14,20*r(5)-4,(r(6)-.5f)*46};
-            V at=from+go*slow;const float drop=6*(1+r(7))*after*after/(1+.35f*after);at.y=max(-6.f,at.y-drop);
-            const float a=6*(r(8)-.5f)*slow*2+r(9)*6,c=5*(r(10)-.5f)*slow*2;
-            b.O=at;b.yaw(a);const V y=norm(b.Y+b.X*sinf(c));b.Y=y;b.X=norm(cross(b.Y,b.Z));b.Z=cross(b.X,b.Y);
-            const float w=1.5f+5*sq(r(11));
-            if(i%3){b.mat=GLASSHOUSE;b.id=814;b.box(-w,w,-w*.7f,w*.7f,-.18f,.18f,.05f);}
-            else if(i%2){b.mat=IRON;b.id=0;b.tube({{-w*2.2f,0,0},{0,w*.5f,0},{w*2.2f,0,0}},1.2f,1.f,6);}
-            else{b.mat=CONCRETE;b.id=783;b.box(-w*1.4f,w*1.4f,-1.4f,1.4f,-w,w,.3f);}
-        }
-        // The deck is broken through but still hangs from both ends.
-        b.yaw(0);b.O={};b.mat=IRON;b.id=0;
-        for(int e:{-1,1})for(int k=0;k<4;k++){const float z=e<0?BAY0:BAY1,x=HIT.x-18+12.f*k;b.tube({{x,26,z},{x+2*e,24-3.f*k,z-e*(9.f+3*k)},{x+5*e,13-4.f*k,z-e*(15.f+4*(k%3))}},1.f,.5f,6);}
-        m.build();
-    }
-    // Everything of it that the city shows `t` seconds after the tail went under. `touches` counts from when it reaches the
-    // rocks, once Jack has gone by. Every camera is shown the same.
-    void put(vector<Instance>& all,Mesh& pieces,float t,float strikes,bool passed,float touches)const{
-        for(const Mesh* m:{&stone,&ends,&north_,&walk})all.push_back(Instance::turned(*m));
-        const float after=t-strikes;
-        const bool lamps=after<.35f||(after>.75f&&after<1.5f);                                // the flooded end fails once, then for good: Jack stands in it, so no strobe
-        all.push_back(Instance::turned(lamps?south_:southDark));
-        if(after<0)all.push_back(Instance::turned(middle));
-        else{pieces={};burst(pieces,passed?after+GLIDE:after);all.push_back(Instance::turned(pieces));}
-        if(t>0)all.push_back(placed(fallen,passed?sliding(touches):falling(t,strikes)));
-    }
+    // Everything of it that the city shows at a time. What becomes of the bay is worked out in breach.h.
+    void put(vector<Instance>& all,Mesh& pieces,float t,float strikes,bool passed,float touches)const;
 };
 inline const Flight& flight(){static const Flight f;return f;}
