@@ -614,6 +614,7 @@ int main(int argc, char **argv) {
             return n.get<double>();
         };
         if (cmd == "raw" || cmd == "raw60" || cmd == "rawvfr") {
+            Jack::rig();
             const bool variable = cmd == "rawvfr";
             const bool native = cmd != "raw";
             const int rate = variable ? 120 : native ? 60 : FPS;

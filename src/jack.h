@@ -1,8 +1,8 @@
 #pragma once
 #include "model.h"
 
-namespace RecoveryV4 {
-// SSJ2 is a prepared, hip-relative 120 Hz skin cache. The shot owns the
+namespace Jack {
+// SSJ3 is one hip-relative rig with three 120 Hz motion clips. The shot owns the
 // character's path, not the cache. Both exterior lenses draw this same pose.
 struct Q {
     float w=0;V v={};
@@ -16,12 +16,15 @@ struct Q {
 };
 struct Transform {Q q;V t;};
 struct Dual {Q q,d;};
-struct Clip {
-    static constexpr unsigned count=7116, triangles=12576, joints=69, samples=769, rate=120;
+enum class Motion { Recovery, Travel, Surface };
+enum class View { Body, Arms, LeftArm };
+struct Rig {
+    static constexpr unsigned count=7116, triangles=12576, joints=69, recoverySamples=769, travelSamples=841, surfaceSamples=721, rate=120;
     struct Vertex {int16_t p[3];uint16_t w[5];uint8_t joint[5],pad;};
     struct Key {int16_t q[4],t[3];};
     using Face=std::array<uint16_t,3>;
-    unsigned head=0;
+    unsigned head=0,wrist=0;
+    V wristRest;
     vector<Face> faces;
     vector<uint8_t> flags;
     vector<Vertex> vertices;
@@ -32,14 +35,16 @@ struct Clip {
         valid=false;
         if(!path||!*path)return false;
         std::ifstream f(path,std::ios::binary);
-        uint32_t h[7];
-        if(!f.read((char*)h,sizeof h)||memcmp(h,"SSJ2",4)||h[1]!=count||
-           h[2]!=triangles||h[3]!=samples||h[4]!=rate||h[5]!=joints||h[6]>=joints)return false;
-        head=h[6];faces.resize(triangles);flags.resize(triangles);vertices.resize(count);keys.resize(joints*samples);
+        uint32_t h[8];
+        if(!f.read((char*)h,sizeof h)||memcmp(h,"SSJ3",4)||h[1]!=count||
+           h[2]!=triangles||h[3]!=recoverySamples||h[4]!=rate||h[5]!=joints||h[6]>=joints||h[7]>=joints)return false;
+        head=h[6];wrist=h[7];faces.resize(triangles);flags.resize(triangles);vertices.resize(count);keys.resize(joints*(recoverySamples+travelSamples+surfaceSamples));
+        int16_t wp[3];
         if(!f.read((char*)faces.data(),6*triangles)||!f.read((char*)flags.data(),triangles)||
-           !f.read((char*)vertices.data(),22*count)||!f.read((char*)keys.data(),14*joints*samples)||f.peek()!=EOF)return false;
+           !f.read((char*)vertices.data(),22*count)||!f.read((char*)wp,sizeof wp)||!f.read((char*)keys.data(),14*keys.size())||f.peek()!=EOF)return false;
+        wristRest={wp[0]*.001f,wp[1]*.001f,wp[2]*.001f};
         for(unsigned i=0;i<triangles;i++){
-            if(flags[i]>3)return false;
+            if(flags[i]>7||(flags[i]&4&&!(flags[i]&1)))return false;
             for(auto j:faces[i])if(j>=count)return false;
         }
         for(auto& v:vertices){
@@ -55,12 +60,15 @@ struct Clip {
     static V trans(const Key& k){return {k.t[0]*.001f,k.t[1]*.001f,k.t[2]*.001f};}
     // Fit the original 6.4 s action into the existing six-second opening. No
     // clock or trajectory changes, and native 24/60/120 Hz all use this sampler.
-    std::array<Transform,joints> transforms(float seconds)const{
-        const float f=clamp(seconds/6.f)*float(samples-1);
+    std::array<Transform,joints> transforms(Motion motion,float seconds)const{
+        if(!valid||!std::isfinite(seconds))throw std::runtime_error("Invalid Jack rig or pose time");
+        const unsigned samples=motion==Motion::Recovery?recoverySamples:motion==Motion::Travel?travelSamples:surfaceSamples;
+        const unsigned offset=motion==Motion::Recovery?0:recoverySamples+(motion==Motion::Surface?travelSamples:0);
+        const float f=clamp(seconds/(motion==Motion::Travel?7.f:6.f))*float(samples-1);
         const unsigned k=min(samples-2,unsigned(f));const float u=f-k;
         std::array<Transform,joints> result;
         for(unsigned j=0;j<joints;j++){
-            const auto& a=keys[k*joints+j];const auto& b=keys[(k+1)*joints+j];
+            const auto& a=keys[(offset+k)*joints+j];const auto& b=keys[(offset+k+1)*joints+j];
             Q qa=quat(a),qb=quat(b);if(qa.inner(qb)<0)qb=qb*-1;
             result[j]={(qa*(1-u)+qb*u).unit(),mix(trans(a),trans(b),u)};
         }
@@ -84,39 +92,36 @@ struct Clip {
         }
         return pos;
     }
-    bool draw(Builder& b,float seconds,bool arms=false)const{
-        if(!valid||!std::isfinite(seconds))return false;
-        const auto tr=transforms(seconds);const auto pos=positions(tr);vector<V> n(count);
+    void draw(Builder& b,Motion motion,float seconds,View view=View::Body)const{
+        if(!valid||!std::isfinite(seconds))throw std::runtime_error("Invalid Jack rig or pose time");
+        const auto tr=transforms(motion,seconds);const auto pos=positions(tr);vector<V> n(count);
         for(auto [i,j,k]:faces){V d=cross(pos[j]-pos[i],pos[k]-pos[i]);for(auto a:{i,j,k})n[a]+=d;}
         for(auto& v:n)v=dot(v,v)>1e-18f?norm(v):V{0,1,0};
-        if(arms){
-            // Look down from the head in the same pose. Draw only arm faces,
-            // never the hidden head. The city lens remains the film's lens.
-            const auto& h=tr[head];
-            const V eye=h.q.rotate({0,7.55f,1.1f})+h.t;
-            const V forward=norm(h.q.rotate({0,-.96f,.28f})),right=h.q.rotate({-1,0,0});
-            const V up=norm(cross(right,forward));
-            auto view=[&](V p){return V{dot(p,right),dot(p,up),-dot(p,forward)};};
-            b.X=view({1,0,0});b.Y=view({0,1,0});b.Z=view({0,0,1});b.O=view(eye)*-1;
-        }
         for(unsigned f=0;f<triangles;f++){
-            if(arms&&!(flags[f]&1))continue;
+            if(view==View::Arms&&!(flags[f]&1))continue;
+            if(view==View::LeftArm&&!(flags[f]&4))continue;
             auto [i,j,k]=faces[f];b.mat=flags[f]&2?SKIN:STONE;
             b.smoothTri(pos[i],pos[j],pos[k],n[i],n[j],n[k]);
         }
-        return true;
+    }
+    V wristAt(Motion motion,float seconds)const{
+        const auto t=transforms(motion,seconds)[wrist];return t.q.rotate(wristRest)+t.t;
+    }
+    void eye(Builder& b,Motion motion,float seconds)const{
+        const auto h=transforms(motion,seconds)[head];
+        const V eye=h.q.rotate({0,7.55f,1.1f})+h.t;
+        const V forward=norm(h.q.rotate({0,-.96f,.28f})),right=h.q.rotate({-1,0,0});
+        const V up=norm(cross(right,forward));
+        auto view=[&](V p){return V{dot(p,right),dot(p,up),-dot(p,forward)};};
+        b.X=view({1,0,0});b.Y=view({0,1,0});b.Z=view({0,0,1});b.O=view(eye)*-1;
     }
 };
-inline const Clip& clip(){
-    static const Clip c=[]{
-        Clip v;
-        // Existing explicit SSJ1 overrides, including an empty string, retain
-        // their established behavior for comparison and diagnostic renders.
-        if(std::getenv("SECOND_SEA_SWIMMER"))return v;
-        const char* path=std::getenv("SECOND_SEA_RECOVERY_V4");
-        const char* file=path?path:"local-assets/underwater_v4.bin";
-        if(*file&&!v.load(file))fprintf(stderr,"Invalid or missing V4 recovery cache; using legacy motion.\n");
+inline const Rig& rig(){
+    static const Rig r=[]{
+        Rig v;
+        if(!v.load("local-assets/jack.bin"))
+            throw std::runtime_error("Missing or invalid Jack rig: run python3 assets/unpack.py");
         return v;
-    }();return c;
+    }();return r;
 }
 }

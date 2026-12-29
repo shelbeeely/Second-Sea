@@ -29,6 +29,7 @@ inline Man man(const Plate& p){
     const float afloat=m.water+2.1f-7.4f*m.up.y+.35f*sinf(2*TAU*s/STROKE),afoot=at.y+8.6f+.35f*fabsf(sinf(PI*s/.45f))*ss(10.4f,9.8f,s);
     m.hip={at.x,mix(afloat,s<LANDS?max(afoot,afloat):max(afoot,min(afloat,afoot+2)),stands),at.z};
     m.pose=s<LANDS-.4f?.45f+fract(s/STROKE)*4.2f:4.4f+1.55f*(.5f-.5f*cosf(TAU*(min(s,10.2f)-LANDS)/.9f));
+    if(s>=9.7f)m.pose=6.f+clamp((s-9.7f)/.6f);  // the same right-arm door reach from every view
     return m;
 }
 inline V eyes(const Man& m){return m.hip+m.up*7.7f+m.fwd*1.2f;}
@@ -56,25 +57,11 @@ inline void frame(Plate& p){
 // The man himself, and the white water he makes. Not with his own eyes: there he sees his hands.
 void Plate::swimmer(){
     if(!Swim::on(c)||c.size<=0)return;
-    const float s=c.t-Swim::FROM,stroke=fract(s/Swim::STROKE),wet=1-Swim::upright(s);
+    const float s=c.t-Swim::FROM,wet=1-Swim::upright(s);
     const Swim::Man man=Swim::man(*this);
     Mesh m;Builder b(m);
-    if(pov==JACK){
-        // His own arms over the water, one after the other, and at the end his hand on the door.
-        b.X=cam.right;b.Y=cam.up;b.Z=cam.fwd*-1;b.O=cam.eye;
-        const float push=ss(9.7f,10.3f,s),down=ss(Swim::LANDS-.8f,Swim::LANDS-.2f,s);
-        for(float e:{-1.f,1.f}){
-            const float a=TAU*(stroke+(e>0?.5f:0));
-            V wrist={e*(1.45f+.35f*cosf(a)),-1.75f+1.25f*cosf(a)-5*down,-3.5f-2.3f*sinf(a)},elbow={e*(2.5f+.4f*cosf(a)),-2.9f+.7f*cosf(a)-5*down,-1.2f-1.3f*sinf(a)};
-            if(e>0&&push>0){wrist=mix(V{2.4f,-4.4f,-2.6f},V{1.25f,-.95f,-5.2f},push);elbow=mix(V{2.8f,-5.4f,-.8f},V{2.2f,-2.5f,-2.9f},push);}
-            else if(down>=1)continue;
-            Crash::arm(b,e,{e*2.5f,-3.3f-5*down*(push>0?0:1),.6f},elbow,wrist,e>0&&push>0?1.f:.75f);
-        }
-    }else{
-        b.O=man.hip;b.X=man.side*-1;b.Y=man.up;b.Z=man.fwd;
-        JackSwim::draw(b,man.pose);
-    }
-    if(m.face.empty())return;
+    b.O=man.hip;b.X=man.side*-1;b.Y=man.up;b.Z=man.fwd;
+    Jack::rig().draw(b,Jack::Motion::Travel,man.pose,pov==JACK?Jack::View::Arms:Jack::View::Body);
     m.build();
     // Foam round him and behind him, and what his hands throw up.
     if(wet>.05f){
