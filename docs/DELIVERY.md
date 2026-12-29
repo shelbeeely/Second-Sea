@@ -4,7 +4,7 @@
 
 ## Choose a render
 
-There is one film, 178.29 s or 4,279 frames at 24 fps. Choose a camera under **cut**, then a quality preset. Pushes use `extended`. A manual run renders just the selected camera. [`Cut`](../director/delivery.py) says what it is made of:
+There is one film, 178.29 s or 4,279 frames at 24 fps. Choose a camera under **cut**, then a quality preset. A manual run renders just the selected camera, `extended` unless you choose another. A release renders all three. [`Cut`](../director/delivery.py) says what it is made of:
 
 | Frames | Time | Part |
 |---|---|---|
@@ -15,13 +15,13 @@ There is one film, 178.29 s or 4,279 frames at 24 fps. Choose a camera under **c
 
 The second to fourth part follow [the arrival route](../shots/arrival.json). Each camera keeps one point of view all through. The default `extended` camera stays outside. The `jack` camera sees only with Jack's eyes: his own arms in the water at 0:05, the swim to the lighthouse at 0:10, the [cabin and its hatch](DIRECTOR.md#passenger-viewport) from 0:21, and the tail breaking into the tunnel at 2:50. The `follow` camera is behind Jack until he is aboard, behind the bathysphere until it goes into the port, and behind Jack again in the tunnel. SECOND SEA and its tagline rise from the sea in the `extended` view alone. The cameras retain their own authored paths and share the same edit, soundtrack and presentation timestamps. CI uses the procedural entrance when the private OBJ is absent.
 
-Pushes to `main` default to `fast`. A commit subject starting with `[pixel24]`, `[pixel60]` or `[pixelvfr]` selects that preset instead. Pushes for different presets can run together. A newer push for the same preset replaces its earlier run. Pull requests render proofs. Changes confined to Markdown and `review/` skip automatic runs.
+A push never renders. Start a film by hand under **Actions**, **Render film**, **Run workflow**, or publish a GitHub release: that starts all three cameras as `fast` at the tag of the release, each as a run of its own, and the films are under **Artifacts** of those runs. A second render of the same camera, title and preset on the same branch waits for the first. A push to `main` or a pull request that changes code runs the tests alone.
 
 **Title** defaults to `words`: “Would you kindly” alone, from 0:00.8 to 0:02.7. `sign` raises SECOND SEA out of the sea and writes the words under it. On your own machine set `SECOND_SEA_TITLE=sign` for `film.py bake`, which makes the matching sound, and for every render after it.
 
-**Run full tests** defaults to off for manual renders. Enable it to require the [regression workflow](../.github/workflows/test.yml) before packaging. Pushes and pull requests select the suite for changes to engine or director code, Python scripts, tests, build files, dependencies, the inspector template or workflows. Shot-only edits skip it. If the previous revision is unavailable in the shallow checkout, automatic runs include the suite.
+**Run full tests** defaults to off for manual renders. Enable it to require the [regression workflow](../.github/workflows/test.yml) before packaging. Pushes and pull requests always run the suite when engine or director code, Python scripts, tests, build files, dependencies, the inspector template or workflows change, and nothing else. Shot-only edits skip it.
 
-The suite runs once alongside the frame workers and reuses their bake. It covers the delivery plans, C++ and Python checks, and native 60 fps motion. A failed requested suite blocks packaging. Every movie still goes through frame, timing, stream and duration checks, plus HDR metadata and variable timestamp checks where applicable.
+In a render the suite runs once alongside the frame workers and reuses their bake. It covers the delivery plans, C++ and Python checks, and native 60 fps motion. A failed requested suite blocks packaging. Every movie still goes through frame, timing, stream and duration checks, plus HDR metadata and variable timestamp checks where applicable.
 
 | Quality | Output | Internal render |
 |---|---|---|
