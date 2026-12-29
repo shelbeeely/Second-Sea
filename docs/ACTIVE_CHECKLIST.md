@@ -22,6 +22,8 @@ This is the live execution checklist. [Creative Direction V2](CREATIVE_DIRECTION
   - [x] One law for all bubbles ([bubble.h](../src/bubble.h)): the opening, shaft and cabin, the wake, the dock, the tunnel. `make check-bubble`: within 5% of Mendelson's law from 3 to 80 mm. Those in the shaft had risen at 1 m/s whatever the craft did; now they pass as fast as it sinks. The air of the tunnel goes up in six gulps that slow down and spread.
   - [x] Jack's pullover and trousers are cloth on the one rig ([LIGHTHOUSE.md](LIGHTHOUSE.md#underwater-recovery-v4)). `make check-jack`: 1.1 to 1.4 cm off the skin, at most 7.4; fewer than 4 points in a thousand go in; the seams stay closed.
   - [x] Stills before and after of the strike in all three films (4094–4160), the shaft (760, 850), the ride and Jack over the city (125–225).
+  - [x] The whole suite, 2026-12-29: every group passes but the two below. `check_shared_view`, `check_lighthouse` and `check_continuous` were not run: they need a browser module or the raw map.
+  - [ ] `test_split_level` (green 97.1, wants 1.2 × blue = 100.3) and `test_fire_and_lightning_shine_through` fail. They fail on `main` at 9052005 too, before any of this. The cause is not known yet; the limits stand.
   - [ ] The owner's word on them in motion.
 - [~] Verify the shared production world. [Evidence required](ONE_RAPTURE.md#evidence-required-for-production). Keep browser evidence distinct. Checked on 2026-12-29 in the C++ film renderer:
   - [x] One craft. Jack's film flew it on another route than the other two, up to 47 m away. All three now have the same place, bow and clock at 628 times from the shaft to the end ([check_world.py](../director/check_world.py)).
