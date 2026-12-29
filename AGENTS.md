@@ -74,6 +74,7 @@ A movie of 63 or 143 seconds, or one that opens on the lighthouse, is an old ren
 
 ```
 pip install -r requirements.txt
+python3 assets/unpack.py      # then the three exports in assets/README.md: this is what the film looks like
 make bake director            # caches, score, build/renderer, build/director
 python3 -m director.trailer   # again after every change of shots/arrival.json, or the old route is drawn
 make -j4 test                 # everything in tests/
@@ -81,6 +82,7 @@ make test-director-film       # and director/check_arrival.py, check_follow.py, 
 build/director build/trailer.json raw FIRST END WIDTH > frames.rgb
 ```
 
+- Run the tests with `SECOND_SEA_LIGHTHOUSE` set and `SECOND_SEA_NEON` and `SECOND_SEA_HAND` unset, as CI does. Without the imported tower Jack climbs steps that are not there.
 - Do not bake or build while something renders from the same `build/`.
 - Look at stills before and after a change of the picture. A test that passes does not show that it looks right.
 - Do not loosen the limit of a test to make it pass. Say so in the commit if a limit was wrong.

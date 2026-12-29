@@ -46,6 +46,9 @@ struct Boarding {
     static float man(V p, float t) {
         const float walk = ss(2.7f, 2.2f, t), at = -3.1f + 4.6f * ss(-.6f, 2.7f, t), swing = walk * sinf(6.2f * t);
         p = p - V{.05f * swing, -.02f + .02f * fabsf(swing), at};
+        // From afar the ball he fits in will do.
+        const float ball = length(p - V{0, .87f, 0}) - 1.02f;
+        if (ball > .35f) return ball;
         float d = 1e9f;
         for (float e : {-1.f, 1.f}) {
             const float s = e * swing;

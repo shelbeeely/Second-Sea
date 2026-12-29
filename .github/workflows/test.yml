@@ -14,6 +14,8 @@ jobs:
     env:
       DEBIAN_FRONTEND: noninteractive
       PYTHONUNBUFFERED: '1'
+      # The tower of the film: Jack's way up its steps fits no other. Signs and hand stay the built-in ones, which the checks measure.
+      SECOND_SEA_LIGHTHOUSE: local-assets/coast.tri
     runs-on: ubuntu-24.04
     container: debian:13-slim
     timeout-minutes: 30

@@ -55,7 +55,7 @@ class Bolts(unittest.TestCase):
     # At 288 the wide tower lamp is near x=1480. Measure only the channel to its right.
     # The box of 558 ends where the high sea of the storm begins.
     BOXES = {448: ((1220, 1480, 60, 480), .85), 270: ((60, 380, 60, 640), 0), 288: ((1570, 1900, 20, 465), .85),
-             324: ((1030, 1490, 20, 225), .6), 540: ((930, 1140, 340, 510), .8), 558: ((210, 400, 280, 352), .7),
+             324: ((980, 1220, 20, 150), .6), 540: ((930, 1140, 340, 510), .8), 558: ((210, 400, 280, 352), .7),
              594: ((1000, 1300, 100, 270), 0), 1008: ((1000, 1160, 215, 280), .5)}
 
     def test_every_strike_is_seen(self):
@@ -83,10 +83,10 @@ class Bolts(unittest.TestCase):
     def test_flicker_on_the_same_path(self):
         # Where the trunk stands alone after the second flash, the first one burned too, and a
         # little to the side of it the sky was darker. The clouds drift, and the first strike with
-        # them; the big one holds on to the statue, which grows smaller as the lens draws back.
+        # them; the big one holds on to the statue, which grows as the lens goes in.
         width = 960
         s = width/1920
-        for f, later, box in ((448, 454, self.BOXES[448][0]), (324, 330, (1030, 1490, 20, 225))):
+        for f, later, box in ((448, 454, self.BOXES[448][0]), (324, 330, (970, 1180, 50, 150))):
             first, second = render_raw([f, later], 2, width)
             x, _ = line(second, *box)
             y = box[2]+(np.arange(len(x))+.5)/s

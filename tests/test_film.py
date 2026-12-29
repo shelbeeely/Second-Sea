@@ -100,8 +100,9 @@ class Edit(unittest.TestCase):
     def test_exposure_is_continuous(self):
         # Away from cuts, notes and lightning, no shot may flicker. The turn from
         # the city to the wide storm has a test of its own: see test_joins. The lens of the
-        # lamp faces us at 306 and 324, and the lightning follows.
-        for first in (60, 160, 308, 380, 420, 480, 502, 532, 618, 700, 840, 912, 930, 970, 1020, 1122, 1154, 1184):
+        # lamp faces us at 306 and 324, and the lightning follows. At 504 the lens begins its way back by the time
+        # of the ride, which only the director knows: that join is in test_joins too.
+        for first in (60, 160, 308, 380, 420, 480, 500, 532, 618, 700, 840, 912, 930, 970, 1020, 1122, 1154, 1184):
             frames = render_raw(range(first, first+4), 4).astype(float)
             self.assertLess(abs(np.diff(frames.mean(axis=(1,2,3)))).max(), 1.5, first)
 

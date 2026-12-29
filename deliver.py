@@ -51,7 +51,7 @@ MACHINES, WORTHWHILE = 18, 240          # machines at a time, and core-seconds t
 # Seconds a frame takes at 1280 pixels on the machines of GitHub Actions, up to each of these frames.
 # From 1030 on as measured in run 52205861770. Before that timed on another machine and scaled to it.
 # The opening stands in the storm sea with the lighthouse, timed on another machine. The lamp close by (234 to 330) is as dear as the city.
-MEASURED = ((108, 18), (234, 2), (252, 13), (330, 9), (400, 6), (620, 11.4), (800, 11.8), (1030, 12),
+MEASURED = ((108, 18), (234, 2), (252, 13), (330, 9), (620, 15), (800, 11.8), (1030, 12),
             (1362, 12), (1863, 12.3), (2075, 12), (2440, 12.7), (2652, 8.2), (2885, 13.9), (3278, 11.7), (3439, 8.6),
             (3899, 14.8), (4030, 16), (4156, 14), (4279, 10))
 
@@ -84,17 +84,20 @@ def costs():
     seconds = [each for (end, each), first in zip(MEASURED, at) for _ in range(first, end)]
     if CUT.name == "jack":
         # The cabin and the shaft, the slides, the city from close by, and the landing. Timed on another machine and scaled.
-        for first, end, each in ((CUT.opening, 690, 6), (690, 1080, 1.6), (1080, CUT.departs, .3), (FRAMES-CUT.ascent, FRAMES, 3),
-                                 (FRAMES-209, FRAMES, 10)):                 # the tail on the tunnel, and at rest
+        for first, end, each in ((252, CUT.opening, 15.5), (CUT.opening, 690, 6), (690, 1080, 1.6), (1080, CUT.departs, .3), (FRAMES-CUT.ascent, FRAMES, 3),
+                                 (FRAMES-209, FRAMES, 11)):                 # the tail on the tunnel, and at rest
             seconds[first:end] = [each]*(end-first)
         city = slice(CUT.departs, FRAMES-CUT.ascent)
         seconds[city] = [1.3*each for each in seconds[city]]
     if CUT.name == "follow":
+        # Behind Jack to the door and aboard, and behind the craft down the shaft.
+        for first, end, each in ((252, CUT.opening, 15.5), (CUT.opening, 594, 15), (594, CUT.joins, 22)):
+            seconds[first:end] = [each]*(end-first)
         seconds[CUT.joins:CUT.departs] = [11]*(CUT.departs-CUT.joins)          # the city from close by, where the wide lens waits
         # Behind the bathysphere, up to twice as dear as the wide lens. Timed in the whole render of 2026-12-28.
         first = 2284
         for end, each in ((2393, 13), (2536, 10), (2683, 19), (2782, 17), (2881, 23), (3116, 21), (3234, 15), (3379, 23),
-                          (3497, 26), (3590, 31), (3683, 15), (3776, 17), (3869, 20), (4145, 18.5), (FRAMES, 21)):
+                          (3497, 26), (3590, 31), (3683, 15), (3776, 17), (4041, 9), (FRAMES, 11.5)):
             seconds[first:end] = [each]*(end-first)
             first = end
     return [4*(960/1280)**2*each for each in seconds]
