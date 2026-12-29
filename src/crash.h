@@ -3,8 +3,7 @@
 #include "slick.h"
 #include "flight.h"
 #include "bolt.h"
-#include "reach.h"
-#include "swimmer.h"
+#include "jack.h"
 #include "title.h"
 
 // The first two clock pieces share a cut at 4.5 s. Camera space is in
@@ -20,38 +19,7 @@ inline void passenger(Builder& b,float t){
     b.X={cosf(a)*cosf(roll),-sinf(a)*cosf(roll),sinf(roll)};
     b.Z=cross(b.X,b.Y);
     b.O={-4+1.55f*t+28*exit,-.85f+.48f*sinf(t*1.7f)-5*exit,-27+7*ss(0,2,t)-4*exit};
-    if(JackSwim::recovery(b,seconds))return;
-    auto limb=[&](V p,V q,float r,float end){
-        b.tube({p,q},r,end,12);b.ball(p,r,10);b.ball(q,end,10);
-    };
-    b.mat=STONE;
-    limb({0,0,0},{0,4,0},1.52f,1.85f);
-    limb({-1.55f,4,0},{1.55f,4,0},1,1);
-    b.mat=SKIN;
-    limb({0,5,0},{0,6,0},.65f,.75f);
-    limb({0,6,0},{0,6.9f,0},.94f,1.03f);
-    b.ball({0,6.3f,1},.29f);
-    b.mat=IRON;b.ball({0,7,-.23f},1.09f);
-    for(float s:{-1.f,1.f}){
-        float kick=s*sinf(2.3f*t), reach=sinf(1.7f*t+s);
-        V knee={s*(1.45f+.52f*kick),-4,1.5f+kick}, heel=knee+V{s*.7f,-3.7f,-2+kick};
-        limb({s*.82f,0,0},knee,1,.71f);
-        limb(knee,heel,.72f,.48f);
-        limb(heel,heel+V{s*.26f,-.48f,1.45f},.54f,.52f);
-        V elbow={s*4,4+2*reach,-.8f}, hand=elbow+V{s*1.45f,2.65f*reach,1.9f};
-        b.mat=STONE;
-        limb({s*1.75f,4,0},elbow,.82f,.58f);limb(elbow,hand,.6f,.43f);
-        b.mat=SKIN;
-        V axis=norm(hand-elbow),across=norm(cross(axis,V{0,0,1}));
-        if(Reach::attach(b,hand,across*(-s),axis,cross(across,axis),.36f-.24f*reach)){
-            b.mat=IRON;
-            continue;
-        }
-        V palm=hand+norm(hand-elbow)*.85f;
-        limb(hand,palm,.35f,.42f);
-        for(int j=-2;j<=2;j++)limb(palm+V{0,j*.14f,0},palm+V{s*.76f,j*.27f+reach*.46f,.26f},.112f,.08f);
-        b.mat=IRON;
-    }
+    Jack::rig().draw(b,Jack::Motion::Recovery,seconds);
 }
 // The tail stays at the surface while the open cabin section falls past Jack.
 // At 02:03 in the gameplay the lettering reads from the tip towards the water.
@@ -121,58 +89,21 @@ template<class Sea> void surfaceDebris(Mesh& m,Sea sea,float t){          // `se
         }
     }
 }
-// One arm of his from the elbow to the finger tips, on the side `s`; `out` opens the hand.
-inline void arm(Builder& b,float s,V shoulder,V elbow,V wrist,float out){
-    auto limb=[&](V p,V q,float r,float end){b.tube({p,q},r,end,18);b.ball(p,r,14);b.ball(q,end,14);};
-    const V along=norm(wrist-elbow),side=norm(cross(along,V{0,1,0})),over=cross(side,along);
-    b.mat=STONE;limb(shoulder,elbow,.80f,.64f);
-    const V cuff=mix(elbow,wrist,.80f);limb(elbow,cuff,.62f,.47f);b.tube({cuff-along*.22f,cuff+along*.05f},.52f,.52f,18);
-    b.mat=SKIN;b.tube({cuff,wrist},.33f,.29f,16);b.ball(wrist,.30f,14);
-    // The chain on his wrist.
-    b.mat=IRON;
-    for(int k=0;k<7;k++){const float a=TAU*k/7;const V o=mix(cuff,wrist,.62f),r=side*cosf(a)+over*sinf(a),q=side*-sinf(a)+over*cosf(a);
-        vector<V> ring;for(int i=0;i<=10;i++){const float c=TAU*i/10;ring.push_back(o+r*.325f+q*(.15f*cosf(c))+(k%2?r*.02f:along)*(.055f*sinf(c)));}b.tube(ring,.016f);}
-    b.mat=SKIN;
-    if(Reach::attach(b,wrist,side*(-s),along,over,.18f+.50f*(1-out)))return;
-    const V palm=wrist+along*.62f;b.tube({wrist,palm},.30f,.40f,14);
-    for(int k:{-1,0,1})b.ball(palm+side*(.24f*k)-along*.05f,.27f,12);
-    const float curl=.25f+.30f*(1-out);
-    for(int j=0;j<4;j++){                                              // four fingers of three joints
-        const float a=(j-1.5f),size=j==0||j==3?.86f:1.f;V p=palm+side*(.235f*a)+along*.16f;V d=norm(along+side*(.17f*a));
-        for(int k=0;k<3;k++){const float r=.125f-.016f*k;const V q=p+d*((.42f-.07f*k)*size);limb(p,q,r,r-.014f);p=q;d=norm(d-over*(curl*(.7f+.3f*k+.1f*j)));}
-    }
-    V p=wrist+along*.26f-side*(s*.26f),d=norm(along*.65f-side*(s*.75f));             // and the thumb inside
-    for(int k=0;k<2;k++){const V q=p+d*(.42f-.08f*k);limb(p,q,.15f-.02f*k,.13f-.02f*k);p=q;d=norm(d+along*.6f);}
-}
-// The same man from inside: his own two arms, feeling for a hold in the water.
+// First-person views draw a subset of the same skinned body.
 inline void arms(Builder& b,float t){
-    if(JackSwim::recoveryArms(b,t))return;
-    b.O={};b.X={1,0,0};b.Y={0,1,0};b.Z={0,0,1};
-    for(float s:{-1.f,1.f}){
-        const float w=1.9f*t+(s>0?1.1f:0),out=.5f+.5f*sinf(w),up=.5f+.5f*cosf(w);
-        const V elbow={s*(2.5f+.5f*out),-3.1f+.3f*up,-3.0f},wrist={s*(1.25f+1.5f*out),-1.75f+1.25f*up,-5.3f-.5f*up};
-        arm(b,s,{s*2.6f,-3.4f,.5f},elbow,wrist,out);
-    }
+    const auto& rig=Jack::rig();
+    rig.eye(b,Jack::Motion::Recovery,t);
+    rig.draw(b,Jack::Motion::Recovery,t,Jack::View::Arms);
 }
-// The painting's hand: his left, held up out of the sea towards the tower. Its back is to us.
+// The surface camera retains the approved hand framing, using the same
+// left-arm pose as the exterior. No mesh substitute or procedural fingers.
 inline void hand(Builder& b,float t){
-    const float up=ss(.25f,1.25f,t)*ss(4.35f,3.6f,t),sway=.10f*sinf(1.9f*t),open=.5f+.5f*sinf(1.3f*t-.6f);
+    const float up=ss(.25f,1.25f,t)*ss(4.35f,3.6f,t),sway=.10f*sinf(1.9f*t);
     const V wrist={-1.95f+.10f*t+sway,7.65f+1.25f*up+.08f*sinf(2.6f*t),-4.9f};
-    const V along=norm(V{.26f+.5f*sway,1,-.22f}),side=norm(cross(along,V{.10f,0,1})),over=cross(side,along);      // side: to the thumb; over: out of the back
-    b.O={};b.X={1,0,0};b.Y={0,1,0};b.Z={0,0,1};
-    auto limb=[&](V p,V q,float r,float end){b.tube({p,q},r,end,18);b.ball(p,r,14);b.ball(q,end,14);};
-    b.mat=STONE;limb(wrist-along*2.6f-side*.5f,wrist-along*.55f,.62f,.46f);
-    b.mat=SKIN;limb(wrist-along*.7f,wrist,.31f,.29f);
-    if(Reach::attach(b,wrist,side,along,over,.10f+.52f*(1-open)))return;
-    const V palm=wrist+along*.88f;
-    for(int k=-3;k<=3;k++)limb(wrist+side*(.075f*k)+along*.08f,palm+side*(.122f*k),.25f,.22f);
-    for(int j=0;j<4;j++){                                                  // the little finger first
-        static constexpr float LONG[]={.74f,.95f,1.02f,.93f};
-        const float a=j-1.5f;V p=palm+side*(.235f*a)+along*(j?.06f:-.04f),d=norm(along+side*(a*(.10f+.10f*open)));
-        for(int k=0;k<3;k++){const float w=.150f-.014f*k;const V q=p+d*((.46f-.09f*k)*LONG[j]);limb(p,q,w,w-.012f);p=q;d=norm(d-over*(.16f+.22f*(1-open)+.07f*k+.05f*j)+side*(a*-.045f*k));}
-    }
-    V p=wrist+along*.22f+side*.24f,d=norm(along*.50f+side*.86f);
-    for(int k=0;k<3;k++){const V q=p+d*(.44f-.07f*k);limb(p,q,.215f-.03f*k,.19f-.03f*k);p=q;d=norm(d+along*.28f-over*.08f);}
+    const auto& rig=Jack::rig();
+    b.X={-1,0,0};b.Y={0,1,0};b.Z={0,0,-1};
+    b.O=wrist-b.dir(rig.wristAt(Jack::Motion::Surface,t));
+    rig.draw(b,Jack::Motion::Surface,t,Jack::View::LeftArm);
 }
 inline void fuselage(Builder& b,float t){
     b.O={-25-27*t,13-23*t,-66-7*t};
@@ -308,7 +239,7 @@ inline void draw(Plate& p,bool below,float t){
         // Follow a foreground crest with a limited heave relative to the bobbing lens.
         waterline=6.9f+1.18f*tanhf(storm->height(x,z,5)*.24f);
         jack.O={x,waterline-4.4f+.6f*sinf(4*t),z};
-        JackSwim::draw(jack,t);
+        Jack::rig().draw(jack,Jack::Motion::Surface,t);
     }
     if(below){
         school(m,t);

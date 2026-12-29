@@ -38,6 +38,7 @@ A movie of 63 or 143 seconds, or one that opens on the lighthouse, is an old ren
 - One timeline, three selectable cameras, the full wait. What we see from inside the bathysphere is Jack's view.
 - Each film keeps **one point of view from the first frame to the last** (2026-12-28). Jack: only his eyes. Follow: always from behind. Wide: always outside. No borrowed shots.
   All three show Jack under water and his swim to the lighthouse.
+- Jack has one required 69-joint rig throughout the film. Motion clips may differ, but every POV uses its mesh and skin sampler. No fallback body or hand implementation, no missing-asset bypass.
 - Everything to scale and in proportion: 10 units are 1 metre.
 - No bottle, no mirrors on the lighthouse, no track or bridges, no whale out of the water, no small print on the picture.
 - It is night, moonlit, with a rough sea, burning fuel, smoke, ice, and haze round the tower.
@@ -91,7 +92,7 @@ make test-director-film       # and director/check_world.py, check_one_world.py,
 build/director build/trailer.json raw FIRST END WIDTH > frames.rgb
 ```
 
-- Run the tests with `SECOND_SEA_LIGHTHOUSE` set and `SECOND_SEA_NEON` and `SECOND_SEA_HAND` unset, as CI does. Without the imported tower Jack climbs steps that are not there.
+- Run the tests with `SECOND_SEA_LIGHTHOUSE` set and `SECOND_SEA_NEON` unset, as CI does. Without the imported tower Jack climbs steps that are not there.
 - Do not bake or build while something renders from the same `build/`.
 - Look at stills before and after a change of the picture. A test that passes does not show that it looks right.
 - Do not loosen the limit of a test to make it pass. Say so in the commit if a limit was wrong.

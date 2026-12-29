@@ -21,7 +21,7 @@ preview:
 # The parts do not depend on each other: `make -j4 test` runs them side by side.
 CHECKS = mounts glow blocking lighthouse lanes sign descent storm scatter
 .PHONY: unit $(CHECKS:%=check-%)
-test: unit $(CHECKS:%=check-%) check-recovery-v4
+test: unit $(CHECKS:%=check-%) check-jack
 
 $(CHECKS:%=check-%): check-%: tests/%.cpp src/*.h | bake
 	$(CXX) $(CXXFLAGS) $(ARCH) -Isrc $< -o build/$*
@@ -63,8 +63,8 @@ TRAILER_WIDTH ?= 1920
 trailer:
 	python3 film.py movie --width $(TRAILER_WIDTH) -o build/The-Second-Sea.mp4
 
-.PHONY: check-recovery-v4
-check-recovery-v4:
+.PHONY: check-jack
+check-jack:
 	mkdir -p build
-	$(CXX) $(CXXFLAGS) $(ARCH) -Isrc tests/recovery_v4.cpp -o build/recovery_v4
-	build/recovery_v4
+	$(CXX) $(CXXFLAGS) $(ARCH) -Isrc tests/jack.cpp -o build/jack
+	build/jack

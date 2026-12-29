@@ -1,12 +1,13 @@
 """The crash replaces the whale belly. Check the fire and the city behind Jack."""
-import os
 import unittest
-from unittest.mock import patch
 from pathlib import Path
+import subprocess
+import tempfile
 
 import numpy as np
 
 from tests.test_film import render_raw
+from film import RENDERER
 
 
 class Glow(unittest.TestCase):
@@ -30,18 +31,22 @@ class Glow(unittest.TestCase):
         self.assertGreater(np.abs(smoke[0] - smoke[-1]).mean(), 3)
         self.assertLess(np.abs(np.diff(frames[2:6].mean(axis=(1, 2, 3)))).max(), 1.5)
 
-    @unittest.skipUnless(Path("local-assets/swimmer.bin").is_file(), "run assets/unpack.py")
+    def test_required_jack_asset(self):
+        # A clean worker without the required packet must not emit a frame.
+        with tempfile.TemporaryDirectory() as empty:
+            result = subprocess.run([str(Path(RENDERER).resolve()), "unused-cache", "160", "155"],
+                                    cwd=empty, capture_output=True)
+        self.assertEqual(result.returncode, 3)
+        self.assertEqual(result.stdout, b"")
+        self.assertIn(b"Missing or invalid Jack rig", result.stderr)
+
     def test_split_level_recovery(self):
-        with patch.dict(os.environ, SECOND_SEA_SWIMMER="local-assets/swimmer.bin"):
-            wide = render_raw([155], 1)[0].astype(float)
-        with patch.dict(os.environ, SECOND_SEA_SWIMMER=""):
-            empty = render_raw([155], 1)[0].astype(float)
+        wide = render_raw([155], 1)[0].astype(float)
         # Beacon above the wave, lit facades below it, swimmer isolated on the right.
         self.assertGreater(wide[12:31, 137:165, 0].max(), 200)
         self.assertGreater(wide[110:200, 100:410, 1].std(), 15)
-        delta = np.abs(wide-empty).max(axis=2)
-        self.assertGreater((delta[115:177, 265:355] > 12).sum(), 500)
-        self.assertEqual(delta[:80].max(), 0)
+        # Body visibility and identical geometry between view masks are tested
+        # by check-jack; this render always uses the required asset.
 
     def test_jack_over_the_city(self):
         early, broadside = render_raw([116, 155], 2, pov="follow").astype(float)

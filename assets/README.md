@@ -6,19 +6,18 @@ From the repository root, use Python 3.9 or newer.
 python3 assets/unpack.py
 export SECOND_SEA_LIGHTHOUSE=local-assets/coast.tri
 export SECOND_SEA_NEON=local-assets/neon.bin
-export SECOND_SEA_HAND=local-assets/reach.bin
 python3 -m director.trailer
 ```
 
-The render workflow installs the production pack once before packaging workers. It excludes the compressed packs from worker transfers. Each job uses the same three environment settings. A local install keeps existing files. Use a fresh directory with `--out` to compare a clean unpack against local edits.
+The render workflow installs the production pack once before packaging workers. It excludes the compressed packs from worker transfers. Each job uses the same two environment settings. A local install keeps existing files. Use a fresh directory with `--out` to compare a clean unpack against local edits.
 
-- `production.tar.xz` contains the exterior tower, emissive sign kit, five hand poses, entrance OBJ and eight 960 × 540 RGB24 projector stills.
-- `underwater_v4.bin.xz` contains the 69-joint, 120 Hz hip-relative recovery skin cache. The original `swimmer.bin.xz` stays in use at the surface, on the swim and on foot. See [recovery setup](../docs/LIGHTHOUSE.md#underwater-recovery-v4).
+- `production.tar.xz` contains the exterior tower, emissive sign kit, entrance OBJ and eight 960 × 540 RGB24 projector stills.
+- `jack.bin.xz` is the only character asset: one 69-joint mesh and 120 Hz recovery, surface and travel clips. All cameras and first-person arms use it. Missing or invalid data is fatal. See [rig setup](../docs/LIGHTHOUSE.md#underwater-recovery-v4).
 - `rooms.bin.xz` contains the joined Welcome and Medical structural triangles. Rebuild with `python3 director/prepare_rooms.py local-assets/Second-Sea.glb assets/rooms.bin.xz` after the [joined export](../docs/LEVELS.md#continuous-world-study). Update the matching SHA256SUMS entry and replace the old local rooms.bin before unpacking. Raw maps stay local.
 - `center.rgb.xz` supplies the 768 × 1024 center advertisement.
 - `python3 assets/unpack.py --studies` also joins the four study parts and installs the editable Lighthouse-v3 layout, OBJ meshes, scene.json and source-ride.json, Motion tracks and Neon sources. These files stay off render workers. See [scene controls](../docs/LIGHTHOUSE.md).
 
-The installer verifies SHA-256 before extracting. Preserve local edits before updating. The original game map, raw model uploads and reference footage are excluded.
+The installer verifies SHA-256 before extracting. Preserve local edits before updating. The historical hand payload in the production archive is no longer installed or used. The original game map, raw model uploads and reference footage are excluded.
 
 ## Underwater camera check
 
