@@ -11,11 +11,21 @@
 |---|---:|---:|---|---|
 | 01 | 0–107 | 00:00–00:04.5 | Undertow | Burning fuel and the broken airliner at sea level |
 | 02 | 108–251 | 00:04.5–00:10.5 | City below | Jack tumbles over Rapture. Cut directly to the wide storm |
-| 03 | 252–359 | 00:10.5–00:15 | The call | The lamp answers: three silent flashes, three bolts, and who holds the lamp |
+| 03 | 252–359 | 00:10.5–00:15 | The call | Three silent flashes of the lamp, three bolts. Jack swims towards it |
 | 04 | 360–3942 | 00:15–02:44.3 | The second sea | One take. A light on the winter Atlantic by night, among ice and the burning wreck, the storm moves off, the moon comes through the cloud and the lens sinks, for more than a minute. Both seas in one frame. The lock opens, and we watch the bathysphere go all the way down, over the city and in under the arches. Title |
-| 05 | 3943–4278 | 02:44.3–02:58.3 | The lift | Up to the platform of the Welcome Center. The tail strikes the tunnel; years later it lies by Adonis. Dark |
+| 05 | 3943–4278 | 02:44.3–02:58.3 | The lift | Up to the platform of the Welcome Center. The tail strikes the tunnel, then lies by Adonis: years later in the wide view, the same night for Jack. Dark |
 
-Every camera uses the same opening clock. Frame 252 is a hard cut from the city to the wide storm. Frame 360 continues the same camera move. The mother and calf appear during the city descent. See the [opening review](LIGHTHOUSE.md#underwater-reveal-and-wide-storm) for the reference and checks.
+Each film keeps one point of view from start to finish (the owner, 2026-12-28). All use the same clock, and show Jack under water and his swim to the lighthouse:
+
+| Frames | `extended`, from outside | `jack`, his eyes | `follow`, from behind |
+|---|---|---|---|
+| 0–251 | Jack in the burning water, then over the city | His hand, his arms | As the wide view |
+| 252–503 | The whole tower under three bolts. Then in to the steps, where he climbs out | His arms stroke. The steps, the lamps, his hand on the door | 5 m behind him, up to the door |
+| 504–1079 | Back out into the long wait | The cabin, the shaft | He goes in. Then behind the craft down the shaft |
+| 1080–3942 | The split view, the ride, the title | The slides, the city through the hatch | Behind the craft to the ring. It goes in alone |
+| 3943–4278 | Ring, tunnel from outside, the wreck years later | The landing, the tunnel, the wreck through the glass | Ring, then behind Jack in both tunnels |
+
+The shot cards below describe the wide view. Frame 252 is a hard cut from the city to the storm. Frame 360 continues the same camera move. The mother and calf appear during the city descent. See the [opening review](LIGHTHOUSE.md#underwater-reveal-and-wide-storm) for the reference and checks.
 
 ## Shot cards
 
@@ -34,7 +44,7 @@ Every camera uses the same opening clock. Frame 252 is a hard cut from the city 
 
 ### 03 — The call (252–359)
 
-- **Picture:** Cut to open water with the full lighthouse on the right. Keep its base, crown and the surrounding storm in frame together. The last bolt meets the guardian's wing.
+- **Picture:** Cut to open water with the full lighthouse on the right. Keep its base, crown and the surrounding storm in frame together until the third bolt at 324. Then the lens goes in over the water to the steps on the right of the tower. The last bolt meets the guardian's wing.
 - **Sync:** An optic panel faces the lens at 270, 288 and 324, and the bolts stand in the same frames. The lamp flashes without a sound.
 - **Sound:** Rain on glass. Thunder at 11.85 s, a dull roll, at 12.30 s with some crack, and at 13.54 s, a crack and then a roll that goes on over the open sea.
 - **Review frames:** 252, 270, 288, 308, 324, 353.
@@ -49,7 +59,7 @@ The view does not change. The lens never follows the bathysphere and never goes 
 
 | Time | Frames | Picture | Sound |
 |---|---|---|---|
-| 0:15–0:21 | 360–503 | The storm sea, as above | Rain and wind that die away, swell, buoy bell, one quiet violin, solo cello. Thunder at 0:19.6, a second after its bolt |
+| 0:15–0:21 | 360–503 | At the steps. Jack swims in, climbs out at 0:16, goes up past the lamps and stands at the gilded door ([swim.h](../src/swim.h)). The lens then draws back, 15 seconds long | Rain and wind that die away, swell, buoy bell, one quiet violin, solo cello. Thunder at 0:19.6, a second after its bolt |
 | 0:21–1:32 | 504–2207 | The wait. The lens comes in at the pace it had, slows down within a few seconds, and sinks so slowly that it is hardly noticed, until the water line divides the frame. The light of the city shows under the line, faint at first. At 0:22.5, 0:23.3 and 0:24.8 small bolts stand on the horizon, each weaker, and one last flicker at 0:42. Ships pass behind the ice | Surf, air, far thunder. A chord every ten beats, and a solo cello now and then. The mother calls once from far below at 0:53 |
 | 0:26–1:32 | 624–2207 | The dock under the tower opens at 0:26. The bathysphere goes down the shaft from 0:27.7 and swims out to the right of the tower, its searchlight ahead of it | Hydraulics let go, a heavy clunk, and a motor that dies away down the shaft |
 | 1:32–1:46 | 2208–2543 | On the way. Two depth plates light up: 10 FATHOMS (1:38), 18 FATHOMS (1:44) | Low strings count time. The hum of the screw, bubbles, a small bell for each plate. One violin, close, while the bass sinks by half steps |

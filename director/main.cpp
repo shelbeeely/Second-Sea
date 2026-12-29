@@ -460,7 +460,7 @@ struct Shot {
         if (op == "sample" && production.riding()) {
             double t = req.value("time", 0.);
             J info = cam.json();
-            info["view"] = observer ? "film" : outside ? "exterior" : "passenger";
+            info["view"] = observer ? "film" : sinks ? "shaft" : outside ? "exterior" : "passenger";
             if (observer) {
                 Cut cut(onClock(int(std::round(curve(t, "sourceFrame", 0)))));
                 auto lens = cut.view();

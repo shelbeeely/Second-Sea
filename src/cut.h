@@ -154,10 +154,10 @@ struct Cut {
             // steps, where he swims in and climbs out. Once he is inside, the lens draws back to where it waits for him.
             const float out=t<36?0:passed<0?1:ss(36.6f,52,now);
             if(out<1){
-                const float in=ss(28.5f,31.3f,t);
+                const float in=ss(28.45f,32.f,t);
                 auto way=[&](float a,float b,float c){return mix(mix(a,b,in),c,out);};
-                const float far=expf(way(logf(1000.f),logf(196.f),logf(lens/size))),H=expf(way(logf(64.f),logf(25.f),logf(height())));
-                horizon=way(600,540,horizon);lens=way(1290,1330,lens);yaw=way(-.17f,-.10f,yaw);lamp.x=way(1260,500,lamp.x);line=mix(1500.f,line,out);
+                const float far=expf(way(logf(1000.f),logf(142.f),logf(lens/size))),H=expf(way(logf(64.f),logf(25.f),logf(height())));
+                horizon=way(600,560,horizon);lens=way(1290,1330,lens);yaw=way(-.17f,-.10f,yaw);lamp.x=way(1260,470,lamp.x);line=mix(1500.f,line,out);
                 size=lens/far;lamp.y=horizon-(368-H)*size;
             }
             break;}

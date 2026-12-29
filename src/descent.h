@@ -1,4 +1,5 @@
 #pragma once
+#include "swim.h"
 #include "abyss.h"
 #include "cetacean.h"
 #include "title.h"

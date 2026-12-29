@@ -89,14 +89,15 @@ With a prepared cache, only the export is needed. Set it before starting each wo
 
 ## Underwater reveal and wide storm
 
-The December 28 edit uses the supplied 3840 × 2160 underwater clip for the appearance of the city below the wreck. The reference continues into another location. The film keeps its own six-second underwater slot, with one edit shared by extended, jack and follow.
+The December 28 edit uses the supplied 3840 × 2160 underwater clip for the appearance of the city below the wreck. The reference continues into another location. The film keeps its own six-second underwater slot, with one edit shared by extended, jack and follow. What each camera sees of it is its own.
 
 | Frames at 24 fps | Action | Check |
 |---|---|---|
 | 0–107 | Burning wreck and lighthouse at water level | Check Jack from behind in wide and his reaching hand in first person. |
 | 108–251 | City below | Start dark. The wide swimmer crosses close to the lens. Jack sees his own arms. Green light builds between roofs, with a few amber windows. A school crosses behind the wreck. |
-| 252–359 | The call | Cut straight to the storm at 10.5 seconds. Keep the entire tower in view. Check lightning at 270, 288 and 324. |
-| 360 onward | The second sea | Continue the storm move into the descent. Preserve the city whale and calf, their camera locks and the later bathysphere route. |
+| 252–359 | The call | Cut straight to the storm at 10.5 seconds. Keep the entire tower in view until the third bolt. Check lightning at 270, 288 and 324. Jack is on his way to the steps. |
+| 360–503 | At the steps | He climbs out, goes up the western flight past the lamps and stands at the door on the east landing. |
+| 504 onward | The second sea | Continue the storm move into the descent. Preserve the city whale and calf, their camera locks and the later bathysphere route. |
 
 The opening has no whale insert, iris reflection, beacon close-up or transition flash. The three offscreen notes and thunder remain on their existing cues. No soundtrack, boarding, ascent or duration changes. The reference comparison pairs similar actions, so the two columns use different timestamps. The skyline needs more irregular building heights.
 
@@ -117,6 +118,14 @@ person view retains the hand. Compare with `build/renderer build/cache 480
 Underwater the spine curls and turns, the left arm reaches before the right,
 and the knees flex out of phase. The last storm wide remains a distant tower
 shot. No cut timing changed.
+
+### The swim to the lighthouse
+
+`src/swim.h` has one path in the lighthouse's own frame. Three cameras look at it: from outside, through his eyes
+(`--crash-pov jack`) and from close behind (`--crash-pov follow`). He swims with an overarm stroke of 2.1 seconds, comes to
+the foot of the western flight at frame 389, passes the four lamps and stands at the door at 499. The imported tower has a
+bare wall there, without the doors, the lettering or the statues of the game. The gilded doors with the round R disc come from the
+film's own model (`World::doorway`). `tests/blocking.cpp` checks his pace, that his eyes stay over the water, and where he ends.
 
 To rebuild, work in a disposable private directory with JackRyan.dae and
 MaleBodyJack_DIFF.png and MaleHeadJack_DIFF.png from the supplied archive.

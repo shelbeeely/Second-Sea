@@ -51,7 +51,7 @@ print("Arrival camera and native splices passed")
 observed = sp.check_output(["build/director", observer, "session"], text=True, input=reqs)
 views = [json.loads(line) for line in observed.splitlines()]
 assert len(views) == len(poses)
-# Both end on the tail of DF-0301. Once he has docked, Jack sees it strike from within the tunnel. Its last place is the same picture for both.
+# Both end on the tail of DF-0301. Once he has docked, Jack sees it strike from within the tunnel. He sees its last place through the glass of the next one.
 strike, rest = config["production"]["ride"]["flight"]["views"]
 joins = strike["joins"]
 for i, (port, wide) in enumerate(zip(poses, views)):
@@ -59,10 +59,10 @@ for i, (port, wide) in enumerate(zip(poses, views)):
     assert port["view"] == ("exterior" if outside else "passenger") and wide["view"] == ("film" if i < lead+count else "exterior")
     if i >= lead+count:
         assert port["vehicle"] == wide["vehicle"]
-    if (i-lead)/film.FPS >= rest["from"]:
-        assert port["position"] == wide["position"] and port["target"] == wide["target"]
-    elif outside:
-        assert min(z for _, _, z in strike["jack"]["eye"]) - .01 <= port["position"][2] <= max(z for _, _, z in strike["jack"]["eye"]) + .01
+    if outside:
+        eyes = np.array((rest if (i-lead)/film.FPS >= rest["from"] else strike)["jack"]["eye"])
+        assert (eyes.min(0)-.01 <= port["position"]).all() and (port["position"] <= eyes.max(0)+.01).all()
+        assert wide["position"] != port["position"]
     else:
         assert port["position"] == port["vehicle"]["position"]
         assert port["target"] == port["vehicle"]["target"]

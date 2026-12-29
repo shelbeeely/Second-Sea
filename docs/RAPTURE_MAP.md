@@ -74,7 +74,7 @@ It is one night and one place, seen from several points of view:
 | 2:48–2:54 | It glides in and strikes the glass tunnel at 2:50.7. The bay bursts, air pours out, the lamps of the flooded end fail | outside the tunnel, and from inside it with Jack |
 | 2:54–2:58 | Years later: overgrown, its lamps dead, against rocks with Adonis behind it, as in the second game | outside, every camera |
 
-The rear door on the port side is open once it has struck: that is Jack's way out. He is not shown in it, for the film stays outside. Times and views are under `production.ride.flight` in [arrival.json](../shots/arrival.json).
+The rear door on the port side is open once it has struck: that is Jack's way out. In `follow` he stands in the tunnel, and in `jack` we look through his eyes: from there, and then at the wreck from the next tunnel the same night. The wide view stays outside. Times and views are under `production.ride.flight` in [arrival.json](../shots/arrival.json).
 
 The owner's notes tell why it crashed: Jack, under Frank Fontaine's control, read “Would you kindly” on a note with the gift he carried. In the box were a pistol and orders to bring the aeroplane down at 63°02′ N, 29°55′ W. The film only hints at it, without a word: the opened box, its ribbon and a card drift past in the opening shot, and the pistol sinks past Jack in the next. The phrase itself comes at the end, under the title.
 

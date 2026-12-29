@@ -37,9 +37,11 @@ vfr = sp.check_output(["build/director", passenger, "rawvfr", "3055", "3065", "1
 assert len(vfr)==2*stride and vfr[:stride] == render(passenger, 611, 1, "raw")[0]
 print("Passenger boarding, closed shaft, projection and city splice passed")
 
-# Both exports use the same opening. The cabin clock starts at boarding.
+# One swim, seen by each camera from its own place. The cabin clock starts at boarding.
+follow = "build/follow.json"
 assert render(passenger, -1596, 1, "raw") == render(wide, -1596, 1, "raw")
-assert render(passenger, -1093, 1, "raw") == render(wide, -1093, 1, "raw")
+for first in (-1546, -1450, -1300, -1093):
+    assert len({render(shot, first, 1, "raw")[0] for shot in (wide, passenger, follow)}) == 3, first
 with tempfile.TemporaryDirectory() as tmp:
     config = json.loads(Path(passenger).read_text())
     config["render"].update(width=160, height=68)

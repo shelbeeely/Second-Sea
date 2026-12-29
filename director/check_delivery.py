@@ -11,7 +11,7 @@ assert len(d.costs()) == d.FRAMES
 assert d.AUDIO == film.BUILD / "film"
 assert d.CUT.raw(0, d.FRAMES, 1280)[3:5] == [first, last]
 assert d.CUT.raw(1740-first, 1741-first, 1280)[3:5] == [1740, 1741]
-assert len(set(d.SAMPLES)) == 12 and 0 <= min(d.SAMPLES) <= max(d.SAMPLES) < d.FRAMES
+assert len(set(d.SAMPLES)) == len(d.SAMPLES) == 13 and 0 <= min(d.SAMPLES) <= max(d.SAMPLES) < d.FRAMES
 for quality in d.PRESETS:
     if quality in ("pixel24", "pixel60", "pixelvfr"):
         width, internal = d.PRESETS[quality]

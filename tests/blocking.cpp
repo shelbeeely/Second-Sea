@@ -16,13 +16,15 @@ void continuous(const Cut& a,const Cut& b){
         else assert(len(step)<46);
         assert(fabsf(b.whales[i].pitch-a.whales[i].pitch)<.08f);
     }
+    // Without the time of the ride there is no way back from the steps, only a cut. test_joins.py looks at the way itself.
+    if(a.t<36&&b.t>=36)return;
     if(a.shot==6)assert(fabsf(b.line-a.line)<14&&fabsf(b.horizon-a.horizon)<10);
     // The storm sea and the descent are one take: neither the tower nor the light on it may jump.
-    // From the lamp the lens draws back faster, but as steadily: its pace never jumps either.
-    const bool back=a.shot==6&&b.t<32.6f;
-    if(back)assert(len(b.lamp-a.lamp)<8 && b.size<1 && abs(b.size-a.size)<.002f
-                   && abs(b.lens-a.lens)<8 && b.rain>.95f && b.cover==1);
-    if(a.shot==6&&!back&&b.t<39)assert(len(b.lamp-a.lamp)<12&&fabsf(b.size/a.size-1)<.006f&&fabsf(b.lens-a.lens)<4&&
+    // Under the three strokes the lens is still. Then it goes in to the steps, where Jack climbs out, and rests there.
+    const bool back=a.shot==6&&b.t<36;
+    if(back)assert(fabsf(b.size/a.size-1)<(b.t<28.4f?.0001f:.036f) && fabsf(b.lens-a.lens)<2 && fabsf(b.horizon-a.horizon)<2
+                   && fabsf(b.yaw-a.yaw)<.003f && b.rain>.95f && fabsf(b.cover-a.cover)<.03f);
+    if(a.shot==6&&!back&&a.t>=36&&b.t<39)assert(len(b.lamp-a.lamp)<12&&fabsf(b.size/a.size-1)<.006f&&fabsf(b.lens-a.lens)<4&&
         fabsf(b.rain-a.rain)<.02f&&fabsf(b.gale-a.gale)<.02f&&fabsf(b.skyX-a.skyX)<2&&fabsf(b.cover-a.cover)<.03f);
 }
 // Never a flat cut-out sliding across the frame: she turns as she goes by.
@@ -73,10 +75,25 @@ void edit(){
 void answer(){
     const Cut city(EDIT[1].from+EDIT[1].count-1),storm(Cut::marks[1]);
     assert(city.whales.empty() && city.city>.99f);
-    assert(storm.opens && storm.size<1 && storm.lamp.x>WIDTH*.6f);
+    assert(storm.opens && storm.lamp.x>WIDTH*.6f);
+    // The whole tower stands in the picture until the last stroke has struck.
+    for(int i=252;i<=324;i++){const Cut c(onClock(i));assert(c.lamp.y>100&&c.lamp.y+375*c.size<HEIGHT);}
+}
+// Jack swims in, his eyes over the water, and then his feet stay on the stone of the steps up to the door.
+void swim(){
+    V was{};
+    for(int i=252;i<504;i++){
+        Plate plate(onClock(i),320,"build/cache");assert(Swim::on(plate.c));
+        const auto m=Swim::man(plate);const float s=plate.c.t-Swim::FROM;const V eye=Swim::eyes(m);
+        if(i>252&&sqrtf(dot(eye-was,eye-was))*FPS>=75)printf("He goes %.1f m/s at %d.\n",sqrtf(dot(eye-was,eye-was))*FPS/10,i);
+        if(i>252)assert(sqrtf(dot(eye-was,eye-was))*FPS<75);
+        assert(eye.y>m.water+.5f);
+        was=eye;
+    }
+    const V door=Swim::way(10.4f);assert(fabsf(door.y+343)<1&&hypotf(door.x-61,door.z+1.6f)<3);
 }
 int main(){
-    edit();answer();
+    edit();answer();swim();
     float nearest=std::numeric_limits<float>::infinity();
     int closest=-1;float clear=1e9f;
     attitude();tableau();

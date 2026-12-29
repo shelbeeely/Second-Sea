@@ -18,7 +18,7 @@ Ride with the [bathysphere](shots/bathysphere.json), [watch the whales](shots/wh
 
 ## Render the trailer
 
-Open [Render film](https://github.com/shelbeeely/Second-Sea/actions/workflows/render.yml), choose **Run workflow** on `main`, and choose a camera: `extended` for the wide view, `jack` for the story through Jack's eyes, or `follow` to go behind the bathysphere. Keep `fast` for a 720p MP4. All three tell the same story, run 2:58.29 and use the same soundtrack. Each run renders only the selected view. Download the film from the run summary. Choose `proofs` for stills only.
+Open [Render film](https://github.com/shelbeeely/Second-Sea/actions/workflows/render.yml), choose **Run workflow** on `main`, and choose a camera: `extended` for the wide view, `jack` for the story through Jack's eyes, or `follow` to go behind Jack and then behind the bathysphere. Keep `fast` for a 720p MP4. All three tell the same story, run 2:58.29 and use the same soundtrack. Each run renders only the selected view. Download the film from the run summary. Choose `proofs` for stills only.
 
 See the [delivery guide](docs/DELIVERY.md) for other resolutions, Pixel 10 HDR, audio tracks and checksums. For local builds, [start here](#build-on-linux-or-wsl2).
 

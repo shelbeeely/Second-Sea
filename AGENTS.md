@@ -10,29 +10,31 @@ There is **one film with one length: 4,279 frames, 178.29 s, 24 fps.** Three cam
 
 | Camera | What it is |
 |---|---|
-| `extended` | The wide view, and the default |
-| `jack` | Jack's own eyes. His arms in the water after the crash, the cabin and its wide hatch from 0:21 (made after the owner's gameplay video 36692.mp4), and the tail breaking into the tunnel he stands in. Until 2026-12-28 it was called `bathysphere` |
-| `follow` | The wide view until 0:45, then a lens that follows the bathysphere from behind, from the lock to the ring of the port. It goes back to the wide view at 2:38 for the sign |
+| `extended` | Always from outside. We watch Jack in the water and on the steps, then the bathysphere from afar. The default |
+| `jack` | Only his own eyes: his arms in the water, the swim and the steps, the cabin and its wide hatch from 0:21 (made after the owner's gameplay video 36692.mp4), then the tail breaking into the tunnel he stands in, and at rest through the glass of the next one. Until 2026-12-28 it was called `bathysphere` |
+| `follow` | Always from behind: Jack in the water, on the steps and at the door of the craft, then the bathysphere from the shaft to the ring of the port, where the lens stays outside, then Jack in the tunnel |
 
 | Frames | Time | What |
 |---|---|---|
 | 0–107 | 0:00 | The burning wreck in the storm, the lighthouse behind it |
 | 108–251 | 0:04.5 | Jack above the city, then a direct cut to the wide storm |
-| 252–359 | 0:10.5 | The wide lighthouse and three lightning strikes |
-| 360–2207 | 0:15 | The storm sea, then 71 seconds of waiting at the lighthouse from frame 504 on |
-| 2208–3942 | 1:32 | The ride. SECOND SEA rises near the end. "Would you kindly" is written under it once it is all out of the water |
-| 3943–4278 | 2:44 | The lift to the Welcome Center. The tail of DF-0301 strikes the glass tunnel beside it (2:50.6), then lies against the rocks by Adonis years later. Black |
+| 252–503 | 0:10.5 | Three lightning strikes over the lighthouse. Jack swims to it, climbs the steps and stands at the door |
+| 504–2207 | 0:21 | 71 seconds: the wait at the lighthouse, or the cabin and the shaft with those who go along |
+| 2208–3942 | 1:32 | The ride. SECOND SEA rises near the end, in the wide view only. "Would you kindly" is written under it once it is all out of the water |
+| 3943–4278 | 2:44 | The lift to the Welcome Center. The tail of DF-0301 strikes the glass tunnel beside it (2:50.6), then lies against the rocks by Adonis: years later in the wide view, the same night for Jack. Black |
 
 A movie of 63 or 143 seconds, or one that opens on the lighthouse, is an old render. Do not judge the film by it.
 
 ## Settled by the owner. Do not undo
 
 - One timeline, three selectable cameras, the full wait. What we see from inside the bathysphere is Jack's view.
+- Each film keeps **one point of view from the first frame to the last** (2026-12-28). Jack: only his eyes. Follow: always from behind. Wide: always outside. No borrowed shots.
+  All three show Jack under water and his swim to the lighthouse.
 - Everything to scale and in proportion: 10 units are 1 metre.
 - No bottle, no mirrors on the lighthouse, no track or bridges, no whale out of the water, no small print on the picture.
 - It is night, moonlit, with a rough sea, burning fuel, smoke, ice, and haze round the tower.
 - The surface looks like the owner's painting 37192 in every shot of it: dark teal storm clouds, pale vapour behind a black tower,
-  violet bolts, rain. The storm stays over the wide shot. The moon only comes through the cloud. The opening is the same in all cameras, Jack's hand in it.
+  violet bolts, rain. The storm stays over the wide shot. The moon only comes through the cloud.
 - The lamp throws two broad fans, by night too, and its entrance is the one of the owner’s pictures.
 - One night and one world: each cut is another point of view in it. The wreck of DF-0301 burns by the lighthouse, and its tail goes from the surface past the city to the tunnel and to the rocks. Every camera shows it.
 - DF-0301 is a Boeing 707 to scale, in the blue and yellow of Apollo Airways.
@@ -59,8 +61,9 @@ A movie of 63 or 143 seconds, or one that opens on the lighthouse, is an old ren
 | Times, lens and light of each shot | `src/cut.h` |
 | Whales, city, lighthouse, title, tagline | `src/cetacean.h`, `src/rapture.h` and `src/sights.h`, `src/model.h`, `src/title.h`, `src/tagline.h` |
 | Flight DF-0301: tail, fall, tunnel, resting place; its fires by the lighthouse; the opening | `src/flight.h`, `src/wreck.h`, `src/crash.h`; times and views under `production.ride.flight` in `shots/arrival.json` |
+| Jack's swim and the steps, one path for three cameras; the wide lens for it is in `src/cut.h` | `src/swim.h` |
 | Ride: keys, the film's own route, squid, tagline | `shots/arrival.json`, under `production.ride` |
-| The passenger's cabin, shaft, projector and landing | `director/cabin.hpp`, `boarding.hpp`, `ascent.hpp` |
+| The passenger's cabin, shaft, projector and landing; the shaft from behind the craft (`Boarding::follow`) | `director/cabin.hpp`, `boarding.hpp`, `ascent.hpp` |
 | Camera and craft of the ride | `director/main.cpp`, `director/production.hpp`. The lens that follows: `production.ride.follow` in `shots/arrival.json` |
 | Sound | `score.py` |
 | Render parts, formats, checks of a movie | `deliver.py`, `.github/workflows/render.yml` |

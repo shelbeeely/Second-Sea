@@ -442,8 +442,10 @@ struct Production {
                         b.O = his.eye - b.Y * 7.7f - b.Z * 1.2f;
                         JackSwim::draw(b, 4.55f + .25f * sinf(1.1f * t));
                         for (auto &skin : figure.skin) skin.mat = skin.mat == SKIN ? STONE : IRON;
-                        figure.build();
-                        s.all.push_back(::Instance::turned(figure));
+                        if (!figure.face.empty()) {                      // his model comes with the assets
+                            figure.build();
+                            s.all.push_back(::Instance::turned(figure));
+                        }
                     }
                 }
                 if (observer) detail.build(s, plate.c.town.eye, facadeScale, plate.rig.floorPitch, districtWalls);
