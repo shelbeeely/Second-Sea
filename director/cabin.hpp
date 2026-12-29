@@ -91,7 +91,7 @@ struct Room {
         const float r = hypotf(p.x, p.z - BACK);
         const float a = atan2f(p.x, p.z - BACK);
         if (furniture) {
-            const float way = -std::max(o, p.z - 1);      // cut through the shell of the hull
+            const float way = -std::max(o - .12f, p.z - 1);      // cut through the shell of the hull, out of sight behind the metal
             add(std::max(std::max(R - r, r - R - .14f), std::max(p.y - 2, way)), RED);
             add(std::max(p.y, r - R - .1f), PLANK);
             V up = p - V{0, .75f, BACK};
