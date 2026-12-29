@@ -147,6 +147,7 @@ shot. No cut timing changed.
 The six-second underwater sequence (film frames 108–251) defaults to the
 69-joint V4 body and hands. Wide and Follow use the same sampled, hip-relative
 pose. Jack sees the arm triangles of that pose from a head-relative eye mount.
+He watches his own hands, tilts his head with them, and the eye sits 34 cm back, so that both stay in the picture.
 The existing root placement and attitude in `crash.h` and `split_swimmer.h`
 remain the camera blocking; the V4 root transform is removed during export to
 avoid moving or rotating him twice. The 6.4-second original action is sampled

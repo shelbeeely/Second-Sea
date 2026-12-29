@@ -90,11 +90,20 @@ struct Clip {
         for(auto [i,j,k]:faces){V d=cross(pos[j]-pos[i],pos[k]-pos[i]);for(auto a:{i,j,k})n[a]+=d;}
         for(auto& v:n)v=dot(v,v)>1e-18f?norm(v):V{0,1,0};
         if(arms){
-            // Look down from the head in the same pose. Draw only arm faces,
-            // never the hidden head. The city lens remains the film's lens.
-            const auto& h=tr[head];
-            const V eye=h.q.rotate({0,7.55f,1.1f})+h.t;
-            const V forward=norm(h.q.rotate({0,-.96f,.28f})),right=h.q.rotate({-1,0,0});
+            // From the head in the same pose, and he watches his own hands: they work low and wide of him, where a level gaze
+            // never meets them. The eye sits back by `BACK`, or they would fall off both sides of the picture. Draw only arm
+            // faces, never the hidden head. The city lens remains the film's lens.
+            // His head tilts with them when one is high and the other low.
+            constexpr float BACK=3.4f,LIFT=.21f,TILT=.75f;
+            const auto& h=tr[head];V hand[2];int skin[2]={};
+            for(unsigned f=0;f<triangles;f++)if((flags[f]&3)==3){const int i=faces[f][0],k=vertices[i].p[0]<0;hand[k]+=pos[i];skin[k]++;}
+            for(int k=0;k<2;k++)hand[k]=hand[k]*(1.f/max(1,skin[k]));
+            const V brow=h.q.rotate({0,7.55f,1.1f})+h.t,side=h.q.rotate({-1,0,0}),span=hand[0]-hand[1];
+            const V tilt=norm(mix(side,norm(dot(span,side)<0?span*-1:span),TILT));
+            // Halfway between the two as the eye has them, for one is often much nearer.
+            const V back=brow-norm((hand[0]+hand[1])*.5f-brow)*BACK,reach=norm(norm(hand[0]-back)+norm(hand[1]-back));
+            const V forward=norm(reach+norm(cross(tilt,reach))*LIFT),eye=brow-forward*BACK;
+            const V right=norm(tilt-forward*dot(tilt,forward));
             const V up=norm(cross(right,forward));
             auto view=[&](V p){return V{dot(p,right),dot(p,up),-dot(p,forward)};};
             b.X=view({1,0,0});b.Y=view({0,1,0});b.Z=view({0,0,1});b.O=view(eye)*-1;

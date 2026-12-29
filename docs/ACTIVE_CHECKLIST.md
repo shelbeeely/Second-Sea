@@ -64,6 +64,7 @@ Kept current with every push. `[x]` is done and tested, `[~]` is begun, `[ ]` is
 - [x] Verified 67 joints and all eight added skin weights in the GLB. Reworked the underwater motion and separated the lighthouse wide from the first-person hand. Checked surface frames 20, 44, 73 and 101.
 - [~] **Underwater recovery V4 (69 joints)**: add the separate SSJ2 skin cache at frames 108–251 without replacing the legacy surface/swim/foot motion.
   - [x] Native mesh-level test: 7,116 vertices, 12,576 faces, 769 samples at 120 Hz; fractional positions and first-person arm intersections tested. Five native/Blender mesh comparisons were within 0.149 mm, RMS 0.067 mm. `make check-recovery-v4` exercises the production sampler.
+  - [x] Both of Jack's hands are in his own view all through 108–251 ("Yes do that", 2026-12-29). The pose is untouched, only his gaze follows them. The native test wants an arm on either side of the picture, and no jump.
   - [ ] Review the opening composite from Wide, Follow and Jack. Camera staging and duration unchanged; eye alignment to the shared city and the water/surface handoff remain open. No full production render or final approval.
 - [ ] Review shoulder immersion and the staggered underwater reach in motion before approving the opening.
 - [x] Wide Jack uses the rigged Burial at Sea body and an adjustable portrait sculpt. Reviewed frames 108–251 at 640×272. Frame 155 matched Director byte for byte and the city contrast test passed. See [swimmer notes](LIGHTHOUSE.md#wide-swimmer).
