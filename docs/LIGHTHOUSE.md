@@ -76,16 +76,12 @@ Set the variable on each worker before launch. Unset it for the procedural signs
 
 Match 37192.webp from the waterline. In first person keep the wreck and dark reaching hand on the left and the beacon near 70 percent across the frame. Preserve deep teal troughs, warm fuel reflections, slanting rain and a lavender backlight behind the tower. Check frames 19, 44 and 73 for silhouette separation and wave occlusion. The wider film crop and the tower's apparent size still need review.
 
-## Optional hand geometry
+## Jack's hands
 
-Use the XR hand GLB from the private upload. Blender 4.3 bakes five poses from its rest rig. The renderer interpolates those poses at the existing wrist anchors in the surface reach, first-person swim and procedural fallback. The wide shot uses the full rig including its own hands.
-
-```sh
-blender -b --python-exit-code 1 -P director/reach.py -- local-assets/Do_Hand_DetailedRiggedAnimated_shared_16022026.glb local-assets/reach.bin
-export SECOND_SEA_HAND="$PWD/local-assets/reach.bin"
-```
-
-With a prepared cache, only the export is needed. Set it before starting each worker. Unset it to use the procedural hands. Keep the original GLB private. Check finger separation against the fire at frames 44 and 73, then the underwater silhouette at 155.
+The surface reach, first-person swim, underwater arms and exterior body all
+use the same weighted mesh and articulated fingers from the required Jack rig.
+The opening hand remains framed at the existing wrist anchor. There is no
+separate hand mesh, enable switch or procedural substitute.
 
 ## Underwater reveal and wide storm
 
@@ -128,10 +124,9 @@ cmp film.rgb director.rgb
 
 ### Wide swimmer
 
-Run `python assets/unpack.py` from the repository root. Both film and Director use
-`local-assets/swimmer.bin`. Set `SECOND_SEA_SWIMMER` to another SSJ1 file for
-comparison or an empty string to inspect the empty split. Without the pack the surface and split omit Jack and follow uses a procedural proxy.
-Remove an older local swimmer.bin before unpacking the new revision.
+Run `python3 assets/unpack.py` from the repository root. Film and Director
+require `local-assets/jack.bin`; missing or corrupt data stops rendering with
+an installation error, rather than dropping Jack or rendering a substitute.
 
 At the surface the wide camera sees Jack facing the tower. The foreground
 waterline follows a limited range of wave heights to retain his shoulders in
@@ -144,52 +139,47 @@ shot. No cut timing changed.
 
 ### Underwater recovery V4
 
-The six-second underwater sequence (film frames 108–251) defaults to the
-69-joint V4 body and hands. Wide and Follow use the same sampled, hip-relative
-pose. Jack sees the arm triangles of that pose from a head-relative eye mount.
-He watches his own hands, tilts his head with them, and the eye sits 34 cm back, so that both stay in the picture.
-The existing root placement and attitude in `crash.h` and `split_swimmer.h`
-remain the camera blocking; the V4 root transform is removed during export to
-avoid moving or rotating him twice. The 6.4-second original action is sampled
-into six seconds, without changing the film clock, city, shaft, vessel or
-surface-to-steps path. The separate 59+8-joint SSJ1 cache remains the default at
-the surface, swimming to the tower and on foot. Facial animation is excluded.
+The 69-joint V4 body is now the single rig throughout the film. Recovery
+(frames 108–251), travel (swim, steps, door reach and tunnel) and surface
+reach are separate authored motions evaluated by the same native skin
+sampler. They share one bind mesh, weight set and face flags; first-person
+views select arm triangles from that body, never from another model.
+Under water he watches his own hands: his head tilts with them and the eye sits
+34 cm back (`Rig::eye`), so that both stay in his picture.
+The recovery keys and weights are unchanged byte for byte. The original
+6.4-second recovery maps into six film seconds; root placement, city,
+water, vessel, camera blocking and the film clock remain unchanged.
+No facial animation is included.
 
-`assets/unpack.py` verifies and installs the new `underwater_v4.bin`. Set
-`SECOND_SEA_RECOVERY_V4` to a different SSJ2 path, or to an empty string to
-compare legacy motion. An explicitly set `SECOND_SEA_SWIMMER` takes precedence,
-including the empty string used for empty-split tests. Invalid or missing V4
-caches fall back to SSJ1, then to the existing procedural paths.
-
-The source motion is independently authored, not recovered motion from the
-game. In a private working folder, build the editable Blender master from
-the owner-supplied DAE and adjacent textures, then pack its skin for the
-native renderer:
+Build the editable master in a private folder using the supplied DAE and
+textures, then prepare the single runtime asset:
 
 ```sh
 blender -b --python-exit-code 1 -P director/recovery_v4_build.py -- /private/JackRyan.dae /private/v4 shots/jack-recovery-v4.json
-blender -b /private/v4/Underwater_Rig.blend --python-exit-code 1 -P director/prepare_recovery_v4.py -- assets/underwater_v4.bin.xz
-# Refresh its entry in assets/SHA256SUMS; replace the old local copy before unpacking.
+blender -b /private/v4/Underwater_Rig.blend --python-exit-code 1 -P director/prepare_jack.py -- assets/jack.bin.xz
+# Refresh its entry in assets/SHA256SUMS; replace local-assets/jack.bin before unpacking a revision.
 python3 assets/unpack.py
-make check-recovery-v4
+make check-jack
 ```
 
-SSJ2 stores little-endian counts, the original triangle indices and face
-flags, a hip-relative rest mesh and up to five bone weights per vertex, then
-769 samples of 69 rigid skin transforms (unit quaternions and decimetre
-translations). The native evaluator interpolates at fractional film times
-and blends dual quaternions to preserve volume. Runtime rendering does not
-need Blender, a GLB loader or reference footage. The prepared asset is
-439,692 bytes compressed; original model archives, Blender master, textures,
-and reference recordings remain private.
+SSJ3 has little-endian mesh counts, triangle indices and face masks, a
+hip-relative bind mesh and up to five weights per vertex, a left-wrist
+anchor, then three dense arrays of 69 rigid skin transforms. Recovery has
+769 original samples, travel 841 (including a door reach), and surface
+721. The native evaluator blends dual quaternions and interpolates at
+fractional film times. Blender and reference video are not runtime
+dependencies. The old SSJ1 and separate SSJ2 caches have been removed.
+The original underwater animation was independently authored, not extracted
+from the game; the travel controls are ported to this rig and the opening
+hand uses a new shared surface reach.
 
-The native test renders arm-ray coverage, checks fractional motion and
-bounds, and rejects missing caches. A separate comparison of five sampled
-native meshes to the Blender-evaluated mesh, with its root removed, found
-0.067 mm RMS and 0.149 mm maximum vertex displacement due to quantization.
-These are mesh-level checks only; the full composite, face visibility in
-the existing exterior staging, and the first-person background alignment
-need production review. There is no fluid, deformable clothing or face solver.
+`make check-jack` checks all motions, finite geometry, fractional recovery,
+first-person arm coverage, that the view masks draw identical vertices,
+and missing/corrupt asset rejection. The previous V4 native-to-Blender
+comparison found 0.067 mm RMS and 0.149 mm maximum displacement, and the
+recovery keys and bind data are byte-identical. The surface silhouette,
+door reach, foot placement and camera framing of the consolidated rig
+still need production review.
 
 ### The swim to the lighthouse
 
@@ -199,18 +189,7 @@ the foot of the western flight at frame 389, passes the four lamps and stands at
 bare wall there, without the doors, the lettering or the statues of the game. The gilded doors with the round R disc come from the
 film's own model (`World::doorway`). `tests/blocking.cpp` checks his pace, that his eyes stay over the water, and where he ends.
 
-To rebuild, work in a disposable private directory with JackRyan.dae and
-MaleBodyJack_DIFF.png and MaleHeadJack_DIFF.png from the supplied archive.
-Run `blender -b --python-exit-code 1 -P /absolute/path/to/director/jack.py`
-with Blender 4.3. This replaces face.png, three.png, swim.png, Jack-Portrait.glb
-Jack-Recovery.glb and swimmer.bin in that directory. The rig reconstructs 59 joints from bind
-matrices, adds eight weighted twist joints across the upper arms, forearms, thighs and calves, and keeps the portrait geometry adjustable from 0 to 1. Hair and brow
-tints are vertex colors. The single frontal reference leaves profile depth
-approximate. Jack-Portrait is the rest model. Jack-Recovery includes the six-second action at 10 Hz in local space. The film supplies world motion. Both GLBs use multiple weight sets. Edit pose() to change motion.
-
-SSJ1 has a four-byte magic, then little-endian uint32 vertex, triangle and
-sample counts. The 12,576 uint16 index triples precede 61 samples at 10 Hz.
-Each holds 7,116 signed int16 XYZ triples at 2,000 units per decimetre,
-body first and head starting at vertex 4,809. Playback interpolates positions
-and rebuilds smooth normals. Compress with xz -4 and refresh assets/SHA256SUMS
-when replacing the pack. Unpacking retains existing local overrides.
+The travel motion is prepared by the shared converter above. The same rig
+and pose are drawn in the exterior and Jack views; the latter draws only arm
+triangles. The door gesture is the last second of the travel clip. The
+existing path and camera clocks are unchanged.

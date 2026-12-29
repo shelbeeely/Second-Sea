@@ -38,6 +38,8 @@ int main(int argc,char** argv){
         if(f<0||f>=FRAMES)return 2;
         Cut c(order[i]=onClock(f));coast|=c.size>0||c.shot==4;city|=c.shot==6||c.shot==4;title|=c.shot==2&&Opening::sign();
     }
+    // Fail before rendering any bytes, never enter workers without the required rig.
+    try { Jack::rig(); } catch(const std::exception& e) { fprintf(stderr,"%s\n",e.what());return 3; }
     if(coast)world();
     if(city)town();
     if(city)sights();

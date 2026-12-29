@@ -569,7 +569,7 @@ struct Production {
                         Builder b(figure);
                         b.Z = norm(fwd - up * dot(fwd, up)); b.Y = up; b.X = cross(b.Y, b.Z);
                         b.O = his.eye - b.Y * 7.7f - b.Z * 1.2f;
-                        JackSwim::draw(b, 4.55f + .25f * sinf(1.1f * t));
+                        Jack::rig().draw(b,Jack::Motion::Travel,4.55f + .25f * sinf(1.1f * t));
                         for (auto &skin : figure.skin) skin.mat = skin.mat == SKIN ? STONE : IRON;
                         if (!figure.face.empty()) {                      // his model comes with the assets
                             figure.build();

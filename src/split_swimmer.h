@@ -1,5 +1,5 @@
 #pragma once
-#include "swimmer.h"
+#include "jack.h"
 
 // Exterior recovery. Compose the near mesh in the same 1920 x 816 lens
 // coordinates as the split, before snow and the refracting waterline.
@@ -16,7 +16,7 @@ inline void recovery(Plate& p,float t){
     float roll=.62f*sinf(1.82f*t)-.27f;
     b.Y=up;b.X=side*cosf(roll)+cross(up,side)*sinf(roll);b.Z=cross(b.X,b.Y);
     b.O={(x-960)/scale,(408-y)/scale,-depth};
-    if(!JackSwim::recovery(b,t))return;
+    Jack::rig().draw(b,Jack::Motion::Recovery,t);
     body.build();
     float r=17*scale;
     p.box(x-r,y-r,x+r,y+r,[&](V& water,float u,float v){

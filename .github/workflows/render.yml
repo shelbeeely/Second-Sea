@@ -37,7 +37,6 @@ concurrency:
 env:
   SECOND_SEA_LIGHTHOUSE: local-assets/coast.tri
   SECOND_SEA_NEON: local-assets/neon.bin
-  SECOND_SEA_HAND: local-assets/reach.bin
   SECOND_SEA_CUT: ${{ inputs.cut }}
   SECOND_SEA_TITLE: ${{ inputs.title }}
   DEBIAN_FRONTEND: noninteractive
