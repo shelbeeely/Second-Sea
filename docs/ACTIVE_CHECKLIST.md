@@ -17,7 +17,9 @@ This is the live execution checklist. [Creative Direction V2](CREATIVE_DIRECTION
   - [x] Matched stills of Wide, Jack and Follow: frames 120, 180, 248, 256 of the opening, 2551, 2808, 3576 of the ride, 4101 of the strike.
   - [ ] The continuous trace on foot. The shaft, the lift and the rooms are still drawn as inserts of their own (`director/cabin.hpp`, `ascent.hpp`), not in the coordinates of the city.
   - [ ] Both sides of the arrival opening, a station window and the Medical transfer.
-  - [ ] New renders. The three of 2026-12-29 (runs 52469311623, 52469309813, 52469312413) were made before this and show Jack's old route.
+  - [x] The full suite passes, 33 groups. No jumps in Jack's film from 2208 to 3500 and in `follow` from 2208 to 2800.
+  - [ ] New renders. The three of 2026-12-29 (runs 52469311623, 52469309813, 52469312413) did not finish: GitHub started no more machines because of the account's payments or spending limit. They would have shown Jack's old route.
+  - [ ] The owner's word on Jack's new route in motion.
 
 - [x] [Welcome to Rapture](DELIVERY.md#welcome-to-rapture) is the shared default cue. Verified the 58.122375 s start and 168.122375 s end in score.json. Stereo and surround tests passed. Cross-correlation with the source over four seconds around 1:32 peaked at zero lag in the stereo and Pixel speaker masters.
 - [ ] Confirm the cue in the next Actions movie after muxing.
