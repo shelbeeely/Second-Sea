@@ -33,7 +33,9 @@ Kept current with every push. `[x]` is done and tested, `[~]` is begun, `[ ]` is
   - [x] `follow`: behind Jack to the door and into the craft, behind the craft down the shaft, outside the ring as it goes in, behind Jack in both tunnels. [check_follow.py](../director/check_follow.py) asserts that the wide view never comes in.
   - [x] The full suite passes, with the tower of the film; CI now tests with that tower too. The fourth bolt (0:18.7) moved from behind the tower to the open sea beside the steps, and the tests of framing and bolts look where things stand now.
   - [x] `extended` (run 52438410393) and `jack` (run 52434726561) rendered in full with the words as title and sent on 2026-12-29: 4,279 frames, −16.0 LUFS, at most two flashes in a second, no jump but bolts, cuts, slides and failing lamps.
-  - [ ] `follow` (run 52434728966): its last part is being drawn again after a slow machine. Then the owner's word on all three in motion.
+  - [x] `follow` (run 52434728966) rendered in full and sent on 2026-12-29: 4,279 frames, −16.0 LUFS, at most two flashes in a second.
+  - [ ] In it the open water between the far roofs was black from about 1:50 to 2:01 and looked like towers upside down. It is now as pale as the last towers (`open` in `src/abyss.h`). Sampled frames of Jack's film and the wide one are the same to the byte. A new `follow` has to be looked at in motion.
+  - [ ] The owner's word on all three in motion.
   - [x] The title stood only in the wide film. It now opens all three, see below.
   - [ ] The imported tower has no "WELCOME TO RAPTURE" and no statues. The gilded doors are the film's own model.
 - [x] The render run of `8301cfd` on `main` failed because [check_delivery.py](../director/check_delivery.py) still counted 12 sample stills after a 13th, frame 155, had been added.

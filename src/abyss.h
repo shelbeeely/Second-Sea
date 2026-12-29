@@ -203,6 +203,11 @@ void Plate::skyline(const Scene* directed){
     // What the passenger sees at the end of the streets: pale water above the roofs, and a green glow down between them.
     const float dawn=g.window&&g.waterDepth>0?ss(335,530,c.town.eye.y)*ss(60,330,c.town.eye.z)*ss(900,650,c.town.eye.z):0;
     auto mist=[&](V d){return mix(V{.105f,.285f,.285f}*ss(.55f,.05f,d.y),V{.10f,.46f,.37f},expf(-sq((d.y+.27f)/.13f)));};
+    // Brighter upper water scatters the distant skyline behind the rock. From outside, the open water beyond the last
+    // tower is as pale as that tower: left dark, the gaps between the roofs hang there like towers upside down.
+    const float veil=g.waterDepth>0?ss(335,530,c.town.eye.y)*ss(110,450,c.town.eye.z)*ss(900,650,c.town.eye.z):0;
+    auto pale=[&](V d){return V{.065f,.29f,.32f}*(.65f+.35f*ss(-.35f,.10f,d.y));};
+    auto open=[&](V d){const float path=1200*g.waterDepth;return pale(d)*V{expf(-path*.00068f),expf(-path*.00019f),expf(-path*.00008f)}*veil;};
     for(int j=first;j<h;j++)for(int i=0;i<w;i++){
         if(j<surface[i]||(!hidden.empty()&&hidden[size_t(j)*w+i]))continue;
         V light;
@@ -211,7 +216,7 @@ void Plate::skyline(const Scene* directed){
         for(int k=0;k<spp;k++){
             float jx=fract(rnd(cell)+.7548777f*(k+1)),jy=fract(rnd(cell+7)+.5698403f*(k+1));
             V d=c.town.ray((i+jx)*px,(j+jy)*px);Hit hit;
-            if(!streets.nearest(c.town.eye,d,hit)){reach+=3600;shaftReach+=3600;light+=mist(d)*(.92f*dawn);continue;}
+            if(!streets.nearest(c.town.eye,d,hit)){reach+=3600;shaftReach+=3600;light+=g.window?mist(d)*(.92f*dawn):open(d);continue;}
             // The mountain is drawn after the city, as part of the coast. What stands well
             // south of it, Hephaestus most of all, is in front of it. The calf goes behind that
             // too, and behind every name in neon, so that they shine before its dark side. Its mother
@@ -228,11 +233,9 @@ void Plate::skyline(const Scene* directed){
             // Long sightlines lose warm detail first. Keep the near glass clear.
             if(g.waterDepth>0){
                 const float path=max(0.f,hit.t-110)*g.waterDepth;
-                // Brighter upper water scatters the distant skyline behind the rock.
-                const float veil=ss(335,530,c.town.eye.y)*ss(110,450,c.town.eye.z)*ss(900,650,c.town.eye.z);
                 // Through the passenger's window the near towers stand dark, one row behind another, before the glow.
                 const float scatter=(g.window?dawn:veil)*(g.window?.92f*(1-expf(-sq(max(0.f,path-280)/600))):1-expf(-max(0.f,path-160)*.0036f));
-                col=mix(col*(g.window?1-.6f*dawn:1.f),g.window?mist(d):V{.065f,.29f,.32f}*(.65f+.35f*ss(-.35f,.10f,d.y)),scatter);
+                col=mix(col*(g.window?1-.6f*dawn:1.f),g.window?mist(d):pale(d),scatter);
                 col=col*V{expf(-path*.00068f),expf(-path*.00019f),expf(-path*.00008f)};
             }
             if(!(abs(col.x+col.y+col.z)<1e9f))col={};              // one sample that is no number would black out all the glow round it
