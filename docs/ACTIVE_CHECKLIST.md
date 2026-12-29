@@ -11,6 +11,8 @@ This is the live execution checklist. [Creative Direction V2](CREATIVE_DIRECTION
 
 **[One Rapture](ONE_RAPTURE.md) applies to all work below.** The split-level city, the bathysphere route and the districts entered on foot occupy the same world.
 
+- [x] **Jack is under water before he is up** ("His hand is above the water after he's under it. It's when he has surfaced", 2026-12-29). The first two shots have changed places: 0–143 over the city, 144–251 up by the wreck, hand out of the water, where the words are written. `EDIT` in `src/core.h`, `film.py` and `score.py`. The sound was under water at the wreck and is above it now, and he is heard coming up. Stills of all three cameras looked at. This moves the title from 0:00.7 to 0:06.7.
+  - [x] A bolt was remembered by its seed, and two in the film have the same one: which shape it had depended on what had been drawn before, so on how the film was cut into parts. It is remembered by itself now. `test_out_of_order_and_thread_count` found it.
 - [~] **Jack's own eyes, with his own body under them** ("attaches the first-person camera to your character's head bone", "looking down shows nothing—you have no body, legs, or feet", "look down and see your actual shadows", 2026-12-29).
   - [x] The lens sits on the bone of his head in all his shots. The whole rig is drawn but for the head: chest, legs and boots over the city, his strokes in the swim, hands and boots on the steps, his arm before his face as the tail strikes. `make check-jack`: of ten moments his face hides nothing from both eyes, and at most 3 of some 3,500 pixels see a face of the cloth from within.
   - [x] New motion for swim, steps, door and tunnel (`director/act_jack.py`). `make check-blocking`: nine boots within 0.4 cm of their steps, his palms within 0.5 cm, his hand at the door within 1.4 cm. Before, his boots sank up to 18 cm into the stone.
@@ -27,7 +29,7 @@ This is the live execution checklist. [Creative Direction V2](CREATIVE_DIRECTION
   - [x] Jack's pullover and trousers are cloth on the one rig ([LIGHTHOUSE.md](LIGHTHOUSE.md#underwater-recovery-v4)). `make check-jack`: 1.1 to 1.4 cm off the skin, at most 7.5; fewer than 4 points in a thousand go in; the seams stay closed.
   - [x] Stills before and after of the strike in all three films (4094–4160), the shaft (760, 850), the ride and Jack over the city (125–225).
   - [x] The whole suite, 2026-12-29: every group passes but the two below. `check_shared_view`, `check_lighthouse` and `check_continuous` were not run: they need a browser module or the raw map.
-  - [ ] `test_split_level` (green 97.1, wants 1.2 × blue = 100.3) and `test_fire_and_lightning_shine_through` fail. They fail on `main` at 9052005 too, before any of this. The cause is not known yet; the limits stand.
+  - [x] Both found, 2026-12-29: the light of the streets had been too blue and is greener now, and the test of the light in his hand looked at the water, for the hand has moved. Before that: `test_split_level` (green 97.1, wants 1.2 × blue = 100.3) and `test_fire_and_lightning_shine_through` fail. They fail on `main` at 9052005 too, before any of this. The limits stand.
   - [ ] The owner's word on them in motion.
 - [~] Verify the shared production world. [Evidence required](ONE_RAPTURE.md#evidence-required-for-production). Keep browser evidence distinct. Checked on 2026-12-29 in the C++ film renderer:
   - [x] One craft. Jack's film flew it on another route than the other two, up to 47 m away. All three now have the same place, bow and clock at 628 times from the shaft to the end ([check_world.py](../director/check_world.py)).
@@ -51,7 +53,7 @@ This is the live execution checklist. [Creative Direction V2](CREATIVE_DIRECTION
   - [x] It is drawn with the lamps, windows, names and water of the city, no longer in colours of its own, and from under the surface: the old lens hung ten metres over it. It looks at a slant, with the fire of Hephaestus among the towers.
   - [x] Lit streets and 689 small houses in the shared city, for all three films ("Yes", 2026-12-29): `infill()` in `src/model.h`, the ground in `src/solid.h`, light and beams in the water in `src/abyss.h`. No older house, name or gallery moves. No street runs over the rocks where the tail rests.
   - [x] The lens is now some 30 m from where Jack floats in the wide view. It was 120 m off.
-  - [x] Looked at 108–251 of `follow` in motion at 480 pixels, no jumps, and at stills of the ride, the port and the end. Every test of the suite passed; after the last touch to the ground `test_glow`, `check_world`, `check_one_world`, `check_film` and `check_lighting` again. `test_glow` looked for green water where the fire now burns, and checks both sides of him, by the same margins. A frame of the ride takes as long as before.
+  - [x] Looked at 108–251 of `follow` in motion at 480 pixels, no jumps, and at stills of the ride, the port and the end. This line said that every test had passed. `test_split_level` had not: the new light made the city too blue under the blue night. It is greener since, and that test passes; after the last touch to the ground `test_glow`, `check_world`, `check_one_world`, `check_film` and `check_lighting` again. `test_glow` looked for green water where the fire now burns, and checks both sides of him, by the same margins. A frame of the ride takes as long as before.
   - [ ] Dark rocks at the edge of the picture, as in the clip. Nothing in the world stands there, so they need a place in it first.
   - [ ] The owner's word on it.
 
@@ -59,6 +61,7 @@ Kept current with every push. `[x]` is done and tested, `[~]` is begun, `[ ]` is
 
 - [~] **The title rises almost immediately** ("The title should raise almost immediately", 2026-12-28). It left the end of the ride for the first shot, so every film has it: out of the water from 0:00.5, still at 0:02.4, the words done at 0:03.9.
   - [x] A switch for it ("Have a toggle to have only 'would you kindly' shown and make it the default", 2026-12-29): `SECOND_SEA_TITLE` or **title** in the render workflow, `words` or `sign`. Without the sign its sounds are gone too.
+  - [x] The words stacked as in the owner's new GIF, with the lighthouse in the gap ("Can we stack the words like this gif i made?", "place the lighthouse in the empty space", 2026-12-29). `shots/stacked.gif`, `Opening` in `src/title.h`. The brush sounds follow the new strokes. A test wants red on both sides of the tower and none on it.
   - [x] Full suite run on 2026-12-29. Limits that spoke of the old orchestra or of the green view under water at 0:04.5 now describe the Welcome to Rapture recording and the split view. The render plan knows the split view costs as much as the city.
   - [x] The sign hangs between the tail and the tower, behind Jack and the swell. Its sounds moved with it.
   - [ ] The owner's word on it in motion.

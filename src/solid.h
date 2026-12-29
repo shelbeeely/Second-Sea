@@ -655,7 +655,7 @@ struct Shader {
                 const float bent=26*field.n(q.x*.006f,q.z*.006f),u=(q.x+.30f*q.z+bent)/86,w=(q.z-.30f*q.x-bent)/112;
                 const float a=abs(fract(u)-.5f)*86,c=abs(fract(w)-.5f)*112,near=heart(p),town=ss(430,300,p.z)*ss(1500,1150,abs(p.x))*ss(60,150,len(P{p.x-322,p.z+706}));     // no street over the rocks where the tail comes to rest
                 const float road=expf(-sq(a/11))*(.55f+.45f*sq(cosf(PI*w*5)))+expf(-sq(c/11))*(.55f+.45f*sq(cosf(PI*u*4))),pool=expf(-a/34)+expf(-c/34);
-                const V ink=mix(V{.10f,.86f,.58f},V{.62f,1.02f,.84f},clamp(near*1.2f));
+                const V ink=mix(V{.10f,.86f,.50f},V{.50f,1.04f,.66f},clamp(near*1.2f));
                 emit+=ink*(g.city*town*(1-steep)*(.22f+.95f*near)*(.80f*road+.30f*pool));
             }
             // Lamplight along the avenue.

@@ -65,7 +65,7 @@ void tableau(){
         assert(a.nose.x>was.whales[1].nose.x+1.5f&&a.nose.y-.13f*a.length>c.line&&a.nose.y<c.town.project(Sights::SIGNS[1].at).y);
         assert(a.among<c.whales[0].among);
     }
-    assert(Cut(COUNT-1).fade()==1&&Cut(onClock(0)).fade()==0&&Cut(onClock(33)).fade()==1);
+    assert(Cut(COUNT-1).fade()==1&&Cut(onClock(0)).fade()==0&&Cut(onClock(33)).fade()==1);assert(Cut(onClock(144)).fade()==1);
 }
 // The film is made of whole pieces of the clock, and no picture of it comes twice.
 void edit(){
@@ -73,9 +73,9 @@ void edit(){
     for(int i=0;i<FRAMES;i++)assert(++seen[onClock(i)]==1);
     assert(FRAMES==1188&&onClock(504)==864&&onClock(FRAMES-1)==COUNT-1);
 }
-// Cut directly from the city to the full tower.
+// From the city up to the wreck, and from there to the full tower.
 void answer(){
-    const Cut city(EDIT[1].from+EDIT[1].count-1),storm(Cut::marks[1]);
+    const Cut city(EDIT[0].from+EDIT[0].count-1),storm(Cut::marks[1]);
     assert(city.whales.empty() && city.city>.99f);
     assert(storm.opens && storm.lamp.x>WIDTH*.6f);
     // The whole tower stands in the picture until the last stroke has struck.

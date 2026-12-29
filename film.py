@@ -17,7 +17,7 @@ CACHE = BUILD / "cache"
 RENDERER = BUILD / "renderer"
 RIDE = 21                        # seconds the bathysphere is given on its way down, as in src/core.h
 # From which frame of the clock each piece of the film runs, and for how long, as in src/core.h.
-EDIT = ((252, 108), (540, 144), (144, 108), (720, 324+RIDE*24))
+EDIT = ((540, 144), (252, 108), (144, 108), (720, 324+RIDE*24))
 # The story at its own pace. The film dwells on the way down it: see director/delivery.py.
 FPS, FRAMES = 24, sum(count for _, count in EDIT)
 # The film does not say this on screen, so every copy carries it. The same words

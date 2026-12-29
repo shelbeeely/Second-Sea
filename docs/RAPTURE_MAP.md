@@ -70,7 +70,7 @@ It is one night and one place, seen from several points of view:
 
 | Film time | Where | Seen from |
 |---|---|---|
-| 0:00–0:04.5 | The tail stands in the burning slick | the water |
+| 0:06–0:10.5 | The tail stands in the burning slick | the water |
 | 0:15–1:58 | The slick burns behind the lighthouse. The tail sinks in a gap between the fires and is under at 26 s of the ride | the second sea |
 | 2:14–2:44 | It falls past the towers east of the Welcome Center | the second sea. Sometimes the bathysphere |
 | 2:48–2:53.6 | It glides in and strikes the glass tunnel at 2:50.7. The bay breaks where the hull touches it: panes, ribs, rails and slabs of the deck fall, strike one another and the rocks, and lie there ([breach.h](../src/breach.h)). Its air goes up in gulps, the lamps of the flooded end fail | outside the tunnel, and from inside it with Jack |

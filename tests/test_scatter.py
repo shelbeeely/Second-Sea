@@ -17,7 +17,7 @@ class Scattering(unittest.TestCase):
         self.assertNotEqual(sp.run([*COMMAND, "--plain", "nonsense", "100"], stdout=sp.DEVNULL, stderr=sp.DEVNULL).returncode, 0)
 
     def test_what_it_does_and_what_it_leaves_alone(self):
-        frames = [420, 222, 900]
+        frames = [420, 114, 900]
         old, new = (np.asarray(x).astype(float) for x in (drawn("--plain", *frames), drawn("--new", *frames)))
         change = new - old
         # The sky over the sea, and the whale's skin as a whole, are as they were.
@@ -35,12 +35,12 @@ class Scattering(unittest.TestCase):
         self.assertGreater(red, 2 * max(blue, .1))
 
     def test_fire_and_lightning_shine_through(self):
-        # The opening: a hand and wave crests between us and the light.
-        old, new = drawn("--plain", 75, pov="jack")[0].astype(float), drawn("--new", 75, pov="jack")[0].astype(float)
-        change = (new - old)[95:204, 110:230].reshape(-1, 3)
+        # At the wreck: his hand between us and the fire. It hangs on his own arm since 2026-12-29, higher and more to the left.
+        old, new = drawn("--plain", 219, pov="jack")[0].astype(float), drawn("--new", 219, pov="jack")[0].astype(float)
+        change = (new - old)[60:125, 70:180].reshape(-1, 3)
         self.assertGreater(np.percentile(change[:, 0], 98), 6)
         self.assertGreater(change[:, 0].mean(), 1.5 * change[:, 2].mean())
         self.assertLess(abs((new - old)[:60, 260:300]).max(), 2)          # not the sky
 
     def test_the_same_frame_is_always_the_same_picture(self):
-        self.assertTrue(np.array_equal(drawn("--new", 160), drawn("--new", 160)))
+        self.assertTrue(np.array_equal(drawn("--new", 52), drawn("--new", 52)))

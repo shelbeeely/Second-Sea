@@ -54,14 +54,14 @@ To use NumPy 2.3.5 and SciPy 1.17.0 on an existing Python 3.12 installation, act
 
 Open `build/Frame-Inspector.html` and select **Open local MP4** to load `build/The-Second-Sea.mp4`. The inspector also shows shot state, score events and source without a video.
 
-Use the arrow keys to step through frames, Shift with an arrow to move one second, and Space to toggle playback. Try **198** for the whale’s last note, **251–252** for the cut to open water, **324** for the lightning strike and **1187–1188** for the start of the pullback. Use PNGs for exact comparisons because browser seeking can round timestamps.
+Use the arrow keys to step through frames, Shift with an arrow to move one second, and Space to toggle playback. Try **90** for the whale’s last note, **251–252** for the cut to open water, **324** for the lightning strike and **1187–1188** for the start of the pullback. Use PNGs for exact comparisons because browser seeking can round timestamps.
 
 ## Work on a trailer shot
 
 ```sh
 python3 film.py inspect 198
 python3 film.py frame 198
-python3 film.py movie --start 108 --end 252 -o build/city-below.mp4
+python3 film.py movie --start 0 --end 144 -o build/city-below.mp4
 make preview
 python3 review.py sheet
 ```
@@ -89,8 +89,8 @@ The [renderer](src/main.cpp) accepts 24 fps and one shutter sample. Higher rates
 
 | Frames | Shot | Start here |
 |---|---|---|
-| 0–107 | Undertow | [Broken tail and burning fuel](src/crash.h) |
-| 108–251 | City below | [Jack over Rapture](src/crash.h), [three notes off screen](score.py), [cut to the wide storm](src/pipeline.h) |
+| 0–143 | City below | [Jack over Rapture](src/crash.h), [three notes off screen](score.py) |
+| 144–251 | Undertow | [Broken tail and burning fuel](src/crash.h), [the words](src/title.h), [cut to the wide storm](src/pipeline.h) |
 | 252–359 | The call | [Full tower and guardian](src/model.h), [ray tracer](src/trace.h), [rain](src/weather.h), [thunder](score.py) |
 | 360–3942 | The second sea | [The storm sea](src/sea.h), [the bolts](src/bolt.h) and [when they strike](src/storm.h), [buoy and clapper](buoy.py), [Camera and staging](src/cut.h), [split water line](src/abyss.h) and [what is under it](src/descent.h), [the wait and the ride](director/main.cpp), [the bathysphere and its searchlight](src/dive.h), [what it passes on the way down](src/sights.h), [the plan of the city](src/rapture.h), [its landmarks](src/landmarks.h), [the arches and the station](src/entrance.h), [what must hold on that way](tests/descent.cpp), [the sign](src/sign.h), [its rise and the water coming off it](src/title.h) |
 | 3943–4278 | The lift | [The station](src/entrance.h), [the way up](director/ascent.hpp) |

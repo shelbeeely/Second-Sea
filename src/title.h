@@ -12,8 +12,10 @@ struct Opening {
         }();
         return on;
     }
-    // Alone, the words begin as soon as it is light, at the pace the owner drew them, larger and where the sign would hang.
-    static constexpr float BEGINS=.7f,PACE=1.25f,MIDDLE=205,ACROSS=600;
+    // Alone, the words begin as soon as it is light, at the pace the owner drew them, larger and stacked as in
+    // shots/stacked.gif: two on the left, one on the right, and the lighthouse stands in the gap between them.
+    static constexpr float BEGINS=.7f,PACE=1.25f,SIZE=1.6f;                    // SIZE: pixels of the plate to one of the GIF
+    static constexpr P PAGE={666,360},GAP={324,0},TOWER={1335,320};           // the page, the middle of its gap, and where the tower has it
 };
 // The owner's sign, hauled out of the sea in the first seconds, between the tail and the lighthouse.
 // As soon as it is still the owner's words are painted under it.

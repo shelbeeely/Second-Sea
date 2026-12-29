@@ -24,8 +24,8 @@ There is **one film with one length: 4,279 frames, 178.29 s, 24 fps.** Three cam
 
 | Frames | Time | What |
 |---|---|---|
-| 0–107 | 0:00 | The burning wreck in the storm, the lighthouse behind it. "Would you kindly" is written over it at once, the same in all three films. With `SECOND_SEA_TITLE=sign` SECOND SEA rises out of the swell first |
-| 108–251 | 0:04.5 | Jack above the city, then a direct cut to the wide storm |
+| 0–143 | 0:00 | Out of the dark: Jack under water above the city. He rises |
+| 144–251 | 0:06 | He is up, his hand out of the water: the burning wreck in the storm, the lighthouse behind it. "Would you kindly" is written over it at once, the same in all three films. With `SECOND_SEA_TITLE=sign` SECOND SEA rises out of the swell first |
 | 252–503 | 0:10.5 | Three lightning strikes over the lighthouse. Jack swims to it, climbs the steps and stands at the door |
 | 504–2207 | 0:21 | 71 seconds: the wait at the lighthouse, or the cabin and the shaft with those who go along |
 | 2208–3942 | 1:32 | The ride. |
@@ -48,12 +48,13 @@ A movie of 63 or 143 seconds, or one that opens on the lighthouse, is an old ren
 - The lamp throws two broad fans, by night too, and its entrance is the one of the owner’s pictures.
 - One night and one world: each cut is another point of view in it. The wreck of DF-0301 burns by the lighthouse, and its tail goes from the surface past the city to the tunnel and to the rocks. Every camera shows it.
 - DF-0301 is a Boeing 707 to scale, in the blue and yellow of Apollo Airways.
-- Hold Rapture through frame 251. Cut to the wide storm at 252. No whale or beacon close-up in the opening. Keep the mother and calf in the city.
+- Hold Rapture through frame 143, the wreck through 251. Cut to the wide storm at 252. No whale or beacon close-up in the opening. Keep the mother and calf in the city.
 - The squid is a whole giant squid that swirls away. It does not pop in or out.
 - The bathysphere and its light point where it is going. Whatever swims, swims in real time.
 - The slides of the projector are the owner's: the private stills where they are at hand, the skyline graphics where not. Do not draw others.
-- The title comes almost immediately: in the first shot, in all three films, and nowhere else. By default it is "Would you kindly" alone. SECOND SEA over it is a choice, `SECOND_SEA_TITLE=sign` or `title` in the render workflow (2026-12-29).
-- The tagline is the owner's own animation, `shots/tagline.gif`. It starts when the sign is out of the water and still, and is itself clear of the waves.
+- Jack is under water first and then comes up, never the other way round (2026-12-29: "His hand is above the water after he's under it. It's when he has surfaced").
+- The title comes as soon as he is up, at 0:06.8, in all three films, and nowhere else. By default it is "Would you kindly" alone. SECOND SEA over it is a choice, `SECOND_SEA_TITLE=sign` or `title` in the render workflow (2026-12-29).
+- The words are the owner's own animation, `shots/stacked.gif`: “Would” over “you”, then “kindly”, and the lighthouse stands in the gap (2026-12-29). Under the sign it is `shots/tagline.gif`, side by side. That starts when the sign is out of the water and still, and is itself clear of the waves.
 - No GPU for now. No render and no tests on a push, only for a release or by hand. Fast renders by default. `tv*`, `pixel*`, `archive` and `all` only when the owner asks for them.
 
 ## Two clocks: the usual way to break it

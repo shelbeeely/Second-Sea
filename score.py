@@ -37,7 +37,7 @@ TITLE = os.environ.get("SECOND_SEA_TITLE") or "words"
 if TITLE not in ("words", "sign"):
     raise SystemExit(f"SECOND_SEA_TITLE is words or sign, not {TITLE}")
 BEGINS, PACE = (STILL + RISE, BRUSH) if TITLE == "sign" else (10.5 + .7, 1.25)
-EDIT = [(10.5, 4.5), (22.5, 6), (6, 4.5), (30, 10.5), (HOLD, WAIT)]
+EDIT = [(22.5, 6), (10.5, 4.5), (6, 4.5), (30, 10.5), (HOLD, WAIT)]
 
 
 def ride(path=Path("shots/arrival.json")):
@@ -115,13 +115,13 @@ FORKS = [(.80, .55), (1.85, 1), (3.05, .85)]
 # Start, bass, voicing, level. D minor with the third withheld until the
 # eye opens, and withheld again in the last chord. It never turns major.
 CHORDS = [
-    (10.5, 38, (45, 52, 57), .30),               # under water: D open fifth, added ninth
-    (12, 34, (41, 50, 57, 64), .38),             # B flat, raised fourth
-    (13.5, 31, (43, 50, 58, 65), .54),
-    (22.5, 38, (45, 52, 53), .26),               # the eye: the minor third at last, and nearly nothing
+    (22.5, 38, (45, 52, 53), .26),               # under water: the minor third, and nearly nothing
     (24.75, 31, (43, 50, 58), .32),
     (26.25, 36, (43, 52, 55, 62), .42),
-    (27.75, 33, (45, 52, 55, 62), .50),          # and it leans on the lamp: A, then D
+    (27.75, 33, (45, 52, 55, 62), .50),          # and it leans on the surface: A, then D
+    (10.5, 38, (45, 52, 57), .30),               # he is up: D open fifth, added ninth
+    (12, 34, (41, 50, 57, 64), .38),             # B flat, raised fourth
+    (13.5, 31, (43, 50, 58, 65), .54),
     (6, 38, (45, 50, 52, 57), .56),              # D suspended, and with the storm it carries the lamp alone
     (9, 36, (43, 50, 52, 59), .56),              # C, reaching up to the E
     (30, 38, (45, 52, 57), .36),                 # the wide sea: the fifth of the beginning
@@ -169,7 +169,7 @@ MELODY = [
     (49.5 + RIDE, 2.1, 65, .26), (51.75 + RIDE, 2.1, 67, .26), (54 + RIDE, 2.6, 64, .24),
 ]
 # Nothing here has a tune to dance to. Low strings count the time, two strokes to
-# a beat and never a different length: as she swims up, where they break off at the cut to her eye, and all the way down
+# a beat and never a different length: while he is up by the wreck, where they break off at the cut to the tower, and all the way down
 # the line, where the bass sinks under them by half steps as the bathysphere does. (start, key), and how hard they play.
 COUNT = [
     ([(10.5, 38), (12, 34), (13.5, 31), (15, 38)], [(10.5, .10), (13.5, .52), (15, 1.05)]),
@@ -199,8 +199,8 @@ SOAR = [
 ]
 # Which side of the surface the lens is on: 0 in air, 1 under water. While the
 # line divides the frame it rests at .72, more below than above. The lift is seen from
-# under water. While her eye becomes the lamp, water becomes air. By `story`.
-UNDER = [(0, 0), (10.49, 0), (10.5, 1), (27.6, 1), (28.5, 0), (36.9, 0), (39.4, .72), (43.49 + RIDE, .72), (43.5 + RIDE, .9), (90, .9)]
+# under water. As Jack comes up, water becomes air. By `story`.
+UNDER = [(0, 0), (22.49, 0), (22.5, 1), (27.6, 1), (28.5, 0), (36.9, 0), (39.4, .72), (43.49 + RIDE, .72), (43.5 + RIDE, .9), (90, .9)]
 
 def hz(midi):
     return 440 * 2 ** ((midi - 69) / 12)
@@ -633,12 +633,15 @@ def render(cache, output, welcome=WELCOME):
         events.append(dict(source="Welcome to Rapture", start=start / SR, end=start / SR + 110, midi=None))
         del music, cue, raw, blend, t
 
-    # The burning slick cuts to the muffled impact at film frame 108.
+    # He comes up out of the muffled water into the burning slick, at film frame 144.
     crash = np.random.default_rng(1960)
     t = clock(4.5)
     flames = noise(len(t), 70, 690, crash) + .26 * noise(len(t), 1500, 6800, crash)
     flames *= smooth(t / .28) * smooth((4.5 - t) / .14) * (.8 + .19 * np.sin(8 * t))
     place("Burning fuel", 10.5, flames, .044, .16, .08, near=.85)
+    # His head comes through: water thrown up, and what runs off him.
+    r = clock(1.6)
+    place("He comes up", 10.5, noise(len(r), 420, 6200, np.random.default_rng(144)) * smooth(r / .02) * (np.exp(-7 * r) + .16 * np.exp(-1.6 * r)) * smooth((1.6 - r) / .4), .060, -.1, .15, near=.8)
     # The same storm that stands round the lighthouse afterwards, and its bolts.
     gust = noise(len(t), 160, 900, crash) * (.7 + .3 * np.sin(TAU * .31 * t)) + .5 * noise(len(t), 2400, 7800, crash)
     place("Storm at the wreck", 10.5, gust * smooth(t / .4) * smooth((4.5 - t) / .12), .030, -.2, .15, near=.6)
@@ -930,14 +933,16 @@ def render(cache, output, welcome=WELCOME):
     slip = (.35 + .65 * np.abs(np.sin(TAU * np.cumsum(17 + 14 * grip) / SR))) * (.4 + .6 * grip)
     place("Arm on the window", aboard(arm + 1.8), (squeak * .8 + .5 * rush(length, 900, 3600)) * slip * np.sin(np.pi * np.minimum(t / length, 1)) ** .8, .015, -.30, .3)
 
-    # The owner's words: a coarse brush on glass, stroke by stroke as shots/tagline.gif has them.
+    # The owner's words: a coarse brush on glass, stroke by stroke as shots/stacked.gif has them, or shots/tagline.gif under the sign.
     brush = np.random.default_rng(1960)
-    for at, length in ((.10, .10), (.17, .09), (.22, .09), (.27, .10), (.34, .12), (.45, .12), (.56, .10), (.64, .16), (.96, .12), (1.06, .16),
+    stacked = ((.07, .09), (.15, .08), (.23, .10), (.32, .08), (.42, .13), (.56, .18), (.74, .16), (.94, .10), (1.05, .13), (1.19, .08), (1.29, .16),
+               (1.51, .10), (1.62, .10), (1.73, .08), (1.84, .08), (1.93, .13), (2.08, .10), (2.19, .12), (2.38, .10), (2.46, .16))
+    for at, length in stacked if TITLE == "words" else ((.10, .10), (.17, .09), (.22, .09), (.27, .10), (.34, .12), (.45, .12), (.56, .10), (.64, .16), (.96, .12), (1.06, .16),
                        (1.18, .11), (1.30, .16), (1.60, .14), (1.72, .12), (1.80, .11), (1.90, .08), (1.98, .13), (2.12, .14), (2.28, .11), (2.38, .10), (2.46, .22)):
         t = clock(length * 1.6)
         rasp = band(brush.normal(size=len(t)), 700, 5200) * (.6 + .4 * np.sin(TAU * brush.uniform(38, 60) * t))
         place("Tagline", BEGINS + at / PACE, rasp / rasp.std() * smooth(t / .012) * smooth((length * 1.6 - t) / (length * 1.1)),
-              .020 * brush.uniform(.75, 1.1), -.25 + .28 * at, .12, None, 0, .9)
+              .020 * brush.uniform(.75, 1.1), (-.05 if TITLE == "words" else -.25) + .28 * at, .12, None, 0, .9)
 
     # The bell is struck at peak excursions of Bullet's independent clapper.
     motion = np.fromfile(cache / "buoy.bin", "<f4").reshape(-1, 4)[108:]        # the lamp comes before it

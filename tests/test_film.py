@@ -39,8 +39,8 @@ class Notice(unittest.TestCase):
 
 class Edit(unittest.TestCase):
     def test_four_shots(self):
-        for n, name in zip((0, 108, 252, 360),
-                           ("Undertow", "City below", "The call", "The second sea")):
+        for n, name in zip((0, 144, 252, 360),
+                           ("City below", "Undertow", "The call", "The second sea")):
             state = film.describe(n)
             self.assertEqual(state["shot"], name)
             self.assertEqual(state["local"], 0)
@@ -102,7 +102,7 @@ class Edit(unittest.TestCase):
         # the city to the wide storm has a test of its own: see test_joins. The lens of the
         # lamp faces us at 306 and 324, and the lightning follows. At 504 the lens begins its way back by the time
         # of the ride, which only the director knows: that join is in test_joins too.
-        for first in (60, 160, 308, 380, 420, 480, 500, 532, 618, 700, 840, 912, 930, 970, 1020, 1122, 1154, 1184):
+        for first in (52, 204, 308, 380, 420, 480, 500, 532, 618, 700, 840, 912, 930, 970, 1020, 1122, 1154, 1184):
             frames = render_raw(range(first, first+4), 4).astype(float)
             self.assertLess(abs(np.diff(frames.mean(axis=(1,2,3)))).max(), 1.5, first)
 
@@ -120,42 +120,46 @@ class Edit(unittest.TestCase):
         self.assertGreater(city[..., 1].mean(), 1.5*city[..., 0].mean())
 
     def test_opening_words_and_sign(self):
-        # All three films open on the owner's red words. The brass sign over them comes only when it is asked for.
+        # All three films have the owner's red words over the wreck, where he comes up. The brass sign over them comes only when it is asked for.
         brass = lambda f: ((f[20:49, 146:310, 0] > 95) & (f[20:49, 146:310, 0] > f[20:49, 146:310, 2]+15)).mean()
-        words = lambda f, a, b: ((f[a:b, 160:292, 0] > 85) & (f[a:b, 160:292, 1] < 60)).mean()
-        for title, low, high in (("words", 30, 72), ("sign", 50, 80)):
+        red = lambda f, box: ((f[box][..., 0] > 85) & (f[box][..., 1] < 60)).mean()
+        # Alone they stand in two lines and one, with the lighthouse between them. Under the sign, side by side.
+        places = {"words": (np.s_[26:66, 224:302], np.s_[72:112, 256:314], np.s_[50:100, 360:436]), "sign": (np.s_[50:80, 160:292],)}
+        for title, boxes in places.items():
             with self.subTest(title), mock.patch.dict(os.environ, SECOND_SEA_TITLE=title):
                 for pov in ("wide", "jack", "follow"):
-                    sky, middle, last = render_raw([8, 72, 104], 3, pov=pov).astype(float)
-                    self.assertLess(max(brass(sky), words(sky, low, high)), .01)
-                    self.assertGreater(words(last, low, high), .05)
+                    sky, middle, last = render_raw([152, 216, 248], 3, pov=pov).astype(float)
+                    self.assertLess(max(brass(sky), *(red(sky, b) for b in boxes)), .01)
+                    for b in boxes:
+                        self.assertGreater(red(last, b), .05)
                     if title == "sign":
                         self.assertGreater(brass(middle), .15)
                         self.assertAlmostEqual(brass(middle), brass(last), delta=.06)
                     else:
+                        self.assertLess(red(last, np.s_[60:125, 318:352]), .01)          # nothing is written over the tower
                         self.assertLess(((middle[20:49, 146:310, 0] > 95) & (middle[20:49, 146:310, 1] > 80)).mean(), .02)
         with mock.patch.dict(os.environ, SECOND_SEA_TITLE="SIGN"), self.assertRaises(sp.CalledProcessError):
-            render_raw([8], 1)
+            render_raw([152], 1)
 
     def test_title_is_heard_when_it_is_seen(self):
         text = Path("src/title.h").read_text()
         value = lambda name: float(re.search(rf"\b{name}=(\d*\.?\d+)f", text)[1])
         self.assertEqual((value("STILL"), value("BRUSH")), (score.STILL, score.BRUSH))
-        self.assertAlmostEqual(score.film_time(value("OPENS")+score.RISE), 0, places=4)
+        self.assertAlmostEqual(score.film_time(value("OPENS")+score.RISE), 6, places=4)
         events = json.loads((film.BUILD/"score.json").read_text())
         first = lambda name: min((e["start"] for e in events if e["source"] == name), default=None)
         sign = score.TITLE == "sign"
         begins, pace = (value("STILL")-value("OPENS"), value("BRUSH")) if sign else (value("BEGINS"), value("PACE"))
-        self.assertAlmostEqual(first("Tagline"), begins+.1/pace, delta=.1)
-        self.assertLess(begins+2.46/pace, 4)
+        self.assertAlmostEqual(first("Tagline"), 6+begins+.1/pace, delta=.1)
+        self.assertLess(begins+2.46/pace, 4)                  # they stand a while before the cut
         # Without the sign nothing is hauled out of the water.
         for voice in ("Sign hauled up", "Water off the sign", "Sign dripping", "Title bell"):
-            self.assertEqual(first(voice) is not None and first(voice) < 4.5, sign, voice)
+            self.assertEqual(first(voice) is not None and first(voice) < 10.5, sign, voice)
 
     def test_the_way_down(self):
         # The city seen below the swimmer is there when the lens sinks
         # to the water: green light in the water under the lens, then the lamps themselves, all the way down.
-        ids = [222, 522, 595, 680, 840, 1060]
+        ids = [114, 522, 595, 680, 840, 1060]
         reveal, first, town_, lock, whale, all_ = render_raw(ids, 4).astype(float)
         green = lambda f, box: f[box][..., 1].mean()-f[box][..., 2].mean()
         under, near = (slice(150, 200), slice(20, 460)), (slice(196, 204), slice(200, 340))
@@ -267,7 +271,7 @@ class Edit(unittest.TestCase):
         for t, line in zip(rides, told.splitlines()):
             self.assertAlmostEqual(json.loads(line)["sourceFrame"]/film.FPS+15, score.aboard(t), delta=.03, msg=t)
         begin = 0
-        for (start, length), shot in zip(score.EDIT, ("Undertow", "City below", "The call", "The second sea")):
+        for (start, length), shot in zip(score.EDIT, ("City below", "Undertow", "The call", "The second sea")):
             self.assertEqual((score.film_time(start), float(score.on_clock(begin+1))), (begin, start+1))
             state = states[int(begin*film.FPS)]
             self.assertEqual((state["shot"], state["local"]), (shot, 0))

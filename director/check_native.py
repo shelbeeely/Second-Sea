@@ -40,8 +40,8 @@ print("Passenger boarding, closed shaft, projection and city splice passed")
 # One swim, seen by each camera from its own place. The cabin clock starts at boarding.
 follow = "build/follow.json"
 assert render(passenger, -1596, 1, "raw") == render(wide, -1596, 1, "raw")
-# In the burning water the wide view is behind him too, so two of them share it. From frame 108 on it shows both worlds at once.
-for first, views in ((-1546, 2), (-1450, 3), (-1300, 3), (-1093, 3)):
+# In the burning water the wide view is behind him too, so two of them share it. Before that, up to frame 144, it shows both worlds at once.
+for first, views in ((-1546, 3), (-1402, 2), (-1300, 3), (-1093, 3)):
     assert len({render(shot, first, 1, "raw")[0] for shot in (wide, passenger, follow)}) == views, first
 with tempfile.TemporaryDirectory() as tmp:
     config = json.loads(Path(passenger).read_text())
