@@ -534,7 +534,9 @@ struct Shot {
                 ascent.draw(t,frame.w,frame.h,frame.image);
                 stats={{"renderer","ascent"}};
             } else if (lift) {
-                stats=production.draw(frame,1187,Framing(J::object()),req,.31f,1,&vehicle,false,ascent.fade(t)*production.flightFade(t));
+                // The lens that waits before the ring keeps its light.
+                const float light=production.chase()&&!production.flightView(t) ? production.ride.at("follow").at("exposure").get<float>() : .31f;
+                stats=production.draw(frame,1187,Framing(J::object()),req,light,1,&vehicle,false,ascent.fade(t)*production.flightFade(t));
             } else if (t<0 && lead && !observer && !outside) {
                 require(op!="pick","boarding insert has no depth buffer");
                 cabin.behind=production.chase();
@@ -543,7 +545,7 @@ struct Shot {
             } else if (production.riding()) {
                 const double source = curve(t, "sourceFrame", 0);
                 stats = production.draw(frame, source,
-                                        Framing(J::object()), req, follows ? production.ride.at("follow").at("exposure").get<double>() : curve(t, "exposure", 1),
+                                        Framing(J::object()), req, follows ? production.ride.at("follow").at("exposure").get<double>()*ss(-.05f,1.1f,t-production.ride.at("follow").at("from").get<double>()) : curve(t, "exposure", 1),
                                         follows ? 1 : curve(t, "shutter", 1), outside || observer ? &vehicle : nullptr, observer);
             } else {
                 require(t >= 0 && t < FRAMES / double(FPS), "invalid film time");
