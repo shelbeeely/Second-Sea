@@ -13,6 +13,7 @@ python3 -m director.trailer
 The render workflow installs the production pack once before packaging workers. It excludes the compressed packs from worker transfers. Each job uses the same three environment settings. A local install keeps existing files. Use a fresh directory with `--out` to compare a clean unpack against local edits.
 
 - `production.tar.xz` contains the exterior tower, emissive sign kit, five hand poses, entrance OBJ and eight 960 × 540 RGB24 projector stills.
+- `underwater_v4.bin.xz` contains the 69-joint, 120 Hz hip-relative recovery skin cache. The original `swimmer.bin.xz` stays in use at the surface, on the swim and on foot. See [recovery setup](../docs/LIGHTHOUSE.md#underwater-recovery-v4).
 - `rooms.bin.xz` contains the joined Welcome and Medical structural triangles. Rebuild with `python3 director/prepare_rooms.py local-assets/Second-Sea.glb assets/rooms.bin.xz` after the [joined export](../docs/LEVELS.md#continuous-world-study). Update the matching SHA256SUMS entry and replace the old local rooms.bin before unpacking. Raw maps stay local.
 - `center.rgb.xz` supplies the 768 × 1024 center advertisement.
 - `python3 assets/unpack.py --studies` also joins the four study parts and installs the editable Lighthouse-v3 layout, OBJ meshes, scene.json and source-ride.json, Motion tracks and Neon sources. These files stay off render workers. See [scene controls](../docs/LIGHTHOUSE.md).
@@ -21,7 +22,7 @@ The installer verifies SHA-256 before extracting. Preserve local edits before up
 
 ## Underwater camera check
 
-The wide view uses the exterior swimmer at frames 108–251. It shares that opening with follow. The passenger view uses the first-person arms. Inspect frame 155 for body framing and 222 for the city after the swimmer passes. The Director raw camera uses the shared delivery offset of −1596 frames.
+The wide view uses the exterior swimmer at frames 108–251. It shares that opening with follow. The passenger view uses arm triangles from the same V4 pose, mounted at the head. The city and exterior placements remain the existing lenses. Inspect frame 155 for body framing and 222 for the city after the swimmer passes. The Director raw camera uses the shared delivery offset of −1596 frames.
 
 ```sh
 build/director build/trailer.json raw -1488 -1344 480 | ffmpeg -f rawvideo -pixel_format rgb24 -video_size 480x204 -framerate 24 -i - -pix_fmt yuv420p wide.mp4
