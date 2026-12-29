@@ -11,6 +11,10 @@ This is the live execution checklist. [Creative Direction V2](CREATIVE_DIRECTION
 
 **[One Rapture](ONE_RAPTURE.md) applies to all work below.** The split-level city, the bathysphere route and the districts entered on foot occupy the same world.
 
+- [x] Compare Wide, Jack, Follow and Free in the native director. [State regression](../director/check_one_world.py) passed at 3,783 times. Reviewed 320 × 136 native stills at film frames 156 (split and underwater), 2688 (three ride cameras) and 3744 (port).
+- [x] Check the [port and room shells](../director/check_berth.py) at 24 Hz. The minimum distance from the hull centre was 5.36 m to the façade and 3.20 m to Welcome. Follow kept 1.2 m of lens clearance and sight of the craft in the sampled interval.
+- [x] Rebuild the [joined study](LEVELS.md) from the three local maps. Five approach chords and three passage lines passed. Repacking reproduced the production room asset byte for byte.
+- [ ] Resolve the dedicated boarding and landing renders, verify shell coverage from inside and outside and trace the foot route into Medical. [Current limits](ONE_RAPTURE.md#open-work).
 - [ ] Verify the shared production world with matched Wide, Jack and Follow frames, a Free camera check and a continuous trace from the lighthouse through Welcome to Medical. [Evidence required](ONE_RAPTURE.md#evidence-required-for-production). Keep browser evidence distinct.
 
 - [x] [Welcome to Rapture](DELIVERY.md#welcome-to-rapture) is the shared default cue. Verified the 58.122375 s start and 168.122375 s end in score.json. Stereo and surround tests passed. Cross-correlation with the source over four seconds around 1:32 peaked at zero lag in the stereo and Pixel speaker masters.

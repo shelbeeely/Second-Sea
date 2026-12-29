@@ -44,7 +44,11 @@ inspector: bake
 JSON_INCLUDE ?= $(shell python3 -c 'import nlohmann_json; print(nlohmann_json.get_include())' 2>/dev/null)
 .PHONY: director test-director
 director: build/director
-build/director: director/main.cpp director/*.hpp src/*.h
+build/port.inc: director/exterior.py
+	mkdir -p build
+	python3 $< > $@.tmp && mv $@.tmp $@
+
+build/director: director/main.cpp director/*.hpp src/*.h build/port.inc
 	mkdir -p build
 	$(CXX) $(CXXFLAGS) $(ARCH) -pthread -Isrc $(if $(JSON_INCLUDE),-I$(JSON_INCLUDE)) $< -o $@
 test-director: director

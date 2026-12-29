@@ -50,7 +50,7 @@ struct Production {
     float facadeScale, floorHeight;
     J ride;
     DockPrint artwork;
-    ::Mesh bridge, station, poster, mounted[4];
+    ::Mesh bridge, frontage, rooms[2], station, poster, mounted[4];
     vector<FacadeWall> districtWalls;
     int samples;
     bool riding() const { return !ride.is_null(); }
@@ -98,6 +98,10 @@ struct Production {
                 station.build();
             }
             if (!station.face.empty()) {
+                buildFrontage();
+                if (ride.contains("film") && ride.contains("ascent"))
+                    loadRooms(vec(scene.at("keys").back().at("position")) +
+                              V{0,ride.at("ascent").at("height").get<float>(),0});
                 Builder panel(poster);
                 // Resolve from the repository root like build/cache, including generated shots.
                 const string print=p.value("dockPoster", "");
@@ -113,7 +117,7 @@ struct Production {
                 if (ride.contains("district")) {
                     buildArcade(builder, a, b, ride.at("district").value("reveal", false));
                     builder.walls = &districtWalls;
-                    buildDistrict(builder, ride.at("district"), !hideSigns, !filmRide());
+                    buildDistrict(builder, ride.at("district"), !hideSigns, false);
                 } else {
                     ::World::transit(builder, a, b, 803);
                 }
@@ -161,8 +165,100 @@ struct Production {
                         "film landmarks are baked into the city mesh, use additive assets");
     }
 
-    // Reuse BVHs across identical placements. The movie has its own city and
-    // named landmarks, so only explicitly placed meshes cross from layout.
+    // One city-space transform for the entire port. Local -X points out to sea.
+    void buildFrontage() {
+        struct Block { Mat mat; unsigned id; float x,y,z,w,h,d,angle; };
+        static const Block blocks[] = {
+#include "../build/port.inc"
+        };
+        const V outward=Entrance::ahead(), up=Entrance::top(), right=Entrance::side();
+        Builder b(frontage);
+        for (auto &p : blocks) {
+            b.mat=p.mat; b.id=p.id;
+            const float c=cosf(p.angle), v=sinf(p.angle);
+            b.O=Dive::CITY+Entrance::RIM+(outward*(735.5f-p.x)+up*(p.y+260.7f)+right*p.z)*10.f;
+            b.X=outward*(-1.f); b.Y=up*c+right*v; b.Z=right*c-up*v;
+            b.box(-5*p.w,5*p.w,-5*p.h,5*p.h,-5*p.d,5*p.d,0);
+        }
+        frontage.build();
+    }
+
+    // Joined BSP in metres relative to the raised cabin. Keep both levels
+    // in the same upright frame even though the approach ring is pitched.
+    void loadRooms(V lift) {
+        std::ifstream input("local-assets/rooms.bin",std::ios::binary);
+        if (!input) {
+            std::cerr<<"Missing room geometry. Run python3 assets/unpack.py before rendering.\n";
+            return;
+        }
+        char magic[4];
+        require(input.read(magic,4) && string(magic,4)=="SSR1","invalid room packet");
+        static_assert(sizeof(V)==12);
+        for (auto &mesh:rooms) {
+            uint32_t count=0;
+            require(input.read(reinterpret_cast<char*>(&count),4) && count && count<=1000000,"invalid room count");
+            Builder b(mesh);
+            b.O=lift; b.k=10; b.Z=Entrance::side(); b.X=cross(b.Y,b.Z);
+            for (uint32_t j=0;j<count;j++) {
+                V p[3];
+                require(bool(input.read(reinterpret_cast<char*>(p),sizeof p)),"truncated room packet");
+                if (length(cross(p[1]-p[0],p[2]-p[0]))>1e-7f) b.tri(p[0],p[1],p[2]);
+            }
+            mesh.build();
+        }
+        require(input.peek()==EOF,"unexpected room data");
+    }
+
+    void populate(Scene &s) const {
+        for (auto &mesh:rooms) if (!mesh.face.empty()) s.all.push_back(::Instance::turned(mesh));
+        if (!frontage.face.empty()) s.all.push_back(::Instance::turned(frontage));
+        if (!bridge.face.empty())
+            s.all.push_back(::Instance::turned(bridge));
+        if (hideSigns) {
+            s.all.erase(std::remove_if(s.all.begin(), s.all.end(), [](const ::Instance &i) {
+                for (const auto &word : sights().word)
+                    if (i.mesh == &word) return true;
+                return false;
+            }), s.all.end());
+        } else if (ride.contains("signs"))
+            for (auto &i : s.all)
+                for (int k = 0; k < 4; k++)
+                    if (i.mesh == &sights().word[k])
+                        i = ::Instance::turned(mounted[k].face.empty() ? *i.mesh : mounted[k], vec(ride.at("signs").at(k)),
+                            ride.contains("signYaw") ? ride.at("signYaw").at(k).get<float>()*PI/180 : 0.f);
+    }
+
+    // The split lens is created inside Plate::draw. Bind the same station there
+    // and on the opening plate before either traces its first ray.
+    void bindOpening(Plate &plate) const {
+        plate.bindSplit=[this](Plate &split){ bindOpening(split); };
+        plate.dressCity=[this,&plate](Scene &s){
+            populate(s);
+            if(plate.c.shot==4 && !station.face.empty()){
+                s.all.push_back(::Instance::turned(station,Dive::CITY));
+                if(!poster.face.empty())s.all.push_back(::Instance::turned(poster,Dive::CITY));
+            }
+        };
+        if (!station.face.empty()) {
+            for (auto &i:plate.set.all) if (i.mesh==&sights().mouth) i.mesh=&station;
+            plate.entranceOverride=&station;
+            if (!poster.face.empty()) plate.set.all.push_back(::Instance::turned(poster));
+            plate.posterOverride=&poster;
+            if (!artwork.levels.empty()) plate.rig.print=&artwork;
+        }
+    }
+
+    J state(double time) const {
+        J result={{"rim",xyz(Entrance::RIM+Dive::CITY)},{"frontage",frontage.face.size()},
+                  {"welcome",rooms[0].face.size()},{"medical",rooms[1].face.size()},{"district",bridge.face.size()},{"station",station.face.size()}};
+        if (ride.contains("squid")) result["squidAge"]=time-squidTime();
+        return result;
+    }
+    double squidTime() const {
+        return ride.contains("film") ? ride.at("film").at("squid").get<double>() : ride.at("squid").at("time").get<double>();
+    }
+
+    // Reuse BVHs for repeated assets in the shared city.
     Scene streets(Plate &p, const World &world, Stream &stream, float far) {
         Scene extra;
         if (!composite)
@@ -384,7 +480,7 @@ struct Production {
             set.erase(std::remove_if(set.begin(), set.end(), [&](const ::Instance &i) { return i.mesh == &plate.beast; }), set.end());
             if (ride.contains("squid")) {
                 const auto &squid = ride.at("squid");
-                const float q = rideTime - (filmRide() && ride.contains("film") ? ride.at("film").at("squid") : squid.at("time")).get<float>();
+                const float q = rideTime - squidTime();
                 if (::Sights::prowling(q)) {
                     const V at = vec(squid.at("at")) - Dive::CITY, off = vec(squid.value("off", squid.at("at"))) - Dive::CITY;
                     plate.beast = {};
@@ -443,22 +539,9 @@ struct Production {
             }
             plate.citySamples = samples;
             plate.rig.floorPitch = floorHeight * 10;
-            if (!observer) plate.c.neon = 1;
+            plate.c.neon = 1;
             plate.dressCity = [&](Scene &s) {
-                if (!bridge.face.empty())
-                    s.all.push_back(::Instance::turned(bridge));
-                if (hideSigns) {
-                    s.all.erase(std::remove_if(s.all.begin(), s.all.end(), [](const ::Instance &i) {
-                        for (const auto &word : sights().word)
-                            if (i.mesh == &word) return true;
-                        return false;
-                    }), s.all.end());
-                } else if (ride.contains("signs"))
-                    for (auto &i : s.all)
-                        for (int k = 0; k < 4; k++)
-                            if (i.mesh == &sights().word[k])
-                                i = ::Instance::turned(mounted[k].face.empty() ? *i.mesh : mounted[k], vec(ride.at("signs").at(k)),
-                                    ride.contains("signYaw") ? ride.at("signYaw").at(k).get<float>()*PI/180 : 0.f);
+                populate(s);
                 if (ride.contains("flight")) {
                     const auto &f = ride.at("flight");
                     const float t = req.value("time", 0.f), sinks = f.at("sinks"), strikes = f.at("strikes");

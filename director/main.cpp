@@ -276,10 +276,7 @@ struct Shot {
         }
         return Camera(cam.json());
     }
-    // The bathysphere as the film sees it. The passenger's view stops to look at things, turns its head and
-    // backs away from them, and goes where no tower is in the way of the lens. From outside that is a craft that
-    // hangs in the water and swims astern. So the film has a route of its own between the lock and the
-    // station, at one even pace, and there the craft looks where it is going.
+    // One hull track. Keys supply the launch, docking and optics for every lens.
     static constexpr int STEPS=2*FPS;                      // so many poses a second
     vector<V> way, bow;                                     // where it is, and where it is headed
     vector<V> tail;                                         // where the lens that follows it is
@@ -413,8 +410,10 @@ struct Shot {
     J execute(const J &req, bool live = false) {
         string op = req.at("op");
         Camera cam = req.contains("camera") ? Camera(req.at("camera")) : sample(req.value("time", 0.));
-        const Camera vehicle = !production.riding() ? cam : production.filmRide() && production.ride.contains("film") ? craft(req.value("time", 0.)) : sample(req.value("time", 0.));
+        const Camera vehicle = !production.riding() ? cam : production.ride.contains("film") ? craft(req.value("time", 0.)) : sample(req.value("time", 0.));
         double seconds=req.value("time",0.);
+        // An explicit camera overrides the lens only. Jack rides on the same hull.
+        if (production.riding() && !req.contains("camera")) cam=vehicle;
         bool lift=ascent.active(seconds);
         const bool plane=lift && production.flightView(seconds);
         if(lift && (production.filmRide() || plane) && !req.contains("camera")){
@@ -472,6 +471,7 @@ struct Shot {
             }
             info["exterior"] = outside;
             info["vehicle"] = vehicle.json();
+            info["world"] = production.state(t);
             info["sourceFrame"] = curve(t, "sourceFrame", 0);
             info["exposure"] = curve(t, "exposure", 1);
             info["shutter"] = curve(t, "shutter", 1);
@@ -647,6 +647,7 @@ int main(int argc, char **argv) {
                     Plate plate(sampleClock(shot.lead ? authored-earliest : authored), w, "build/cache");
                     plate.shutterScale = shutterScale;
                     plate.pov = !shot.lead ? Plate::WIDE : prod.chase() ? Plate::FOLLOW : prod.filmRide() ? Plate::WIDE : Plate::JACK;
+                    if (prod.riding()) prod.bindOpening(plate);
                     plate.draw();
                     vector<unsigned char> pixels(w * h * 3);
                     plate.print(pixels.data());

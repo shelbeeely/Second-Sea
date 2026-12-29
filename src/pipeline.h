@@ -26,6 +26,7 @@ void Plate::draw(){
             // Hold the established split camera. Waves advance at real speed.
             Plate wide(39.65f*FPS,w,cache,h!=int(roundf(w*float(HEIGHT)/WIDTH)),-1,true,60+c.local);
             wide.shutterScale=shutterScale;
+            if(bindSplit)bindSplit(wide);
             wide.c.whales.clear();
             wide.split(nullptr,c.local);
             img.swap(wide.img);
