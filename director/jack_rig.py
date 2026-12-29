@@ -9,7 +9,7 @@ import numpy as np
 
 RATE, CLOTH_RATE, JOINTS = 120, 30, 69
 ARM, SKIN, LEFT, HEAD = 1, 2, 4, 8                    # flags of a triangle
-CLIPS = ("recovery", "surface", "travel", "stand")
+CLIPS = ("recovery", "surface", "travel", "stand", "board")
 VERTEX = np.dtype([("p", "<i2", 3), ("w", "<u2", 5), ("j", "u1", 5), ("pad", "u1")])
 KEY = np.dtype([("q", "<i2", 4), ("t", "<i2", 3)])
 
@@ -26,7 +26,7 @@ def times(a, b):
 
 
 class Rig:
-    """Reads the export of prepare_jack.py (SSJ3) and the finished packet (SSJ4)."""
+    """Reads the export of prepare_jack.py (SSJ3) and the finished packet (SSJ5)."""
 
     def __init__(self, path):
         data = Path(path).read_bytes()
@@ -35,9 +35,9 @@ class Rig:
         if data[:4] == b"SSJ3":
             verts, faces, a, rate, joints, self.head, self.wrist = struct.unpack("<7I", data[4:32])
             at, sizes = 32, {"recovery": a, "travel": 841, "surface": 721}
-        elif data[:4] == b"SSJ4":
-            verts, faces, a, b, c, d, rate, joints, self.head, self.wrist, *_ = struct.unpack("<13I", data[4:56])
-            at, sizes = 56, dict(zip(CLIPS, (a, b, c, d)))
+        elif data[:4] == b"SSJ5":
+            verts, faces, *n, rate, joints, self.head, self.wrist, _, _, _ = struct.unpack("<14I", data[4:60])
+            at, sizes = 60, dict(zip(CLIPS, n))
         else:
             raise ValueError("Expected Jack's packet")
         assert rate == RATE and joints == JOINTS
@@ -78,7 +78,7 @@ class Rig:
             return v.astype("<i2")
 
         c = self.cloth
-        out = [b"SSJ4", struct.pack("<13I", len(self.p), len(self.faces), *(len(self.clips[k][0]) for k in CLIPS), RATE, JOINTS,
+        out = [b"SSJ5", struct.pack("<14I", len(self.p), len(self.faces), *(len(self.clips[k][0]) for k in CLIPS), RATE, JOINTS,
                                     self.head, self.wrist, len(c["index"]), len(c["shapes"]), CLOTH_RATE),
                self.faces.astype("<u2").tobytes(), self.flags.astype("u1").tobytes(), self.raw.tobytes(), self.rest.tobytes()]
         for name in CLIPS:

@@ -155,21 +155,22 @@ textures, then prepare the single runtime asset:
 ```sh
 blender -b --python-exit-code 1 -P director/recovery_v4_build.py -- /private/JackRyan.dae /private/v4 shots/jack-recovery-v4.json
 blender -b /private/v4/Underwater_Rig.blend --python-exit-code 1 -P director/prepare_jack.py -- assets/jack.bin.xz
-python3 -m director.dress_jack    # his motion on the lighthouse and in the tunnel; writes the packet, its checksum and local-assets/jack.bin
-make check-jack check-blocking
+python3 -m director.dress_jack    # his motion on the lighthouse, in the cabin and in the tunnel; writes the packet, its checksum and local-assets/jack.bin
+make check-jack check-blocking check-cabin
 ```
 
-The export of Blender is SSJ3, the finished packet SSJ4 (`director/jack_rig.py`
+The export of Blender is SSJ3, the finished packet SSJ5 (`director/jack_rig.py`
 reads both). It has little-endian mesh counts, triangle indices and face masks, a
 hip-relative bind mesh and up to five weights per vertex, a left-wrist
-anchor, then four dense arrays of 69 rigid skin transforms: recovery with
-769 original samples, surface 721, travel 1,309 and stand 1,273; then the give of
+anchor, then five dense arrays of 69 rigid skin transforms: recovery with
+769 original samples, surface 721, travel 1,309, stand 1,273 and board 1,633; then the give of
 his clothes as 32 shapes and how much of each there is thirty times a second. The
 native evaluator blends dual quaternions and interpolates at fractional film times. Blender and reference video are not runtime
 dependencies. The old SSJ1 and separate SSJ2 caches have been removed.
 The original underwater animation was independently authored, not extracted
-from the game; `director/act_jack.py` writes travel and stand with two-bone
-reaches, so that hands and boots go to places in the world.
+from the game; `director/act_jack.py` writes travel, stand and board with two-bone
+reaches, so that hands and boots go to places in the world. Board is in the room of
+the [cabin](DIRECTOR.md#passenger-viewport) itself, and there his eyes lead: the rest of him is put under them.
 
 Pullover and trousers are cloth, simulated once in `director/dress_jack.py`: threads
 that hardly stretch, cut up to 15% wider than he is, heavy in the air and nearly

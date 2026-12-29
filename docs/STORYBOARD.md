@@ -21,7 +21,7 @@ Each film keeps one point of view from start to finish (the owner, 2026-12-28). 
 |---|---|---|---|
 | 0–251 | Jack in the burning water as the words are written, then over the city | His hand, his arms | As the wide view |
 | 252–503 | The whole tower under three bolts. Then in to the steps, where he climbs out | His arms stroke. The steps, the lamps, his hand on the door | 5 m behind him, up to the door |
-| 504–1079 | Back out into the long wait | The cabin, the shaft | He goes in. Then behind the craft down the shaft |
+| 504–1079 | Back out into the long wait | Over the sill, the lever, on one knee at the window, the shaft; once he looks at his hands | He goes in. Then behind the craft down the shaft |
 | 1080–3942 | The split view, the ride | The slides, the city through the hatch | Behind the craft to the ring. It goes in alone |
 | 3943–4278 | Ring, tunnel from outside, the tail coming to rest beyond the tunnel Jack stands in | The landing, the tunnel, the tail coming to rest through the glass | Ring, then behind Jack in both tunnels |
 

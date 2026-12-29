@@ -40,7 +40,7 @@ For local delivery run `SECOND_SEA_CUT=jack python3 deliver.py fast`. Keep the s
 
 | Passenger clock | Capture | Event |
 |---|---|---|
-| 0:00 | 3:19.3 | Enter the cabin |
+| 0:00 | 3:19.3 | Enter the cabin. The lever at 0:03, on one knee by 0:06 |
 | 0:05 | 3:24.3 | Gate and departure |
 | 0:06.7 | 3:26 | Bubbles and descending shaft |
 | 0:23.5 | 3:42.8 | Projector covers the window |

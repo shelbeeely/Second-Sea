@@ -54,7 +54,7 @@ int main(int argc,char** argv){
     Jack::Rig bare=c;std::fill(bare.weights.begin(),bare.weights.end(),0);
     vector<V> cut;for(auto& v:c.vertices)cut.push_back({v.p[0]*.001f,v.p[1]*.001f,v.p[2]*.001f});
     vector<char> worn(c.count,0);for(auto v:c.cloth)worn[v]=1;
-    for(auto [motion,length]:{std::pair{Motion::Recovery,5.8f},{Motion::Surface,3.f},{Motion::Travel,11.5f},{Motion::Stand,10.f}}){
+    for(auto [motion,length]:{std::pair{Motion::Recovery,5.8f},{Motion::Surface,3.f},{Motion::Travel,11.5f},{Motion::Stand,10.f},{Motion::Board,13.5f}}){
         double off=0,moves=0;float most=0,gap=0,stretch=0;size_t inward=0,n=0;vector<V> was;
         for(float t=0;t<length;t+=.25f){
             const auto p=c.positions(motion,t),q=bare.positions(motion,t);vector<V> normal(c.count),away(c.count);

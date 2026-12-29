@@ -42,24 +42,8 @@ struct Boarding {
     // The lens that follows stays behind Jack until he is in, and then behind the craft on its way down.
     bool behind = false;
     static constexpr float SHUT = 3.75f;
-    // Someone seen from behind, on his way in.
-    static float man(V p, float t) {
-        const float walk = ss(2.7f, 2.2f, t), at = -3.1f + 4.6f * ss(-.6f, 2.7f, t), swing = walk * sinf(6.2f * t);
-        p = p - V{.05f * swing, -.02f + .02f * fabsf(swing), at};
-        // From afar the ball he fits in will do.
-        const float ball = length(p - V{0, .87f, 0}) - 1.02f;
-        if (ball > .35f) return ball;
-        float d = 1e9f;
-        for (float e : {-1.f, 1.f}) {
-            const float s = e * swing;
-            const V knee{e * .11f, .47f, .20f * s + .05f}, foot{e * .11f, .07f + .10f * std::max(0.f, -s), .32f * s - .02f};
-            d = std::min(d, std::min(Room::rod(p, {e * .10f, .88f, 0}, knee, .095f, .07f), Room::rod(p, knee, foot, .07f, .05f)));
-            const V elbow{e * .30f, 1.10f, -.16f * s}, hand{e * .30f, .84f, -.30f * s + .10f};
-            d = std::min(d, std::min(Room::rod(p, {e * .20f, 1.40f, 0}, elbow, .075f, .06f), Room::rod(p, elbow, hand, .055f, .045f)));
-        }
-        d = Room::melt(d, Room::rod(p, {0, .92f, 0}, {0, 1.33f, .02f}, .15f, .19f), .05f);
-        return std::min(d, std::min(length((p - V{0, 1.63f, .03f}) * V{1.15f, .92f, 1}) - .105f, Room::rod(p, {0, 1.4f, .01f}, {0, 1.56f, .02f}, .06f, .055f)));
-    }
+    // In the shaft, before the first mark, he looks down at his own hands.
+    static constexpr float DOWN = 9.55f, AGAIN = 13.2f;
     void follow(float t, int w, int h, vector<unsigned char> &rgb) const {
         const float deep = sunk(t), lit = ss(SHUT, SHUT + .7f, t) * ss(float(double(cues.at("leaves"))), float(double(cues.at("leaves"))) - .8f, t), sway = .5f * sinf(.23f * t);
         const V mid{0, 1.1f, Room::BACK};
@@ -149,16 +133,19 @@ struct Boarding {
         if (behind && t >= SHUT) { follow(t, w, h, rgb); return; }
         if (t >= screen + .3f) { project(t, w, h, rgb); return; }
 
-        // In through the hatch to the lever, then about and back to the place at the window.
-        V eye{0, 1.32f, -2.5f + 2.2f * ss(-.2f, 1.6f, t) + 2.45f * ss(.9f, 3.1f, t)};
-        eye.y += .012f * sinf(t * 9) * ss(3.2f, 2.6f, t);
-        float turn = PI * ss(3.0f, 4.35f, t), back = ss(3.2f, 4.5f, t);
-        if (behind) { turn = back = 0; eye = V{.42f, 1.72f, -5.5f + 1.5f * ss(0, 3.3f, t)}; }
-        eye = mix(eye, Room::EYE, back);
-        const V fwd{sinf(turn), -.02f * (1 - back) + .16f * ss(1.6f, 2.8f, t) * (1 - back), cosf(turn)};
-        const V z = norm(fwd), x = norm(cross(z, V{0, 1, 0})), y = cross(x, z);
+        // In through the hatch to the lever, then about and down on one knee at the window.
         const float deep = sunk(t), sill = mix(.12f, Room::SILL, ss(gate + .1f, gate + 1.2f, t));
-        const bool settled = t >= shaft + .9f;
+        const bool glance = t > DOWN && t < AGAIN, settled = t >= shaft + .9f && !glance;
+        V eye = Room::EYE, z{0, 0, -1}, x{1, 0, 0}, y{0, 1, 0};
+        ::Mesh whole, seen;
+        if (!settled) {
+            whole = Room::jack(t, Jack::View::Body);
+            if (!behind) seen = Room::jack(t, Jack::View::Own);
+            const auto e = Room::eyes(t);
+            eye = e.at; x = e.right; y = e.up; z = e.ahead;
+        }
+        if (behind) { eye = V{.42f, 1.72f, -5.5f + 1.5f * ss(0, 3.3f, t)}; z = norm(V{0, .16f * ss(1.6f, 2.8f, t) - .02f, 1}); x = {-1, 0, 0}; y = cross(x, z); }
+        const ::Mesh &him = behind ? whole : seen;
         const float lamp = mix(1.f, .03f, ss(gate + .5f, shaft + .5f, t));
         const float water = ss(gate + 1.f, gate + 1.6f, t);
         const Room::Frame *frame = settled ? &Room::frame(w, h) : nullptr;
@@ -166,8 +153,7 @@ struct Boarding {
         auto dock = [&](V p) { p.y -= deep; return Room::dock(p); };
         auto wall = [&](V p) { p.y -= deep; return Room::shaft(p); };
         auto room = [&](V p) {
-            auto s = Room::cabin(p, sill, true);
-            if (behind) { const float d = man(p, t) * .8f; if (d < s.d) s = {d, Room::DARK}; }
+            auto s = Room::cabin(p, sill, true, Room::lever(t));
             if (p.z < 1 && t < shaft + 1) { auto o = dock(p); if (o.d < s.d) s = o; }
             return s;
         };
@@ -176,6 +162,52 @@ struct Boarding {
         const float maiden = ss(Room::MAIDEN - 3.2f, Room::MAIDEN - 1.8f, deep) * ss(Room::MAIDEN + 4.4f, Room::MAIDEN + 2.6f, deep);
         const V torch = mix(V{5.6f, 6.0f, 3.2f}, V{3.2f, 5.4f, 4.3f}, ss(Room::TEN, Room::MAIDEN, deep));
         const Room::Light down[] = {{{-.5f, 2.15f, -.2f}, torch * ss(3.f, 7.f, t - shaft)}, {{.35f, -1.9f, -1.2f}, V{3.0f, 10.f, 14.f} * maiden}};
+
+        // What is outside, for a ray and the place in the window it goes through.
+        auto outside = [&](V from, V d, float u, float v) {
+            V sea{};
+            const float gleam = ss(.98f, .46f, hypotf(u, v * 1.04f));
+            if (t > shaft + 2.4f) {
+                auto hit = Room::march(wall, from, d, 6, 90);
+                if (hit.hit) {
+                    V local = hit.p;
+                    hit.p.y -= deep;
+                    float shine;
+                    const V paint = Room::skin(hit.mat, hit.p, shine), flat = Room::skin(hit.mat, local, shine);
+                    hit.p = local;
+                    V got = Room::lit(wall, hit, from, down, maiden > 0 ? 2 : 1, V{.02f, .03f, .025f});
+                    sea = V{got.x * paint.x / std::max(flat.x, .004f), got.y * paint.y / std::max(flat.y, .004f), got.z * paint.z / std::max(flat.z, .004f)};
+                    sea = sea * (hit.mat == Room::STATUE ? .35f + .65f * gleam : gleam);
+                }
+                // The torch in the water, from below.
+                sea += V{.012f, .040f, .046f} * (ss(12, 17, t) * expf(-9 * sq(u - .12f * (v + 1))) * ss(.6f, -1.f, v));
+            }
+            const float air = ss(gate + .9f, gate + 2.1f, t) * (1 - .82f * ss(9.5f, 14.f, t)) * ss(21.f, 16.f, t);
+            const float rise = ss(-1.05f + 2.3f * ss(gate + 1.2f, gate + 2.8f, t), -1.35f + 2.3f * ss(gate + 1.2f, gate + 2.8f, t), v);
+            const float foam = Room::bubbles(u, v, t, .75f * deep, .28f, .80f * air) * rise;
+            const float smoke = air * rise * expf(-sq(u / .42f)) * Room::fbm(u * 3 + 5, v * 2 - t * 1.4f);
+            sea = sea * (1 - .5f * std::min(1.f, smoke)) + V{.30f, .33f, .37f} * (.75f * foam) + V{.030f, .034f, .042f} * smoke;
+            sea += drift(u, v, t, deep) + shoal(u, v, t);
+            return sea;
+        };
+        // While he looks down, the room has the light it has when he does not: Room::surround.
+        V view{};
+        if (glance) {
+            float n = 0;
+            for (int j = 0; j < 14; j++) for (int i = 0; i < 33; i++) {
+                const float u = (i - 16) / 15.f, v = (j - 6.5f) / 7;
+                const V d = norm(V{u * Room::LENS, v * Room::LENS, -1});
+                if (Room::opening(Room::EYE.x - d.x * Room::EYE.z / d.z, Room::EYE.y - d.y * Room::EYE.z / d.z, sill) >= 0) continue;
+                const V c = outside(Room::EYE, d, u, v);
+                view += V{sq(Room::byte(c.x) / 255.f), sq(Room::byte(c.y) / 255.f), sq(Room::byte(c.z) / 255.f)};
+                n++;
+            }
+            view = view * (1.1f / n);
+        }
+        const Room::Light dusk[] = {{{0, 2.6f, 1.9f}, V{2.6f, 1.5f, .6f} * lamp}, {{0, 1.2f, -.9f}, view}, {{.3f, 1.9f, .1f}, view * .10f}};
+        // His eyes get used to the dark of it, once the window is out of their sight.
+        const float used = glance ? 1 + 8 * ss(.50f, .88f, -z.y) : 1;
+        const V dim = V{.16f, .09f, .035f} * lamp + view * .03f;
 
         #pragma omp parallel for schedule(dynamic, 2)
         for (int j = 0; j < h; j++) for (int i = 0; i < w; i++) {
@@ -187,8 +219,19 @@ struct Boarding {
                 const float u = (2 * (i + .25f + .5f * (s & 1)) - w) / h, v = 1 - 2 * (j + .25f + .5f * (many == 2 ? s & 1 : s >> 1)) / h;
                 const V d = norm(z + x * (u * Room::LENS) + y * (v * Room::LENS));
                 V c{};
+                float far = 99;
                 if (!settled) {
                     auto hit = Room::march(room, eye, d, 14, 130);
+                    ::Hit on;
+                    on.t = hit.hit ? hit.t : 14;
+                    if (him.cast<false>(eye, d, on)) {
+                        const auto &k = him.skin[on.tri];
+                        hit.hit = true; hit.t = on.t; hit.p = eye + d * on.t;
+                        hit.n = norm(k.n[0] * (1 - on.u - on.v) + k.n[1] * on.u + k.n[2] * on.v);
+                        if (dot(hit.n, d) > 0) hit.n = norm(hit.n - d * (1.02f * dot(hit.n, d)));
+                        hit.mat = k.mat == SKIN ? Room::FLESH : Room::SUIT;
+                    }
+                    if (hit.hit) far = hit.t;
                     if (hit.hit && hit.mat == Room::LAMP) c = V{5.f, 3.1f, .8f} * lamp;
                     else if (hit.hit) {
                         V local = hit.p;
@@ -196,7 +239,7 @@ struct Boarding {
                         float shine;
                         const V paint = Room::skin(hit.mat, hit.p, shine);
                         hit.p = local;
-                        c = Room::lit(room, hit, eye, inside, 4, V{.07f, .045f, .022f} * (.25f + .75f * lamp));
+                        c = glance ? Room::lit(room, hit, eye, dusk, 3, dim, &whole) : Room::lit(room, hit, eye, inside, 4, V{.07f, .045f, .022f} * (.25f + .75f * lamp), &whole);
                         const V flat = Room::skin(hit.mat, hit.p, shine);
                         c = V{c.x * paint.x / std::max(flat.x, .004f), c.y * paint.y / std::max(flat.y, .004f), c.z * paint.z / std::max(flat.z, .004f)};
                     }
@@ -210,38 +253,19 @@ struct Boarding {
                     if (hit.p.z < -.3f) c = c * mix(1.f, .05f, water);
                 }
                 if (water > 0) {
+                    // Through the window: a place in the glass is the same place in the water, wherever his head is.
                     V sea{};
-                    bool open = settled;
-                    if (!settled) open = Room::opening(eye.x - d.x * eye.z / d.z, eye.y - d.y * eye.z / d.z, sill) < 0;
-                    if (open) {
-                        const float gleam = ss(.98f, .46f, hypotf(u, v * 1.04f));
-                        if (t > shaft + 2.4f) {
-                            auto hit = Room::march(wall, eye, d, 6, 90);
-                            if (hit.hit) {
-                                V local = hit.p;
-                                hit.p.y -= deep;
-                                float shine;
-                                const V paint = Room::skin(hit.mat, hit.p, shine), flat = Room::skin(hit.mat, local, shine);
-                                hit.p = local;
-                                V got = Room::lit(wall, hit, eye, down, maiden > 0 ? 2 : 1, V{.02f, .03f, .025f});
-                                sea = V{got.x * paint.x / std::max(flat.x, .004f), got.y * paint.y / std::max(flat.y, .004f), got.z * paint.z / std::max(flat.z, .004f)};
-                                sea = sea * (hit.mat == Room::STATUE ? .35f + .65f * gleam : gleam);
-                            }
-                            // The torch in the water, from below.
-                            sea += V{.012f, .040f, .046f} * (ss(12, 17, t) * expf(-9 * sq(u - .12f * (v + 1))) * ss(.6f, -1.f, v));
-                        }
-                        const float air = ss(gate + .9f, gate + 2.1f, t) * (1 - .82f * ss(9.5f, 14.f, t)) * ss(21.f, 16.f, t);
-                        const float rise = ss(-1.05f + 2.3f * ss(gate + 1.2f, gate + 2.8f, t), -1.35f + 2.3f * ss(gate + 1.2f, gate + 2.8f, t), v);
-                        const float foam = Room::bubbles(u, v, t, .75f * deep, .28f, .80f * air) * rise;
-                        const float smoke = air * rise * expf(-sq(u / .42f)) * Room::fbm(u * 3 + 5, v * 2 - t * 1.4f);
-                        sea = sea * (1 - .5f * std::min(1.f, smoke)) + V{.30f, .33f, .37f} * (.75f * foam) + V{.030f, .034f, .042f} * smoke;
-                        sea += drift(u, v, t, deep) + shoal(u, v, t);
+                    if (settled) sea = outside(eye, d, u, v);
+                    else if (d.z < 0) {
+                        const V q = eye - d * (eye.z / d.z);
+                        if (Room::opening(q.x, q.y, sill) < 0 && far > -eye.z / d.z - .02f)
+                            sea = outside(eye, d, (q.x - Room::EYE.x) / (Room::EYE.z * Room::LENS), (q.y - Room::EYE.y) / (Room::EYE.z * Room::LENS));
                     }
                     c = settled ? sea : c + sea * water;
                 }
                 sum += c;
             }
-            sum = sum / float(many);
+            sum = sum * (used / many);
             if (behind) sum = sum * ss(SHUT, SHUT - .4f, t);
             put(rgb, at, sum, seconds);
         }

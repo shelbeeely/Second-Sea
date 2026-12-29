@@ -414,7 +414,7 @@ struct Shot {
     J execute(const J &req, bool live = false) {
         string op = req.at("op");
         Camera cam = req.contains("camera") ? Camera(req.at("camera")) : sample(req.value("time", 0.));
-        // One craft for every camera. The passenger sits in the one that the others see, and looks out over its bow.
+        // One craft for every camera. The passenger is in the one that the others see, and looks out over its bow.
         const Camera vehicle = !production.riding() ? cam : production.ride.contains("film") ? craft(req.value("time", 0.)) : sample(req.value("time", 0.));
         double seconds=req.value("time",0.);
         // An explicit camera overrides the lens only. Jack rides on the same hull.

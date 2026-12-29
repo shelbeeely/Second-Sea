@@ -2,18 +2,18 @@
 #include "model.h"
 
 namespace Jack {
-// SSJ4 is one hip-relative rig with four 120 Hz motion clips and the give of his clothes. The shot owns the
-// character's path, not the cache. Every lens draws this same pose: director/act_jack.py and dress_jack.py.
+// SSJ5 is one hip-relative rig with five 120 Hz motion clips and the give of his clothes. The shot owns the
+// character's path, not the cache; only Board is in the room of the cabin itself. Every lens draws this same pose: director/act_jack.py and dress_jack.py.
 using Q=Quat;
 struct Transform {Q q;V t;};
 struct Dual {Q q,d;};
-enum class Motion { Recovery, Surface, Travel, Stand };
+enum class Motion { Recovery, Surface, Travel, Stand, Board };
 // Own: what he sees of himself, all of it but his head and neck.
 enum class View { Body, Own };
 // Where he looks, from his pelvis, and how much of his head's own unrest that takes out.
 struct Look {V to;float hold=0;};
 struct Rig {
-    static constexpr unsigned count=7116, triangles=12576, joints=69, rate=120, clothRate=30, clips=4, header=14;
+    static constexpr unsigned count=7116, triangles=12576, joints=69, rate=120, clothRate=30, clips=5, header=15;
     enum Flag {ARM=1,SKINNED=2,LEFT=4,HEAD=8};
     struct Vertex {int16_t p[3];uint16_t w[5];uint8_t joint[5],pad;};
     struct Key {int16_t q[4],t[3];};
@@ -36,11 +36,11 @@ struct Rig {
         if(!path||!*path)return false;
         std::ifstream f(path,std::ios::binary);
         uint32_t h[header];
-        if(!f.read((char*)h,sizeof h)||memcmp(h,"SSJ4",4)||h[1]!=count||h[2]!=triangles||h[7]!=rate||h[8]!=joints||h[9]>=joints||h[10]>=joints||
-           h[11]<1000||h[11]>count||h[12]<1||h[12]>256||h[13]!=clothRate)return false;
+        if(!f.read((char*)h,sizeof h)||memcmp(h,"SSJ5",4)||h[1]!=count||h[2]!=triangles||h[8]!=rate||h[9]!=joints||h[10]>=joints||h[11]>=joints||
+           h[12]<1000||h[12]>count||h[13]<1||h[13]>256||h[14]!=clothRate)return false;
         size_t all=0,fold=0;
         for(unsigned k=0;k<clips;k++){samples[k]=h[3+k];if(samples[k]<2||samples[k]>4000)return false;all+=samples[k];fold+=folds(samples[k]);}
-        head=h[9];wrist=h[10];worn=h[11];shapes=h[12];
+        head=h[10];wrist=h[11];worn=h[12];shapes=h[13];
         faces.resize(triangles);flags.resize(triangles);vertices.resize(count);keys.resize(joints*all);
         cloth.resize(worn);give.resize(size_t(3)*worn*shapes);weights.resize(shapes*fold);
         int16_t wp[3];

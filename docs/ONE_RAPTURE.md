@@ -62,4 +62,4 @@ The state test compares vehicle transforms, source frames, landmark and geometry
 
 ### Open work
 
-Jack’s boarding and ascent still use dedicated cabin and landing renderers. The browser uses a 95-second inspection route and the film uses its production clock. The film has no verified continuous walk from the lift through Medical. Check the reverse faces, windows, surface transition and transfer in production before approving continuity. A shared pose alone cannot prove that every rendered ray sees the same world.
+Jack’s boarding and ascent still use dedicated cabin and landing renderers. The man in the cabin is the one rig, in Jack’s view and in Follow alike. The browser uses a 95-second inspection route and the film uses its production clock. The film has no verified continuous walk from the lift through Medical. Check the reverse faces, windows, surface transition and transfer in production before approving continuity. A shared pose alone cannot prove that every rendered ray sees the same world.

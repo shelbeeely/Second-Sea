@@ -10,7 +10,9 @@ every camera.
 """
 
 import hashlib
+import os
 import sys
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 import numpy as np
@@ -152,31 +154,37 @@ def worlds(rig, name, n):
         swirl = np.stack([1.5 * np.sin(5.1 * t), 1.2 * np.sin(6.3 * t + 1), 1.5 * np.cos(4.3 * t)], 1)
         return hip, axes, o + SEA, run + swirl
     axes = np.tile(np.eye(3), (n, 1, 1))
-    if name == "stand":
+    if name in ("stand", "board"):
         return np.zeros((n, 3)), axes, o - 99, np.zeros((n, 3))
     if name == "surface":                                                # to his chest in the swell
         return np.zeros((n, 3)), axes, 3.2 + .8 * np.sin(1.9 * t), np.stack([2.5 * np.sin(2.1 * t), 1.5 * np.cos(1.9 * t), 2.5 * np.sin(1.4 * t + 1)], 1)
     return np.zeros((n, 3)), axes, o + 99, np.stack([1.4 * np.sin(1.7 * t), -2.6 + 1.2 * np.sin(1.1 * t + 2), -1.2 + 1.6 * np.sin(1.3 * t)], 1)     # he rises through it
 
 
+def drape(rig, cloth, name):
+    """The give of the clothes in one clip, thirty times a second, and a line about it."""
+    q, t = rig.clips[name]
+    hip, axes, sea, flow = worlds(rig, name, len(q))
+    posed = [rig.skin(a, b, only=cloth.first) for a, b in zip(q, t)]
+    skin = np.stack([p for p, _ in posed]) @ axes + hip[:, None]
+    water = np.clip((sea[:, None] - skin[..., 1]) / .8 + .5, 0, 1)
+    x = cloth.run(skin, water, flow)
+    away = np.einsum("tpk,tjk->tpj", x - skin, axes)                      # from the body again, and then from the bones
+    turn = np.stack([r for _, r in posed]) * [1, -1, -1, -1]
+    give = gaussian_filter1d(rotate(turn, away), 2, axis=0, mode="nearest")            # kept at 30 a second
+    at = np.minimum(np.arange((len(q) - 1) * CLOTH_RATE // RATE + 2) * (RATE // CLOTH_RATE), len(q) - 1)
+    off = np.linalg.norm(away, axis=2)
+    return give[at].reshape(len(at), -1), (f"{name}: {off.mean():.2f} dm off the skin, at most {off.max():.2f}; one point in a thousand moves "
+                                           f"faster than {np.quantile(np.linalg.norm(np.diff(away, axis=0), axis=2), .999) * RATE:.0f} dm/s")
+
+
 def dress(rig, most=32):
     """The give of the clothes in all clips, as the few shapes that tell most of it."""
-    cloth, gives, folds = Cloth(rig), [], []
-    for name in CLIPS:
-        q, t = rig.clips[name]
-        hip, axes, sea, flow = worlds(rig, name, len(q))
-        posed = [rig.skin(a, b, only=cloth.first) for a, b in zip(q, t)]
-        skin = np.stack([p for p, _ in posed]) @ axes + hip[:, None]
-        water = np.clip((sea[:, None] - skin[..., 1]) / .8 + .5, 0, 1)
-        x = cloth.run(skin, water, flow)
-        away = np.einsum("tpk,tjk->tpj", x - skin, axes)                  # from the body again, and then from the bones
-        turn = np.stack([r for _, r in posed]) * [1, -1, -1, -1]
-        give = gaussian_filter1d(rotate(turn, away), 2, axis=0, mode="nearest")        # kept at 30 a second
-        at = np.minimum(np.arange((len(q) - 1) * CLOTH_RATE // RATE + 2) * (RATE // CLOTH_RATE), len(q) - 1)
-        gives.append(give[at].reshape(len(at), -1))
-        folds.append(len(at))
-        off = np.linalg.norm(away, axis=2)
-        print(f"{name}: {off.mean():.2f} dm off the skin, at most {off.max():.2f}; one point in a thousand moves faster than {np.quantile(np.linalg.norm(np.diff(away, axis=0), axis=2), .999) * RATE:.0f} dm/s")
+    cloth = Cloth(rig)
+    with ProcessPoolExecutor(min(len(CLIPS), os.cpu_count() or 1)) as pool:
+        gives, lines = zip(*pool.map(drape, [rig] * len(CLIPS), [cloth] * len(CLIPS), CLIPS))
+    print("\n".join(lines))
+    folds = [len(g) for g in gives]
     whole = np.concatenate(gives)
     u, d, shapes = np.linalg.svd(whole, full_matrices=False)
     shapes, weights = shapes[:most], (u * d)[:, :most]
