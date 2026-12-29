@@ -2,7 +2,7 @@
 #include "landmarks.h"
 // Flight DF-0301, a Boeing 707. Its tail comes down in three places, and it is the same tail in all of them: it
 // floats at the surface (crash.h), it strikes a tunnel of glass beside the Welcome Center when Jack is in the city,
-// and long after that it lies against the rocks below Adonis. Ten units are a metre, as everywhere.
+// and once he has gone by it slides off and sinks to the rocks below Adonis. Ten units are a metre, as everywhere.
 struct Flight : Landmarks {
     // ---- the tail, x aft, y up, port side towards z ----------------------
     // Sizes are those of the 707-321B the owner sent, read off at every metre: a cabin of two arcs, taller than it is
@@ -35,7 +35,7 @@ struct Flight : Landmarks {
     // The livery of Apollo Airways, whose only known aeroplane she is: yellow and blue. In solid.h and crash.h by number.
     enum Paint {WHITE,BLUE,YELLOW,NAVY,PALE_,BARE};
     static constexpr float SINKS=26;                          // seconds of the ride at which it goes under: `sinks` in arrival.json
-    enum State {AFLOAT,FALLING,RESTING};                               // RESTING: overgrown, and every lamp is dead
+    enum State {AFLOAT,FALLING};
     // Apollo Airways' mark, drawn anew after the owner's picture: an A on a pale disc, from which one long wing sweeps up,
     // white feathers over blue ones. The wing trails aft on both sides, and the letter reads on both.
     static void emblem(Builder& b,int s,uint32_t old){
@@ -62,7 +62,7 @@ struct Flight : Landmarks {
         stroke({-.27f,-.14f},{.27f,-.14f},.055f);
     }
     static void tail(Builder& b,State state){
-        const uint32_t old=state==RESTING?2:state==FALLING?1:0;
+        const uint32_t old=state==FALLING?1:0;
         auto paint=[&](Paint c){b.mat=PLATE;b.id=old+4*c;};auto metal=[&]{paint(WHITE);};auto dark=[&]{b.mat=IRON;b.id=0;};
         // The skin: bare metal below, white above, and between them the blue of the line along the windows over a line of
         // yellow. Dark inside where it is torn.
@@ -100,7 +100,7 @@ struct Flight : Landmarks {
             for(float x=BREAK+4;x<14;x+=5.1f){
                 if(x>-33&&x<-17)continue;
                 const V o=skin(x,6.4f,s,.05f);dark();
-                if(state!=RESTING&&hash32(int(x+90)*2+s)%3==0){b.mat=GLOW;b.id=AMBER;}
+                if(hash32(int(x+90)*2+s)%3==0){b.mat=GLOW;b.id=AMBER;}
                 const V up=norm(skin(x,8,s,.05f)-skin(x,4.8f,s,.05f));
                 const V c[]={o+up*1.7f+V{-.7f,0,0},o+up*1.7f+V{.7f,0,0},o+up*.9f+V{1.15f,0,0},o-up*.9f+V{1.15f,0,0},o-up*1.7f+V{.7f,0,0},o-up*1.7f+V{-.7f,0,0},o-up*.9f+V{-1.15f,0,0},o+up*.9f+V{-1.15f,0,0}};
                 for(int k=1;k<7;k++){b.tri(c[0],c[k],c[k+1]);b.tri(c[0],c[k+1],c[k]);}
@@ -132,7 +132,7 @@ struct Flight : Landmarks {
         b.tube({{110,92.6f,0},{105,92.7f,0},{100,92.8f,0}},1.5f,.95f,10);dark();b.tube({{101,92.8f,0},{81.3f,92.9f,0}},.95f,.4f,8);b.ball({81.3f,92.9f,0},.5f,8);
         for(float e:{-1.f,1.f})foil({{{71.6f,11.6f,e*5},{123.3f,11.6f,e*5},4.6f},{{122.f,17.3f,e*TIP*.95f},{146.2f,17.3f,e*TIP*.95f},2.2f},{{125.2f,17.7f,e*TIP},{147,17.7f,e*TIP},1.8f,BLUE,BLUE,BLUE}},{0,1,0});
         // Running lights: red to port, green to starboard, white on the cone.
-        if(state!=RESTING){
+        {
             const bool city=state==FALLING;
             b.mat=city?GLOW:BEACON;b.id=city?RED:0;b.ball({136,17.7f,TIP+.8f},1.3f,10);b.ball({117,95,0},1.2f,10);
             b.mat=city?GLOW:PILOT;b.id=city?MINT:0;b.ball({136,17.7f,-TIP-.8f},1.3f,10);
@@ -145,11 +145,6 @@ struct Flight : Landmarks {
             w.O=b.to(o);w.X=b.dir(x);w.Y=b.dir(norm(y-x*dot(x,y)));w.Z=cross(w.X,w.Y);
             write(w,"DF-0301",{},6.4f,.52f,old+4*NAVY,0,false,.20f);
             emblem(b,s,old);
-        }
-        if(state==RESTING)for(int i=0;i<34;i++){                       // eight years of weed along everything that looks up
-            const float u=rnd(hash32(i*5+1)),v=rnd(hash32(i*5+2));
-            const V o=i%3==0?mix(V{44,22,0},V{104,90,0},u):i%3==1?mix(V{90,13,i%2?8.f:-8.f},V{132,18,i%2?68.f:-68.f},u):V{mix(BREAK,40.f,u),21.2f,(v-.5f)*9};
-            const V keepX=b.X,keepY=b.Y,keepZ=b.Z,keepO=b.O;const V w=b.to(o);b.yaw(0);b.O=w;strand(b,{},-(9+16*v),hash32(i*11),.6f);b.X=keepX;b.Y=keepY;b.Z=keepZ;b.O=keepO;
         }
     }
 
@@ -176,6 +171,15 @@ struct Flight : Landmarks {
         return lean(n,up,nose-n*BREAK);
     }
     static Pose resting(){return lean({-.80f,.30f,.26f},{.10f,.86f,.52f},REST);}
+    // Off the tunnel and down to the rocks, torn end first. The air left in the cone holds it up for a while. `after` counts
+    // from when the torn end touches: then the fin comes down behind it, gives once and lies still.
+    static constexpr float GLIDE=11;
+    static Pose sliding(float after){
+        const float u=clamp(1+after/GLIDE),down=ss(-.5f,1.15f,after),give=after>1.1f?.018f*expf(-3*(after-1.1f))*sinf(7*(after-1.1f)):0;
+        const Pose end=resting();const V low=end.at+end.x*BREAK;
+        const V x=norm(mix(V{-.72f,.68f,.14f+.05f*sinf(1.3f*after)*(1-down)},end.x,down)+V{0,give,0}),up=mix(V{.42f,.70f,.12f},end.y,down);
+        return lean(x,up,mix(HIT+V{8,0,0},low,u)+V{0,45*sinf(PI*u),0}-x*BREAK);
+    }
     static Instance placed(const Mesh& m,const Pose& p){Instance i;i.mesh=&m;i.x=p.x;i.y=p.y;i.z=cross(p.x,p.y);i.at=p.at;return i;}
 
     // ---- what stands there ----------------------------------------------
@@ -200,10 +204,9 @@ struct Flight : Landmarks {
         for(int i=0;i<16;i++){const float a=TAU*rnd(hash32(i*3+5)),r=60+44*rnd(hash32(i*3+6));strand(b,g+V{r*cosf(a),4,.5f*r*sinf(a)},-(24+34*rnd(hash32(i+40))),hash32(i*9+4),1.f);}
     }
 
-    Mesh fallen,wreck,ends,north_,south_,southDark,middle,stone,walk;
+    Mesh fallen,ends,north_,south_,southDark,middle,stone,walk;
     Flight(){
         {Builder b(fallen);tail(b,FALLING);}
-        {Builder b(wreck);tail(b,RESTING);}
         {Builder b(ends);house(b);}
         {Builder b(north_);bay(b,FROM.z,BAY0,4751);}
         {Builder b(south_);bay(b,BAY1,TO.z,4757);}
@@ -211,9 +214,10 @@ struct Flight : Landmarks {
         out(southDark);
         {Builder b(middle);bay(b,BAY0,BAY1,4759);}
         {Builder b(stone);rocks(b);}
-        for(Mesh* m:{&fallen,&wreck,&ends,&north_,&south_,&southDark,&middle,&stone})m->build();
-        // Where Jack sees it at rest: the next tunnel, from which one looks out over the rocks. Nothing blinds the glass.
-        Mesh all;{Builder b(all);gallery(b,{196,46,-522},{336,46,-522},4763,WIDE);}
+        for(Mesh* m:{&fallen,&ends,&north_,&south_,&southDark,&middle,&stone})m->build();
+        // Where Jack sees it come to rest: the way on from the house, and the next tunnel, from which one looks out over the
+        // rocks. Nothing blinds the glass.
+        Mesh all;{Builder b(all);gallery(b,{44,26,-470},{196,46,-522},4761,WIDE);gallery(b,{196,46,-522},{336,46,-522},4763,WIDE);}
         for(size_t i=0;i<all.face.size();i++)if(all.skin[i].mat!=TUBE){walk.face.push_back(all.face[i]);walk.skin.push_back(all.skin[i]);}
         walk.build();
     }
@@ -237,18 +241,16 @@ struct Flight : Landmarks {
         for(int e:{-1,1})for(int k=0;k<4;k++){const float z=e<0?BAY0:BAY1,x=HIT.x-18+12.f*k;b.tube({{x,26,z},{x+2*e,24-3.f*k,z-e*(9.f+3*k)},{x+5*e,13-4.f*k,z-e*(15.f+4*(k%3))}},1.f,.5f,6);}
         m.build();
     }
-    // Everything of it that the city shows `t` seconds after the tail went under. `years`: long afterwards. `settled`: the
-    // same night, as soon as it has slid off the tunnel and come to rest, for those who still stand in there.
-    void put(vector<Instance>& all,Mesh& pieces,float t,float strikes,bool years,bool settled=false)const{
-        all.push_back(Instance::turned(stone));all.push_back(Instance::turned(ends));all.push_back(Instance::turned(north_));
-        if(years){all.push_back(Instance::turned(southDark));all.push_back(placed(wreck,resting()));return;}
+    // Everything of it that the city shows `t` seconds after the tail went under. `touches` counts from when it reaches the
+    // rocks, once Jack has gone by. Every camera is shown the same.
+    void put(vector<Instance>& all,Mesh& pieces,float t,float strikes,bool passed,float touches)const{
+        for(const Mesh* m:{&stone,&ends,&north_,&walk})all.push_back(Instance::turned(*m));
         const float after=t-strikes;
         const bool lamps=after<.35f||(after>.75f&&after<1.5f);                                // the flooded end fails once, then for good: Jack stands in it, so no strobe
         all.push_back(Instance::turned(lamps?south_:southDark));
         if(after<0)all.push_back(Instance::turned(middle));
-        else{pieces={};burst(pieces,after);all.push_back(Instance::turned(pieces));}
-        if(settled)all.push_back(Instance::turned(walk));
-        if(t>0)all.push_back(placed(fallen,settled?resting():falling(t,strikes)));
+        else{pieces={};burst(pieces,passed?after+GLIDE:after);all.push_back(Instance::turned(pieces));}
+        if(t>0)all.push_back(placed(fallen,passed?sliding(touches):falling(t,strikes)));
     }
 };
 inline const Flight& flight(){static const Flight f;return f;}

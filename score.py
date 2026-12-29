@@ -80,7 +80,7 @@ ROOM = {
     "Title bell": (.15, .5), "Tagline": (0, .6), "Mother outside": (0, .5),
 }
 # What shakes the floor as well, and how hard. A receiver plays the subwoofer 10 dB louder.
-FLOOR = {"Tail on the tunnel": .3, "Storm at the wreck": .3, "Thunder": .4, "Ice": .3, "Heartbeat": .35, "Downbeat": .4, "Mother": .25, "Mother sings the signal": .15, "Station": .3, "Lift": .3,
+FLOOR = {"Tail on the tunnel": .3, "Tail at rest": .3, "Storm at the wreck": .3, "Thunder": .4, "Ice": .3, "Heartbeat": .35, "Downbeat": .4, "Mother": .25, "Mother sings the signal": .15, "Station": .3, "Lift": .3,
          "Arm on the window": .3, "Sign hauled up": .25}
 BEAT = .75                       # 80 bpm; one beat is eighteen frames
 LOUDNESS = -16.0                 # integrated target, LUFS
@@ -647,7 +647,8 @@ def render(cache, output, welcome=WELCOME):
     far = noise(len(t), 90, 620, crash) * (.75 + .25 * np.sin(5.3 * t) * np.sin(1.9 * t))
     place("Burning fuel", 30.0, far * smooth(t / 3) * smooth((80 - t) / 25), .0075, .30, .35, near=.5)
     # The tail strikes the tunnel by the Welcome Center: hull on bronze, glass, and the sea going in.
-    strikes = json.loads(Path("shots/arrival.json").read_text())["production"]["ride"]["flight"]["strikes"]
+    flight = json.loads(Path("shots/arrival.json").read_text())["production"]["ride"]["flight"]
+    strikes, lands = flight["strikes"], flight["lands"]
     t = clock(2.6)
     groan = np.sin(TAU * np.cumsum(118 - 26 * smooth(t / 2.4) + 7 * np.sin(TAU * 5.1 * t)) / SR) * (.5 + .5 * np.sin(TAU * 23 * t) ** 2)
     place("Tail on the tunnel", aboard(strikes - 2.4), groan * smooth(t / 1.9) * smooth((2.6 - t) / .2), .020, .10, .5, None, .6)
@@ -656,6 +657,12 @@ def render(cache, output, welcome=WELCOME):
     glass_ = noise(len(t), 2100, 7600, crash) * (np.exp(-16 * t) + .5 * np.exp(-9 * np.maximum(0, t - .16)) * (t > .16) + .3 * np.exp(-7 * np.maximum(0, t - .42)) * (t > .42))
     place("Tail on the tunnel", aboard(strikes + .02), glass_ * smooth(t / .002), .040, .15, .45, None, .5)
     place("Tail on the tunnel", aboard(strikes + .05), noise(len(t), 60, 760, crash) * smooth(t / .3) * np.exp(-.7 * t) * smooth((3.7 - t) / 1.2), .055, .10, .3, None, .7)
+    # Then it slides off and comes to rest: the torn end in the rocks, a second later all the rest of it. Muffled, through the glass.
+    t = clock(2.7)
+    moan = np.sin(TAU * np.cumsum(84 - 22 * smooth(t / 2.6) + 5 * np.sin(TAU * 3.3 * t)) / SR) * (.6 + .4 * np.sin(TAU * 17 * t) ** 2)
+    place("Tail at rest", aboard(lands - 2.4), moan * smooth(t / .9) * smooth((2.7 - t) / .3), .016, .20, .5, None, .6)
+    thump("Tail at rest", aboard(lands), 60, 25, .10, 1.6, 1.8, .22, .5, dice=crash)
+    thump("Tail at rest", aboard(lands + 1.0), 52, 22, .12, 1.0, 1.4, .18, .5, dice=crash)
     thump("Fuselage", 10.98, 148, 31, .14, pan=.32, dice=crash)
     thump("Submersion", 22.5, 82, 28, .16, decay=1.45, dice=crash)
     t = clock(3.2)

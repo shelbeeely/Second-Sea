@@ -13,7 +13,7 @@
 | 02 | 108–251 | 00:04.5–00:10.5 | City below | Jack tumbles over Rapture. Cut directly to the wide storm |
 | 03 | 252–359 | 00:10.5–00:15 | The call | Three silent flashes of the lamp, three bolts. Jack swims towards it |
 | 04 | 360–3942 | 00:15–02:44.3 | The second sea | One take. A light on the winter Atlantic by night, among ice and the burning wreck, the storm moves off, the moon comes through the cloud and the lens sinks, for more than a minute. Both seas in one frame. The lock opens, and we watch the bathysphere go all the way down, over the city and in under the arches |
-| 05 | 3943–4278 | 02:44.3–02:58.3 | The lift | Up to the platform of the Welcome Center. The tail strikes the tunnel, then lies by Adonis: years later in the wide view, the same night for Jack. Dark |
+| 05 | 3943–4278 | 02:44.3–02:58.3 | The lift | Up to the platform of the Welcome Center. The tail strikes the tunnel. Once Jack has gone by, it slides off and comes to rest by Adonis. Dark |
 
 Each film keeps one point of view from start to finish (the owner, 2026-12-28). All use the same clock, and show Jack under water and his swim to the lighthouse:
 
@@ -23,7 +23,7 @@ Each film keeps one point of view from start to finish (the owner, 2026-12-28). 
 | 252–503 | The whole tower under three bolts. Then in to the steps, where he climbs out | His arms stroke. The steps, the lamps, his hand on the door | 5 m behind him, up to the door |
 | 504–1079 | Back out into the long wait | The cabin, the shaft | He goes in. Then behind the craft down the shaft |
 | 1080–3942 | The split view, the ride | The slides, the city through the hatch | Behind the craft to the ring. It goes in alone |
-| 3943–4278 | Ring, tunnel from outside, the wreck years later | The landing, the tunnel, the wreck through the glass | Ring, then behind Jack in both tunnels |
+| 3943–4278 | Ring, tunnel from outside, the tail coming to rest beyond the tunnel Jack stands in | The landing, the tunnel, the tail coming to rest through the glass | Ring, then behind Jack in both tunnels |
 
 The shot cards below describe the wide view. Frame 252 is a hard cut from the city to the storm. Frame 360 continues the same camera move. The mother and calf appear during the city descent. See the [opening review](LIGHTHOUSE.md#underwater-reveal-and-wide-storm) for the reference and checks.
 

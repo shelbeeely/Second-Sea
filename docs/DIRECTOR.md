@@ -111,7 +111,7 @@ Edit `shots/arrival.json` to change the bathysphere path. Exterior keys use seco
 
 Both views use the same walkway, sign placements and entrance asset.
 
-`production.ride.flight` places the tail of DF-0301. `sinks` and `strikes` are the ride seconds at which it goes under and hits the tunnel; `sinks` must match `Flight::SINKS` in `src/flight.h`. Each entry of `views` replaces the camera of the lift from `from` to `to`, with a `dip` to dark at the join. The passenger camera enters the first view at `joins`. `years` shows the resting place.
+`production.ride.flight` places the tail of DF-0301. `sinks` and `strikes` are the ride seconds at which it goes under and hits the tunnel; `sinks` must match `Flight::SINKS` in `src/flight.h`. Each entry of `views` replaces the camera of the lift from `from` to `to`, with a `dip` to dark at the join. The passenger camera enters the first view at `joins`. `passed` means that Jack has gone by: from there on the tail slides to its resting place, and its torn end touches the rocks at `lands`. The cut leaves out the few seconds of his walk. The state of the tail depends on the time alone, never on the camera.
 
 `make trailer` regenerates `build/trailer.json` with `production.ride.view` set to `film`. The original film renderer keeps its own lens, split waterline, whale animation, atmosphere and title. The keyed `sourceFrame` is sampled in fractions, so nothing is held. Sea, sky and weather go by the time that really passes (`Cut::now`), not by the keyed one, and so do the whales, the second bathysphere and the sign (`Cut::ride`). The score follows the same curve and is not stretched. `ride.tagline` says when the words under the sign begin, how fast they are written, and where.
 

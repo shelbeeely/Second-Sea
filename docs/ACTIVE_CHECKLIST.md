@@ -35,6 +35,8 @@ Kept current with every push. `[x]` is done and tested, `[~]` is begun, `[ ]` is
   - [x] `extended` (run 52438410393) and `jack` (run 52434726561) rendered in full with the words as title and sent on 2026-12-29: 4,279 frames, −16.0 LUFS, at most two flashes in a second, no jump but bolts, cuts, slides and failing lamps.
   - [x] `follow` (run 52434728966) rendered in full and sent on 2026-12-29: 4,279 frames, −16.0 LUFS, at most two flashes in a second.
   - [ ] In it the open water between the far roofs was black from about 1:50 to 2:01 and looked like towers upside down. It is now as pale as the last towers (`open` in `src/abyss.h`). Sampled frames of Jack's film and the wide one are the same to the byte. A new `follow` has to be looked at in motion.
+  - [x] Same night for all three (owner, 2026-12-29): once Jack has gone by, the tail slides off the tunnel and comes to rest on the rocks by Adonis, with its sound and silt. One pose for one moment in every camera (`Flight::sliding`). The tunnel he watches from is now there for all of them. Checked: stills of all three, 4060–4278 for jumps, `check_arrival.py`, `check_follow.py`.
+  - [ ] All three rendered with it, looked at and sent.
   - [ ] The owner's word on all three in motion.
   - [x] The title stood only in the wide film. It now opens all three, see below.
   - [ ] The imported tower has no "WELCOME TO RAPTURE" and no statues. The gilded doors are the film's own model.

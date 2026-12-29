@@ -217,10 +217,10 @@ struct Production {
     }
     // Where Jack has eyes of his own in it, he is there himself, and the lens that follows is behind him.
     bool withJack(const J &view) const { return (!filmRide() || chase()) && view.contains("jack"); }
-    Camera jackSees(const J &view, double t) const {
+    Camera jackSees(const J &view, double t, bool his = false) const {
         const double a = view.at("from"), z = view.at("to");
         const float u = float((t - a) / (z - a));
-        const J &from = withJack(view) ? view.at("jack") : view;
+        const J &from = his || withJack(view) ? view.at("jack") : view;
         const auto along = [&](const char *k) { return xyz(mix(vec(from.at(k).at(0)), vec(from.at(k).at(1)), u)); };
         return Camera(J{{"position", along("eye")}, {"target", along("aim")}, {"fov", from.at("fov")}});
     }
@@ -229,13 +229,13 @@ struct Production {
         const J *view = flightView(t);
         if (!view) return 1;
         const float dip = view->value("dip", 0.f), in = t - view->at("from").get<double>(), left = view->at("to").get<double>() - t;
-        return (view->value("years", false) ? ss(0, dip, in) : 1.f) * (view->value("years", false) ? 1.f : ss(0, dip, left));
+        return view->value("passed", false) ? ss(0, dip, in) : ss(0, dip, left);
     }
     // The air that was in the tunnel goes up in a column, and silt hangs about the place where it was struck.
     void air(Plate &plate, float t) const {
         const auto &f = ride.at("flight");
         const float after = t - f.at("strikes").get<float>();
-        if (after <= 0 || flightView(t)->value("years", false)) return;
+        if (after <= 0 || flightView(t)->value("passed", false)) return;
         const auto &c = plate.c.town;
         auto disc = [&](V p, float r, V ink, float much, bool add) {
             const V d = p - c.eye;
@@ -252,6 +252,40 @@ struct Production {
             const float much = .5f * ss(0, .1f, age) * ss(6.5f, 2.5f, age);
             disc(p, size, V{.05f, .16f, .15f}, much, true);
             disc(p + V{-.3f * size, .4f * size, 0}, size * .4f, V{.35f, .75f, .68f}, much, true);
+        }
+    }
+    // The silt it raises where it comes down, in front of the rocks and behind whatever stands nearer.
+    void silt(Plate &plate, const Scene &city, float t) const {
+        const float after = t - ride.at("flight").at("lands").get<float>();
+        if (after <= 0) return;
+        Scene all = city;
+        plate.addSkyline(all);
+        const auto &lens = plate.c.town;
+        struct Puff { V at; float r, much; } puff[26];
+        for (int i = 0; i < 26; i++) {
+            auto r = [&](int k) { return rnd(hash32(i * 19 + k + 7100)); };
+            // First where the torn end digs in, then along the belly as the rest comes down.
+            const float along = i < 11 ? .12f * r(0) : r(0), age = max(0.f, after - 1.0f * along), grown = 1 - expf(-1.1f * age);
+            const auto lies = ::Flight::resting();
+            V p = lies.at + lies.x * mix(::Flight::BREAK, 60.f, along);
+            p.y = max(12.f, p.y - 16);
+            puff[i] = {p + V{(r(1) - .5f) * 70, 26 * r(2), (r(3) - .4f) * 60} * grown, 7 + 20 * grown * (.6f + .6f * r(4)), .60f * ss(0, .35f, age) * (.5f + .5f * r(5))};
+        }
+        #pragma omp parallel for schedule(dynamic, 2)
+        for (int y = 0; y < plate.h; y++) for (int x = 0; x < plate.w; x++) {
+            const V d = lens.ray((x + .5f) * plate.px, (y + .5f) * plate.px);
+            float thick = 0;
+            Hit hit;
+            float far = -1;
+            for (const auto &q : puff) {
+                const V o = q.at - lens.eye;
+                const float b = dot(o, d), off = (dot(o, o) - b * b) / (q.r * q.r);
+                if (b <= 0 || off > 6 || q.much <= 0) continue;
+                if (far < 0) far = all.nearest(lens.eye, d, hit) ? hit.t : 4000;
+                thick += q.much * expf(-off) * ss(-q.r, q.r, far - b);
+            }
+            V &out = plate.img[size_t(y) * plate.w + x];
+            if (thick > 0) out = mix(out, V{.27f, .50f, .38f}, .85f * (1 - expf(-thick)));
         }
     }
     // The beam of the craft in the water, its lamps and its wake, as far as something stands in front of them.
@@ -429,11 +463,10 @@ struct Production {
                     const auto &f = ride.at("flight");
                     const float t = req.value("time", 0.f), sinks = f.at("sinks"), strikes = f.at("strikes");
                     const J *view = flightView(t);
-                    ::flight().put(s.all, debris, t - sinks, strikes - sinks, vehicle && !observer && view && view->value("years", false) && !withJack(*view),
-                        view && view->value("years", false) && withJack(*view));
-                    // Behind him: there he stands, and turns to look.
-                    if (chase() && vehicle && view && withJack(*view)) {
-                        const Camera his = jackSees(*view, t);
+                    ::flight().put(s.all, debris, t - sinks, strikes - sinks, view && view->value("passed", false), t - f.at("lands").get<float>());
+                    // From outside and from behind: there he stands, and turns to look.
+                    if (filmRide() && vehicle && view) {
+                        const Camera his = jackSees(*view, t, true);
                         const V look = his.target - his.eye, fwd = norm(V{look.x, 0, look.z}), up = norm(V{0, 1, 0} + fwd * .06f);
                         figure = {};
                         Builder b(figure);
@@ -565,7 +598,10 @@ struct Production {
                 plate.skyline(&extra);
                 if (follows(req.value("time", 0.))) lamps(plate, extra);
                 plate.snow(800, .75f);
-                if (vehicle && flightView(req.value("time", 0.f))) air(plate, req.value("time", 0.f));
+                if (vehicle && flightView(req.value("time", 0.f))) {
+                    air(plate, req.value("time", 0.f));
+                    silt(plate, extra, req.value("time", 0.f));
+                }
             }
         }
         if (riding() && !observer) {

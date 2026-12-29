@@ -29,7 +29,7 @@ There is **one film with one length: 4,279 frames, 178.29 s, 24 fps.** Three cam
 | 252–503 | 0:10.5 | Three lightning strikes over the lighthouse. Jack swims to it, climbs the steps and stands at the door |
 | 504–2207 | 0:21 | 71 seconds: the wait at the lighthouse, or the cabin and the shaft with those who go along |
 | 2208–3942 | 1:32 | The ride. |
-| 3943–4278 | 2:44 | The lift to the Welcome Center. The tail of DF-0301 strikes the glass tunnel beside it (2:50.6), then lies against the rocks by Adonis: years later in the wide view, the same night for Jack. Black |
+| 3943–4278 | 2:44 | The lift to the Welcome Center. The tail of DF-0301 strikes the glass tunnel beside it (2:50.6), and once Jack has gone by it slides off and comes to rest on the rocks by Adonis, the same night for all three cameras (owner, 2026-12-29). Black |
 
 A movie of 63 or 143 seconds, or one that opens on the lighthouse, is an old render. Do not judge the film by it.
 
