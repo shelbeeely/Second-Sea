@@ -190,14 +190,16 @@ struct Boarding {
             sea += drift(u, v, t, deep) + shoal(u, v, t);
             return sea;
         };
-        // While he looks down, the room has the light it has when he does not: Room::surround.
+        // In the dark of the shaft the room has the lamp's last glow and what comes through the window, as in Room::surround,
+        // which draws it once he keeps still. It goes over to that before it does.
+        const float over = ss(shaft - .2f, shaft + .8f, t);
         V view{};
-        if (glance) {
+        if (!settled && over > 0) {
             float n = 0;
-            for (int j = 0; j < 14; j++) for (int i = 0; i < 33; i++) {
-                const float u = (i - 16) / 15.f, v = (j - 6.5f) / 7;
+            for (int j = 0; j < 56; j++) for (int i = 0; i < 132; i++) {
+                const float u = (i - 65.5f) / 62, v = (j - 27.5f) / 28;
                 const V d = norm(V{u * Room::LENS, v * Room::LENS, -1});
-                if (Room::opening(Room::EYE.x - d.x * Room::EYE.z / d.z, Room::EYE.y - d.y * Room::EYE.z / d.z, sill) >= 0) continue;
+                if (const auto hit = Room::march(room, Room::EYE, d, 3); hit.hit && hit.p.z >= -.35f) continue;
                 const V c = outside(Room::EYE, d, u, v);
                 view += V{sq(Room::byte(c.x) / 255.f), sq(Room::byte(c.y) / 255.f), sq(Room::byte(c.z) / 255.f)};
                 n++;
@@ -219,7 +221,7 @@ struct Boarding {
                 const float u = (2 * (i + .25f + .5f * (s & 1)) - w) / h, v = 1 - 2 * (j + .25f + .5f * (many == 2 ? s & 1 : s >> 1)) / h;
                 const V d = norm(z + x * (u * Room::LENS) + y * (v * Room::LENS));
                 V c{};
-                float far = 99;
+                bool through = true;                              // past the metal, as in Room::frame
                 if (!settled) {
                     auto hit = Room::march(room, eye, d, 14, 130);
                     ::Hit on;
@@ -231,7 +233,7 @@ struct Boarding {
                         if (dot(hit.n, d) > 0) hit.n = norm(hit.n - d * (1.02f * dot(hit.n, d)));
                         hit.mat = k.mat == SKIN ? Room::FLESH : Room::SUIT;
                     }
-                    if (hit.hit) far = hit.t;
+                    through = d.z < 0 && (!hit.hit || hit.p.z < -.35f);
                     if (hit.hit && hit.mat == Room::LAMP) c = V{5.f, 3.1f, .8f} * lamp;
                     else if (hit.hit) {
                         V local = hit.p;
@@ -239,7 +241,8 @@ struct Boarding {
                         float shine;
                         const V paint = Room::skin(hit.mat, hit.p, shine);
                         hit.p = local;
-                        c = glance ? Room::lit(room, hit, eye, dusk, 3, dim, &whole) : Room::lit(room, hit, eye, inside, 4, V{.07f, .045f, .022f} * (.25f + .75f * lamp), &whole);
+                        c = over < 1 ? Room::lit(room, hit, eye, inside, 4, V{.07f, .045f, .022f} * (.25f + .75f * lamp), &whole) * (1 - over) : V{};
+                        if (over > 0) c += Room::lit(room, hit, eye, dusk, 3, dim, &whole) * over;
                         const V flat = Room::skin(hit.mat, hit.p, shine);
                         c = V{c.x * paint.x / std::max(flat.x, .004f), c.y * paint.y / std::max(flat.y, .004f), c.z * paint.z / std::max(flat.z, .004f)};
                     }
@@ -256,10 +259,9 @@ struct Boarding {
                     // Through the window: a place in the glass is the same place in the water, wherever his head is.
                     V sea{};
                     if (settled) sea = outside(eye, d, u, v);
-                    else if (d.z < 0) {
+                    else if (through) {
                         const V q = eye - d * (eye.z / d.z);
-                        if (Room::opening(q.x, q.y, sill) < 0 && far > -eye.z / d.z - .02f)
-                            sea = outside(eye, d, (q.x - Room::EYE.x) / (Room::EYE.z * Room::LENS), (q.y - Room::EYE.y) / (Room::EYE.z * Room::LENS));
+                        sea = outside(eye, d, (q.x - Room::EYE.x) / (Room::EYE.z * Room::LENS), (q.y - Room::EYE.y) / (Room::EYE.z * Room::LENS));
                     }
                     c = settled ? sea : c + sea * water;
                 }
