@@ -142,6 +142,54 @@ Underwater the spine curls and turns, the left arm reaches before the right,
 and the knees flex out of phase. The last storm wide remains a distant tower
 shot. No cut timing changed.
 
+### Underwater recovery V4
+
+The six-second underwater sequence (film frames 108–251) defaults to the
+69-joint V4 body and hands. Wide and Follow use the same sampled, hip-relative
+pose. Jack sees the arm triangles of that pose from a head-relative eye mount.
+The existing root placement and attitude in `crash.h` and `split_swimmer.h`
+remain the camera blocking; the V4 root transform is removed during export to
+avoid moving or rotating him twice. The 6.4-second original action is sampled
+into six seconds, without changing the film clock, city, shaft, vessel or
+surface-to-steps path. The separate 59+8-joint SSJ1 cache remains the default at
+the surface, swimming to the tower and on foot. Facial animation is excluded.
+
+`assets/unpack.py` verifies and installs the new `underwater_v4.bin`. Set
+`SECOND_SEA_RECOVERY_V4` to a different SSJ2 path, or to an empty string to
+compare legacy motion. An explicitly set `SECOND_SEA_SWIMMER` takes precedence,
+including the empty string used for empty-split tests. Invalid or missing V4
+caches fall back to SSJ1, then to the existing procedural paths.
+
+The source motion is independently authored, not recovered motion from the
+game. In a private working folder, build the editable Blender master from
+the owner-supplied DAE and adjacent textures, then pack its skin for the
+native renderer:
+
+```sh
+blender -b --python-exit-code 1 -P director/recovery_v4_build.py -- /private/JackRyan.dae /private/v4 shots/jack-recovery-v4.json
+blender -b /private/v4/Underwater_Rig.blend --python-exit-code 1 -P director/prepare_recovery_v4.py -- assets/underwater_v4.bin.xz
+# Refresh its entry in assets/SHA256SUMS; replace the old local copy before unpacking.
+python3 assets/unpack.py
+make check-recovery-v4
+```
+
+SSJ2 stores little-endian counts, the original triangle indices and face
+flags, a hip-relative rest mesh and up to five bone weights per vertex, then
+769 samples of 69 rigid skin transforms (unit quaternions and decimetre
+translations). The native evaluator interpolates at fractional film times
+and blends dual quaternions to preserve volume. Runtime rendering does not
+need Blender, a GLB loader or reference footage. The prepared asset is
+439,692 bytes compressed; original model archives, Blender master, textures,
+and reference recordings remain private.
+
+The native test renders arm-ray coverage, checks fractional motion and
+bounds, and rejects missing caches. A separate comparison of five sampled
+native meshes to the Blender-evaluated mesh, with its root removed, found
+0.067 mm RMS and 0.149 mm maximum vertex displacement due to quantization.
+These are mesh-level checks only; the full composite, face visibility in
+the existing exterior staging, and the first-person background alignment
+need production review. There is no fluid, deformable clothing or face solver.
+
 ### The swim to the lighthouse
 
 `src/swim.h` has one path in the lighthouse's own frame. Three cameras look at it: from outside, through his eyes

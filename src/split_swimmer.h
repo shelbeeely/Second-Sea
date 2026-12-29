@@ -16,7 +16,7 @@ inline void recovery(Plate& p,float t){
     float roll=.62f*sinf(1.82f*t)-.27f;
     b.Y=up;b.X=side*cosf(roll)+cross(up,side)*sinf(roll);b.Z=cross(b.X,b.Y);
     b.O={(x-960)/scale,(408-y)/scale,-depth};
-    if(!JackSwim::draw(b,t))return;
+    if(!JackSwim::recovery(b,t))return;
     body.build();
     float r=17*scale;
     p.box(x-r,y-r,x+r,y+r,[&](V& water,float u,float v){

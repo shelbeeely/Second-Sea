@@ -1,5 +1,6 @@
 #pragma once
 #include "model.h"
+#include "recovery_v4.h"
 
 namespace JackSwim {
 // SSJ1 stores little-endian triangle indices and 10 Hz hip-relative poses.
@@ -38,5 +39,11 @@ inline bool draw(Builder& b,float seconds){
         b.smoothTri(pos[i],pos[j],pos[l],n[i],n[j],n[l]);
     }
     return true;
+}
+inline bool recovery(Builder& b,float seconds){
+    return RecoveryV4::clip().draw(b,seconds)||draw(b,seconds);
+}
+inline bool recoveryArms(Builder& b,float seconds){
+    return RecoveryV4::clip().draw(b,seconds,true);
 }
 }

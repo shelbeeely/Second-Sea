@@ -20,7 +20,7 @@ inline void passenger(Builder& b,float t){
     b.X={cosf(a)*cosf(roll),-sinf(a)*cosf(roll),sinf(roll)};
     b.Z=cross(b.X,b.Y);
     b.O={-4+1.55f*t+28*exit,-.85f+.48f*sinf(t*1.7f)-5*exit,-27+7*ss(0,2,t)-4*exit};
-    if(JackSwim::draw(b,seconds))return;
+    if(JackSwim::recovery(b,seconds))return;
     auto limb=[&](V p,V q,float r,float end){
         b.tube({p,q},r,end,12);b.ball(p,r,10);b.ball(q,end,10);
     };
@@ -146,6 +146,7 @@ inline void arm(Builder& b,float s,V shoulder,V elbow,V wrist,float out){
 }
 // The same man from inside: his own two arms, feeling for a hold in the water.
 inline void arms(Builder& b,float t){
+    if(JackSwim::recoveryArms(b,t))return;
     b.O={};b.X={1,0,0};b.Y={0,1,0};b.Z={0,0,1};
     for(float s:{-1.f,1.f}){
         const float w=1.9f*t+(s>0?1.1f:0),out=.5f+.5f*sinf(w),up=.5f+.5f*cosf(w);
