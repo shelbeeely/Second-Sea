@@ -210,6 +210,7 @@ struct Plate : Canvas {
     int citySamples=5;
     vector<char> hidden;          // what the cabin round a passenger's window covers. It is left black
     std::function<void(Scene&)> dressCity;
+    std::function<void(Plate&)> bindSplit;
     std::function<bool(const Mesh*,const Hit&,V,V&)> animalHit;
 
     Mesh beast;                   // the squid that comes up to the bathysphere, built for its frame

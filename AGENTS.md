@@ -87,7 +87,7 @@ python3 assets/unpack.py      # then the three exports in assets/README.md: this
 make bake director            # caches, score, build/renderer, build/director
 python3 -m director.trailer   # again after every change of shots/arrival.json, or the old route is drawn
 make -j4 test                 # everything in tests/
-make test-director-film       # and director/check_world.py, check_arrival.py, check_follow.py, check_district.py, check_station.py
+make test-director-film       # and director/check_world.py, check_one_world.py, check_berth.py, check_arrival.py, check_follow.py, check_district.py, check_station.py
 build/director build/trailer.json raw FIRST END WIDTH > frames.rgb
 ```
 

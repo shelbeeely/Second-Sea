@@ -194,19 +194,20 @@ inline void fuselage(Builder& b,float t){
         b.tube({{-85,1.5f+19*cosf(u),18*sinf(u)},{-87-8*rnd(j),1.5f+18*cosf(u),17*sinf(u)}},.6f,.24f);
     }
 }
-inline V skyline(V d,float t){
+inline V skyline(V d,float t,const Scene& city){
     V o={-475+18*t,905-5*t,-165};
     V ray=norm({d.x*1.38f,d.z-.74f*d.y,1.20f*d.y+.62f*d.z});
     Hit h;
-    const Mesh& m=town().city;
-    bool hit=m.cast<false>(o,ray,h);
+    const bool hit=city.nearest(o,ray,h);
     // Light rises through the streets. Nearby roofs interrupt the shafts.
     float pool=expf(-7*sq(d.x-.07f)-8*sq(d.y+.035f));
     float shaft=field.n(36*d.x+4*d.y-.12f*t,2*d.y+.06f*t);
     float amber=bell((d.x-.26f)*14)*bell((d.y+.04f)*6);
     V haze=(V{.056f,.39f,.25f}*(1+.38f*shaft)+V{.49f,.095f,.014f}*amber)*pool;
     if(!hit)return haze*.76f;
-    V p=o+ray*h.t,n=m.skin[h.tri].n[0];
+    const auto &instance=city.all[h.inst];
+    const Mesh& m=*instance.mesh;
+    V p=o+ray*h.t,n=norm(instance.grown(m.skin[h.tri].n[0]));
     float u=(p.x+p.z)/8,v=p.y/10;
     float windows=ss(.43f,.20f,abs(fract(u)-.5f))*ss(.39f,.16f,abs(fract(v)-.5f))
                  *ss(.22f,.72f,field.n(floorf(u),floorf(v)))*(1-abs(n.y));
@@ -334,6 +335,11 @@ inline void draw(Plate& p,bool below,float t){
         }
     }
     m.build();
+    Scene city;
+    if(below){
+        if(p.dressCity)p.addSkyline(city);
+        else city.all.push_back(Instance::turned(town().city));
+    }
     vector<unsigned char> front(below?0:p.img.size());    // what stands before the sign
     p.box(0,0,WIDTH,HEIGHT,[&](V& out,float x,float y){
         float u=(x-960)/1120,v=((below?394:LEVEL)+bob-y)/1120;
@@ -343,7 +349,7 @@ inline void draw(Plate& p,bool below,float t){
         V col,licks;
         if(below){
             float mist=field.f(x*.8f+t*16,y*.9f-t*33);
-            col=solid?V{}:skyline(d,t)*(.84f+.68f*mist);
+            col=solid?V{}:skyline(d,t,city)*(.84f+.68f*mist);
             float firelight=bell((u+.41f)*6)*bell((v-.31f)*8)*ss(2,0,t);
             col+=V{.042f,.017f,.006f}*firelight*(1+mist);
         }else{

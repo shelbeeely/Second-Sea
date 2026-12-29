@@ -15,11 +15,13 @@ This is the live execution checklist. [Creative Direction V2](CREATIVE_DIRECTION
   - [x] One craft. Jack's film flew it on another route than the other two, up to 47 m away. All three now have the same place, bow and clock at 628 times from the shaft to the end ([check_world.py](../director/check_world.py)).
   - [x] A Free camera in ten places, from -62 s to 85 s of the ride, sees the same picture to the last bit in all three films. To get there: one time and place for the squid, the same water and the same light on statue and gate (they had been lit by who looked), signs and arches lit for the craft and not for the lens, its beam and wake in every outside view, no rock that only the passenger saw, Jack in the tunnel for a free lens too.
   - [x] Matched stills of Wide, Jack and Follow: frames 120, 180, 248, 256 of the opening, 2551, 2808, 3576 of the ride, 4101 of the strike.
-  - [ ] The continuous trace on foot. The shaft, the lift and the rooms are still drawn as inserts of their own (`director/cabin.hpp`, `ascent.hpp`), not in the coordinates of the city.
-  - [ ] Both sides of the arrival opening, a station window and the Medical transfer.
   - [x] The full suite passes, 33 groups. No jumps in Jack's film from 2208 to 3500 and in `follow` from 2208 to 2800.
   - [ ] New renders. The three of 2026-12-29 (runs 52469311623, 52469309813, 52469312413) did not finish: GitHub started no more machines because of the account's payments or spending limit. They would have shown Jack's old route.
   - [ ] The owner's word on Jack's new route in motion.
+- [x] Compare Wide, Jack, Follow and Free in the native director. [State regression](../director/check_one_world.py) passed at 3,783 times. Reviewed 320 × 136 native stills at film frames 156 (split and underwater), 2688 (three ride cameras) and 3744 (port).
+- [x] Check the [port and room shells](../director/check_berth.py) at 24 Hz. The minimum distance from the hull centre was 5.36 m to the façade and 3.20 m to Welcome. Follow kept 1.2 m of lens clearance and sight of the craft in the sampled interval.
+- [x] Rebuild the [joined study](LEVELS.md) from the three local maps. Five approach chords and three passage lines passed. Repacking reproduced the production room asset byte for byte.
+- [ ] Resolve the dedicated boarding and landing renders, verify shell coverage from inside and outside and trace the foot route into Medical. [Current limits](ONE_RAPTURE.md#open-work).
 
 - [x] [Welcome to Rapture](DELIVERY.md#welcome-to-rapture) is the shared default cue. Verified the 58.122375 s start and 168.122375 s end in score.json. Stereo and surround tests passed. Cross-correlation with the source over four seconds around 1:32 peaked at zero lag in the stereo and Pixel speaker masters.
 - [ ] Confirm the cue in the next Actions movie after muxing.

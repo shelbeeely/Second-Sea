@@ -36,6 +36,30 @@ Lens, exposure, framing, resolution and rendering cost can vary. Mesh detail, cu
 3. Inspect both sides of the arrival opening, a station window and the Medical transfer. Check the route for discontinuities, collisions, duplicated rooms and exposed backs.
 4. Record the renderer and frames used in the [active checklist](ACTIVE_CHECKLIST.md). A browser camera-switch test proves only the viewer behavior it exercises. Keep production integration open until the C++ film output passes these checks.
 
-## Current scope
+## Native registration
 
-The shared browser study demonstrates camera switching in the joined scene. Its inspection clock is provisional. The production film still needs verification and integration against the same geometry and simulation. Any remaining divergence is unfinished work.
+The C++ director resolves the vehicle pose once per story time. Passenger, Wide, Follow and an explicit camera use that pose. The native opening, including its nested split lens and Jack’s underwater city rays, receives the station and district through the same scene setup as the ride. The squid uses the film event time. The reduced station façade leaves the shaft side clear of the descending craft.
+
+The film uses ten units per metre. The port generator in `director/exterior.py` builds the browser façade and the C++ include. Its collar centre maps to `Entrance::RIM + Dive::CITY` at (-178, 287, -643). Its axes point inward, up along the pitched collar, and across the entrance.
+
+The prepared room packet preserves the relative placement of Welcome and Medical. The raised cabin anchors the rooms at the final ride key plus ascent height. Local Y stays vertical, Z points along the entrance side and X points horizontally inward. The film lock occupies a cut through the imported Welcome partitions. Regenerate the packet after changing the [joined scene](LEVELS.md#continuous-world-study). The packet holds structural triangles only. Materials, furnishings and animated doors still require work.
+
+### Reproduce the checks
+
+With production assets unpacked, the native director built and the visual bake available, run these from the root. The berth check also needs SciPy and trimesh.
+
+```sh
+export SECOND_SEA_LIGHTHOUSE=local-assets/coast.tri
+python3 -m director.trailer
+python3 director/check_one_world.py
+python3 director/check_berth.py
+python3 director/check_arrival.py
+python3 director/check_follow.py
+python3 director/check_district.py
+```
+
+The state test compares vehicle transforms, source frames, landmark and geometry metadata and squid timing at every ride frame plus eight fractional times. It requires both prepared districts. The berth test checks the centre of the hull against oriented port boxes and room triangles at 24 Hz. It cannot certify continuous swept clearance or the foot route.
+
+### Open work
+
+Jack’s boarding and ascent still use dedicated cabin and landing renderers. The browser uses a 95-second inspection route and the film uses its production clock. The film has no verified continuous walk from the lift through Medical. Check the reverse faces, windows, surface transition and transfer in production before approving continuity. A shared pose alone cannot prove that every rendered ray sees the same world.

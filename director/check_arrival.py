@@ -58,6 +58,7 @@ for i, (port, wide) in enumerate(zip(poses, views)):
     outside = (i-lead)/film.FPS >= joins
     assert port["view"] == ("exterior" if outside else "passenger") and wide["view"] == ("film" if i < lead+count else "exterior")
     assert port["vehicle"] == wide["vehicle"]
+    assert port["world"] == wide["world"]
     if outside:
         eyes = np.array((rest if (i-lead)/film.FPS >= rest["from"] else strike)["jack"]["eye"])
         assert (eyes.min(0)-.01 <= port["position"]).all() and (port["position"] <= eyes.max(0)+.01).all()

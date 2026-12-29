@@ -124,7 +124,7 @@ def package(b):
 
     return rows, name, props, c, val, imports
 
-def decode(b, textures=None):
+def decode(b, textures=None, extra_refs=()):
     rows, name, props, c, val, imports = package(b)
     def mesh(p, s):
         for off in range(26, min(10000, s - 48)):
@@ -203,7 +203,7 @@ def decode(b, textures=None):
                 if key == "Material":
                     result.append(c(pos)[0])
         # Some three-byte references extend one byte beyond the declared array size.
-        if i - end not in (0, 1) or len(result) != count:
+        if not 0 <= i - end <= count or len(result) != count:
             raise ValueError("Invalid material slots")
         return result
 
@@ -234,7 +234,8 @@ def decode(b, textures=None):
                 raise ValueError("Invalid face count")
             meshes[index] = (n, x, uv, f, sections)
         elif name(k) == "StaticMeshActor":
-            d = dict(props(p + 55))
+            # The compact reference expands by one byte in larger maps.
+            d = dict(props(c(p + 43)[1] + 10))
 
             def read(key, fmt, default):
                 if key not in d:
@@ -249,6 +250,7 @@ def decode(b, textures=None):
                     mesh=c(d["StaticMesh"][0])[0] if "StaticMesh" in d else None,
                     location=read("Location", "3f", None),
                     rotation=read("Rotation", "3i", (0, 0, 0)),
+                    scale3=read("DrawScale3D", "3f", (1, 1, 1)),
                     scale=read("DrawScale", "f", (1,))[0],
                     skins=refs(d.get("Skins")),
                     modifiers=refs(d.get("MaterialModifiers")),
@@ -290,7 +292,7 @@ def decode(b, textures=None):
             w //= 2
             h //= 2
 
-    for ref in {m for a in actors for m in a["skins"] + a["modifiers"]} | {
+    for ref in set(extra_refs) | {m for a in actors for m in a["skins"] + a["modifiers"]} | {
         section["material"] for *_, sections in meshes.values() for section in sections
     }:
         if ref:
@@ -314,6 +316,8 @@ def decode(b, textures=None):
                 target = info.get("Diffuse", {}).get("id", ref)
                 mip = texture(target)
                 if mip:
+                    tags = dict(props(rows[target - 1][3] + 8))
+                    info["sourceSize"] = [val(tags[key][0]) for key in ("USize", "VSize")]
                     textures[ref] = mip
                     info["previewSize"] = mip[:2]
     return actors, meshes, materials
@@ -464,3 +468,4 @@ if __name__ == "__main__":
     if not np.isfinite(args.scale) or args.scale <= 0:
         parser.error("scale must be positive and finite")
     export(args.source, args.output, args.scale)
+

@@ -416,12 +416,13 @@ struct Shot {
         Camera cam = req.contains("camera") ? Camera(req.at("camera")) : sample(req.value("time", 0.));
         // One craft for every camera. The passenger sits in the one that the others see, and looks out over its bow.
         const Camera vehicle = !production.riding() ? cam : production.ride.contains("film") ? craft(req.value("time", 0.)) : sample(req.value("time", 0.));
-        if (production.riding() && !production.filmRide() && !req.contains("camera")) {
+        double seconds=req.value("time",0.);
+        // An explicit camera overrides the lens only. Jack rides on the same hull.
+        if (production.riding() && !req.contains("camera")) {
             const float wide=cam.fov;
             cam=vehicle;
-            if (production.ride.contains("film")) cam.fov=mix(production.ride.at("film").at("fov").get<float>(),wide,ss(56,62,req.value("time",0.)));
+            if (!production.filmRide() && production.ride.contains("film")) cam.fov=mix(production.ride.at("film").at("fov").get<float>(),wide,ss(56,62,seconds));
         }
-        double seconds=req.value("time",0.);
         bool lift=ascent.active(seconds);
         const bool plane=lift && production.flightView(seconds);
         if(lift && (production.filmRide() || plane) && !req.contains("camera")){
@@ -479,6 +480,7 @@ struct Shot {
             }
             info["exterior"] = outside;
             info["vehicle"] = vehicle.json();
+            info["world"] = production.state(t);
             info["sourceFrame"] = curve(t, "sourceFrame", 0);
             info["exposure"] = curve(t, "exposure", 1);
             info["shutter"] = curve(t, "shutter", 1);
@@ -654,6 +656,7 @@ int main(int argc, char **argv) {
                     Plate plate(sampleClock(shot.lead ? authored-earliest : authored), w, "build/cache");
                     plate.shutterScale = shutterScale;
                     plate.pov = !shot.lead ? Plate::WIDE : prod.chase() ? Plate::FOLLOW : prod.filmRide() ? Plate::WIDE : Plate::JACK;
+                    if (prod.riding()) prod.bindOpening(plate);
                     plate.draw();
                     vector<unsigned char> pixels(w * h * 3);
                     plate.print(pixels.data());
