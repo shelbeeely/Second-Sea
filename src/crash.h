@@ -8,7 +8,7 @@
 #include "title.h"
 
 // The first two clock pieces share a cut at 4.5 s. Camera space is in
-// decimetres, looking down -Z. Rotate that ray into the city below Jack.
+// decimetres, looking down -Z. The city below Jack has a lens of its own: see city().
 namespace Crash {
 inline void passenger(Builder& b,float t){
     // Keep the swimmer inside the wide crop until he clears the view of the city.
@@ -194,27 +194,18 @@ inline void fuselage(Builder& b,float t){
         b.tube({{-85,1.5f+19*cosf(u),18*sinf(u)},{-87-8*rnd(j),1.5f+18*cosf(u),17*sinf(u)}},.6f,.24f);
     }
 }
-inline V skyline(V d,float t,const Scene& city){
-    V o={-475+18*t,905-5*t,-165};
-    V ray=norm({d.x*1.38f,d.z-.74f*d.y,1.20f*d.y+.62f*d.z});
-    Hit h;
-    const bool hit=city.nearest(o,ray,h);
-    // Light rises through the streets. Nearby roofs interrupt the shafts.
-    float pool=expf(-7*sq(d.x-.07f)-8*sq(d.y+.035f));
-    float shaft=field.n(36*d.x+4*d.y-.12f*t,2*d.y+.06f*t);
-    float amber=bell((d.x-.26f)*14)*bell((d.y+.04f)*6);
-    V haze=(V{.056f,.39f,.25f}*(1+.38f*shaft)+V{.49f,.095f,.014f}*amber)*pool;
-    if(!hit)return haze*.76f;
-    const auto &instance=city.all[h.inst];
-    const Mesh& m=*instance.mesh;
-    V p=o+ray*h.t,n=norm(instance.grown(m.skin[h.tri].n[0]));
-    float u=(p.x+p.z)/8,v=p.y/10;
-    float windows=ss(.43f,.20f,abs(fract(u)-.5f))*ss(.39f,.16f,abs(fract(v)-.5f))
-                 *ss(.22f,.72f,field.n(floorf(u),floorf(v)))*(1-abs(n.y));
-    V lamp=rnd(hash32(m.skin[h.tri].id))>.78f?V{3.6f,1.55f,.32f}:V{.58f,1.95f,1.40f};
-    float depth=ss(440,1060,h.t),side=1-abs(n.y);
-    return haze*(.055f+depth*(.42f+.68f*side)+.15f*abs(n.x))
-        +lamp*(windows*expf(-h.t/920)*(.08f+pool));
+// What he looks down on is the city itself, with its own lamps, windows and water, as every other shot has it. Light
+// stands in the streets, so the roofs are black before it.
+inline vector<V> city(Plate& p,float t){
+    Plate deep(39.65f*FPS,p.w,p.cache,p.oy!=0,-1,true,60+t);
+    if(p.bindSplit)p.bindSplit(deep);
+    deep.citySamples=p.citySamples;deep.c.whales.clear();deep.c.line=-100;
+    auto& v=deep.c.town;
+    // From just under the surface, at a slant: the towers stand up in the picture, the fire of Hephaestus in their midst.
+    const V eye{-640+9*t,786-3*t,622-10*t},aim{-222,0,-400};
+    v.eye=eye;v.fwd=norm(aim-eye);v.right=norm(cross(v.fwd,V{0,1,0}));v.up=cross(v.right,v.fwd);v.F=1120;v.center={960,394};
+    deep.skyline();
+    return deep.img;
 }
 // A loose school between the falling debris and the distant roofs.
 inline void school(Mesh& mesh,float t){
@@ -335,11 +326,7 @@ inline void draw(Plate& p,bool below,float t){
         }
     }
     m.build();
-    Scene city;
-    if(below){
-        if(p.dressCity)p.addSkyline(city);
-        else city.all.push_back(Instance::turned(town().city));
-    }
+    const vector<V> deep=below?city(p,t):vector<V>{};
     vector<unsigned char> front(below?0:p.img.size());    // what stands before the sign
     p.box(0,0,WIDTH,HEIGHT,[&](V& out,float x,float y){
         float u=(x-960)/1120,v=((below?394:LEVEL)+bob-y)/1120;
@@ -348,10 +335,9 @@ inline void draw(Plate& p,bool below,float t){
         bool solid=m.cast<false>(o,d,h);
         V col,licks;
         if(below){
-            float mist=field.f(x*.8f+t*16,y*.9f-t*33);
-            col=solid?V{}:skyline(d,t,city)*(.84f+.68f*mist);
+            col=solid?V{}:deep[size_t(clamp((y+p.oy)*p.s,0,p.h-1))*p.w+size_t(clamp(x*p.s,0,p.w-1))];
             float firelight=bell((u+.41f)*6)*bell((v-.31f)*8)*ss(2,0,t);
-            col+=V{.042f,.017f,.006f}*firelight*(1+mist);
+            col+=V{.042f,.017f,.006f}*firelight;
         }else{
             // Mirror the burning slick in the moving swell. Near crests
             // obscure the base of the tail and break up the fire trails.
@@ -462,14 +448,16 @@ inline void draw(Plate& p,bool below,float t){
         words(p,bob,t);
     }
     if(below){
-        // Scatter bright distant windows into their surroundings before adding bubbles.
+        // The light of the streets hangs in the water round them. What stands before it stays black, and the picture
+        // falls off into the dark on every side.
         Pyramid scatter;
         scatter.build(p.img,p.w,p.h,p.s,6);
         p.box(0,0,WIDTH,HEIGHT,[&](V& col,float x,float y){
-            float reveal=.065f+1.32f*ss(.12f,3.15f,t);
-            float edge=1-.60f*ss(.40f,1.08f,sq((x-960)/960)+sq((y-408)/480));
-            col=V{.002f,.005f,.005f}+(col*.43f+scatter.at(x,y+p.oy,9)*.36f
-                +scatter.at(x,y+p.oy,37)*.24f)*(reveal*edge);
+            float reveal=.05f+ss(.12f,3.15f,t);
+            float edge=mix(1.f,.10f,ss(.10f,1.05f,sq((x-1010)/960)+sq((y-440)/470)));
+            V c=col*.74f+scatter.at(x,y+p.oy,9)*.15f+scatter.at(x,y+p.oy,37)*.11f;
+            c=c*powf(luma(c)/(luma(c)+.16f),.75f)*1.55f;
+            col=V{.002f,.005f,.006f}+c*V{.82f,1,1.02f}*(reveal*edge);
         });
         p.snow(1450,1);
         RNG air{116};

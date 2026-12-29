@@ -29,6 +29,14 @@ This is the live execution checklist. [Creative Direction V2](CREATIVE_DIRECTION
 - [x] [Split-level recovery](LIGHTHOUSE.md#split-level-recovery) in extended. Reviewed frames 116, 155, 180, 204, 222 and 251. Director and film matched at 155 at 640×272. The tower, waterline, Jack and city share the frame.
 - [ ] Check the handoff from the staged rise at 251 to the swim at 252 against the gameplay. Review the timing of the storm and light on Jack before final grading.
 
+- [~] **The city from above looks like the owner's clip** ("How do we get the city to look like this from above?", 2026-12-29, sheet 36641 and a clip of 12 s; neither is in Git). `city()` in [crash.h](../src/crash.h), for `jack` and `follow`, 108–251.
+  - [x] It is drawn with the lamps, windows, names and water of the city, no longer in colours of its own, and from under the surface: the old lens hung ten metres over it. It looks at a slant, with the fire of Hephaestus in the middle. Compared with the clip in brightness: median 42 against 32, brightest hundredth 163 against 164 of 255 in a trial from a nearby place.
+  - [x] Looked at 108–251 of `follow` in motion at 480 pixels, no jumps. The film tests pass.
+  - [ ] The ground between the houses is flat green. In the clip the streets are the brightest thing. That light has to come into the shared city, for every camera.
+  - [ ] Dark rocks at the edge of the picture, as in the clip.
+  - [ ] In the wide view Jack floats some 120 m south-east of the place he looks down from here.
+  - [ ] The owner's word on it.
+
 Kept current with every push. `[x]` is done and tested, `[~]` is begun, `[ ]` is not begun. The work goes on in a cloud session, so every change is pushed at once, to the working branch first.
 
 - [~] **The title rises almost immediately** ("The title should raise almost immediately", 2026-12-28). It left the end of the ride for the first shot, so every film has it: out of the water from 0:00.5, still at 0:02.4, the words done at 0:03.9.
