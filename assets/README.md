@@ -27,3 +27,11 @@ build/director build/trailer.json raw -1488 -1344 480 | ffmpeg -f rawvideo -pixe
 ```
 
 Requires the built director and baked cache. This six-second review is silent.
+
+## Film music
+
+The bake reads `assets/welcome.opus` directly. It contains the approved 110-second
+stereo cue, including its three-second fade-in and eight-second fade-out.
+The source recording stays private. To prepare a replacement from the same
+1:53 album track, run `python3 assets/prepare_welcome.py /path/to/private.mp3`
+and refresh its entry in SHA256SUMS. See [timing](../docs/DELIVERY.md#welcome-to-rapture).

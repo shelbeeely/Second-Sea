@@ -9,6 +9,9 @@ This is the live execution checklist. [Creative Direction V2](CREATIVE_DIRECTION
 
 ## 0. What is being worked on now
 
+- [x] [Welcome to Rapture](DELIVERY.md#welcome-to-rapture) is the shared default cue. Verified the 58.122375 s start and 168.122375 s end in score.json. Stereo and surround tests passed. Cross-correlation with the source over four seconds around 1:32 peaked at zero lag in the stereo and Pixel speaker masters.
+- [ ] Confirm the cue in the next Actions movie after muxing.
+
 - [x] [Split-level recovery](LIGHTHOUSE.md#split-level-recovery) in extended. Reviewed frames 116, 155, 180, 204, 222 and 251. Director and film matched at 155 at 640×272. The tower, waterline, Jack and city share the frame.
 - [ ] Check the handoff from the staged rise at 251 to the swim at 252 against the gameplay. Review the timing of the storm and light on Jack before final grading.
 
@@ -48,7 +51,6 @@ Kept current with every push. `[x]` is done and tested, `[~]` is begun, `[ ]` is
 - [~] Compared storm frames 19, 44 and 73 against the waterline painting. Verify tower scale and foreground wave height with the imported coast.
 - [ ] Calibrate units, lens, source yaw and event timing. Translate normal, specular and additive light materials before replacing the production layout.
 
-- [~] Review the [optional local Welcome to Rapture mix](DELIVERY.md#optional-local-music-for-either-camera) against the reveal at 1:32 and the ascent in both cuts. The default score remains unchanged.
 
 - [x] **The owner's slides are back** ("I never asked you to replace that", 2026-12-28). The skyline graphics stand where the private stills are missing, as before.
 - [x] **The neon signs in Jack's view**. The hatch I had drawn round the ride hid them. The owner's choice: keep the cabin window, but wider. It is 0.6 m wider (`WIDER` in `director/cabin.hpp`); stills at 1:46, 2:07, 2:15 and 2:25 show the signs.
