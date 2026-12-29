@@ -55,16 +55,45 @@ async function openWorld() {
   const lamp = new T.PointLight(0xffbd71, 65, 13);
   lamp.position.set(-3, 2, 2);
   vehicle.add(lamp);
-  const approach = new T.CatmullRomCurve3(
-    scene.userData.route.slice(-14, -8).map((p) => new T.Vector3(...p)),
-  );
-  let outside = false;
-  function track(t) {
-    const center = approach.getPointAt(t);
-    vehicle.position.copy(center);
-    camera.position.copy(center).add(new T.Vector3(-15, 1.35, 1.65));
-    camera.lookAt(center.clone().add(new T.Vector3(5, 2.6, 0)));
-    $("seek").value = t;
+  // The last sample is the landing walkway. Stop the vehicle at the pool.
+  const rideCurve = new T.CatmullRomCurve3(route.points.slice(0, -1));
+  rideCurve.arcLengthDivisions = 2048;
+  const approach = rideCurve.points.length - 14;
+  const distances = rideCurve.getLengths(rideCurve.points.length - 1);
+  const portTime =
+    (distances[approach] +
+      0.77 * (distances[approach + 5] - distances[approach])) /
+    distances.at(-1);
+  const cabinLight = new T.PointLight(0xffd4a0, 5, 4);
+  cabinLight.position.set(0, 1.25, 0.4);
+  vehicle.add(cabinLight);
+  vehicle.name = "Moving bathysphere";
+  function simulate(t) {
+    vehicle.position.copy(rideCurve.getPointAt(t));
+    const tangent = rideCurve.getTangentAt(t);
+    // The open hatch faces local -Z. Keep the deck level in vertical shafts.
+    const h = Math.hypot(tangent.x, tangent.z);
+    const mix = T.MathUtils.smoothstep(h, 0.08, 0.42);
+    vehicle.rotation.y = Math.atan2(
+      -(1 - mix + mix * tangent.x),
+      -mix * tangent.z,
+    );
+    vehicle.updateMatrixWorld(true);
+  }
+  function mount() {
+    if (mode === "Free") return;
+    const offset = (x, y, z) =>
+      new T.Vector3(x, y, z).applyMatrix4(vehicle.matrixWorld);
+    if (mode === "Jack") {
+      camera.position.copy(offset(0, 0.6, 0.45));
+      camera.lookAt(offset(0, 0.53, -5));
+    } else if (mode === "Follow") {
+      camera.position.copy(offset(1.65, 1.35, 15));
+      camera.lookAt(offset(0, 2.6, -5));
+    } else {
+      camera.position.copy(offset(17, 5, 12));
+      camera.lookAt(offset(0, 1, -6));
+    }
   }
   // Keep the original transforms and reuse identical mesh/material pairs.
   scene.updateMatrixWorld(true);
@@ -87,14 +116,14 @@ async function openWorld() {
     });
     scene.add(inst);
   }
-  vehicle.visible = false;
   scene.add(vehicle);
   scene.add(new T.HemisphereLight(0xb5f7ff, 0x567888, 1.6));
   const key = new T.DirectionalLight(0xffe4be, 1.65);
   key.position.set(-5, 10, 4);
   scene.add(key);
   const light = new T.PointLight(0xffebcb, 12, 18);
-  scene.add(light);
+  vehicle.add(light);
+  light.position.set(0, 1, -3.4);
   const sea = new T.Mesh(
     new T.RingGeometry(7, 1600, 128),
     new T.MeshPhongMaterial({
@@ -111,16 +140,18 @@ async function openWorld() {
   scene.background = new T.Color(0x062731);
   scene.fog = new T.FogExp2(0x062731, 0.009);
   const keys = new Set();
-  let ride = false,
-    travel = 0,
+  let mode = "Follow",
+    ride = false,
+    travel = portTime,
     last = performance.now(),
     dirty = true;
+  function free() {
+    mode = "Free";
+    $("pov").value = mode;
+    dirty = true;
+  }
   function go(i) {
-    outside = false;
-    vehicle.visible = false;
-    travel = 0;
-    $("seek").value = 0;
-    ride = false;
+    free();
     camera.position.copy(marks[i]);
     camera.lookAt(
       [
@@ -137,16 +168,14 @@ async function openWorld() {
     );
     dirty = true;
   }
-  go(6);
-  $("outside").onclick = () => {
-    outside = true;
-    vehicle.visible = true;
-    ride = true;
-    travel = 0;
+  $("pov").onchange = () => {
+    mode = $("pov").value;
+    $("places").value = "";
     dirty = true;
-    track(0);
   };
-  $("places").onchange = (e) => go(+e.target.value);
+  $("places").onchange = (e) => {
+    if (e.target.value !== "") go(+e.target.value);
+  };
   $("ride").onclick = () => {
     if (travel >= 1) travel = 0;
     ride = !ride;
@@ -155,18 +184,13 @@ async function openWorld() {
   $("seek").oninput = (e) => {
     ride = false;
     travel = +e.target.value;
-    follow();
     dirty = true;
   };
-  function follow() {
-    if (outside) {
-      track(travel);
-      return;
-    }
-    camera.position.copy(route.getPointAt(travel));
-    camera.lookAt(camera.position.clone().add(route.getTangentAt(travel)));
-    $("seek").value = travel;
-  }
+  $("port").onclick = () => {
+    ride = false;
+    travel = portTime;
+    dirty = true;
+  };
   onkeydown = (e) => keys.add(e.code);
   onkeyup = (e) => keys.delete(e.code);
   onblur = () => keys.clear();
@@ -185,7 +209,7 @@ async function openWorld() {
   canvas.onlostpointercapture = () => (pointer = null);
   canvas.onpointermove = (e) => {
     if (!pointer) return;
-    ride = false;
+    free();
     camera.rotation.y -= (e.clientX - pointer[0]) * 0.004;
     camera.rotation.x = T.MathUtils.clamp(
       camera.rotation.x - (e.clientY - pointer[1]) * 0.004,
@@ -206,7 +230,7 @@ async function openWorld() {
     if (!dirty && !keys.size && !ride) return;
     dirty = false;
     if (keys.size) {
-      ride = false;
+      free();
       const speed = dt * (keys.has("ShiftLeft") ? 45 : 4);
       const axis = (a, b) =>
         speed * (Number(keys.has(a)) - Number(keys.has(b)));
@@ -215,16 +239,18 @@ async function openWorld() {
       camera.position.y += axis("KeyE", "KeyQ");
     }
     if (ride) {
-      travel = Math.min(1, travel + dt / (outside ? 19 : 95));
-      follow();
+      travel = Math.min(1, travel + dt / 95);
       if (travel >= 1) ride = false;
     }
-    $("ride").textContent = ride ? "Pause" : "Ride";
-    light.position.copy(camera.position);
-    status.textContent =
-      (ride ? (outside ? "Follow  ·  " : "Ride  ·  ") : "Free camera  ·  ") +
-      camera.position.toArray().map(Math.round).join("  /  ");
-    scene.fog.density = camera.position.y < -170 ? 0.014 : 0.003;
+    simulate(travel);
+    mount();
+    $("seek").value = travel;
+    $("ride").textContent = ride ? "Pause" : "Play";
+    status.textContent = mode + " · " + (travel * 95).toFixed(2) + " s";
+    canvas.dataset.pose = JSON.stringify([
+      travel,
+      vehicle.matrixWorld.elements,
+    ]);
     renderer.render(scene, camera);
   }
   tick(last);

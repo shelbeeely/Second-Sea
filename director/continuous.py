@@ -197,6 +197,9 @@ def build(folder):
         ],
         buffers=[dict(byteLength=len(data))],
     )
+    from .exterior import add_station
+
+    add_station(d, data)
     j = json.dumps(d, separators=(",", ":"), allow_nan=False).encode()
     j += b" " * (-len(j) % 4)
     (folder / "Second-Sea.glb").write_bytes(

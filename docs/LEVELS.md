@@ -40,27 +40,23 @@ npx esbuild director/explore.js --bundle --minify --outfile=local-assets/viewer.
 python -m director.pack_world local-assets/Second-Sea.glb local-assets/viewer.js
 ```
 
-Open Second-Sea.html locally in a WebGL2 browser. Drag to turn, hold the arrows or WASD to fly, use Q/E for height and Shift for speed. Ride starts at the shaft and tracks the recovered centerline with a provisional extension to the landing. The slider scrubs this camera. The location menu moves the camera instantly for inspection. The full scene stays resident. The water ring, lighting and fog are viewer aids. The GLB contains the three districts in one scene. Camera bookmarks and path samples are in scene extras.
+Open Second-Sea.html locally in a WebGL2 browser. The combined build applies the port geometry and scenery selection once, before any camera is chosen. The station and interiors live in the same scene. There is no separate exterior export.
+
+## Shared cameras
+
+Wide, Jack and Follow are camera mounts on a single 95 second inspection clock. Play moves the same craft along the same centerline. Jack looks through the forward opening of the moving Medical vehicle copy. The stationary craft at Medical remains in place. The final walkway sample is excluded from the vehicle path. Approach time seeks to the same instant in any view. The location menu, dragging and WASD select Free without resetting the clock. Use Q/E for height and Shift for speed.
+
+Run the optional browser regression with Playwright and Chromium installed.
+
+```sh
+python -m director.check_continuous local-assets/Second-Sea.glb
+python -m director.check_shared_view local-assets/Second-Sea.html
+```
+
+The browser check compares the clock and full vehicle transform across the four views and resumes playback. The geometry check samples five approach chords and three short passage rays. These checks do not certify clearance of the camera or hull.
 
 The Lighthouse pool aligns with the eastern Welcome pool above the three tunnel sections. Eight WallTechAnimF placements around the two copies of the loading room agree to within 0.0051 model metres after a quarter turn and translation. Scale is provisional. The combined build hides duplicate geometry and the transfer door, removes editor backdrops and clips partitions around the shaft and doorways. The openings are inferred. The individual district GLBs retain their original partitions. Four out-of-tolerance Lighthouse polygons are omitted and reported.
 
-This is a free-camera inspection build. It has no collision controller, animated cabin or moving doors. The shaft and passage checks do not certify a walkable route. Verify exterior gaps, transparency, light volumes, air/water boundaries, floor heights and map overlaps before production integration. The desktop scene can be heavy on phones.
-
-Check the three short passage probes with `python -m director.check_continuous local-assets/Second-Sea.glb`.
-
-## Exterior camera study
-
-After building the continuous world, run these commands from the repository root with the viewer dependencies installed.
-
-```sh
-python -m director.exterior local-assets
-python -m director.check_continuous local-assets/Second-Sea-Exterior.glb
-npx esbuild director/explore.js --bundle --minify --outfile=local-assets/viewer.js
-python -m director.pack_world local-assets/Second-Sea-Exterior.glb local-assets/viewer.js
-```
-
-Open Second-Sea-Exterior.html and press Follow to track a copy of Medical's vehicle for the final approach. The 19 second camera study uses six route samples and an estimated camera offset. Pause and scrub to inspect the entrance. Choosing a location resets the camera to free flight and restores the full Ride timeline. The GLB contains the architecture. The viewer adds the moving vehicle and camera.
-
 A separate Welcome exterior study node adds a segmented collar, bronze ribs, pier lights and a stepped crown. These inferred details use the original tunnel and pillar positions. The script hides selected scenery near the route, including rocks and a duplicate building from Welcome. The hidden node indices remain in scene extras. Inspect distant views and the reverse face for gaps before adopting the changes in production.
 
-Five centerline chords and the three opening probes passed. These are thin rays. Vehicle volume, the interpolated trajectory, camera clearance and the rest of the envelope still need review. No production shot settings change.
+The browser adds water, fog, lighting and the moving craft to the static GLB. The film's C++ renderer still uses its own scene and timing. This preview has no walking collision, moving doors or guaranteed clearance in narrow shafts.

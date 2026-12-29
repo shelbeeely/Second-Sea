@@ -1,14 +1,9 @@
 """Build an editable exterior study in Lighthouse coordinates."""
 
-from pathlib import Path
-import struct, json, sys
 import numpy as np
-from .continuous import read
 
 
-def build(folder):
-    d, blob = read(folder / "Second-Sea.glb")
-    data = bytearray(blob)
+def add_station(d, data):
     scene = d["scenes"][0]
     hidden = []
 
@@ -236,16 +231,4 @@ def build(folder):
     root(dict(name="Welcome exterior study", mesh=len(d["meshes"])))
     d["meshes"].append(dict(name="Port and crown", primitives=primitives))
     d["buffers"][0]["byteLength"] = len(data)
-    j = json.dumps(d, separators=(",", ":"), allow_nan=False).encode()
-    j += b" " * (-len(j) % 4)
-    (folder / "Second-Sea-Exterior.glb").write_bytes(
-        struct.pack("<4sIII4s", b"glTF", 2, 28 + len(j) + len(data), len(j), b"JSON")
-        + j
-        + struct.pack("<I4s", len(data), b"BIN\0")
-        + data
-    )
     print(len(hidden), "scenery nodes hidden")
-
-
-if __name__ == "__main__":
-    build(Path(sys.argv[1]))
