@@ -52,7 +52,7 @@ A movie of 63 or 143 seconds, or one that opens on the lighthouse, is an old ren
 - The slides of the projector are the owner's: the private stills where they are at hand, the skyline graphics where not. Do not draw others.
 - The title comes almost immediately: in the first shot, in all three films, and nowhere else. By default it is "Would you kindly" alone. SECOND SEA over it is a choice, `SECOND_SEA_TITLE=sign` or `title` in the render workflow (2026-12-29).
 - The tagline is the owner's own animation, `shots/tagline.gif`. It starts when the sign is out of the water and still, and is itself clear of the waves.
-- No GPU for now. No render on a push, only for a release or by hand. Fast renders by default. `tv*`, `pixel*`, `archive` and `all` only when the owner asks for them.
+- No GPU for now. No render and no tests on a push, only for a release or by hand. Fast renders by default. `tv*`, `pixel*`, `archive` and `all` only when the owner asks for them.
 
 ## Two clocks: the usual way to break it
 
@@ -101,7 +101,7 @@ build/director build/trailer.json raw FIRST END WIDTH > frames.rgb
 
 - `main` is what counts. Work happens on a branch and is pushed after every change, for cloud sessions vanish.
 - Look at `main` before you begin and before you finish. Never force it.
-- **A push never renders** (owner, 2026-12-29). Films are drawn only when a release is published (`release.yml`: all three cameras) or by hand (`render.yml`), when the owner wants to see one. A push to `main` or a pull request that changes code runs the tests alone.
+- **A push starts nothing**, neither a render nor the tests (owner, 2026-12-29). Films are drawn when a release is published (`release.yml`: all three cameras, with the full tests) or by hand (`render.yml`), when the owner wants to see one. So run the tests that a change touches here, before the push, and the whole suite before a release.
 - Update section 0 of the checklist in the same commit. `[x]` needs evidence.
 - As of 2026-12-28 only `main` and `claude/dreamy-mccarthy-1pmfss` are current. All other branches are from
   22 to 24 December: `screens-*`, `original-cut`, `creative-direction-v2` and the rest. Do not build on them or merge them.

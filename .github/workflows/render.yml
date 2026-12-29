@@ -1,12 +1,7 @@
 name: Render film
-run-name: The Second Sea · ${{ github.event_name != 'workflow_dispatch' && 'tests' || format('{0}{1} · {2}', inputs.cut, inputs.title == 'sign' && ' with the sign' || '', inputs.quality) }}
-# A film is drawn only by hand or for a release (release.yml). A push or pull request that changes code runs the tests alone.
+run-name: The Second Sea · ${{ inputs.cut }}${{ inputs.title == 'sign' && ' with the sign' || '' }} · ${{ inputs.quality }}
+# Only by hand, or started by release.yml. A push starts nothing, neither a film nor the tests.
 on:
-  push:
-    branches: [main]
-    paths: [src/**, director/**, tests/**, '**.py', Makefile, requirements.txt, inspector.html.in, .github/workflows/**]
-  pull_request:
-    paths: [src/**, director/**, tests/**, '**.py', Makefile, requirements.txt, inspector.html.in, .github/workflows/**]
   workflow_dispatch:
     inputs:
       cut:
@@ -36,17 +31,17 @@ permissions:
   contents: read
 
 concurrency:
-  group: second-sea-${{ github.event_name != 'workflow_dispatch' && 'tests' || format('{0}-{1}-{2}', inputs.cut, inputs.title, inputs.quality) }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
+  group: second-sea-${{ inputs.cut }}-${{ inputs.title }}-${{ inputs.quality }}-${{ github.ref }}
+  cancel-in-progress: false
 
 env:
   SECOND_SEA_LIGHTHOUSE: local-assets/coast.tri
   SECOND_SEA_NEON: local-assets/neon.bin
   SECOND_SEA_HAND: local-assets/reach.bin
-  SECOND_SEA_CUT: ${{ inputs.cut || 'extended' }}
-  SECOND_SEA_TITLE: ${{ inputs.title || 'words' }}
+  SECOND_SEA_CUT: ${{ inputs.cut }}
+  SECOND_SEA_TITLE: ${{ inputs.title }}
   DEBIAN_FRONTEND: noninteractive
-  QUALITY: ${{ inputs.quality || 'fast' }}
+  QUALITY: ${{ inputs.quality }}
   PYTHONUNBUFFERED: '1'
 
 # bake ─┬─ render × up to 250 parts ── missing ── again ──┬─ package ── tidy
@@ -128,14 +123,13 @@ jobs:
 
   test:
     needs: bake
-    if: github.event_name != 'workflow_dispatch' || inputs.full_tests
+    if: inputs.full_tests
     uses: ./.github/workflows/test.yml
     with:
       solved: ${{ needs.bake.outputs.solved }}
 
   render:
     needs: bake
-    if: github.event_name == 'workflow_dispatch'
     name: render ${{ matrix.part }}
     runs-on: ubuntu-24.04
     container: debian:13-slim
@@ -177,7 +171,7 @@ jobs:
 
   missing:
     needs: [bake, render]
-    if: ${{ !cancelled() && needs.bake.result == 'success' && github.event_name == 'workflow_dispatch' }}
+    if: ${{ !cancelled() && needs.bake.result == 'success' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:

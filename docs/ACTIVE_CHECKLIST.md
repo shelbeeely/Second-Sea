@@ -37,7 +37,7 @@ Kept current with every push. `[x]` is done and tested, `[~]` is begun, `[ ]` is
   - [ ] In it the open water between the far roofs was black from about 1:50 to 2:01 and looked like towers upside down. It is now as pale as the last towers (`open` in `src/abyss.h`). Sampled frames of Jack's film and the wide one are the same to the byte. A new `follow` has to be looked at in motion.
   - [x] Same night for all three (owner, 2026-12-29): once Jack has gone by, the tail slides off the tunnel and comes to rest on the rocks by Adonis, with its sound and silt. One pose for one moment in every camera (`Flight::sliding`). The tunnel he watches from is now there for all of them. Checked: stills of all three, 4060–4278 for jumps, `check_arrival.py`, `check_follow.py`.
   - [ ] All three rendered with it, looked at and sent.
-- [x] No render on a push (owner, 2026-12-29): `render.yml` draws only by hand, and `release.yml` starts all three cameras when a release is published. Pushes and pull requests that change code run the tests alone. Both start conditions are checked by reading and by the first push. The release has not been tried yet.
+- [x] A push starts nothing, neither a render nor the tests (owner, 2026-12-29): `render.yml` starts only by hand, and `release.yml` starts all three cameras, with the full tests, when a release is published. The release has not been tried yet.
   - [ ] The owner's word on all three in motion.
   - [x] The title stood only in the wide film. It now opens all three, see below.
   - [ ] The imported tower has no "WELCOME TO RAPTURE" and no statues. The gilded doors are the film's own model.
