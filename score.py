@@ -96,8 +96,8 @@ RETURN = [(37.5, 69), (38.25, 74), (39.75, 76)]
 KNOCK = 38.8                        # ice against the lighthouse
 # What falls from the bay the tail breaks and strikes something hard: seconds after the strike, of what it is, how hard, and
 # how far to the side. The pieces themselves say so (src/breach.h), and tests/breach.cpp compares.
-CLANKS = [(0.48, "iron", 5.1, 0), (0.72, "stone", 5.2, 20), (1.01, "iron", 2.9, 28), (1.28, "stone", 6.6, 37), (1.75, "iron", 3.6, 73),
-          (2.06, "iron", 4.2, -18), (2.40, "stone", 2.0, 21), (2.57, "iron", 2.5, 52), (2.96, "iron", 2.3, 12)]
+CLANKS = [(0.37, "iron", 2.7, -6), (0.66, "iron", 2.3, 40), (1.13, "iron", 2.5, 22), (1.48, "iron", 3.3, -32), (1.60, "stone", 1.7, 21),
+          (1.78, "iron", 2.7, 23), (2.88, "iron", 3.0, 50)]
 STRIKES = [(33.65, .62, 34.62), (6.75, .45, 7.35), (7.5, .70, 7.80), (9, 1.15, 9.04), (37.5, .30, 38.40),
            (38.25, .22, 39.35), (39.75, .14, 41.15), (57, .10, 57.70)]
 # How all but the first of them sound: far and dull behind the lamp, nearer, overhead. Then the storm

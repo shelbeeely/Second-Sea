@@ -217,7 +217,7 @@ struct Breach {
         track.resize(size_t(pictures)*n);freed.assign(n,1e9f);
         vector<Pose> was(n);vector<std::pair<int,int>> pairs;
         vector<float> lately(n,-9);
-        struct Knock {int a;float speed;};vector<Knock> hits;
+        struct Knock {int a,b;V r,q,n,move;float speed;};vector<Knock> hits;
         const vector<Body> placed=bodies;
         for(int k=0;k<pictures;k++){
             for(int i=0;i<n;i++)track[size_t(k)*n+i]={bodies[i].at,bodies[i].turn};
@@ -240,7 +240,7 @@ struct Breach {
                     if(b.rest>.6f)continue;
                     fall(b,t,dt);b.at+=b.move*dt;b.turn=(b.turn+Quat{0,b.spin}*b.turn*(.5f*dt)).unit();
                 }
-                // Two sweeps over all that touches. Nothing is thrown out faster than something can push it.
+                // Two sweeps over all that touches.
                 hits.clear();
                 auto solve=[&](Body& a,Body* o,V r,V q,V n,float deep,V slip){
                     const float ea=ease(a,r,n),eo=o?ease(*o,q,n):0;if(ea+eo<=0)return;
@@ -250,17 +250,18 @@ struct Breach {
                     const V e=side/far;const float fa=ease(a,r,e),fo=o?ease(*o,q,e):0;if(fa+fo<=0)return;
                     const V f=e*(-min(far,.45f*c)/(fa+fo));if(a.loose)push(a,r,f);if(o&&o->loose)push(*o,q,f*-1);
                 };
-                for(int sweep=0;sweep<2;sweep++){
+                for(int sweep=0;sweep<3;sweep++){
                     for(int i=0;i<n;i++){
                         Body& b=bodies[i];if(!b.loose||b.rest>.6f)continue;
                         if(!b.pins.empty())for(V p:b.pins){const V r=b.turn.rotate(p),off=placed[i].out(p)-(b.at+r);const float far=sqrtf(dot(off,off));if(far>1e-4f){const V m=off/far;push(b,r,m*(far/ease(b,r,m)));}}
                         for(V p:b.points){
                             const V r=b.turn.rotate(p),x=b.at+r;const Touch c=around(x,b.r,h);if(c.deep<=(c.what==2&&!b.pins.empty()?.5f:0))continue;    // a hinge has some play
                             const V before=was[i].at+was[i].turn.rotate(p);
-                            if(!sweep){const V v=b.move+cross(b.spin,r)-c.move;hits.push_back({i,-dot(v,c.n)});}
+                            if(!sweep){const V v=b.move+cross(b.spin,r)-c.move;hits.push_back({i,-1,r,{},c.n,c.move,-dot(v,c.n)});}
                             solve(b,nullptr,r,{},c.n,c.deep,x-before-c.move*dt);
                         }
                     }
+                    if(sweep==2)break;                                 // what cannot give way has the last word
                     for(auto [i,j]:pairs){
                         Body &a=bodies[i],&b=bodies[j];if((!a.loose&&!b.loose)||(a.rest>.6f&&b.rest>.6f))continue;
                         // What has only just come out of its place has its neighbours round it.
@@ -272,7 +273,7 @@ struct Breach {
                                 const V r=p.turn.rotate(at),x=p.at+r;const Touch c=within(q,x,p.r);if(c.deep<=0)continue;
                                 const V s=x-q.at,own=q.in(x);
                                 const V slip=x-(p.loose?was[pi].at+was[pi].turn.rotate(at):x)-(q.loose?x-(was[qi].at+was[qi].turn.rotate(own)):V{});
-                                if(!sweep)hits.push_back({pi,-dot(p.move+cross(p.spin,r)-q.move-cross(q.spin,s),c.n)});
+                                if(!sweep)hits.push_back({pi,qi,r,s,c.n,{},-dot(p.move+cross(p.spin,r)-q.move-cross(q.spin,s),c.n)});
                                 if(c.deep>.08f)for(Body* d:{&p,&q})if(d->rest>.6f)d->rest=0;
                                 solve(p,&q,r,s,c.n,min(c.deep,.6f),slip);
                             }
@@ -285,6 +286,15 @@ struct Breach {
                     // However many things press on it, it leaves them no faster than the hull came.
                     const float far=sqrtf(dot(b.move,b.move)),most=max(swam,HARD);if(far>most){b.move=b.move*(most/far);b.at=was[i].at+b.move*dt;}
                     const float fast=dot(b.move,b.move)+sq(b.size)*dot(b.spin,b.spin);b.rest=fast<1.2f?b.rest+dt:0;
+                }
+                // Being pushed out of something is not a throw: of a blow only a little comes back.
+                for(const Knock& c:hits){
+                    Body& p=bodies[c.a];Body* q=c.b<0?nullptr:&bodies[c.b];
+                    V v=p.move+cross(p.spin,c.r)-c.move;if(q)v=v-q->move-cross(q->spin,c.q);
+                    const float much=dot(v,c.n)-.15f*max(0.f,c.speed),all=ease(p,c.r,c.n)+(q?ease(*q,c.q,c.n):0);if(much<=0||all<=0)continue;
+                    const V hit=c.n*(-much/all);
+                    if(p.loose){p.move+=hit*p.inverse;p.spin+=heavy(p,cross(c.r,hit));}
+                    if(q&&q->loose){q->move+=hit*-q->inverse;q->spin+=heavy(*q,cross(c.q,hit*-1));}
                 }
                 for(const Knock& c:hits){                               // what is heard of it
                     const float hard=c.speed*(bodies[c.a].kind==GLASS?.35f:1.f);if(hard<9)continue;
