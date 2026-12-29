@@ -5,7 +5,7 @@ import numpy as np
 from .lighthouse import package
 
 
-def world(b):
+def world(b, *, quarantine=False):
     rows, name, _, compact, _, _ = package(b)
     _, _, label, start, size = max(
         (r for r in rows if name(r[0]) == "Model"), key=lambda r: r[-1]
@@ -56,6 +56,9 @@ def world(b):
         plane = np.frombuffer(node, "<f4", 4)
         error = float(abs(xyz @ plane[:3] - plane[3]).max())
         if not np.isfinite(error) or error > 0.3:
+            if quarantine and np.isfinite(error):
+                print("Omitting off-plane polygon", error)
+                continue
             raise ValueError("BSP plane mismatch")
         errors.append(error)
         ref, flags, origin, axes = surfaces[surface]

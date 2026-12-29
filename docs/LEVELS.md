@@ -27,3 +27,23 @@ Toggle BSP architecture in the first scene to isolate the static props. The seco
 | Medical | 7125 | 184 | 20684 | 0.25 |
 
 These surfaces describe the compiled map. They do not establish a sealed outer hull or a shared origin between maps.
+
+## Continuous world study
+
+Run from the repository root with the three local 142/56 maps. The commands write generated files alongside the inputs. They leave the film and its timing untouched.
+
+```sh
+python -m director.levels local-assets/0-Lighthouse.bsm local-assets/1-Welcome.bsm local-assets/1-Medical.bsm
+python -m director.continuous local-assets
+npm install --no-save --package-lock=false three@0.188.0 esbuild@0.28.2
+npx esbuild director/explore.js --bundle --minify --outfile=local-assets/viewer.js
+python -m director.pack_world local-assets/Second-Sea.glb local-assets/viewer.js
+```
+
+Open Second-Sea.html locally in a WebGL2 browser. Drag to turn, hold the arrows or WASD to fly, use Q/E for height and Shift for speed. Ride starts at the shaft and tracks the recovered centerline with a provisional extension to the landing. The slider scrubs this camera. The location menu moves the camera instantly for inspection. The full scene stays resident. The water ring, lighting and fog are viewer aids. The GLB contains the three districts in one scene. Camera bookmarks and path samples are in scene extras.
+
+The Lighthouse pool aligns with the eastern Welcome pool above the three tunnel sections. Eight WallTechAnimF placements around the two copies of the loading room agree to within 0.0051 model metres after a quarter turn and translation. Scale is provisional. The combined build hides duplicate geometry and the transfer door, removes editor backdrops and clips partitions around the shaft and doorways. The openings are inferred. The individual district GLBs retain their original partitions. Four out-of-tolerance Lighthouse polygons are omitted and reported.
+
+This is a free-camera inspection build. It has no collision controller, animated cabin or moving doors. The shaft and passage checks do not certify a walkable route. Verify exterior gaps, transparency, light volumes, air/water boundaries, floor heights and map overlaps before production integration. The desktop scene can be heavy on phones.
+
+Check the three short passage probes with `python -m director.check_continuous local-assets/Second-Sea.glb`.

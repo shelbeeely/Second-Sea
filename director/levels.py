@@ -10,10 +10,10 @@ from .bsp import world
 import sys
 
 
-def build(path):
+def build(path, frame=None):
     textures = {}
     data_bytes = path.read_bytes()
-    batches = world(data_bytes)
+    batches = world(data_bytes, quarantine=path.stem == "0-Lighthouse")
     actors, meshes, materials = decode(
         data_bytes, textures, {ref for ref, flags in batches}
     )
@@ -103,7 +103,7 @@ def build(path):
         s = n.lower()
         g = (
             4
-            if "skybox" in s
+            if "skybox" in s or s == "batpath"
             else (
                 1
                 if "facade" in s or "building_" in s
@@ -172,6 +172,14 @@ def build(path):
             vertices = []
             uvs = []
             faces = []
+            if frame is not None and not hidden:
+                from .openings import openings
+
+                polys = [
+                    piece for xyz, uv in polys for piece in openings(xyz, uv, frame)
+                ]
+                if not polys:
+                    continue
             for xyz, uv in polys:
                 offset = len(vertices)
                 vertices.extend(xyz)
@@ -196,6 +204,9 @@ def build(path):
             (secondary if hidden else roots).append(len(nodes))
             nodes.append(dict(name=title, mesh=len(models)))
             models.append(dict(name=title, primitives=parts))
+    for node in nodes:
+        if node.get("children") == []:
+            del node["children"]
     d = dict(
         asset=dict(version="2.0"),
         scene=0,
@@ -215,7 +226,7 @@ def build(path):
     print(len(images), "embedded previews")
     j = json.dumps(d, separators=(",", ":"), allow_nan=False).encode()
     j += b" " * (-len(j) % 4)
-    out = path.with_suffix(".glb")
+    out = path.with_suffix(".glb" if frame is None else ".joined.glb")
     out.write_bytes(
         struct.pack("<4sIII4s", b"glTF", 2, 28 + len(j) + len(data), len(j), b"JSON")
         + j
