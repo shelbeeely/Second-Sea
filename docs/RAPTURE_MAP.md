@@ -1,5 +1,7 @@
 # Where Things Are
 
+[One Rapture](ONE_RAPTURE.md) governs every placement on this map. Reference maps and imported levels describe parts of one city. The split-level view, ride and station interiors must agree on their coordinates.
+
 The city of the film follows the owner's map of Rapture and the notes that came with it (REF-14 in the [asset register](ASSET_REGISTER.md)). A second map, of seven districts, came later (REF-20). The six the film had already stand on it in the same order, and the seventh, Point Prometheus, was added. On 2026-12-24 the owner described the city as a whole: its rock, its fire, its size and how close to the surface it comes. It was rebuilt to that. This page says what stands where, and why. The same table is in [src/rapture.h](../src/rapture.h), which places the houses.
 
 ## The rock

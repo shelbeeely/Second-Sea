@@ -9,6 +9,10 @@ This is the live execution checklist. [Creative Direction V2](CREATIVE_DIRECTION
 
 ## 0. What is being worked on now
 
+**[One Rapture](ONE_RAPTURE.md) applies to all work below.** The split-level city, the bathysphere route and the districts entered on foot occupy the same world.
+
+- [ ] Verify the shared production world with matched Wide, Jack and Follow frames, a Free camera check and a continuous trace from the lighthouse through Welcome to Medical. [Evidence required](ONE_RAPTURE.md#evidence-required-for-production). Keep browser evidence distinct.
+
 - [x] [Welcome to Rapture](DELIVERY.md#welcome-to-rapture) is the shared default cue. Verified the 58.122375 s start and 168.122375 s end in score.json. Stereo and surround tests passed. Cross-correlation with the source over four seconds around 1:32 peaked at zero lag in the stereo and Pixel speaker masters.
 - [ ] Confirm the cue in the next Actions movie after muxing.
 
