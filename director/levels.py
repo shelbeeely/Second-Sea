@@ -6,12 +6,18 @@ import numpy as np
 from PIL import Image
 from io import BytesIO
 from .lighthouse import decode, rotation
+from .bsp import world
 import sys
 
 
 def build(path):
     textures = {}
-    actors, meshes, materials = decode(path.read_bytes(), textures)
+    data_bytes = path.read_bytes()
+    batches = world(data_bytes)
+    actors, meshes, materials = decode(
+        data_bytes, textures, {ref for ref, flags in batches}
+    )
+    secondary = [3, 4]
     groups = [
         "Rooms and props",
         "Facade and buildings",
@@ -157,12 +163,45 @@ def build(path):
             )
         )
     print(path, [len(z["children"]) for z in nodes[:5]], len(models))
+    roots = [0, 1, 2]
+    for hidden in (False, True):
+        parts = []
+        for (ref, flags), polys in batches.items():
+            if bool(flags & 1) != hidden:
+                continue
+            vertices = []
+            uvs = []
+            faces = []
+            for xyz, uv in polys:
+                offset = len(vertices)
+                vertices.extend(xyz)
+                uvs.extend(uv)
+                for t in range(1, len(xyz) - 1):
+                    faces.extend((offset, offset + t + 1, offset + t))
+            dim = materials.get(ref, {}).get("sourceSize", [1, 1])
+            attr = dict(
+                POSITION=add((np.asarray(vertices) @ P * 0.01).astype("<f4"), "VEC3"),
+                TEXCOORD_0=add((np.asarray(uvs) / dim).astype("<f4"), "VEC2"),
+            )
+            parts.append(
+                dict(
+                    attributes=attr,
+                    indices=add(np.array(faces, "<u4"), "SCALAR"),
+                    material=material(ref, 0),
+                    extras=dict(sourceMaterial=ref, flags=flags),
+                )
+            )
+        if parts:
+            title = "BSP flagged invisible" if hidden else "BSP architecture"
+            (secondary if hidden else roots).append(len(nodes))
+            nodes.append(dict(name=title, mesh=len(models)))
+            models.append(dict(name=title, primitives=parts))
     d = dict(
         asset=dict(version="2.0"),
         scene=0,
         scenes=[
-            dict(name=path.stem, nodes=[0, 1, 2]),
-            dict(name="Effects and backdrop", nodes=[3, 4]),
+            dict(name=path.stem, nodes=roots),
+            dict(name="Effects and backdrop", nodes=secondary),
         ],
         nodes=nodes,
         materials=mats,

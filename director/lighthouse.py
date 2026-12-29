@@ -124,7 +124,7 @@ def package(b):
 
     return rows, name, props, c, val, imports
 
-def decode(b, textures=None):
+def decode(b, textures=None, extra_refs=()):
     rows, name, props, c, val, imports = package(b)
     def mesh(p, s):
         for off in range(26, min(10000, s - 48)):
@@ -292,7 +292,7 @@ def decode(b, textures=None):
             w //= 2
             h //= 2
 
-    for ref in {m for a in actors for m in a["skins"] + a["modifiers"]} | {
+    for ref in set(extra_refs) | {m for a in actors for m in a["skins"] + a["modifiers"]} | {
         section["material"] for *_, sections in meshes.values() for section in sections
     }:
         if ref:
@@ -316,6 +316,8 @@ def decode(b, textures=None):
                 target = info.get("Diffuse", {}).get("id", ref)
                 mip = texture(target)
                 if mip:
+                    tags = dict(props(rows[target - 1][3] + 8))
+                    info["sourceSize"] = [val(tags[key][0]) for key in ("USize", "VSize")]
                     textures[ref] = mip
                     info["previewSize"] = mip[:2]
     return actors, meshes, materials
