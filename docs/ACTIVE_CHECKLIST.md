@@ -16,6 +16,7 @@ Kept current with every push. `[x]` is done and tested, `[~]` is begun, `[ ]` is
   - [x] `extended`: the whole tower under the bolts, then in to the steps and back out into the wait.
   - [x] `jack`: his own arms, the lamps, his hand on the door. At the end he sees the wreck through the glass of the next tunnel, the same night.
   - [x] `follow`: behind Jack to the door and into the craft, behind the craft down the shaft, outside the ring as it goes in, behind Jack in both tunnels. [check_follow.py](../director/check_follow.py) asserts that the wide view never comes in.
+  - [x] The full suite passes, with the tower of the film; CI now tests with that tower too. The fourth bolt (0:18.7) moved from behind the tower to the open sea beside the steps, and the tests of framing and bolts look where things stand now.
   - [ ] The three films rendered in full, and the owner's word on them in motion.
   - [ ] The owner's choice: SECOND SEA and "Would you kindly" now stand only in the wide film. An end title for the other two?
   - [ ] The imported tower has no "WELCOME TO RAPTURE" and no statues. The gilded doors are the film's own model.
