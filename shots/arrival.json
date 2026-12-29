@@ -19,14 +19,6 @@
         "duration": 71, "gate": 5, "shaft": 6.7, "screen": 23.5,
         "slides": [24.9, 27.7, 34.7, 41.5, 46.5, 50, 54.5, 60]
       },
-      "tagline": {
-        "begins": 68.6,
-        "speed": 1.25,
-        "middle": [1246, 256],
-        "wide": 584,
-        "runs": 72.25,
-        "gone": 72.29
-      },
       "film": {
         "leaves": -44,
         "arrives": 62,

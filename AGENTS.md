@@ -16,11 +16,11 @@ There is **one film with one length: 4,279 frames, 178.29 s, 24 fps.** Three cam
 
 | Frames | Time | What |
 |---|---|---|
-| 0–107 | 0:00 | The burning wreck in the storm, the lighthouse behind it |
+| 0–107 | 0:00 | The burning wreck in the storm, the lighthouse behind it. SECOND SEA rises out of the swell at once, and "Would you kindly" is written under it. The same in all three films |
 | 108–251 | 0:04.5 | Jack above the city, then a direct cut to the wide storm |
 | 252–503 | 0:10.5 | Three lightning strikes over the lighthouse. Jack swims to it, climbs the steps and stands at the door |
 | 504–2207 | 0:21 | 71 seconds: the wait at the lighthouse, or the cabin and the shaft with those who go along |
-| 2208–3942 | 1:32 | The ride. SECOND SEA rises near the end, in the wide view only. "Would you kindly" is written under it once it is all out of the water |
+| 2208–3942 | 1:32 | The ride. |
 | 3943–4278 | 2:44 | The lift to the Welcome Center. The tail of DF-0301 strikes the glass tunnel beside it (2:50.6), then lies against the rocks by Adonis: years later in the wide view, the same night for Jack. Black |
 
 A movie of 63 or 143 seconds, or one that opens on the lighthouse, is an old render. Do not judge the film by it.
@@ -42,6 +42,7 @@ A movie of 63 or 143 seconds, or one that opens on the lighthouse, is an old ren
 - The squid is a whole giant squid that swirls away. It does not pop in or out.
 - The bathysphere and its light point where it is going. Whatever swims, swims in real time.
 - The slides of the projector are the owner's: the private stills where they are at hand, the skyline graphics where not. Do not draw others.
+- The title rises almost immediately (2026-12-28): in the first shot, in all three films, and nowhere else.
 - The tagline is the owner's own animation, `shots/tagline.gif`. It starts when the sign is out of the water and still, and is itself clear of the waves.
 - No GPU for now. Fast renders by default. `tv*`, `pixel*`, `archive` and `all` only when the owner asks for them.
 
@@ -62,7 +63,7 @@ A movie of 63 or 143 seconds, or one that opens on the lighthouse, is an old ren
 | Whales, city, lighthouse, title, tagline | `src/cetacean.h`, `src/rapture.h` and `src/sights.h`, `src/model.h`, `src/title.h`, `src/tagline.h` |
 | Flight DF-0301: tail, fall, tunnel, resting place; its fires by the lighthouse; the opening | `src/flight.h`, `src/wreck.h`, `src/crash.h`; times and views under `production.ride.flight` in `shots/arrival.json` |
 | Jack's swim and the steps, one path for three cameras; the wide lens for it is in `src/cut.h` | `src/swim.h` |
-| Ride: keys, the film's own route, squid, tagline | `shots/arrival.json`, under `production.ride` |
+| Ride: keys, the film's own route, squid | `shots/arrival.json`, under `production.ride` |
 | The passenger's cabin, shaft, projector and landing; the shaft from behind the craft (`Boarding::follow`) | `director/cabin.hpp`, `boarding.hpp`, `ascent.hpp` |
 | Camera and craft of the ride | `director/main.cpp`, `director/production.hpp`. The lens that follows: `production.ride.follow` in `shots/arrival.json` |
 | Sound | `score.py` |

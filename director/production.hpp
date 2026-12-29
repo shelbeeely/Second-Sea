@@ -4,7 +4,6 @@
 #include "facades.hpp"
 #include "entrance.hpp"
 #include "district.hpp"
-#include "tagline.h"
 #include "cabin.hpp"
 #include "flight.h"
 
@@ -580,13 +579,6 @@ struct Production {
         }
         crop.apply(plate);
         // Not before the whole sign is out of the water and hangs still. They go with the cut into the lift.
-        if (filmRide() && !chase() && ride.contains("tagline")) {
-            const auto &line = ride.at("tagline");
-            const float t = req.value("time", 0.f);
-            static const ::Tagline words("shots/tagline.bin");
-            plate.tagline(words, (t - line.at("begins").get<float>()) * line.at("speed").get<float>(), ss(line.at("gone"), line.at("runs"), t),
-                          {line.at("middle")[0].get<float>(), line.at("middle")[1].get<float>()}, line.at("wide"));
-        }
         plate.print(frame.image.data());
         if (riding() && !vehicle && !observer && req.value("port", ride.value("port", false)))
             Room::window(frame.image, frame.w, frame.h, req.value("time", 0.f), shutter, ride.value("lock", 1e9f));

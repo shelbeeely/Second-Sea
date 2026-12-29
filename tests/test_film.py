@@ -119,16 +119,28 @@ class Edit(unittest.TestCase):
         self.assertGreater(city[..., 1].mean(), 1.2*city[..., 2].mean())
         self.assertGreater(city[..., 1].mean(), 1.5*city[..., 0].mean())
 
-    def test_title_is_revealed_and_held(self):
-        # Brass in the sky; nothing else in the box is warm.
-        # The lamp crosses the letters at 1152-1158, so the hold is measured after it.
-        ids = [1084, 1164, 1184]
-        frames = render_raw(ids, 3).astype(float)
-        box = frames[:, 4:39, 190:446]
-        ink = ((box[..., 0] > 95) & (box[..., 0] > box[..., 2]+15)).mean(axis=(1, 2))
-        self.assertLess(ink[0], .01)
-        self.assertGreater(ink[1], .15)
-        self.assertAlmostEqual(ink[1], ink[2], delta=.03)
+    def test_title_rises_at_once(self):
+        # All three films open on it. Brass against the storm, and then the owner's red words under it.
+        for pov in ("wide", "jack", "follow"):
+            sky, *held = render_raw([8, 72, 104], 3, pov=pov).astype(float)
+            brass = lambda f: ((f[20:49, 146:310, 0] > 95) & (f[20:49, 146:310, 0] > f[20:49, 146:310, 2]+15)).mean()
+            words = lambda f: ((f[50:80, 176:276, 0] > 85) & (f[50:80, 176:276, 1] < 60)).mean()
+            self.assertLess(brass(sky), .01)
+            self.assertGreater(brass(held[0]), .15)
+            self.assertAlmostEqual(brass(held[0]), brass(held[1]), delta=.06)
+            self.assertLess(words(sky), .01)
+            self.assertGreater(words(held[1]), .06)
+
+    def test_title_is_heard_when_it_is_seen(self):
+        text = Path("src/title.h").read_text()
+        value = lambda name: float(re.search(rf"\b{name}=([\d.]+)f", text)[1])
+        self.assertEqual((value("STILL"), value("BRUSH")), (score.STILL, score.BRUSH))
+        self.assertAlmostEqual(score.film_time(value("OPENS")+score.RISE), 0, places=4)
+        events = json.loads((film.BUILD/"score.json").read_text())
+        first = lambda name: min(e["start"] for e in events if e["source"] == name)
+        self.assertAlmostEqual(first("Tagline"), value("STILL")-value("OPENS")+.1/score.BRUSH, delta=.1)
+        self.assertLess(first("Water off the sign"), .5)
+        self.assertLess(max(e["start"] for e in events if e["source"] in ("Tagline", "Sign hauled up", "Sign dripping", "Title bell")), 4.5)
 
     def test_the_way_down(self):
         # The city seen below the swimmer is there when the lens sinks
@@ -164,7 +176,7 @@ class Edit(unittest.TestCase):
         opens = 21+json.loads(Path("shots/arrival.json").read_text())["production"]["ride"]["boarding"]["gate"]
         self.assertAlmostEqual(first("Hydraulics"), opens, delta=.1)
         for name, at, by in (("Low strings count", 40.5, .1), ("Depth plate", 42.75, .05), ("Crabs", 45.4, .2), ("Arm on the window", score.aboard(json.loads(Path("shots/arrival.json").read_text())["production"]["ride"]["film"]["squid"]), .1),
-                             ("Neon", 47.9, .1), ("Violins", 52.5, .1), ("Arches", 55.5, .05), ("Station", score.aboard(63.2), .1), ("Tagline", score.aboard(68.6), .15)):
+                             ("Neon", 47.9, .1), ("Violins", 52.5, .1), ("Arches", 55.5, .05), ("Station", score.aboard(63.2), .1)):
             self.assertAlmostEqual(first(name), score.film_time(at), delta=by, msg=name)
         self.assertEqual(sum(e["source"] == "Depth plate" for e in events), 2)
         self.assertFalse([e for e in events if "rail" in e["source"].lower()])           # it runs free

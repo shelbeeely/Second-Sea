@@ -1,5 +1,5 @@
 #include "abyss.h"
-#include "title.h"
+#include "pipeline.h"
 #include <cassert>
 #include <cmath>
 // The owner's sign: how it is cast, how it is hauled up and where it hangs.
@@ -41,34 +41,33 @@ static void copies(){
     }
     const Sign::Level& last=s.relief.back();assert(last.h==1);
 }
+// The film opens with the sign still under water. It breaks the surface within the first
+// second, S first, and rests before the words are begun. They are done half a second before the cut.
 static void haul(){
-    typedef Hoist G;
-    // It breaks the surface after the last farewell note, S first, is clear of
-    // the water before the title chord, and then only breathes. It is never let go.
+    typedef Hoist G;const float CUT=G::OPENS+108/float(FPS);
     const float first=G::clears(76,-520),last=G::clears(76,500);
-    assert(first>40.1f&&first<last&&last<40.6f);
-    for(float x:{-520.f,500.f})assert(fabsf(G::clears(-69,x)-41.f)<.12f);
+    assert(first>G::OPENS+.1f&&first<last&&last<G::OPENS+1);
+    for(float x:{-520.f,500.f})assert(fabsf(G::clears(-69,x)-41.f)<.15f);
     // The water holds it back, then lets go. It swings past its rest and settles.
     assert(G::speed(40.36f)<.6f*G::speed(39.6f)&&G::speed(40.95f)>2*G::speed(40.45f));
-    float top=0;for(int f=int(G::FROM*FPS);f<1008;f++)top=max(top,G::lift(f/float(FPS)));
-    assert(top>G::lift(42.02f)+4&&top<G::lift(42.02f)+12);
-    for(int f=int(G::FROM*FPS)+1;f<1044;f++)for(float x:{-560.f,0.f,560.f}){
-        const float t=f/float(FPS),step=G::rise(x,t)-G::rise(x,t-1.f/FPS);
-        assert(step<21&&step>-2.5f);
-        if(t>42.4f)assert(fabsf(G::rise(x,t)-G::lift(42.02f))<4&&fabsf(step)<.4f);
+    const float rest=G::lift(G::STILL);float top=0;
+    for(float t=G::OPENS;t<CUT;t+=1.f/FPS)top=max(top,G::lift(t));
+    assert(top>rest+3&&top<rest+12);
+    for(float t=G::OPENS+1.f/FPS;t<CUT;t+=1.f/FPS)for(float x:{-560.f,0.f,560.f}){
+        const float step=G::rise(x,t)-G::rise(x,t-1.f/FPS);
+        assert(step<46&&step>-2.5f);
+        if(t>G::STILL+.4f)assert(fabsf(G::rise(x,t)-rest)<4&&fabsf(step)<.4f);
     }
-    // And it stays up for as long as there is anything to be seen of it.
-    for(int f=1008;f<COUNT-RIDE*FPS;f++)for(float x:{-560.f,0.f,560.f}){const float y=G::rise(x,f/float(FPS));assert(fabsf(y-G::lift(42.02f))<14&&y-80>2);}
+    assert(G::STILL+2.46f/G::BRUSH<CUT-.5f);
 }
 static void hang(){
     typedef Hoist G;const Sign& s=sign();
-    const float left=G::X+s.glyph[0].lo.x*G::K,right=G::X+s.glyph[8].hi.x*G::K,gap=G::X+(s.glyph[5].hi.x+s.glyph[6].lo.x)*.5f*G::K;
-    for(int f=1008;f<=1043;f++){                      // on the clock that leaves the ride out
-        const Cut c(f+RIDE*FPS);const float y=G::lift(f/float(FPS)),top=c.horizon+(G::EYE-y-80)*G::K,foot=c.horizon+(G::EYE-y+74)*G::K;
-        assert(top>14&&foot<c.horizon-110&&foot<c.line-170);        // high in the sky, with room for the words between it and the sea
-        assert(left>c.lamp.x+100*c.size+40&&right<WIDTH-96);       // clear of the tower and inside the safe area
-        assert(fabsf(c.sun.x-gap)<16&&c.sun.y>top&&c.sun.y<foot);  // the sun shines through the space between the words
-    }
+    const float level=Crash::LEVEL+11200/G::AWAY,at=level-G::lift(G::STILL)*G::K;
+    const float left=G::X+s.glyph[0].lo.x*G::K,right=G::X+s.glyph[8].hi.x*G::K;
+    const float top=at-80*G::K,foot=at+74*G::K,high=G::WIDE*216/664;
+    printf("The sign hangs at %.0f to %.0f, the words from %.0f to %.0f.\n",top,foot,G::WORDS-high/2,G::WORDS+high/2);
+    assert(top>14+10&&left>540&&right<1335-90);                 // under the edge, between the tail and the tower
+    assert(G::WORDS-high/2>foot-30&&G::WORDS+high/2<Crash::LEVEL-200);      // the words below it, high over the sea
 }
 int main(){
     cast();copies();haul();hang();

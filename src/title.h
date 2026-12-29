@@ -1,24 +1,28 @@
 #pragma once
 #include "sign.h"
-// The owner's sign, hauled out of the second sea in the farewell. It stays up: the
-// film ends on it, and on what it hangs over.
+#include "tagline.h"
+// The owner's sign, hauled out of the sea in the first seconds, between the tail and the lighthouse.
+// All three films open on it. As soon as it is still the owner's words are painted under it.
 // Heights here are in the sign's units, measured from the water.
 struct Hoist {
-    static constexpr float K=.92f,EYE=46,FAR=1350,X=1246;           // pixels to a unit, lens above the water, distance, centre
-    static constexpr float FROM=38.5f,FALL=420;                     // first seen, on the clock that leaves the ride out; gravity, as on the owner's page
+    static constexpr float K=.60f,EYE=46,FAR=1120/K,X=905;         // pixels to a unit, lens above the water, distance, centre
+    static constexpr float FROM=38.5f,FALL=420;                     // it leaves the sea floor; gravity, as on the owner's page
+    static constexpr float OPENS=39.9f,STILL=42.3f,AWAY=300;         // the sign's clock as the film opens, when it rests, and how far off it hangs, in decimetres
+    static constexpr float BRUSH=1.6f;                              // how much faster than in shots/tagline.gif the words are painted
+    static constexpr float WORDS=258,WIDE=430;                      // their middle and their width on the plate
     static constexpr float DEEP=-335;
     float t;
     // The haul, as speeds at given moments. It drags as the letters meet the
     // surface, surges when the water lets go, overshoots and takes its own weight. It goes
     // so high that the words under it are clear of the water too.
-    static constexpr float haul[][2]={{38.5f,0},{39.2f,190},{40.f,178},{40.34f,98},{40.56f,112},{40.80f,345},{41.04f,490},{41.42f,232},{41.62f,0},{41.80f,-36},{42.02f,0}};
+    static constexpr float haul[][2]={{38.5f,0},{39.2f,190},{40.f,178},{40.34f,98},{40.56f,112},{40.80f,420},{41.04f,900},{41.42f,1060},{41.75f,420},{41.95f,0},{42.10f,-36},{STILL,0}};
     static float lift(float t){
         float y=DEEP;
         for(size_t i=1;i<std::size(haul);i++){
             const float a=haul[i-1][0],b=haul[i][0],f=clamp((t-a)/(b-a));
             y+=(b-a)*f*(haul[i-1][1]+.5f*f*(haul[i][1]-haul[i-1][1]));
         }
-        return y+1.5f*ss(42.02f,42.9f,t)*sinf(2.1f*(t-42.02f));     // then it only breathes with the swell
+        return y+1.5f*ss(STILL,STILL+.9f,t)*sinf(2.1f*(t-STILL));     // then it only breathes with the swell
     }
     static float speed(float t){return (lift(t+.01f)-lift(t-.01f))*50;}
     // It hangs from two points and comes up a little crooked, S first.
@@ -62,11 +66,11 @@ struct Hoist {
     }
 };
 
-void Plate::hoist(){
-    if(c.shot!=6||c.late<Hoist::FROM)return;
+// `shore` is the row at which the sea stands before the sign, for each column. `level` is still water there.
+void Plate::hoist(float t,float level,const vector<float>& shore,V fire){
     typedef Hoist G;
-    constexpr float SK=G::K,SX=G::X;const float HY=c.horizon;
-    const Sign& S=sign();const G rig(c.late);const float t=c.late,level=HY+G::EYE*SK,k=SK*s;
+    constexpr float SK=G::K,SX=G::X;const float HY=level-G::EYE*SK;
+    const Sign& S=sign();const G rig(t);const float k=SK*s;
     const float lod=max(log2f(3/k)-.35f,0.f),height=G::lift(t);
     const int x0=max(0,int((SX-660*SK)*s)),x1=min(w,int((SX+660*SK)*s)+1);
     auto place=[&](float x,float y){return P{SX+x*SK,HY+(G::EYE-y)*SK};};
@@ -74,8 +78,8 @@ void Plate::hoist(){
     auto metal=[&](float x,float y){return abs(y)>99||abs(x)>599?40.f:Sign::tap(S.relief[2],(x-Sign::X0)/Sign::BW,(y-Sign::Y0)/Sign::BH)[0];};
     vector<float> edge(w),chop(w);
     for(int i=0;i<w;i++){
-        const float x=(i+.5f)*px;edge[i]=lap(x);
-        chop[i]=2.2f*field.f(x*1.1f+t*21,t*13)+1.2f*sinf(x*.021f+t*2.3f)+.9f*sinf(x*.047f-t*3.1f);
+        const float x=(i+.5f)*px;edge[i]=HEIGHT+99;                       // the lens stays dry
+        chop[i]=(level-shore[i])/SK+2.2f*field.f(x*1.1f+t*21,t*13)+1.2f*sinf(x*.021f+t*2.3f)+.9f*sinf(x*.047f-t*3.1f);
     }
     // ---- the sea heaps up over the word before it breaks
     const float heap=ss(39.82f,40.28f,t)*ss(40.62f,40.34f,t);
@@ -83,7 +87,7 @@ void Plate::hoist(){
         const vector<V> was=img;
         for(int i=x0;i<x1;i++){
             const float x=(i+.5f)*px,X=(x-SX)/SK;
-            const float up=heap*ss(640,470,abs(X))*(8.5f+3.5f*field.f(x*.8f+t*14,31)+2.f*field.f(x*2.7f-t*25,7));
+            const float level=shore[i],up=heap*ss(640,470,abs(X))*(8.5f+3.5f*field.f(x*.8f+t*14,31)+2.f*field.f(x*2.7f-t*25,7));
             for(int j=max(0,int((level-20)*s));j<min(h,int((level+12)*s));j++){
                 const float y=(j+.5f)*px,top=level-up;if(y<top-1||y>level+12)continue;
                 // The heap is the water in front of it, tipped toward the lens and darker.
@@ -98,7 +102,7 @@ void Plate::hoist(){
     // warm source, low until its beam comes round.
     const float over=HY-c.sun.y;
     const Sign::Light night=G::night(c,V{(c.sun.x-960)/c.lens,(c.horizon-c.sun.y)/c.lens,-1},{(c.sun.x-SX)/SK,G::EYE+over/SK-height},height);
-    auto lit=[&](float x){return G::lit(night,c.power,x,t);};
+    auto lit=[&](float x){Sign::Light L=G::lit(night,c.power,x,t);L.under+=fire;L.fill+=fire*.25f;return L;};
     auto film=[&](P p){return rig.film(p);};
     auto ripple=[&](V p){
         return expf(-max(0.f,p.y+height)/60)*(.25f+2.2f*net({p.x*.012f+t*.05f,(p.y*.55f+p.z)*.015f-t*.07f}));
@@ -109,7 +113,7 @@ void Plate::hoist(){
     box(SX-600*SK*SWELL,0,SX+600*SK*SWELL,HEIGHT,[&](V& back,float cx,float cy){
         const int i=std::clamp(int(cx*s),0,w-1),j=std::clamp(int(cy*s),0,h-1);
         const bool wet=cy>edge[i];
-        if(!wet&&cy>level+8)return;
+        if(!wet&&cy>shore[i]+8)return;
         const Sign::Light A=lit((cx-SX)/SK);
         V sum;float got=0;
         for(int q=0;q<spp;q++){
@@ -149,9 +153,9 @@ void Plate::hoist(){
         vector<V> up(img.size()),on(img.size());
         for(size_t i=0;i<up.size();i++)if(int(i/w)<level*s){up[i]=ink[i];on[i]={mask[i],0,0};}
         Pyramid tint,held;tint.build(up,w,h,s,6);held.build(on,w,h,s,6);
-        const float rest=clamp((height-69)*SK*.8f,0,40);
-        for(int i=x0;i<x1;i++)for(int j=max(0,int((level-2)*s));j<min(h,int(edge[i]*s)+1);j++){
-            const float x=(i+.5f)*px,y=(j+.5f)*px,down=y-level-chop[i]*.5f;if(down<0)continue;
+        const float rest=max(0.f,(height-69)*SK*.8f);
+        for(int i=x0;i<x1;i++)for(int j=max(0,int((shore[i]-2)*s));j<min(h,int((shore[i]+190)*s));j++){
+            const float x=(i+.5f)*px,y=(j+.5f)*px,down=y-shore[i];if(down<0)continue;
             const float wave=field.f(x*.55f+t*17,y*13+t*6),fine=field.f(x*1.5f-t*29,y*37-t*11);
             V sum;float a=0;
             for(int q=0;q<3;q++){
@@ -168,17 +172,6 @@ void Plate::hoist(){
     const V dusk=air.at(960,c.horizon-30,120);
     for(size_t i=0;i<img.size();i++)if(mask[i]>0){
         const bool sky=int(i/w)<=int(edge[i%w]*s);img[i]=img[i]*(1-mask[i])+(sky?mix(ink[i],dusk*mask[i],.06f):ink[i]);
-    }
-    // ---- silt from the sea floor streams off it on the way up
-    const float silt=ss(38.7f,39.3f,t)*ss(41.0f,40.2f,t);
-    if(silt>0)for(int i=x0;i<x1;i++){
-        const float x=(i+.5f)*px,X=(x-SX)/SK/1.03f,foot=edge[i]+(74-G::rise(X,t))*SK*SWELL;
-        float body=0;for(int q=-3;q<=3;q++)body+=ss(12,-4,min(metal(X+q*9,-66),metal(X+q*9,40)))*(4-abs(q))/16;
-        for(int j=max(0,int(max(edge[i]+4,foot-150)*s));j<min(h,int((foot+190)*s));j++){
-            const float y=(j+.5f)*px,trail=y-foot+90,n=field.f(x*.9f+9*field.f(y*.4f,t*3),y*.42f-height*.16f)+.55f*field.f(x*2.6f,y*1.1f-height*.42f+50);
-            const float a=silt*body*ss(-60,40,trail)*expf(-max(0.f,trail-40)/85)*ss(-.25f,.85f,n);
-            V& p=pix(i,j);p=mix(p,V{.020f,.075f,.052f}*(.5f+.8f*c.city)+p*.35f,a*.62f);
-        }
     }
     // Lens stars where polished brass faces the lamp, as on the original.
     static constexpr float star[][4]={{-512,-5.5f,1.3f,1},{14,15.2f,1.7f,1},{96,-11.2f,2.1f,.8f},{451,14,1.1f,1},{499,4.6f,2.4f,.6f}};
@@ -213,7 +206,7 @@ void Plate::hoist(){
         line({o.x-r,o.y},{o.x+r,o.y},.95f*size,sky*1.9f+V{.10f,.14f,.16f}*((1-c.cover)*bell((o.x-c.sun.x)/200)),.40f*fade,false,1);
         line({o.x-r*.7f,o.y+1.5f*size},{o.x+r*.7f,o.y+1.5f*size},.9f*size,sky*.35f,.30f*fade,false,1);
     };
-    const float sea=1;
+    const float sea=1+(level-shore[std::clamp(int(SX*s),0,w-1)])/SK;
     // One drop: let go at e from (x,y) with a given volume. Returns where it is now.
     auto fall=[&](const Sign::Lip& lip,float e,float vol,float h1,float h2,bool& air,P& at,float& full,float& half){
         const float age=t-e,v0=-7-6*h2+.35f*max(0.f,G::speed(e));full=.80f*cbrtf(vol);air=false;
@@ -273,10 +266,10 @@ void Plate::hoist(){
         }
         const V froth=air.at(960,level*.6f,500)*1.25f+V{.17f,.20f,.20f};const float spread=ss(40.3f,41.9f,t);
         for(int i=x0;i<x1;i++){
-            const float a=wake[i]*churn;if(a<.01f)continue;
+            const float a=wake[i]*churn,level=shore[i];if(a<.01f)continue;
             const float x=(i+.5f)*px;
             for(int j=max(0,int((level-18)*s));j<min(h,int(min(level+26,edge[i]+1)*s));j++){
-                const float y=(j+.5f)*px,d=y-(level-chop[i]*SK);
+                const float y=(j+.5f)*px,d=y-level;
                 const float curl=field.f(x*2.3f+t*19,y*9-t*15)+.8f*field.f(x*6.7f-t*27,y*25+t*9);
                 const float tear=field.f(x*.75f+t*10+60*field.f(y*.5f,3),y*19+t*2)+.7f*field.f(x*2.9f-t*6,y*41)+.45f*field.f(x*8.1f+t*4,y*67);
                 const float close=d<0?expf(d/(1.4f+4.5f*max(0.f,.5f+curl)*a)):expf(-d/3.4f),far=d<0?0:expf(-d/(5+15*spread));
@@ -291,7 +284,7 @@ void Plate::hoist(){
             const float X=r(-560,560),e=mix(40.22f,41.3f,sqrtf(r())),a=t-e,vy=r(40,175)*(.45f+.55f*r()),vx=r(-30,30),z=r(),y=-G::rise(X,e);
             if(a<=0||metal(X,y)>4)continue;
             const float up=vy*a-.5f*G::FALL*a*a;if(up<0)continue;
-            const P q=place(X+vx*a,up);const float vv=abs(vy-G::FALL*a)*.008f;
+            const P q=place(X+vx*a,up+sea);const float vv=abs(vy-G::FALL*a)*.008f;
             bead({q.x,q.y-vv-.4f},{q.x,q.y+vv+.4f},.35f+.95f*z*z*z,.9f,0);
         }
         const float breath=ss(40.25f,40.8f,t)*ss(42.6f,41.3f,t);

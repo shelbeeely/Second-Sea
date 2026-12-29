@@ -36,7 +36,7 @@ void attitude(){
 // The mother comes in from the left and goes on among the towers until the haze has her.
 // The calf never swims through a word.
 void tableau(){
-    const int title=int((Hoist::FROM+RIDE)*FPS),end=1044+RIDE*FPS;
+    const int end=1044+RIDE*FPS;
     for(int f=990;f<end;f++){
         Cut cut(f);
         assert(cut.line>cut.horizon+30&&cut.line<470);
@@ -55,7 +55,9 @@ void tableau(){
         }
         assert(c.whales[0].nose.x>was.whales[0].nose.x);
     }
-    for(int f=title;f<end;f++)assert(Cut(f).fade()==1);
+    // It is light before the sign is out of the water, and stays so.
+    assert(Hoist::clears(-69)>Hoist::OPENS+.6f);
+    for(int f=onClock(15);f<=onClock(107);f++)assert(Cut(f).fade()==1);
     // The calf comes out from behind the mountain and goes on eastward, high among the towers:
     // under the water line, and over the names and the great bell.
     for(int f=1140;f<end;f++){

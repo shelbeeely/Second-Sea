@@ -5,6 +5,7 @@
 #include "bolt.h"
 #include "reach.h"
 #include "swimmer.h"
+#include "title.h"
 
 // The first two clock pieces share a cut at 4.5 s. Camera space is in
 // decimetres, looking down -Z. Rotate that ray into the city below Jack.
@@ -273,6 +274,26 @@ struct Storm {
     // The sea at a place given from the lens, as high as it looks from there.
     float height(float x,float z,float foot)const{const V w=night.cam.eye+night.cam.right*x-night.cam.fwd*z;return night.ocean.height({w.x,w.z},foot)-ride;}
 };
+// SECOND SEA comes up out of the same swell, behind Jack and the tail and before the fires.
+inline void title(Plate& p,const Storm& storm,const vector<unsigned char>& front,float bob,float t){
+    typedef Hoist G;const vector<V> was=p.img;
+    const auto row=[&](float x){                          // where the sea stands at that distance
+        return LEVEL+bob-1120*(storm.height((x-960)/1120*G::AWAY,-G::AWAY,8)-10)/G::AWAY;
+    };
+    vector<float> line(p.w);for(int i=0;i<p.w;i++)line[i]=row((i+.5f)*p.px);
+    p.air.build(p.img,p.w,p.h,p.s,8);
+    const Cut kept=p.c;
+    p.c.sun=storm.night.c.sun;p.c.cover=.75f;p.c.city=0;p.c.horizon=LEVEL+bob;p.c.lens=1120;p.c.lamp=storm.night.c.lamp;
+    p.hoist(G::OPENS+t,LEVEL+bob+11200/G::AWAY,line,         // it hangs over still water, however the swell runs under it
+            V{.30f,.105f,.022f}*(.9f+.2f*field.n(t*7,3)));
+    p.c=kept;
+    for(size_t i=0;i<was.size();i++)if(front[i])p.img[i]=was[i];
+}
+// The owner's words, painted on the glass of the lens once the sign is out of the water and still.
+inline void words(Plate& p,float bob,float t){
+    typedef Hoist G;static const Tagline line("shots/tagline.bin");
+    p.tagline(line,(G::OPENS+t-G::STILL)*G::BRUSH,1,{G::X,G::WORDS+bob},G::WIDE);
+}
 inline void draw(Plate& p,bool below,float t){
     Mesh m;
     const float bob=below?0:7*sinf(2.2f*t)+3*sinf(4.7f*t);
@@ -312,6 +333,7 @@ inline void draw(Plate& p,bool below,float t){
         }
     }
     m.build();
+    vector<unsigned char> front(below?0:p.img.size());    // what stands before the sign
     p.box(0,0,WIDTH,HEIGHT,[&](V& out,float x,float y){
         float u=(x-960)/1120,v=((below?394:LEVEL)+bob-y)/1120;
         V d=norm({u,v,-1}),o={0,below?0.f:10.f,0};
@@ -345,6 +367,7 @@ inline void draw(Plate& p,bool below,float t){
                 if(o.y+d.y*h.t<waterline+.32f*wave)solid=false;
             }else if(solid&&storm->night.drowned(25-h.t*d.z,x,y))solid=false;
             if(hidden){smoke=0;heat=0;}
+            if((solid&&-h.t*d.z<Hoist::AWAY)||storm->night.drowned(Hoist::AWAY,x,y))front[size_t(clamp(y*p.s+(p.oy?p.oy*p.s:0),0,p.h-1))*p.w+size_t(clamp(x*p.s,0,p.w-1))]=1;
             const float clear=1-ss(.13f,.24f,u)*ss(.62f,.54f,u);heat*=clear;smoke*=.35f+.65f*clear;            // none before the tower
             const float lick=solid?heat*ss(.17f,.03f,height+.05f*f)*ss(-.1f,.35f,curl+eddy):0;                 // it burns round the foot of the tail, on both sides
             smoke*=.62f+.38f*ss(.30f,.05f,height);
@@ -385,6 +408,7 @@ inline void draw(Plate& p,bool below,float t){
         }
         out=col;
     });
+    if(!below)title(p,*storm,front,bob,t);
     if(!below){
         // Short-lived sparks rise with the hot cores and drift downwind.
         RNG r{412};
@@ -428,6 +452,7 @@ inline void draw(Plate& p,bool below,float t){
             c=c*mix(V{1,1,1},V{.58f,1.16f,1.21f},cold);
         });
         p.driven(t,storm->flash,storm->night.c.lamp,HEIGHT);
+        words(p,bob,t);
     }
     if(below){
         // Scatter bright distant windows into their surroundings before adding bubbles.

@@ -19,7 +19,6 @@ void Plate::split(const Scene* directed,float recoveryTime){
     auto pass=[&](bool near){if(!animalHit)for(int k=int(c.whales.size())-1;k>=0;k--)if((c.whales[k].among>0)==near)whale(c.whales[k]);};
     pass(false);drowned();pass(true);
     shoal({1500-18*(c.ride-36),c.line+330},74,90,81,V{.03f,.20f,.13f},-1);
-    hoist();
     if(recoveryTime>=0)recovery(*this,recoveryTime);
     snow(800,.75f);meniscus();
     if(c.line>=HEIGHT){rain();driven(c.now,min(1.f,squall),c.lamp,HEIGHT);}

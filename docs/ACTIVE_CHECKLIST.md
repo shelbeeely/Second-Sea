@@ -14,6 +14,9 @@ This is the live execution checklist. [Creative Direction V2](CREATIVE_DIRECTION
 
 Kept current with every push. `[x]` is done and tested, `[~]` is begun, `[ ]` is not begun. The work goes on in a cloud session, so every change is pushed at once, to the working branch first.
 
+- [~] **The title rises almost immediately** ("The title should raise almost immediately", 2026-12-28). It left the end of the ride for the first shot, so every film has it: out of the water from 0:00.5, still at 0:02.4, the words done at 0:03.9.
+  - [x] It hangs between the tail and the tower, behind Jack and the swell. Its sounds moved with it.
+  - [ ] The owner's word on it in motion.
 - [~] **One point of view in each film, and the swim to the lighthouse in all three** ("I want the swim to the lighthouse and jack underwater in all. They all need a single pov", 2026-12-28). Looked at in stills over the whole length of every new stretch and measured for jumps at 256 pixels: only bolts, cuts and the failing lamps of the tunnel stand out.
   - [x] One path in [swim.h](../src/swim.h): three bolts, the swim, the western flight of steps, the door. Pace, water line and end are checked in [blocking.cpp](../tests/blocking.cpp).
   - [x] `extended`: the whole tower under the bolts, then in to the steps and back out into the wait.
@@ -21,7 +24,7 @@ Kept current with every push. `[x]` is done and tested, `[~]` is begun, `[ ]` is
   - [x] `follow`: behind Jack to the door and into the craft, behind the craft down the shaft, outside the ring as it goes in, behind Jack in both tunnels. [check_follow.py](../director/check_follow.py) asserts that the wide view never comes in.
   - [x] The full suite passes, with the tower of the film; CI now tests with that tower too. The fourth bolt (0:18.7) moved from behind the tower to the open sea beside the steps, and the tests of framing and bolts look where things stand now.
   - [ ] The three films rendered in full, and the owner's word on them in motion.
-  - [ ] The owner's choice: SECOND SEA and "Would you kindly" now stand only in the wide film. An end title for the other two?
+  - [x] The title stood only in the wide film. It now opens all three, see below.
   - [ ] The imported tower has no "WELCOME TO RAPTURE" and no statues. The gilded doors are the film's own model.
 - [x] The render run of `8301cfd` on `main` failed because [check_delivery.py](../director/check_delivery.py) still counted 12 sample stills after a 13th, frame 155, had been added.
 

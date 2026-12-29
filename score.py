@@ -29,6 +29,8 @@ RIDE = 21                        # seconds of the bathysphere's way down, as in 
 # of the clock, from 40.5 to 64.5, and 72 in the film, at the uneven pace of shots/arrival.json: `ride` reads it from there.
 WAIT, HOLD, BRAKE = 66.5, 200, 1.25
 LIFT = 14
+STILL, BRUSH = 42.3, 1.6                                   # the sign has come to rest; how fast the words are painted: src/title.h
+RISE = 10.5 - 39.9
 EDIT = [(10.5, 4.5), (22.5, 6), (6, 4.5), (30, 10.5), (HOLD, WAIT)]
 
 
@@ -586,7 +588,7 @@ def render(cache, output, welcome=None):
     for i in range(30):
         glass(55.4 + 3.4 * rng.random(), int(rng.choice(glow[[0, 1, 2, 3, 4, 6, 7, 8]])), .006 * (.4 + rng.random()), rng.uniform(-.9, .9))
     for i, key in enumerate((74, 81, 88)):
-        glass(42 + RIDE + .012 * i, key, .021 - .005 * i, -.3 + .3 * i, "Title bell", .7)
+        glass(42.1 + RISE + .012 * i, key, .021 - .005 * i, -.3 + .3 * i, "Title bell", .7)
 
     if welcome:
         # Gameplay 270.300 is city zero. The album recording starts at 236.422375.
@@ -746,9 +748,8 @@ def render(cache, output, welcome=None):
         t = clock(length)
         place("Swell", before(at + length, length), noise(len(t), lo, hi) * (t / length) ** 2.6 * smooth((length - t) / .03), level, 0, .35)
 
-    # The sign comes out of the second sea. Its top breaks the surface at 61.3 s
-    # and its feet at 62.1 s; what it lifted falls back, then drips. The draws
-    # are its own, so every other cue keeps the numbers it had.
+    # The sign comes out of the sea as the film opens. RISE is where its own clock begins on the film's, as in
+    # src/title.h. What it lifted falls back, then drips. The draws are its own, so every other cue keeps the numbers it had.
     own = np.random.default_rng(4104)
 
     def spill(length, lo, hi):
@@ -761,25 +762,25 @@ def render(cache, output, welcome=None):
 
     t = clock(3.0)
     haul = smooth(t / 1.1) * smooth((2.35 - t) / 1.0)
-    place("Sign hauled up", 39.0 + RIDE, (wander(3.0, 70) + spill(3.0, 60, 210) * .5) * haul, .046, .16, .25, None, .8)
+    place("Sign hauled up", 39.0 + RISE, (wander(3.0, 70) + spill(3.0, 60, 210) * .5) * haul, .046, .16, .25, None, .8)
     t = clock(4.4)
     pour = smooth(t / .55) * (np.exp(-sq(np.maximum(t - .85, 0) / .62)) + .10 * np.exp(-np.maximum(t - .85, 0) * 1.1))
     for side in (-.30, .62):
         wash = .62 + .38 * np.abs(wander(4.4, 7))
-        place("Water off the sign", 40.22 + RIDE, (spill(4.4, 260, 1700) * .60 + spill(4.4, 1500, 7600) * .42) * pour * wash, .088, side, .22)
+        place("Water off the sign", 40.22 + RISE, (spill(4.4, 260, 1700) * .60 + spill(4.4, 1500, 7600) * .42) * pour * wash, .088, side, .22)
     t = clock(2.2)
-    place("Water off the sign", 41.0 + RIDE, spill(2.2, 60, 340) * smooth(t / .03) * np.exp(-t * 3.4), .105, .18, .30)
+    place("Water off the sign", 41.0 + RISE, spill(2.2, 60, 340) * smooth(t / .03) * np.exp(-t * 3.4), .105, .18, .30)
     for _ in range(150):
         late = own.random()
         t, f = clock(.07), own.uniform(900, 3400)
         drip = np.sin(TAU * (f * t + 5200 * t * t)) * np.exp(-t * own.uniform(60, 130)) * smooth(t / .0015)
-        place("Sign dripping", 41.15 + RIDE + 2.0 * late ** 2.2, drip, .026 * (.25 + own.random() ** 2) * (1 - .55 * late), own.uniform(-.35, .75), .25)
+        place("Sign dripping", 41.15 + RISE + 2.0 * late ** 2.2, drip, .026 * (.25 + own.random() ** 2) * (1 - .55 * late), own.uniform(-.35, .75), .25)
     t = clock(.5)                                      # the last heavy drop, and the ring it leaves
     plink = np.sin(TAU * (620 * t + 900 * t * t)) * np.exp(-t * 17) + .35 * np.sin(TAU * 1730 * t) * np.exp(-t * 46)
-    place("Sign dripping", 43.02 + RIDE, plink * smooth(t / .002), .034, .38, .45)
+    place("Sign dripping", 43.60 + RISE, plink * smooth(t / .002), .034, .38, .45)
     t = clock(2.6)                                     # iron taking its own weight, under the title chord
     groan = sum(a * np.sin(TAU * f * t * (1 - .012 * t)) * np.exp(-d * t) for f, a, d in ((87.3, 1, 1.9), (146.8, .6, 2.3), (221.5, .34, 3.1), (394, .13, 4.4)))
-    place("Sign hauled up", 41.96 + RIDE, groan * smooth(t / .006), .052, .16, .5)
+    place("Sign hauled up", 42.10 + RISE, groan * smooth(t / .006), .052, .16, .5)
 
     # Five seconds into the wait the lock opens, and 1.7 s later the bathysphere is off, as `boarding` has it.
     # The cues are written for a lock at 39.2 s.
@@ -894,13 +895,12 @@ def render(cache, output, welcome=None):
     place("Arm on the window", aboard(arm + .1), (squeak * .8 + .5 * rush(length, 900, 3600)) * slip * np.sin(np.pi * np.minimum(t / length, 1)) ** .8, .015, -.30, .3)
 
     # The owner's words under the sign: a coarse brush on glass, stroke by stroke as shots/tagline.gif has them.
-    line = json.loads(Path("shots/arrival.json").read_text())["production"]["ride"]["tagline"]
     brush = np.random.default_rng(1960)
     for at, length in ((.10, .10), (.17, .09), (.22, .09), (.27, .10), (.34, .12), (.45, .12), (.56, .10), (.64, .16), (.96, .12), (1.06, .16),
                        (1.18, .11), (1.30, .16), (1.60, .14), (1.72, .12), (1.80, .11), (1.90, .08), (1.98, .13), (2.12, .14), (2.28, .11), (2.38, .10), (2.46, .22)):
         t = clock(length * 1.6)
         rasp = band(brush.normal(size=len(t)), 700, 5200) * (.6 + .4 * np.sin(TAU * brush.uniform(38, 60) * t))
-        place("Tagline", aboard(line["begins"] + at / line["speed"]), rasp / rasp.std() * smooth(t / .012) * smooth((length * 1.6 - t) / (length * 1.1)),
+        place("Tagline", STILL + RISE + at / BRUSH, rasp / rasp.std() * smooth(t / .012) * smooth((length * 1.6 - t) / (length * 1.1)),
               .020 * brush.uniform(.75, 1.1), -.25 + .28 * at, .12, None, 0, .9)
 
     # The bell is struck at peak excursions of Bullet's independent clapper.

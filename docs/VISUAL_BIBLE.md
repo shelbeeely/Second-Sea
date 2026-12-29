@@ -14,7 +14,7 @@ The owner supplied a split-level reference (REF-04) and said it was close to wha
 | 1, 4 | The tower stands on an island with a battered plinth | It rises straight from open sea on a drowned rock stack |
 | 2, 5 | Suggest the city, do not show it | Shows the city, laid out after the owner's map, with its places named |
 | 5 | The lock is set in the rock and plinth of the tower, above the water line | The lock is under the water line. The bathysphere goes down lit |
-| 6 | Mother and calf are both readable in the last wide shot | They cross at different times. The mother has passed before the title rises |
+| 6 | Mother and calf are both readable in the last wide shot | They cross at different times. |
 | 7 | Sea is teal and steel blue | Steel blue above the line, emerald below it |
 
 On 2026-12-22 the owner decided two more, and they are not open:
@@ -187,7 +187,7 @@ No gratuitous handheld shake. Motion blur must not destroy the eye, fluke tips, 
 
 ## 10. Typography and graphics — revision-1 continuity notes
 
-The title is the owner's logo, a brass and verdigris sign hauled out of the sea in shot 04. There is only the one. What else is written on screen belongs to the place: RAPTURE METRO at the dock, two depth plates, 10 FATHOMS and 18 FATHOMS, four inscriptions over the way in, the names of the districts, and four names in neon, FINLEY, BELLA MIA'S, SIR PRIZE and FLEET HALL. The owner chose the names. The letters are drawn stroke by stroke in `src/letters.h`. The staging still needs the owner's approval. Follow [Creative Direction V2](CREATIVE_DIRECTION_V2.md) for real licensed typefaces, font-engine integration, title composition, tests and provenance. Lettering must not obscure the guardian, optic, whale eye or bathysphere.
+The title is the owner's logo, a brass and verdigris sign hauled out of the sea in shot 01. There is only the one. What else is written on screen belongs to the place: RAPTURE METRO at the dock, two depth plates, 10 FATHOMS and 18 FATHOMS, four inscriptions over the way in, the names of the districts, and four names in neon, FINLEY, BELLA MIA'S, SIR PRIZE and FLEET HALL. The owner chose the names. The letters are drawn stroke by stroke in `src/letters.h`. The staging still needs the owner's approval. Follow [Creative Direction V2](CREATIVE_DIRECTION_V2.md) for real licensed typefaces, font-engine integration, title composition, tests and provenance. Lettering must not obscure the guardian, optic, whale eye or bathysphere.
 
 ## 11. Sound identity — revision-1 motif continuity
 

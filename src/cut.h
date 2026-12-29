@@ -180,5 +180,5 @@ struct Cut {
     float height()const{return 368-(horizon-lamp.y)/size;}
     float base()const{return lamp.y+368*size;}
     // It begins under water, out of the dark.
-    float fade()const{return (shot==2?ss(10.5f,11.85f,t):1);}
+    float fade()const{return (shot==2?ss(10.5f,11.1f,t):1);}
 };

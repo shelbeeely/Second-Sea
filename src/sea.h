@@ -162,7 +162,7 @@ void Plate::water(){
         float grain=ss(.35f,1.6f,1.f+speck[0]+.7f*speck[1]);
         V lamp=p*-1;float d2=dot(lamp,lamp);const float d0=d2;
         out+=V{1,.54f,.19f}*(min(9.f,glitter(lamp/sqrtf(d2)))*c.power*facing*(.25f+1.5f*grain)*230000/(d2+130000));
-        if(sunlight>0)out+=mix(V{.80f,.92f,1},V{1.f,.93f,.80f},c.day)*(sunlight*min(12.f,glitter(sunDir))*.15f*(1-.62f*ss(39.3f,41.2f,c.late))*(.2f+1.6f*grain));
+        if(sunlight>0)out+=mix(V{.80f,.92f,1},V{1.f,.93f,.80f},c.day)*(sunlight*min(12.f,glitter(sunDir))*.15f*(.2f+1.6f*grain));
         if(near){
         // Whitecaps on the steep, high faces and a lace of surf at the reef.
         float lace=swirl[0]+.55f*swirl[1];

@@ -306,7 +306,7 @@ struct Plate : Canvas {
     void meniscus();
     float lap(float x)const;       // lens waterline in the split shot
     void tagline(const struct Tagline& words,float q,float left,P middle,float wide);     // the words under it, tagline.h
-    void hoist();                  // the sign, and the water coming off it
+    void hoist(float t,float level,const vector<float>& shore,V fire);     // the sign, and the water coming off it
     void focus(P at,float sharp,float soft,float blur);
     void print(unsigned char* buf);
     void draw();
