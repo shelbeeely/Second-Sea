@@ -11,6 +11,16 @@ This is the live execution checklist. [Creative Direction V2](CREATIVE_DIRECTION
 
 Kept current with every push. `[x]` is done and tested, `[~]` is begun, `[ ]` is not begun. The work goes on in a cloud session, so every change is pushed at once, to the working branch first.
 
+- [~] **One point of view in each film, and the swim to the lighthouse in all three** ("I want the swim to the lighthouse and jack underwater in all. They all need a single pov", 2026-12-28). Looked at in stills over the whole length of every new stretch and measured for jumps at 256 pixels: only bolts, cuts and the failing lamps of the tunnel stand out.
+  - [x] One path in [swim.h](../src/swim.h): three bolts, the swim, the western flight of steps, the door. Pace, water line and end are checked in [blocking.cpp](../tests/blocking.cpp).
+  - [x] `extended`: the whole tower under the bolts, then in to the steps and back out into the wait.
+  - [x] `jack`: his own arms, the lamps, his hand on the door. At the end he sees the wreck through the glass of the next tunnel, the same night.
+  - [x] `follow`: behind Jack to the door and into the craft, behind the craft down the shaft, outside the ring as it goes in, behind Jack in both tunnels. [check_follow.py](../director/check_follow.py) asserts that the wide view never comes in.
+  - [ ] The three films rendered in full, and the owner's word on them in motion.
+  - [ ] The owner's choice: SECOND SEA and "Would you kindly" now stand only in the wide film. An end title for the other two?
+  - [ ] The imported tower has no "WELCOME TO RAPTURE" and no statues. The gilded doors are the film's own model.
+- [x] The render run of `8301cfd` on `main` failed because [check_delivery.py](../director/check_delivery.py) still counted 12 sample stills after a 13th, frame 155, had been added.
+
 - [x] Verified 67 joints and all eight added skin weights in the GLB. Reworked the underwater motion and separated the lighthouse wide from the first-person hand. Checked surface frames 20, 44, 73 and 101.
 - [ ] Review shoulder immersion and the staggered underwater reach in motion before approving the opening.
 - [x] Wide Jack uses the rigged Burial at Sea body and an adjustable portrait sculpt. Reviewed frames 108–251 at 640×272. Frame 155 matched Director byte for byte and the city contrast test passed. See [swimmer notes](LIGHTHOUSE.md#wide-swimmer).

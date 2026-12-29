@@ -24,8 +24,8 @@ class Scattering(unittest.TestCase):
         self.assertLessEqual(abs(change[0, :110]).max(), 1)
         self.assertLess(abs(change[1].mean()), .6)
         self.assertLess(np.percentile(abs(change[1]), 99), 5)
-        # Beaten water at the foot of the tower is turquoise: green and blue gain, red the least.
-        red, green, blue = change[0, 144:151, 310:370].reshape(-1, 3).mean(0)
+        # Beaten water beside the steps is turquoise: green and blue gain, red the least.
+        red, green, blue = change[0, 177:195, 330:420].reshape(-1, 3).mean(0)
         self.assertGreater(green, 1.5)
         self.assertGreater(blue, 1.5)
         self.assertGreater(green, 1.5 * red)

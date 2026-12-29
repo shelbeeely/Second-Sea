@@ -28,15 +28,16 @@ class Picture(unittest.TestCase):
         steps = np.abs(np.diff(frames, axis=0)).mean(axis=(1, 2, 3))
         self.assertGreater(steps[3], 2 * max(steps[:3].max(), steps[4:].max()))
         self.assertGreater(frames[:4,:,:,1].mean(), frames[:4,:,:,0].mean()+15)
-        for n in (252,270,288,324,359):
+        # Lamp and foot of the tower are both in the picture until the third bolt has struck.
+        for n in (252, 270, 288, 324):
             shot = film.describe(n)
-            self.assertLess(shot["tower_scale"], 1)
+            self.assertGreater(shot["lamp_xy"][1], 100)
+            self.assertLess(shot["lamp_xy"][1]+375*shot["tower_scale"], 816)
             self.assertGreater(shot["lamp_xy"][0], 1200)
 
     def test_one_take_from_the_storm_to_the_city(self):
-        ids = [n for n in range(362, 540) if not 440 <= n <= 462]
-        frames = render_raw(ids, 4, 160).astype(float)
-        step = [np.abs(b-a).mean() for n, a, b in zip(ids, frames, frames[1:]) if n != 439]
+        # As the film has it: the way back from the steps goes by the time that passes.
+        step = [np.abs(np.diff(of_the_film(a, b, 160), axis=0)).mean(axis=(1, 2, 3)).max() for a, b in ((362, 440), (463, 540))]
         self.assertLess(max(step), 8)
 
     def test_the_lens_comes_to_rest_without_a_cut(self):

@@ -49,11 +49,12 @@ def line(picture, left, right, top, bottom):
 
 class Bolts(unittest.TestCase):
     # The box each stands in, and the share of its rows that must show a thin bright line.
+    # The first stands over the open sea beside the steps, where Jack has come up.
     # The second is out of focus, the seventh stays in the cloud, the eighth is a flicker. The
     # big one has forks side by side, and lights the sky next to it nearly white.
     # At 288 the wide tower lamp is near x=1480. Measure only the channel to its right.
     # The box of 558 ends where the high sea of the storm begins.
-    BOXES = {448: ((440, 760, 60, 520), .85), 270: ((60, 380, 60, 640), 0), 288: ((1570, 1900, 20, 465), .85),
+    BOXES = {448: ((1220, 1480, 60, 480), .85), 270: ((60, 380, 60, 640), 0), 288: ((1570, 1900, 20, 465), .85),
              324: ((1030, 1490, 20, 225), .6), 540: ((930, 1140, 340, 510), .8), 558: ((210, 400, 280, 352), .7),
              594: ((1000, 1300, 100, 270), 0), 1008: ((1000, 1160, 215, 280), .5)}
 
@@ -73,7 +74,7 @@ class Bolts(unittest.TestCase):
     def test_sea_and_stone_answer(self):
         # The first lies in the water under itself. The big one lights the wing it strikes.
         frames = luminance(render_raw([442, 448, 318, 324], 4, 480))
-        path, beside = (slice(144, 190), slice(110, 165)), (slice(144, 190), slice(20, 60))
+        path, beside = (slice(145, 190), slice(320, 350)), (slice(145, 190), slice(400, 450))
         gain = lambda box: frames[1][box].mean()/frames[0][box].mean()
         self.assertGreater(gain(path), 1.5)
         self.assertGreater(gain(path), 1.15*gain(beside))

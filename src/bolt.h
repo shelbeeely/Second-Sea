@@ -47,7 +47,7 @@ struct Bolt {
 // comes in from the left, and its last leap is to the edge of her wing.
 struct Stand {P top,foot;float wide,hot,soft;int forks;float bow;uint32_t seed;};
 inline constexpr Stand STAND[STRIKES]={
-    {{655,530},{545,-6},3.0f,26,0,9,.05f,41},
+    {{1400,530},{1290,-6},3.0f,26,0,9,.05f,41},
     {{440,860},{265,-6},3.2f,17,10,4,-.04f,17},
     {{1590,860},{1690,-6},4.2f,28,3,9,.05f,23},
     {{-293,-334},{-19.4f,0},3.7f,60,0,12,-.15f,8},
