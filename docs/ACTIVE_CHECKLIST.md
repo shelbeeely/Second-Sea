@@ -11,7 +11,13 @@ This is the live execution checklist. [Creative Direction V2](CREATIVE_DIRECTION
 
 **[One Rapture](ONE_RAPTURE.md) applies to all work below.** The split-level city, the bathysphere route and the districts entered on foot occupy the same world.
 
-- [ ] Verify the shared production world with matched Wide, Jack and Follow frames, a Free camera check and a continuous trace from the lighthouse through Welcome to Medical. [Evidence required](ONE_RAPTURE.md#evidence-required-for-production). Keep browser evidence distinct.
+- [~] Verify the shared production world. [Evidence required](ONE_RAPTURE.md#evidence-required-for-production). Keep browser evidence distinct. Checked on 2026-12-29 in the C++ film renderer:
+  - [x] One craft. Jack's film flew it on another route than the other two, up to 47 m away. All three now have the same place, bow and clock at 628 times from the shaft to the end ([check_world.py](../director/check_world.py)).
+  - [x] A Free camera in ten places, from -62 s to 85 s of the ride, sees the same picture to the last bit in all three films. To get there: one time and place for the squid, the same water and the same light on statue and gate (they had been lit by who looked), signs and arches lit for the craft and not for the lens, its beam and wake in every outside view, no rock that only the passenger saw, Jack in the tunnel for a free lens too.
+  - [x] Matched stills of Wide, Jack and Follow: frames 120, 180, 248, 256 of the opening, 2551, 2808, 3576 of the ride, 4101 of the strike.
+  - [ ] The continuous trace on foot. The shaft, the lift and the rooms are still drawn as inserts of their own (`director/cabin.hpp`, `ascent.hpp`), not in the coordinates of the city.
+  - [ ] Both sides of the arrival opening, a station window and the Medical transfer.
+  - [ ] New renders. The three of 2026-12-29 (runs 52469311623, 52469309813, 52469312413) were made before this and show Jack's old route.
 
 - [x] [Welcome to Rapture](DELIVERY.md#welcome-to-rapture) is the shared default cue. Verified the 58.122375 s start and 168.122375 s end in score.json. Stereo and surround tests passed. Cross-correlation with the source over four seconds around 1:32 peaked at zero lag in the stereo and Pixel speaker masters.
 - [ ] Confirm the cue in the next Actions movie after muxing.
@@ -34,7 +40,7 @@ Kept current with every push. `[x]` is done and tested, `[~]` is begun, `[ ]` is
   - [x] The full suite passes, with the tower of the film; CI now tests with that tower too. The fourth bolt (0:18.7) moved from behind the tower to the open sea beside the steps, and the tests of framing and bolts look where things stand now.
   - [x] `extended` (run 52438410393) and `jack` (run 52434726561) rendered in full with the words as title and sent on 2026-12-29: 4,279 frames, −16.0 LUFS, at most two flashes in a second, no jump but bolts, cuts, slides and failing lamps.
   - [x] `follow` (run 52434728966) rendered in full and sent on 2026-12-29: 4,279 frames, −16.0 LUFS, at most two flashes in a second.
-  - [ ] In it the open water between the far roofs was black from about 1:50 to 2:01 and looked like towers upside down. It is now as pale as the last towers (`open` in `src/abyss.h`). Sampled frames of Jack's film and the wide one are the same to the byte. A new `follow` has to be looked at in motion.
+  - [ ] In it the open water between the far roofs was black from about 1:50 to 2:01 and looked like towers upside down. It is now as pale as the last towers (`mist` in `src/abyss.h`, the water Jack sees). Sampled frames of Jack's film and the wide one are the same to the byte. A new `follow` has to be looked at in motion.
   - [x] Same night for all three (owner, 2026-12-29): once Jack has gone by, the tail slides off the tunnel and comes to rest on the rocks by Adonis, with its sound and silt. One pose for one moment in every camera (`Flight::sliding`). The tunnel he watches from is now there for all of them. Checked: stills of all three, 4060–4278 for jumps, `check_arrival.py`, `check_follow.py`.
   - [ ] All three rendered with it, looked at and sent.
 - [x] A push starts nothing, neither a render nor the tests (owner, 2026-12-29): `render.yml` starts only by hand, and `release.yml` starts all three cameras, with the full tests, when a release is published. The release has not been tried yet.

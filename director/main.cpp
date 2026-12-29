@@ -276,10 +276,9 @@ struct Shot {
         }
         return Camera(cam.json());
     }
-    // The bathysphere as the film sees it. The passenger's view stops to look at things, turns its head and
-    // backs away from them, and goes where no tower is in the way of the lens. From outside that is a craft that
-    // hangs in the water and swims astern. So the film has a route of its own between the lock and the
-    // station, at one even pace, and there the craft looks where it is going.
+    // The bathysphere, the same for every camera. The keys once were the passenger's view, which stops to look at
+    // things and backs away from them. No craft goes like that. So between the lock and the station it has this
+    // route, looks where it is going, and he looks out over its bow.
     static constexpr int STEPS=2*FPS;                      // so many poses a second
     vector<V> way, bow;                                     // where it is, and where it is headed
     vector<V> tail;                                         // where the lens that follows it is
@@ -316,7 +315,9 @@ struct Shot {
         for (int i=1;i<=m;i++) {
             const double a=1-ss(0,ease,i), b=1-ss(0,ease,m-i);
             gone[i]=first*a+last*b;
-            share[i]=1-a-b;
+            // Over the open water it makes haste. It slows as it turns in, when the hatch opens on the city, and takes its time from there.
+            const double t=double(off+i)/STEPS-lead;
+            share[i]=(1-a-b)*mix(1.f,film.at("slows").at(2).get<float>(),ss(film.at("slows").at(0),film.at("slows").at(1),t));
             fixed+=gone[i];
             open+=share[i];
         }
@@ -413,7 +414,13 @@ struct Shot {
     J execute(const J &req, bool live = false) {
         string op = req.at("op");
         Camera cam = req.contains("camera") ? Camera(req.at("camera")) : sample(req.value("time", 0.));
-        const Camera vehicle = !production.riding() ? cam : production.filmRide() && production.ride.contains("film") ? craft(req.value("time", 0.)) : sample(req.value("time", 0.));
+        // One craft for every camera. The passenger sits in the one that the others see, and looks out over its bow.
+        const Camera vehicle = !production.riding() ? cam : production.ride.contains("film") ? craft(req.value("time", 0.)) : sample(req.value("time", 0.));
+        if (production.riding() && !production.filmRide() && !req.contains("camera")) {
+            const float wide=cam.fov;
+            cam=vehicle;
+            if (production.ride.contains("film")) cam.fov=mix(production.ride.at("film").at("fov").get<float>(),wide,ss(56,62,req.value("time",0.)));
+        }
         double seconds=req.value("time",0.);
         bool lift=ascent.active(seconds);
         const bool plane=lift && production.flightView(seconds);

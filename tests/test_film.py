@@ -185,7 +185,7 @@ class Edit(unittest.TestCase):
         first = lambda name: min(e["start"] for e in events if e["source"] == name and e["start"] > 23)
         opens = 21+json.loads(Path("shots/arrival.json").read_text())["production"]["ride"]["boarding"]["gate"]
         self.assertAlmostEqual(first("Hydraulics"), opens, delta=.1)
-        for name, at, by in (("Low strings count", 40.5, .1), ("Depth plate", 42.75, .05), ("Crabs", 45.4, .2), ("Arm on the window", score.aboard(json.loads(Path("shots/arrival.json").read_text())["production"]["ride"]["film"]["squid"]), .1),
+        for name, at, by in (("Low strings count", 40.5, .1), ("Depth plate", 42.75, .05), ("Crabs", 45.4, .2), ("Arm on the window", score.aboard(json.loads(Path("shots/arrival.json").read_text())["production"]["ride"]["squid"]["time"]+1.7), .1),
                              ("Neon", 47.9, .1), ("Violins", 52.5, .1), ("Arches", 55.5, .05), ("Station", score.aboard(63.2), .1)):
             self.assertAlmostEqual(first(name), score.film_time(at), delta=by, msg=name)
         self.assertEqual(sum(e["source"] == "Depth plate" for e in events), 2)

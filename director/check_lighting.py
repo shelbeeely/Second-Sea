@@ -11,7 +11,7 @@ prod = config["production"]
 prod.update(citySamples=1, reflectionSamples=0)
 prod["intoCityObj"] = str((source.parent / prod["intoCityObj"]).resolve())
 lights = prod["ride"]["district"]
-times = [22.7, 34, 53, 60.4, 65]
+times = [22.7, 46, 53, 60.4, 65]
 
 def render(folder, start, end, statue):
     lights.update(stationStart=start, stationFull=end, statueLight=statue)

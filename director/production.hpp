@@ -57,7 +57,9 @@ struct Production {
     // From outside, on the craft's own route: from afar, or close behind it for the part of the ride given to that lens.
     bool chase() const { return riding() && ride.value("view", "passenger") == "follow"; }
     bool filmRide() const { return chase() || (riding() && ride.value("view", "passenger") == "film"); }
-    bool follows(double t) const { return chase() && t >= ride.at("follow").at("from").get<double>() && t < ride.at("follow").at("to").get<double>(); }
+    // While the craft is under way in the city. That, and not who looks, decides about its beam and its wake.
+    bool afloat(double t) const { return ride.contains("follow") && t >= ride.at("follow").at("from").get<double>() && t < ride.at("follow").at("to").get<double>(); }
+    bool follows(double t) const { return chase() && afloat(t); }
     std::map<std::pair<string, std::array<float, 3>>, ::Mesh> geometry;
 
     explicit Production(const J &scene, const fs::path &root) {
@@ -113,7 +115,7 @@ struct Production {
                 if (ride.contains("district")) {
                     buildArcade(builder, a, b, ride.at("district").value("reveal", false));
                     builder.walls = &districtWalls;
-                    buildDistrict(builder, ride.at("district"), !hideSigns, !filmRide());
+                    buildDistrict(builder, ride.at("district"), !hideSigns, !ride.contains("film"));
                 } else {
                     ::World::transit(builder, a, b, 803);
                 }
@@ -208,11 +210,13 @@ struct Production {
     }
 
     // The picture of the end that belongs to the plane at this time, if any.
-    const J *flightView(double t) const {
+    const J *flightView(double t) const { return scenes(t, filmRide()); }
+    // What goes on out there then does not depend on it.
+    const J *scenes(double t, bool any = true) const {
         if (!riding() || !ride.contains("flight")) return nullptr;
         // Both cameras end on these. The passenger is still on his way up when the first one starts, and joins it later.
         for (const auto &view : ride.at("flight").at("views"))
-            if (t >= view.value(filmRide() ? "from" : "joins", view.at("from").get<double>()) && t < view.at("to").get<double>()) return &view;
+            if (t >= view.value(any ? "from" : "joins", view.at("from").get<double>()) && t < view.at("to").get<double>()) return &view;
         return nullptr;
     }
     // Where Jack has eyes of his own in it, he is there himself, and the lens that follows is behind him.
@@ -342,7 +346,6 @@ struct Production {
         plate.rig.reflections = reflectionSamples;
         Facades detail;
         ::Mesh debris, figure;                                                    // of the tunnel the tail strikes
-        plate.rig.window = riding() && !observer && !vehicle;
         if (riding()) {
             // Both lenses sample the very same pose. The film set uses lighthouse coordinates.
             auto &d = plate.dive;
@@ -370,6 +373,17 @@ struct Production {
             auto hull = d.stand(::world().pod);
             d.head = d.at + hull.out(::World::SEEK);
             for (int i = 0; i < 2; ++i) d.lamp[i] = d.at + hull.out(::World::LAMP[i]);
+            // The station lights up for the craft that comes in, not for the lens that looks.
+            if (!station.face.empty()) {
+                const V toPort = d.at - Entrance::RIM;
+                const float reach = dot(toPort, Entrance::ahead());
+                plate.rig.arrival = ss(530, 440, length(toPort)) * ss(.60f, .90f, -dot(d.z, Entrance::ahead()));
+                if (plate.rig.arrival) {
+                    for (int k = 0; k < 4; ++k)
+                        plate.rig.arch[k] = mix(.8f, ss(205, 130, reach - (k == Entrance::ARCHES - 1 ? Entrance::EXPORT_DEPTH : Entrance::AHEAD[k])), plate.rig.arrival);
+                    plate.rig.arch[4] = mix(1.f, .35f + .65f * ss(370, 290, reach), plate.rig.arrival);
+                }
+            }
             for (auto &bubble : d.bubble) bubble += d.at - old;
             for (auto &instance : plate.set.all) {
                 if (instance.mesh == &::world().pod) instance = hull;
@@ -384,7 +398,7 @@ struct Production {
             set.erase(std::remove_if(set.begin(), set.end(), [&](const ::Instance &i) { return i.mesh == &plate.beast; }), set.end());
             if (ride.contains("squid")) {
                 const auto &squid = ride.at("squid");
-                const float q = rideTime - (filmRide() && ride.contains("film") ? ride.at("film").at("squid") : squid.at("time")).get<float>();
+                const float q = rideTime - squid.at("time").get<float>();
                 if (::Sights::prowling(q)) {
                     const V at = vec(squid.at("at")) - Dive::CITY, off = vec(squid.value("off", squid.at("at"))) - Dive::CITY;
                     plate.beast = {};
@@ -443,7 +457,7 @@ struct Production {
             }
             plate.citySamples = samples;
             plate.rig.floorPitch = floorHeight * 10;
-            if (!observer) plate.c.neon = 1;
+            plate.c.neon = 1;
             plate.dressCity = [&](Scene &s) {
                 if (!bridge.face.empty())
                     s.all.push_back(::Instance::turned(bridge));
@@ -462,10 +476,10 @@ struct Production {
                 if (ride.contains("flight")) {
                     const auto &f = ride.at("flight");
                     const float t = req.value("time", 0.f), sinks = f.at("sinks"), strikes = f.at("strikes");
-                    const J *view = flightView(t);
+                    const J *view = scenes(t);
                     ::flight().put(s.all, debris, t - sinks, strikes - sinks, view && view->value("passed", false), t - f.at("lands").get<float>());
-                    // From outside and from behind: there he stands, and turns to look.
-                    if (filmRide() && vehicle && view) {
+                    // There he stands, and turns to look. Only his own eyes do not see him.
+                    if ((filmRide() || req.contains("camera")) && vehicle && view) {
                         const Camera his = jackSees(*view, t, true);
                         const V look = his.target - his.eye, fwd = norm(V{look.x, 0, look.z}), up = norm(V{0, 1, 0} + fwd * .06f);
                         figure = {};
@@ -505,16 +519,6 @@ struct Production {
                 plate.c.line = -100;
             auto extra = streets(plate, frame.world, frame.stream, frame.far);
             plate.citySamples = samples;
-            if (!station.face.empty()) {
-                const V toPort = view.eye - Dive::CITY - Entrance::RIM;
-                float reach = dot(toPort, Entrance::ahead());
-                plate.rig.arrival = ss(530, 440, length(toPort)) * ss(.60f, .90f, -dot(view.fwd, Entrance::ahead()));
-                if (plate.rig.arrival) {
-                    for (int k = 0; k < 4; ++k)
-                        plate.rig.arch[k] = mix(.8f, ss(205, 130, reach - (k == Entrance::ARCHES - 1 ? Entrance::EXPORT_DEPTH : Entrance::AHEAD[k])), plate.rig.arrival);
-                    plate.rig.arch[4] = mix(1.f, .35f + .65f * ss(370, 290, reach), plate.rig.arrival);
-                }
-            }
             if (riding() && vehicle) {
                 auto hull = plate.dive.stand(::world().pod);
                 hull.at += Dive::CITY;
@@ -596,9 +600,9 @@ struct Production {
                 if (riding() && !vehicle && req.value("port", ride.value("port", false)))
                     plate.hidden = Room::behind(frame.w, frame.h, shutter);
                 plate.skyline(&extra);
-                if (follows(req.value("time", 0.))) lamps(plate, extra);
+                if (riding() && vehicle && afloat(req.value("time", 0.))) lamps(plate, extra);
                 plate.snow(800, .75f);
-                if (vehicle && flightView(req.value("time", 0.f))) {
+                if (vehicle && scenes(req.value("time", 0.f))) {
                     air(plate, req.value("time", 0.f));
                     silt(plate, extra, req.value("time", 0.f));
                 }

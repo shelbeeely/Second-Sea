@@ -71,7 +71,7 @@ A movie of 63 or 143 seconds, or one that opens on the lighthouse, is an old ren
 | Whales, city, lighthouse, title, tagline | `src/cetacean.h`, `src/rapture.h` and `src/sights.h`, `src/model.h`, `src/title.h`, `src/tagline.h` |
 | Flight DF-0301: tail, fall, tunnel, resting place; its fires by the lighthouse; the opening | `src/flight.h`, `src/wreck.h`, `src/crash.h`; times and views under `production.ride.flight` in `shots/arrival.json` |
 | Jack's swim and the steps, one path for three cameras; the wide lens for it is in `src/cut.h` | `src/swim.h` |
-| Ride: keys, the film's own route, squid | `shots/arrival.json`, under `production.ride` |
+| Ride: the one route of the craft (`film`), its keys at the lock and the station, squid | `shots/arrival.json`, under `production.ride` |
 | The passenger's cabin, shaft, projector and landing; the shaft from behind the craft (`Boarding::follow`) | `director/cabin.hpp`, `boarding.hpp`, `ascent.hpp` |
 | Camera and craft of the ride | `director/main.cpp`, `director/production.hpp`. The lens that follows: `production.ride.follow` in `shots/arrival.json` |
 | Sound | `score.py` |
@@ -87,7 +87,7 @@ python3 assets/unpack.py      # then the three exports in assets/README.md: this
 make bake director            # caches, score, build/renderer, build/director
 python3 -m director.trailer   # again after every change of shots/arrival.json, or the old route is drawn
 make -j4 test                 # everything in tests/
-make test-director-film       # and director/check_arrival.py, check_follow.py, check_district.py, check_station.py
+make test-director-film       # and director/check_world.py, check_arrival.py, check_follow.py, check_district.py, check_station.py
 build/director build/trailer.json raw FIRST END WIDTH > frames.rgb
 ```
 
@@ -95,7 +95,8 @@ build/director build/trailer.json raw FIRST END WIDTH > frames.rgb
 - Do not bake or build while something renders from the same `build/`.
 - Look at stills before and after a change of the picture. A test that passes does not show that it looks right.
 - Do not loosen the limit of a test to make it pass. Say so in the commit if a limit was wrong.
-- A changed route needs `director/check_arrival.py`: even pace, bow along the way, clear of every tower. It needs `check_follow.py` too: the lens behind it touches nothing and never loses it.
+- A changed route needs `director/check_arrival.py`: calm pace, bow along the way, clear of every tower. It needs `check_follow.py` too: the lens behind it touches nothing and never loses it.
+- Nothing in the world may ask which camera looks. `director/check_world.py` puts one free lens in all three films and compares every value.
 
 ## Git
 

@@ -905,15 +905,15 @@ def render(cache, output, welcome=WELCOME):
     thump("Lift", at + .3, 90, 48, .060, 1.4, 4.2, 0, .5)
     thump("Lift", at + lift["settle"] - .2, 104, 52, .070, 1.2, 5.0, 0, .5)
     # The arm: a soft weight against the hull, then skin dragged over wet glass.
-    arm = json.loads(Path("shots/arrival.json").read_text())["production"]["ride"]["film"]["squid"]
-    thump("Arm on the window", aboard(arm), 96, 52, .10, .9, 7, -.30, .15)
+    arm = json.loads(Path("shots/arrival.json").read_text())["production"]["ride"]["squid"]["time"]
+    thump("Arm on the window", aboard(arm + 1.7), 96, 52, .10, .9, 7, -.30, .15)
     length = 1.35
     t = clock(length)
     grip = np.interp(t, np.linspace(0, length, 60), ride.random(60))
     pitch = 780 + 460 * smooth(t / 1.1) - 260 * smooth((t - 1.05) / .4) + 90 * grip
     squeak = np.sin(TAU * np.cumsum(pitch) / SR) + .5 * np.sin(TAU * np.cumsum(pitch * 2.02) / SR) + .22 * np.sin(TAU * np.cumsum(pitch * 3.05) / SR)
     slip = (.35 + .65 * np.abs(np.sin(TAU * np.cumsum(17 + 14 * grip) / SR))) * (.4 + .6 * grip)
-    place("Arm on the window", aboard(arm + .1), (squeak * .8 + .5 * rush(length, 900, 3600)) * slip * np.sin(np.pi * np.minimum(t / length, 1)) ** .8, .015, -.30, .3)
+    place("Arm on the window", aboard(arm + 1.8), (squeak * .8 + .5 * rush(length, 900, 3600)) * slip * np.sin(np.pi * np.minimum(t / length, 1)) ** .8, .015, -.30, .3)
 
     # The owner's words: a coarse brush on glass, stroke by stroke as shots/tagline.gif has them.
     brush = np.random.default_rng(1960)

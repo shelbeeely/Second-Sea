@@ -57,8 +57,7 @@ joins = strike["joins"]
 for i, (port, wide) in enumerate(zip(poses, views)):
     outside = (i-lead)/film.FPS >= joins
     assert port["view"] == ("exterior" if outside else "passenger") and wide["view"] == ("film" if i < lead+count else "exterior")
-    if i >= lead+count:
-        assert port["vehicle"] == wide["vehicle"]
+    assert port["vehicle"] == wide["vehicle"]
     if outside:
         eyes = np.array((rest if (i-lead)/film.FPS >= rest["from"] else strike)["jack"]["eye"])
         assert (eyes.min(0)-.01 <= port["position"]).all() and (port["position"] <= eyes.max(0)+.01).all()
@@ -71,15 +70,18 @@ for i, (port, wide) in enumerate(zip(poses, views)):
 assert sp.check_output(["build/director", observer, "raw", "924", "925", "160"]) != raw(924,925)
 print("Original film camera and passenger POV share the story and the lift")
 
-# In the film the bathysphere has a way of its own: it goes at an even pace, looks where it is going,
-# and clears every tower by more than its hull.
+# The bathysphere is the same for every camera: it makes haste over the open water, takes its time over the city,
+# looks where it is going, and clears every tower by more than its hull.
 way = config["production"]["ride"]["film"]
 place, ahead = (np.array([w["vehicle"][k] for w in views[:lead+count]]) for k in ("position", "target"))
 t = np.arange(-lead, count) / film.FPS
 step = np.diff(place, axis=0) * film.FPS
 speed = np.linalg.norm(step, axis=1)
 under_way = (t[:-1] > way["leaves"]+3) & (t[:-1] < way["arrives"]-3)
-assert speed[under_way].min() > .9*np.median(speed[under_way]) and speed[under_way].max() < 1.1*np.median(speed[under_way])
+eases, settles, slower = way["slows"]
+for one in (under_way & (t[:-1] < eases), under_way & (t[:-1] > settles)):
+    assert speed[one].min() > .9*np.median(speed[one]) and speed[one].max() < 1.1*np.median(speed[one])
+assert np.diff(speed[(t[:-1] > eases) & (t[:-1] < settles)])[::6].max() < .5             # it slows and never leaps ahead
 bow = (ahead - place)[:-1]
 bow /= np.linalg.norm(bow, axis=1)[:, None]
 flat = lambda v: v[:, [0, 2]] / np.maximum(np.linalg.norm(v[:, [0, 2]], axis=1), 1e-6)[:, None]
