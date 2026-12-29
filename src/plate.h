@@ -195,7 +195,8 @@ struct Caustics {
 struct Plate : Canvas {
     Cut c;
     float shutterScale=1;
-    bool own=false;              // seen with Jack's own eyes
+    enum Pov {WIDE,JACK,FOLLOW} pov=WIDE;                 // whose picture it is: from outside, with his own eyes, or from behind him
+    void swimmer();              // swim.h
     float out=1;                 // how far the picture has gone out at the very end of the film
     std::string cache;
     struct Drop {V pos,vel;float radius;};

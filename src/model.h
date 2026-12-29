@@ -262,6 +262,7 @@ struct World {
         d=blend(d,capsule(p,{0,29,0},{0,31.6f,.3f},1.35f,1.2f),.7f);
         return blend(d,ellipsoid(p-V{0,33.6f,.5f},{1.65f,2.3f,1.9f}),.4f);
     }
+    static void doorway(Builder& b,V o,float k,float disc);
     void portal(Builder& b);                                         // in letters.h: it has a word to say
     // The map stores the surface as separate actors. Its opaque globe is
     // removed at export so the spinning optic remains visible in both cuts.
@@ -289,6 +290,8 @@ struct World {
         b.prism(eight(39),-162,-157,.3f,33.f/39);
         b.prism(eight(50),-306,-303,.35f);
         b.prism(eight(49),-407,-303,.5f);
+        // The set it comes from has no doors in it, only the wall. These are ours, on the landing, looking east.
+        b.yaw(PI/2);doorway(b,{2.6f,-345.4f,49.2f},.62f,46);b.yaw(0);b.mat=STONE;b.id=200;
         // Landing below the four freestanding lamps on the stair approach.
         b.box(43,72,-346,-342,-13,13,.45f);
         b.mat=BRONZE;

@@ -136,7 +136,7 @@ void Plate::spray(){
     auto puff=[&](V p,V go,float r,float a){
         if(p.y<SEA+ocean.height({p.x,p.z},8)-3)return;
         const float far=dot(p-cam.eye,cam.fwd);if(far<260)return;
-        const P q=cam.project(p),e=cam.project(p-go);const float w=r*c.lens/far;
+        const P q=cam.project(p),e=cam.project(p-go);float w=r*c.lens/far;w=min(w,1.6f+.30f*w);
         if(q.x<-90||q.x>WIDTH+90||q.y>c.line+20||w<.12f)return;
         const V white=V{.62f,.69f,.71f}*(a*expf(-far*rig.thin*.6f));
         for(int k=0;k<3;k++){const P m=mix(e,q,k/2.f);glow(m,max(1.2f,3.2f*w),max(1.2f,2.6f*w),white*(.55f*min(1.f,w)));}

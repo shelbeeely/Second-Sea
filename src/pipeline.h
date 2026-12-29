@@ -11,6 +11,7 @@
 #include "options.h"
 #include "storm.h"
 #include "crash.h"
+#include "swim.h"
 #include <omp.h>
 #include <unistd.h>
 #include <chrono>
@@ -21,6 +22,6 @@ void Plate::draw(){
     switch(c.shot){
     case 2:Crash::draw(*this,false,c.local);break;
     case 4:Crash::draw(*this,true,c.local);break;
-    case 6:split();break;
+    case 6:if(Swim::on(c))Swim::frame(*this);split();break;
     }
 }

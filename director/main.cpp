@@ -636,7 +636,7 @@ int main(int argc, char **argv) {
                     // The story itself, before the ride has begun.
                     Plate plate(sampleClock(shot.lead ? authored-earliest : authored), w, "build/cache");
                     plate.shutterScale = shutterScale;
-                    plate.own = shot.lead && !prod.filmRide();
+                    plate.pov = !shot.lead ? Plate::WIDE : prod.chase() ? Plate::FOLLOW : prod.filmRide() ? Plate::WIDE : Plate::JACK;
                     plate.draw();
                     vector<unsigned char> pixels(w * h * 3);
                     plate.print(pixels.data());
