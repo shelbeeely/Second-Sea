@@ -1,5 +1,6 @@
-"""What Jack does between the wreck and the bathysphere, and in the tunnel, on the bones of his one rig: the crawl, his
-hands on the lowest steps, the climb with each foot on a tread, the door, and how he starts when the tail strikes.
+"""What Jack does between the wreck and the bathysphere, in its cabin, and in the tunnel, on the bones of his one rig: the
+crawl, his hands on the lowest steps, the climb with each foot on a tread, the door, the hatch, the lever and the low window
+he kneels at, and how he starts when the tail strikes.
 Everything is reached for (two bones to a place), so his hands and boots are where the world has something to touch."""
 
 import numpy as np
@@ -12,6 +13,7 @@ PIVOT = {11: (0, .04, -.37), 12: (0, 1.77, -.45), 13: (0, 3.49, -.65), 14: (0, 5
          15: (.45, 4.75, -.75), 16: (2.1, 4.43, -1.1), 18: (3.34, 1.47, -1.30), 20: (3.81, -.53, .35),
          3: (.9, -.05, .08), 4: (1.24, -4.29, -.2), 5: (1.23, -8.49, -1.4)}
 PIVOT = {k: np.array(v, float) for k, v in PIVOT.items()}
+TOES = np.array([1.5, -9.2, .43])                                       # where a boot bends
 SOLE = 9.36                                                             # from the pelvis to the ground under his boots
 MIRROR = np.array([-1., 1, 1])
 SIDES = ((1, 15, 16, 18, 20, 3), (-1, 41, 42, 44, 46, 7))               # sign, collarbone, upper arm, forearm, palm, thigh
@@ -314,6 +316,11 @@ def plant(side, s, ground):
         ankle = tread(ground, p + o * (1.0 if lift < 90 else 1.15) - f * .1, f, 1.75, 2.9)
         ankle[1] += SOLE - 8.49
         here.append((down, lift, ankle, f))
+    return swing(here, s)
+
+
+def swing(here, s):
+    """One foot through its places: when it comes down and leaves, the ankle there, and which way the boot points."""
     at, tip, facing = np.empty((len(s), 3)), np.zeros(len(s)), np.empty((len(s), 3))
     at[:], facing[:] = here[0][2], here[0][3]
     for (_, lift, a, f), (down, _, b, g) in zip(here, here[1:]):
@@ -321,7 +328,7 @@ def plant(side, s, ground):
         on = s >= lift
         e = ss(0, 1, u)[:, None]
         path = a + (b - a) * e
-        path[:, 1] = a[1] + (b[1] - a[1]) * ss(0, .72, u) + 1.1 * np.sin(np.pi * u) ** 2
+        path[:, 1] = a[1] + (b[1] - a[1]) * (ss(0, .72, u) if b[1] > a[1] - .5 else ss(.40, 1, u)) + 1.1 * np.sin(np.pi * u) ** 2
         at[on], facing[on] = path[on], unit(f + (g - f) * e)[on]
         tip[on] = (.55 * np.sin(np.pi * np.clip(u * 1.9, 0, 1)) - .22 * np.sin(np.pi * np.clip((u - .45) / .55, 0, 1)))[on]
     return at, tip, facing
@@ -357,6 +364,130 @@ def stand(hands, strike=2.3, passes=5.2, seconds=10.6):
     return t, body, short
 
 
+# In the cabin, in the room of director/cabin.hpp and in decimetres: +Z goes in, the hatch is at 0, the floor at 0 and the
+# gangway before it 2.7 up. He steps on the sill between them. (left or right foot, down, up, ankle x y z, its heading)
+# The clip is kept from MIDDLE, so that its numbers fit.
+MIDDLE = np.array([0, 0, 5.])
+FALLS = [(1, -.68, -.16, -1., 2.7, -27, 0), (0, -.25, .27, 1., 2.7, -20.5, 0), (1, .18, .70, -1., 2.7, -13.5, 0), (0, .61, 1.13, 1., 2.7, -7.2, 0), (1, 1.05, 1.58, -1., 1.2, -.6, 0),
+         (0, 1.50, 2.02, 1., 0, 6.6, 0), (1, 1.93, 2.45, -1., 0, 13.4, 0), (0, 2.36, 2.80, 1., 0, 19.4, 0), (1, 2.80, 4.08, -.4, 0, 24.8, -.15),
+         (0, 3.12, 3.72, 1.9, 0, 25.0, .15), (0, 4.08, 4.50, .9, 0, 20.8, 2.2), (1, 4.48, 4.96, 1.2, 0, 17.4, 2.9), (0, 4.90, 99, -1.2, 0, None, np.pi),
+         (1, 5.38, 99, 1.4, 0, None, np.pi)]
+WINDOW = np.array([0, 11.5, 12.5])                                      # Room::EYE: where the ride is seen from
+PIVOT_OF_LEVER, LEVER, PULL = np.array([1.1, 11.5, 32.5]), 4.93, (3.10, 3.52, .10, .52)     # Room::lever is the same
+
+
+def keyed(t, *keys):
+    """A smooth track through (time, value ...), without overshoot."""
+    from scipy.interpolate import PchipInterpolator
+    k = np.array(keys, float)
+    return PchipInterpolator(k[:, 0], k[:, 1:] if k.shape[1] > 2 else k[:, 1])(np.clip(t, k[0, 0], k[-1, 0]))
+
+
+def board(hands, seconds=13.6):
+    """Into the bathysphere. Here his eyes lead, for the picture hangs on them, and the rest of him is put under them."""
+    from scipy.ndimage import gaussian_filter1d
+    t = np.arange(0, seconds + .5 / RATE, 1 / RATE)
+    n, o = len(t), np.zeros(int(round(seconds * RATE)) + 1)
+    col = lambda *v: np.stack([np.broadcast_to(x, (n,)) for x in v], 1)
+    up = col(0, 1, 0)
+    spin = lambda axis, a: Rotation.from_rotvec(np.outer(a, axis)).as_matrix()
+    # Over the gangway his eyes are between his feet; then the lever, about, and to the window.
+    walk = [f for f in FALLS if -.5 < f[1] < 3]
+    path = [(b[1], (a[3] + b[3]) / 2, (a[5] + b[5]) / 2 + 1.9) for a, b in zip(walk, walk[1:])]
+    path = [(-.25, 0, path[0][2] - 6.6)] + path + [(3.05, .8, 26.6), (3.5, .8, 26.3), (3.9, .8, 24.8), (4.5, .5, 18.8), (5.0, .1, 15.6), (5.7, 0, 12.9), (6.3, *WINDOW[[0, 2]])]
+    flat = keyed(t, *path)
+    beat = np.pi * keyed(t, *[(f[1], k) for k, f in enumerate(walk)], (3.12, len(walk)))         # half a turn for each step
+    going = ss(3.1, 2.7, t)
+    level = 2.7 - 1.5 * ss(.72, 1.12, t) - 1.2 * ss(1.22, 1.62, t)       # what he stands on
+    duck = ss(.24, .80, t) * ss(1.95, 1.42, t)                            # the way in is no higher than he is
+    kneel = ss(5.05, 6.1, t)
+    lower = .36 - .20 * ss(2.8, 3.1, t) + .16 * ss(3.6, 4.1, t) + 2.45 * duck
+    high = level + SOLE + 7.31 - lower - .22 * going * np.cos(2 * beat)
+    eye = col(flat[:, 0] + .22 * going * np.cos(beat), high + (WINDOW[1] - high) * kneel, flat[:, 1] + 1.0 * duck)
+    eye = gaussian_filter1d(eye, .05 * RATE, axis=0, mode="nearest")
+    glance = ss(9.6, 10.5, t) * ss(13.1, 12.2, t)                         # at his own hands, while there is nothing outside
+    # Which way his hips and his face are, and how he bends.
+    hips, face = np.pi * ss(3.72, 4.95, t), np.pi * ss(3.60, 4.72, t)
+    pitch = keyed(t, (0, -.22), (.22, -.40), (.60, -1.20), (1.04, -1.28), (1.52, -.30), (1.85, -.13), (2.4, -.09), (3.10, -.06), (3.50, -.22), (3.75, -.24), (4.35, -.10), (4.62, -.16), (4.94, -1.12), (5.16, -1.08), (5.62, -.12), (6.2, 0)) - 1.16 * glance
+    nod = spin([0, 1, 0], face) @ spin([1, 0, 0], -pitch) - spin([0, 1, 0], face)
+    eye = eye + np.einsum("nij,j->ni", nod, [0, 1.02, 1.10]) + glance[:, None] * [0, .7, 1.4]    # his eyes go down with his brow, not the body up to them
+    breath = np.sin(2 * np.pi * t / 3.9)
+    bend = .10 * going + .52 * duck + .16 * ss(3.05, 3.5, t) * ss(4.0, 3.6, t) + .20 * kneel + .10 * glance + .012 * breath
+    M = spin([0, 1, 0], hips)
+    body = Body(n)
+    body.trunk(np.zeros((n, 3)), np.stack([bend, .10 * going * np.sin(beat) + .30 * ss(2.65, 3.0, t) * ss(3.8, 3.5, t), .02 * going * np.cos(beat)], 1))
+    look = np.swapaxes(M, 1, 2) @ spin([0, 1, 0], face) @ spin([1, 0, 0], -pitch) @ spin([0, 0, 1], .012 * going * np.cos(beat))
+    chest = Rotation.from_matrix(body.R[:, 14])
+    half = (chest * Rotation.from_rotvec(.5 * (chest.inv() * Rotation.from_matrix(look)).as_rotvec())).as_matrix()
+    body.set([67], half, PIVOT[67], body.at(14, PIVOT[67]))              # the neck shares the turn, as in Rig::turn
+    body.set([68], look, PIVOT[68], body.at(67, PIVOT[68]))
+    hip = eye - np.einsum("nij,nj->ni", M, body.at(68, [0, 7.31, .5]))
+    to = lambda p: np.einsum("nji,nj->ni", M, p - hip)
+    out_of = lambda p: np.einsum("nij,nj->ni", M, p) + hip
+    turn = lambda d: np.einsum("nji,nj->ni", M, d)
+    ahead, left = M[:, :, 2], M[:, :, 0]
+    # On his left knee, with that boot on its ball, and the right one before him.
+    thigh, shin = (np.linalg.norm(PIVOT[k + 1] - PIVOT[k]) for k in (3, 4))
+    socket, tuck, ball = out_of(body.at(0, PIVOT[3]))[-1], .95, TOES[2] - PIVOT[5][2]
+    lift = ball * np.sin(tuck) + (SOLE - 8.49) * np.cos(tuck)
+    knee = socket[2] - np.sqrt(thigh ** 2 - (socket[1] - .62) ** 2)
+    behind = knee + np.sqrt(shin ** 2 - (lift - .62) ** 2) - (ball * np.cos(tuck) - (SOLE - 8.49) * np.sin(tuck)) + ball
+    short, knees = {}, []
+    for k, (sign, collar, upper, fore, palm, hipped) in enumerate(SIDES):
+        here = [(down, off, np.array([x, y + SOLE - 8.49, (behind if k == 0 else socket[2] - 4.1) if z is None else z]), np.array([np.sin(a), 0, np.cos(a)]))
+                for side, down, off, x, y, z, a in FALLS if side == k]
+        ankle, tip, facing = swing(here, t)
+        # Before a boot leaves the ground its heel does, with the toes still on it, and the leg behind him is as long as it need be.
+        rolls = sum(.75 * ss(off - .34, off, t) * ss(off + .20, off, t) for _, off, _, _ in here) + (tuck * ss(4.95, 5.9, t) if k == 0 else 0)
+        ankle = ankle + facing * (ball - ball * np.cos(rolls) + (SOLE - 8.49) * np.sin(rolls))[:, None] + up * (ball * np.sin(rolls) + (SOLE - 8.49) * (np.cos(rolls) - 1))[:, None]
+        tip = tip + rolls
+        boot = np.swapaxes(M, 1, 2) @ np.stack([np.cross(up, facing), up, facing], -1) @ spin([1, 0, 0], tip)
+        pole = blend(facing, ahead, ss(4.9, 5.4, t)) + left * (.12 * sign) + up * .1
+        short[hipped] = body.reach(k, False, to(ankle), turn(pole), boot)
+        m = MIRROR if sign < 0 else np.ones(3)
+        body.hang([hipped + 3], hipped + 2, TOES * m, np.outer(-np.clip(tip, 0, .95), [1, 0, 0]))
+        knees.append((out_of(body.at(hipped, PIVOT[3] * m)), out_of(body.at(hipped, PIVOT[4] * m))))
+    gone = PULL[2] + (PULL[3] - PULL[2]) * ss(PULL[0], PULL[1], t)
+    knob = PIVOT_OF_LEVER + col(.1, LEVER * np.cos(gone), -LEVER * np.sin(gone))
+    for k, (sign, collar, upper, fore, palm, hipped) in enumerate(SIDES):
+        m, out = MIRROR if sign < 0 else np.ones(3), left * sign
+        shoulder = out_of(body.at(13, PIVOT[16] * m))
+        swings = np.sin(beat + (0 if k == 1 else np.pi))[:, None] * going[:, None]
+        hang = shoulder + ahead * (1.0 + 1.6 * swings) + up * (-4.75 + .55 * swings) + out * (.50 - .3 * swings)
+        # Each hand lies on something: where its middle is, which way the fingers go, and which way the palm looks.
+        (root, joint), rests = knees[k], []
+        along = unit(joint - root)
+        if k == 1:
+            grip = ss(2.72, 3.05, t) * ss(3.86, 3.60, t)
+            f = unit(col(.10, .55, .85))
+            rests.append((grip, knob, f, unit(col(0, -.85, .55)), .45, 3.0))
+            f, p = unit(ahead * .80 - up * .55 - out * .15), unit(-up * .85 - ahead * .45)
+            # Once he turns it over and looks at it.
+            shows = (ss(10.5, 11.1, t) * ss(12.3, 11.7, t))[:, None]
+            f, p = unit(blend(f, unit(ahead * .75 + up * .35 - out * .55), shows[:, 0])), unit(blend(p, unit(-ahead * .55 + up * .62 - out * .35), shows[:, 0]))
+            rests.append((ss(5.5, 6.4, t), joint + up * .30 - ahead * .15 + (up * 1.5 - ahead * .7) * shows, f, p, .45 * (1 - shows[:, 0]), .55 + .5 * shows[:, 0] * np.sin(2 * np.pi * 1.1 * t) ** 2))
+        else:
+            front = unit(np.cross(left, along))
+            front = front * np.sign((front * ahead).sum(1, keepdims=True))
+            rests.append((ss(5.4, 6.3, t), root + along * 2.7, unit(along * .8 - out * .55), -front, .72, .45))
+        target, turned, curl = hang, None, .5 + 0 * t
+        pole = -ahead + out * .55 - up * .25
+        for w, middle, f, p, thick, close in rests:
+            wrist = middle - f * .85 - p * (hands.thick + np.broadcast_to(thick, (n,)))[:, None]
+            target, curl = blend(target, wrist, w), curl + (close - curl) * w
+            pole = blend(pole, out * .8 - up * .8 - ahead * .35, w)
+        body.reach(k, True, to(target), turn(pole))
+        hand = Rotation.from_matrix(body.R[:, fore])
+        for w, _, f, p, _, _ in rests:
+            goal = Rotation.from_matrix(np.swapaxes(M, 1, 2) @ np.stack([hands.flat(sign, a, b) for a, b in zip(f, p)]))
+            hand = hand * Rotation.from_rotvec((hand.inv() * goal).as_rotvec() * w[:, None])
+        short[palm] = body.reach(k, True, to(target), turn(pole), hand.as_matrix())
+        hands.open(body, k, 0 * t, curl)
+    body.t = np.einsum("nij,nkj->nki", M, body.t) + (hip - MIDDLE)[:, None]
+    body.R = M[:, None] @ body.R
+    return t, body, short
+
+
 def stone(path):
     """The height of the lighthouse steps and of our landing under given places."""
     with open(path) as f:
@@ -389,4 +520,6 @@ def act(rig, coast):
     rig.clips["travel"] = body.keys()
     _, body, more = stand(hands)
     rig.clips["stand"] = body.keys()
-    return short, more
+    _, body, cabin = board(hands)
+    rig.clips["board"] = body.keys()
+    return short, more, cabin

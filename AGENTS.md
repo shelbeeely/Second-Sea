@@ -19,7 +19,7 @@ There is **one film with one length: 4,279 frames, 178.29 s, 24 fps.** Three cam
 | Camera | What it is |
 |---|---|
 | `extended` | Always from outside. We watch Jack in the water and on the steps, then the bathysphere from afar. The default |
-| `jack` | Only his own eyes, on the bone of his head, with his own body under them and its shadows (owner, 2026-12-29): in the water, the swim and the steps, the cabin and its wide hatch from 0:21 (made after the owner's gameplay video 36692.mp4), then the tail breaking into the tunnel he stands in, and at rest through the glass of the next one. Until 2026-12-28 it was called `bathysphere` |
+| `jack` | Only his own eyes, on the bone of his head, with his own body under them and its shadows (owner, 2026-12-29): in the water, the swim and the steps, over the sill into the cabin at 0:21 (made after the owner's gameplay video 36692.mp4), the lever, and on one knee at its wide low window, then the tail breaking into the tunnel he stands in, and at rest through the glass of the next one. Until 2026-12-28 it was called `bathysphere` |
 | `follow` | Always from behind: Jack in the water, on the steps and at the door of the craft, then the bathysphere from the shaft to the ring of the port, where the lens stays outside, then Jack in the tunnel |
 
 | Frames | Time | What |
@@ -75,9 +75,9 @@ A movie of 63 or 143 seconds, or one that opens on the lighthouse, is an old ren
 | Flight DF-0301: tail, fall, tunnel, resting place; the bay it breaks, as bodies that fall and strike; its fires by the lighthouse; the opening | `src/flight.h`, `src/breach.h`, `src/wreck.h`, `src/crash.h`; times and views under `production.ride.flight` in `shots/arrival.json` |
 | Jack's swim and the steps, one path for three cameras, and what he sees of it himself (`Swim::Own`); the wide lens for it is in `src/cut.h` | `src/swim.h` |
 | Bubbles: how fast air rises, everywhere in the film | `src/bubble.h` |
-| What his body does there and in the tunnel, hands and boots on the stone, and his clothes as cloth on that body; packed with `python3 -m director.dress_jack` (three minutes) | `director/act_jack.py`, `director/dress_jack.py`; sampled by `src/jack.h` |
+| What his body does there, in the cabin (`board`) and in the tunnel, hands and boots on the stone, and his clothes as cloth on that body; packed with `python3 -m director.dress_jack` (three minutes) | `director/act_jack.py`, `director/dress_jack.py`; sampled by `src/jack.h` |
 | Ride: the one route of the craft (`film`), its keys at the lock and the station, squid | `shots/arrival.json`, under `production.ride` |
-| The passenger's cabin, shaft, projector and landing; the shaft from behind the craft (`Boarding::follow`) | `director/cabin.hpp`, `boarding.hpp`, `ascent.hpp` |
+| The passenger's cabin with Jack in it (`Room::jack`, `Room::eyes`), shaft, projector and landing; the shaft from behind the craft (`Boarding::follow`) | `director/cabin.hpp`, `boarding.hpp`, `ascent.hpp` |
 | Camera and craft of the ride | `director/main.cpp`, `director/production.hpp`. The lens that follows: `production.ride.follow` in `shots/arrival.json` |
 | Sound | `score.py` |
 | Render parts, formats, checks of a movie | `deliver.py`, `.github/workflows/render.yml` |

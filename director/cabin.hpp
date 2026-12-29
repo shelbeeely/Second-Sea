@@ -1,11 +1,12 @@
 #pragma once
 // The inside of the bathysphere and what passes its window where the film's city does not reach: the dock, the
 // shaft, the lamps of the lock and the landing. Real rooms, marched by distance, in metres. The door is at z=0,
-// the cabin behind it (+z) and the world in front of it (-z). The passenger's place is EYE, looking out.
+// the cabin behind it (+z) and the world in front of it (-z). The passenger is Jack, on one knee at
+// the low window: his eyes are at EYE, looking out (`board` in director/act_jack.py).
 namespace city {
 struct Room {
     enum Mat { BRASS, GOLD, RED, CUSHION, STONE, PLANK, LAMP, GREEK, WALL, MEDAL, PALE, PIPE, PANEL, SIGN, NUMERAL,
-               STATUE, ZIGZAG, TROUGH, MARBLE, FLOOR, SLIT, DARK, COLUMN, BULB, BALUSTER };
+               STATUE, ZIGZAG, TROUGH, MARBLE, FLOOR, SLIT, DARK, COLUMN, BULB, BALUSTER, FLESH, SUIT };
     struct Surf { float d; int mat; };
     struct Light { V at, power; };
     static constexpr V EYE{0, 1.15f, 1.25f};
@@ -55,8 +56,26 @@ struct Room {
         return polygon(fabsf(x) - WIDER, y, p, 9);
     }
 
+    // Jack in this room, on the bones he has everywhere, and the lens on the bone of his head.
+    static constexpr V MIDDLE{0, 0, .5f};
+    static ::Mesh jack(float t, Jack::View part) {
+        ::Mesh m;
+        Builder b(m);
+        b.O = MIDDLE; b.X = {.1f, 0, 0}; b.Y = {0, .1f, 0}; b.Z = {0, 0, .1f};
+        Jack::rig().draw(b, Jack::Motion::Board, t, part);
+        m.build();
+        return m;
+    }
+    static Jack::Rig::Eyes eyes(float t) {
+        auto e = Jack::gaze(Jack::rig(), Jack::Motion::Board, t, {{0, 0, 1}}, 0);
+        e.at = e.at * .1f + MIDDLE;
+        return e;
+    }
+
     // ---- The cabin ---------------------------------------------------------------------------------
-    static Surf cabin(V p, float sill, bool furniture) {
+    // He pulls the lever towards him, and it stays there.
+    static float lever(float t) { return .10f + .42f * ss(3.10f, 3.52f, t); }
+    static Surf cabin(V p, float sill, bool furniture, float pulled = .10f) {
         Surf s{1e9f, BRASS};
         auto add = [&](float d, int m) { if (d < s.d) s = {d, m}; };
         const float o = opening(p.x, p.y, sill);
@@ -95,8 +114,9 @@ struct Room {
             add(box(q - V{0, 1.12f, -.02f}, {.15f, .16f, .16f}, .05f), STONE);
             add(std::max(hypotf(q.x, p.y - 1.17f) - .34f, fabsf(p.z - 3.86f) - .06f), GOLD);
             add(hypotf(hypotf(q.x, p.y - 1.17f) - .30f, p.z - 3.78f) - .025f, GOLD);
-            add(rod(p, {.11f, 1.15f, 3.25f}, {.12f, 1.62f, 3.20f}, .014f, .012f), GOLD);
-            add(length(p - V{.12f, 1.64f, 3.20f}) - .035f, PIPE);
+            const V stem{0, cosf(pulled), -sinf(pulled)}, foot{.11f, 1.15f, 3.25f};
+            add(rod(p, foot, foot + stem * .473f + V{.01f, 0, 0}, .014f, .012f), GOLD);
+            add(length(p - foot - stem * .493f - V{.01f, 0, 0}) - .035f, PIPE);
         }
         return s;
     }
@@ -288,6 +308,8 @@ struct Room {
         const float grime = .55f * worn(p.x * 1.9f + p.z * 1.1f, p.y * 1.7f + p.z) + .5f * fbm(p.x * 9 + p.z * 5, p.y * 8 + p.z * 4);
         shine = .15f;
         switch (mat) {
+        case FLESH: return {.42f, .27f, .19f};
+        case SUIT: shine = .04f; return {.075f, .075f, .080f};
         case BRASS: shine = .55f; return V{.33f, .185f, .075f} * (.45f + .9f * grime);
         case GOLD: shine = .9f; return V{.62f, .37f, .10f} * (.6f + .7f * grime);
         case RED: {
@@ -345,9 +367,26 @@ struct Room {
         }
         return {.05f, .05f, .05f};
     }
-    template <class Map> static V lit(const Map &map, const Hit &h, V eye, const Light *lights, int n, V fill) {
+    // How much of a lamp of this size, or of the room around, his body leaves free.
+    static float past(const ::Mesh &him, V p, V n, V l, float far, float wide) {
+        uint32_t k[3];
+        memcpy(k, &p, sizeof k);
+        const float spin = 2 * PI * (hash32(k[0] * 73856093u ^ k[1] * 19349663u ^ k[2] * 83492791u) >> 8) / float(1 << 24);
+        const V x = norm(cross(l, fabsf(l.y) < .9f ? V{0, 1, 0} : V{1, 0, 0})), y = cross(l, x);
+        int open = 0;
+        for (int i = 0; i < 4; i++) {
+            const float a = spin + i * PI / 2, r = wide * sqrtf((i + .5f) / 4);
+            const V d = norm(l + x * (r * cosf(a)) + y * (r * sinf(a)));
+            ::Hit at;
+            at.t = far;
+            open += dot(d, n) <= 0 || !him.cast<true>(p + n * .006f, d, at);
+        }
+        return open * .25f;
+    }
+    template <class Map> static V lit(const Map &map, const Hit &h, V eye, const Light *lights, int n, V fill, const ::Mesh *him = nullptr) {
         float shine;
         V c = skin(h.mat, h.p, shine), to = norm(eye - h.p), sum = fill * hollow(map, h.p, h.n), gloss{};
+        if (him) sum = sum * (.25f + .75f * past(*him, h.p, h.n, h.n, .5f, 1.4f));
         for (int k = 0; k < n; k++) {
             V l = lights[k].at - h.p;
             float d = length(l);
@@ -362,6 +401,7 @@ struct Room {
                 if (open < .02f) { open = 0; break; }
                 t += std::clamp(s, .025f, .5f);
             }
+            if (him) open *= past(*him, h.p, h.n, l, d - .1f, .07f / d);
             const V e = lights[k].power * (open / (.25f + d * d));
             sum += e * f;
             gloss += e * (powf(std::max(0.f, dot(h.n, norm(l + to))), 28) * shine);
