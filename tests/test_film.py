@@ -122,17 +122,21 @@ class Edit(unittest.TestCase):
     def test_opening_words_and_sign(self):
         # All three films open on the owner's red words. The brass sign over them comes only when it is asked for.
         brass = lambda f: ((f[20:49, 146:310, 0] > 95) & (f[20:49, 146:310, 0] > f[20:49, 146:310, 2]+15)).mean()
-        words = lambda f, a, b: ((f[a:b, 160:292, 0] > 85) & (f[a:b, 160:292, 1] < 60)).mean()
-        for title, low, high in (("words", 30, 72), ("sign", 50, 80)):
+        red = lambda f, box: ((f[box][..., 0] > 85) & (f[box][..., 1] < 60)).mean()
+        # Alone they stand in two lines and one, with the lighthouse between them. Under the sign, side by side.
+        places = {"words": (np.s_[26:66, 224:302], np.s_[72:112, 256:314], np.s_[50:100, 360:436]), "sign": (np.s_[50:80, 160:292],)}
+        for title, boxes in places.items():
             with self.subTest(title), mock.patch.dict(os.environ, SECOND_SEA_TITLE=title):
                 for pov in ("wide", "jack", "follow"):
                     sky, middle, last = render_raw([8, 72, 104], 3, pov=pov).astype(float)
-                    self.assertLess(max(brass(sky), words(sky, low, high)), .01)
-                    self.assertGreater(words(last, low, high), .05)
+                    self.assertLess(max(brass(sky), *(red(sky, b) for b in boxes)), .01)
+                    for b in boxes:
+                        self.assertGreater(red(last, b), .05)
                     if title == "sign":
                         self.assertGreater(brass(middle), .15)
                         self.assertAlmostEqual(brass(middle), brass(last), delta=.06)
                     else:
+                        self.assertLess(red(last, np.s_[60:125, 318:352]), .01)          # nothing is written over the tower
                         self.assertLess(((middle[20:49, 146:310, 0] > 95) & (middle[20:49, 146:310, 1] > 80)).mean(), .02)
         with mock.patch.dict(os.environ, SECOND_SEA_TITLE="SIGN"), self.assertRaises(sp.CalledProcessError):
             render_raw([8], 1)

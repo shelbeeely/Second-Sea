@@ -915,14 +915,16 @@ def render(cache, output, welcome=WELCOME):
     slip = (.35 + .65 * np.abs(np.sin(TAU * np.cumsum(17 + 14 * grip) / SR))) * (.4 + .6 * grip)
     place("Arm on the window", aboard(arm + 1.8), (squeak * .8 + .5 * rush(length, 900, 3600)) * slip * np.sin(np.pi * np.minimum(t / length, 1)) ** .8, .015, -.30, .3)
 
-    # The owner's words: a coarse brush on glass, stroke by stroke as shots/tagline.gif has them.
+    # The owner's words: a coarse brush on glass, stroke by stroke as shots/stacked.gif has them, or shots/tagline.gif under the sign.
     brush = np.random.default_rng(1960)
-    for at, length in ((.10, .10), (.17, .09), (.22, .09), (.27, .10), (.34, .12), (.45, .12), (.56, .10), (.64, .16), (.96, .12), (1.06, .16),
+    stacked = ((.07, .09), (.15, .08), (.23, .10), (.32, .08), (.42, .13), (.56, .18), (.74, .16), (.94, .10), (1.05, .13), (1.19, .08), (1.29, .16),
+               (1.51, .10), (1.62, .10), (1.73, .08), (1.84, .08), (1.93, .13), (2.08, .10), (2.19, .12), (2.38, .10), (2.46, .16))
+    for at, length in stacked if TITLE == "words" else ((.10, .10), (.17, .09), (.22, .09), (.27, .10), (.34, .12), (.45, .12), (.56, .10), (.64, .16), (.96, .12), (1.06, .16),
                        (1.18, .11), (1.30, .16), (1.60, .14), (1.72, .12), (1.80, .11), (1.90, .08), (1.98, .13), (2.12, .14), (2.28, .11), (2.38, .10), (2.46, .22)):
         t = clock(length * 1.6)
         rasp = band(brush.normal(size=len(t)), 700, 5200) * (.6 + .4 * np.sin(TAU * brush.uniform(38, 60) * t))
         place("Tagline", BEGINS + at / PACE, rasp / rasp.std() * smooth(t / .012) * smooth((length * 1.6 - t) / (length * 1.1)),
-              .020 * brush.uniform(.75, 1.1), -.25 + .28 * at, .12, None, 0, .9)
+              .020 * brush.uniform(.75, 1.1), (-.05 if TITLE == "words" else -.25) + .28 * at, .12, None, 0, .9)
 
     # The bell is struck at peak excursions of Bullet's independent clapper.
     motion = np.fromfile(cache / "buoy.bin", "<f4").reshape(-1, 4)[108:]        # the lamp comes before it

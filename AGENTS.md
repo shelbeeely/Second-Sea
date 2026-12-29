@@ -52,7 +52,7 @@ A movie of 63 or 143 seconds, or one that opens on the lighthouse, is an old ren
 - The bathysphere and its light point where it is going. Whatever swims, swims in real time.
 - The slides of the projector are the owner's: the private stills where they are at hand, the skyline graphics where not. Do not draw others.
 - The title comes almost immediately: in the first shot, in all three films, and nowhere else. By default it is "Would you kindly" alone. SECOND SEA over it is a choice, `SECOND_SEA_TITLE=sign` or `title` in the render workflow (2026-12-29).
-- The tagline is the owner's own animation, `shots/tagline.gif`. It starts when the sign is out of the water and still, and is itself clear of the waves.
+- The words are the owner's own animation, `shots/stacked.gif`: “Would” over “you”, then “kindly”, and the lighthouse stands in the gap (2026-12-29). Under the sign it is `shots/tagline.gif`, side by side. That starts when the sign is out of the water and still, and is itself clear of the waves.
 - No GPU for now. No render and no tests on a push, only for a release or by hand. Fast renders by default. `tv*`, `pixel*`, `archive` and `all` only when the owner asks for them.
 
 ## Two clocks: the usual way to break it

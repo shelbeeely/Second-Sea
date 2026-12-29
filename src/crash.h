@@ -216,8 +216,8 @@ inline void title(Plate& p,const Storm& storm,const vector<unsigned char>& front
 }
 // The owner's words, painted on the glass of the lens. If there is a sign, once it is out of the water and still.
 inline void words(Plate& p,float bob,float t){
-    typedef Hoist G;typedef Opening O;static const Tagline line("shots/tagline.bin");
-    if(!O::sign()){p.tagline(line,(t-O::BEGINS)*O::PACE,1,{G::X,O::MIDDLE+bob},O::ACROSS);return;}
+    typedef Hoist G;typedef Opening O;static const Tagline line(O::sign()?"shots/tagline.bin":"shots/stacked.bin");
+    if(!O::sign()){p.tagline(line,(t-O::BEGINS)*O::PACE,1,{O::TOWER.x+(O::PAGE.x/2-O::GAP.x)*O::SIZE,O::TOWER.y+bob},O::PAGE.x*O::SIZE);return;}
     p.tagline(line,(G::OPENS+t-G::STILL)*G::BRUSH,1,{G::X,G::WORDS+bob},G::WIDE);
 }
 inline void draw(Plate& p,bool below,float t){

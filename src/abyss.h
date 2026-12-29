@@ -156,9 +156,9 @@ struct Murk {
             const F8 oy=y-150,bell=song8*exp8.of<M>(-(hx*hx+oy*oy+hz*hz)/sq(235));
             const F8 blue=(.40f+1.9f*ss8(260,ceiling,y))*(1-dim*ss8(620,240,y))*day;
             const F8 fade=exp8.of<M>(-step*sigma*(.8f+.4f*silt)),thick=hi8(all8(.12f),silt);
-            F8 r=(.006f+.20f*near)*lamps+.003f*wash+1.f*bell+.003f*rise+.0022f*blue;
+            F8 r=(.006f+.10f*near)*lamps+.003f*wash+1.f*bell+.003f*rise+.0022f*blue;
             F8 g=.570f*lamps+.125f*wash+.112f*rise+.60f*bell+.0175f*blue;
-            F8 b=(.250f+.19f*near)*lamps+.066f*wash+.064f*rise+.24f*bell+.0275f*blue;
+            F8 b=(.250f+.05f*near)*lamps+.066f*wash+.064f*rise+.24f*bell+.0275f*blue;
             for(const Well& q:WELL){
                 const F8 wx=x-q.at.x,wy=(y-q.at.y)*(1/q.tall),wz=z-q.at.z,on=(.95f*glow)*exp8.of<M>(-(wx*wx+wy*wy+wz*wz)*(1/sq(q.wide)));
                 r+=q.ink.x*on;g+=q.ink.y*on;b+=q.ink.z*on;

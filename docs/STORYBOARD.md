@@ -35,7 +35,7 @@ The shot cards below describe the wide view. Frame 252 is a hard cut from the ci
 - **Sound:** Fuel roar, gale and rain, a low impact, one far thunder and the first distant whale call.
 - **Review frames:** 6, 48, 78, 107.
 
-**Title (all three films).** By default “Would you kindly” alone, painted from 0:00.8 to 0:02.7 and there until the cut. With `SECOND_SEA_TITLE=sign`, the sign breaks out of the swell between the tail and the lighthouse, S first, behind Jack and before the fires. It is still at 2.4 s. "Would you kindly" is painted under it until 3.9 s and stands until the cut. `src/title.h` has the times.
+**Title (all three films).** By default “Would you kindly” alone, stacked as in the owner's GIF of 2026-12-29, “Would” over “you” to the left of the lighthouse and “kindly” to its right, painted from 0:00.8 to 0:02.7 and there until the cut. With `SECOND_SEA_TITLE=sign`, the sign breaks out of the swell between the tail and the lighthouse, S first, behind Jack and before the fires. It is still at 2.4 s. "Would you kindly" is painted under it until 3.9 s and stands until the cut. `src/title.h` has the times.
 
 ### 02 — City below (108–251)
 

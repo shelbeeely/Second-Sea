@@ -33,7 +33,7 @@ This is the live execution checklist. [Creative Direction V2](CREATIVE_DIRECTION
   - [x] It is drawn with the lamps, windows, names and water of the city, no longer in colours of its own, and from under the surface: the old lens hung ten metres over it. It looks at a slant, with the fire of Hephaestus among the towers.
   - [x] Lit streets and 689 small houses in the shared city, for all three films ("Yes", 2026-12-29): `infill()` in `src/model.h`, the ground in `src/solid.h`, light and beams in the water in `src/abyss.h`. No older house, name or gallery moves. No street runs over the rocks where the tail rests.
   - [x] The lens is now some 30 m from where Jack floats in the wide view. It was 120 m off.
-  - [x] Looked at 108–251 of `follow` in motion at 480 pixels, no jumps, and at stills of the ride, the port and the end. Every test of the suite passed; after the last touch to the ground `test_glow`, `check_world`, `check_one_world`, `check_film` and `check_lighting` again. `test_glow` looked for green water where the fire now burns, and checks both sides of him, by the same margins. A frame of the ride takes as long as before.
+  - [x] Looked at 108–251 of `follow` in motion at 480 pixels, no jumps, and at stills of the ride, the port and the end. This line said that every test had passed. `test_split_level` had not: the new light made the city too blue under the blue night. It is greener since, and that test passes; after the last touch to the ground `test_glow`, `check_world`, `check_one_world`, `check_film` and `check_lighting` again. `test_glow` looked for green water where the fire now burns, and checks both sides of him, by the same margins. A frame of the ride takes as long as before.
   - [ ] Dark rocks at the edge of the picture, as in the clip. Nothing in the world stands there, so they need a place in it first.
   - [ ] The owner's word on it.
 
@@ -41,6 +41,7 @@ Kept current with every push. `[x]` is done and tested, `[~]` is begun, `[ ]` is
 
 - [~] **The title rises almost immediately** ("The title should raise almost immediately", 2026-12-28). It left the end of the ride for the first shot, so every film has it: out of the water from 0:00.5, still at 0:02.4, the words done at 0:03.9.
   - [x] A switch for it ("Have a toggle to have only 'would you kindly' shown and make it the default", 2026-12-29): `SECOND_SEA_TITLE` or **title** in the render workflow, `words` or `sign`. Without the sign its sounds are gone too.
+  - [x] The words stacked as in the owner's new GIF, with the lighthouse in the gap ("Can we stack the words like this gif i made?", "place the lighthouse in the empty space", 2026-12-29). `shots/stacked.gif`, `Opening` in `src/title.h`. The brush sounds follow the new strokes. A test wants red on both sides of the tower and none on it.
   - [x] Full suite run on 2026-12-29. Limits that spoke of the old orchestra or of the green view under water at 0:04.5 now describe the Welcome to Rapture recording and the split view. The render plan knows the split view costs as much as the city.
   - [x] The sign hangs between the tail and the tower, behind Jack and the swell. Its sounds moved with it.
   - [ ] The owner's word on it in motion.
