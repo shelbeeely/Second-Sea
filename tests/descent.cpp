@@ -70,7 +70,7 @@ static void fathoms(){
 // Only the four names over it wait: FINLEY until the bathysphere comes by, the others until
 // it turns at the statue. They are all lit before the first arch is.
 static void reveal(){
-    const Cut eye(EDIT[1].from+EDIT[1].count-1),next(WIDE+167);assert(eye.shot==4&&next.shot==6&&eye.city>.9f&&next.city>.65f);
+    const Cut eye(EDIT[0].from+EDIT[0].count-1),next(WIDE+167);assert(eye.shot==4&&next.shot==6&&eye.city>.9f&&next.city>.65f);
     for(int f=WIDE+145;f<1548;f++){
         const Cut c(f),was(f-1);
         if(c.t>39.5f&&c.t<47.8f)assert(c.neon==0);

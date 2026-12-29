@@ -114,9 +114,9 @@ void Plate::fork(const Fork& f,float t,float level,float x0){
     const float on=burns(f,t);if(on<=.004f)return;
     const P top={x0+f.top.x,level-f.top.y},foot={x0+f.foot.x,level-f.foot.y},d=foot-top,side={d.y,-d.x};
     blaze=norm(cam.ray((top.x+foot.x)*.5f,min(level-6,(top.y+foot.y)*.5f)));
-    static std::map<uint32_t,Bolt> made;const Bolt* path;
+    static std::map<const Fork*,Bolt> made;const Bolt* path;                 // by the bolt itself: two of them may have one seed
     #pragma omp critical(forks)
-    path=&made.try_emplace(f.seed,f.seed,f.forks,f.bow,atan2f(-d.x,d.y)).first->second;
+    path=&made.try_emplace(&f,f.seed,f.forks,f.bow,atan2f(f.top.x-f.foot.x,f.top.y-f.foot.y)).first->second;
     const float come=1+(t-f.at)/.04f;
     for(const Bolt::Step& z:path->step){
         if(z.from>come)continue;

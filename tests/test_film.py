@@ -139,7 +139,7 @@ class Edit(unittest.TestCase):
                         self.assertLess(red(last, np.s_[60:125, 318:352]), .01)          # nothing is written over the tower
                         self.assertLess(((middle[20:49, 146:310, 0] > 95) & (middle[20:49, 146:310, 1] > 80)).mean(), .02)
         with mock.patch.dict(os.environ, SECOND_SEA_TITLE="SIGN"), self.assertRaises(sp.CalledProcessError):
-            render_raw([8], 1)
+            render_raw([152], 1)
 
     def test_title_is_heard_when_it_is_seen(self):
         text = Path("src/title.h").read_text()
