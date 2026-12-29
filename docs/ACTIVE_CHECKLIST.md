@@ -30,11 +30,11 @@ This is the live execution checklist. [Creative Direction V2](CREATIVE_DIRECTION
 - [ ] Check the handoff from the staged rise at 251 to the swim at 252 against the gameplay. Review the timing of the storm and light on Jack before final grading.
 
 - [~] **The city from above looks like the owner's clip** ("How do we get the city to look like this from above?", 2026-12-29, sheet 36641 and a clip of 12 s; neither is in Git). `city()` in [crash.h](../src/crash.h), for `jack` and `follow`, 108–251.
-  - [x] It is drawn with the lamps, windows, names and water of the city, no longer in colours of its own, and from under the surface: the old lens hung ten metres over it. It looks at a slant, with the fire of Hephaestus in the middle. Compared with the clip in brightness: median 42 against 32, brightest hundredth 163 against 164 of 255 in a trial from a nearby place.
-  - [x] Looked at 108–251 of `follow` in motion at 480 pixels, no jumps. The whole suite passes. `test_glow` looked for green water where the fire now burns, and checks both sides of him instead, by the same margins.
-  - [ ] The ground between the houses is flat green. In the clip the streets are the brightest thing. That light has to come into the shared city, for every camera.
-  - [ ] Dark rocks at the edge of the picture, as in the clip.
-  - [ ] In the wide view Jack floats some 120 m south-east of the place he looks down from here.
+  - [x] It is drawn with the lamps, windows, names and water of the city, no longer in colours of its own, and from under the surface: the old lens hung ten metres over it. It looks at a slant, with the fire of Hephaestus among the towers.
+  - [x] Lit streets and 689 small houses in the shared city, for all three films ("Yes", 2026-12-29): `infill()` in `src/model.h`, the ground in `src/solid.h`, light and beams in the water in `src/abyss.h`. No older house, name or gallery moves. No street runs over the rocks where the tail rests.
+  - [x] The lens is now some 30 m from where Jack floats in the wide view. It was 120 m off.
+  - [x] Looked at 108–251 of `follow` in motion at 480 pixels, no jumps, and at stills of the ride, the port and the end. Every test of the suite passed; after the last touch to the ground `test_glow`, `check_world`, `check_one_world`, `check_film` and `check_lighting` again. `test_glow` looked for green water where the fire now burns, and checks both sides of him, by the same margins. A frame of the ride takes as long as before.
+  - [ ] Dark rocks at the edge of the picture, as in the clip. Nothing in the world stands there, so they need a place in it first.
   - [ ] The owner's word on it.
 
 Kept current with every push. `[x]` is done and tested, `[~]` is begun, `[ ]` is not begun. The work goes on in a cloud session, so every change is pushed at once, to the working branch first.

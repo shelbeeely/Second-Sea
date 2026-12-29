@@ -48,7 +48,7 @@ class Glow(unittest.TestCase):
         # He is dark before the fire of Hephaestus on one side and the green water of the streets on the other.
         # The city must still resolve as pools of light beyond the right shoulder.
         chest = broadside[80:100, 241:274, 1]
-        fire, water = broadside[120:160, 180:210], broadside[100:140, 330:420]
+        fire, water = broadside[40:70, 180:210], broadside[100:140, 330:420]
         for light, main, other in ((fire, 0, 1), (water, 1, 0)):
             self.assertGreater(light[..., main].mean(), light[..., other].mean() + 20)
             self.assertGreater(light[..., 1].mean(), chest.mean() + 15)

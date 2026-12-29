@@ -26,7 +26,7 @@ What the owner's description says, and where it is in the film:
 | It holds the entrance shaft and the bathyspheres | The lock and the dock under the tower, as before |
 | The highest houses, the "air scrapers", end a few yards under the surface | Nine of them (`SCRAPER`), in steps, with fins and a lit crown, just under the water line as the lens sees it. |
 | Three miles to a side, nine square miles | The plan is a square of three by three miles, 2,690 of its own units. What stands on it is drawn larger than life, or no house could be made out |
-| Built densely, on many levels | Some 360 houses, close together: Art Deco towers with setbacks, ranks of pipes, ribbed halls and glass domes, on the ground and up the flank |
+| Built densely, on many levels | Some 360 houses and, since 2026-12-29, 689 small ones in the gaps between them (`infill()` in `src/model.h`), close together, with lamps along the streets: Art Deco towers with setbacks, ranks of pipes, ribbed halls and glass domes, on the ground and up the flank |
 | Large glass domes | Arcadia, four great ones behind it, and many small ones |
 | Complexes under the ground | Not in the picture. They were in the bedrock under the city, which only the bottle at the end showed, and that is gone since 2026-12-28 |
 | Transit tubes and bathysphere shafts | About a hundred glass tubes from house to house, a shaft of glass beside each air scraper |

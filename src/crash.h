@@ -201,9 +201,10 @@ inline vector<V> city(Plate& p,float t){
     if(p.bindSplit)p.bindSplit(deep);
     deep.citySamples=p.citySamples;deep.c.whales.clear();deep.c.line=-100;
     auto& v=deep.c.town;
-    // From just under the surface, at a slant: the towers stand up in the picture, the fire of Hephaestus in their midst.
-    const V eye{-640+9*t,786-3*t,622-10*t},aim{-222,0,-400};
-    v.eye=eye;v.fwd=norm(aim-eye);v.right=norm(cross(v.fwd,V{0,1,0}));v.up=cross(v.right,v.fwd);v.F=1120;v.center={960,394};
+    // From just under the surface and near where he floats in the wide view, at a slant: the small houses stand up in the
+    // light of the streets, the fire of Hephaestus among them.
+    const V eye{-130-7*t,790,1290-9*t},aim{-320,0,-30};
+    v.eye=eye;v.fwd=norm(aim-eye);v.right=norm(cross(v.fwd,V{0,1,0}));v.up=cross(v.right,v.fwd);v.F=1500;v.center={960,394};
     deep.skyline();
     return deep.img;
 }
@@ -456,7 +457,7 @@ inline void draw(Plate& p,bool below,float t){
             float reveal=.05f+ss(.12f,3.15f,t);
             float edge=mix(1.f,.10f,ss(.10f,1.05f,sq((x-1010)/960)+sq((y-440)/470)));
             V c=col*.74f+scatter.at(x,y+p.oy,9)*.15f+scatter.at(x,y+p.oy,37)*.11f;
-            c=c*powf(luma(c)/(luma(c)+.16f),.75f)*1.55f;
+            c=c*powf(luma(c)/(luma(c)+.16f),.75f)*1.85f;
             col=V{.002f,.005f,.006f}+c*V{.82f,1,1.02f}*(reveal*edge);
         });
         p.snow(1450,1);

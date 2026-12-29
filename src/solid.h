@@ -636,6 +636,15 @@ struct Shader {
                 if(own<70){const float torn=.45f+.75f*field.n(q.x*.09f-g.seconds*.12f,q.z*.09f+g.seconds*.05f)+.35f*field.n(q.x*.31f,q.z*.31f);
                     emit+=V{1,.20f,.028f}*(g.city*(7.5f*clamp(torn)*ss(12,3,own)+.60f*expf(-own/18)));base*=1-.5f*ss(30,8,own);}
             }
+            // Lamps along the streets, pale as the water makes them, brightest round the heart. The streets run crooked, and
+            // the houses stand on whatever is between.
+            if(id!=2&&steep<1){
+                const float bent=26*field.n(q.x*.006f,q.z*.006f),u=(q.x+.30f*q.z+bent)/86,w=(q.z-.30f*q.x-bent)/112;
+                const float a=abs(fract(u)-.5f)*86,c=abs(fract(w)-.5f)*112,near=heart(p),town=ss(430,300,p.z)*ss(1500,1150,abs(p.x))*ss(60,150,len(P{p.x-322,p.z+706}));     // no street over the rocks where the tail comes to rest
+                const float road=expf(-sq(a/11))*(.55f+.45f*sq(cosf(PI*w*5)))+expf(-sq(c/11))*(.55f+.45f*sq(cosf(PI*u*4))),pool=expf(-a/34)+expf(-c/34);
+                const V ink=mix(V{.10f,.86f,.58f},V{.62f,1.02f,.84f},clamp(near*1.2f));
+                emit+=ink*(g.city*town*(1-steep)*(.22f+.95f*near)*(.80f*road+.30f*pool));
+            }
             // Lamplight along the avenue.
             emit+=V{.62f,.42f,.17f}*(g.city*.30f*expf(-sq((q.x-World::HEART.x)/46))*ss(-330,-130,q.z)*(1-steep)*(.55f+.45f*bell((fract((q.z-World::HEART.y-258)/58+.5f)-.5f)*4)));
             break;}

@@ -103,8 +103,12 @@ struct Murk {
     static constexpr V VENT={Rapture::at(Rapture::HEPHAESTUS).x,Rapture::CONE-22,Rapture::at(Rapture::HEPHAESTUS).y-34};
     // Searchlights on the roofs, feeling about in the water above them.
     struct Beam {V at,to;};
-    Beam beam[5]={};
+    static constexpr int ROOFS=5,STREETS=12;
+    Beam beam[ROOFS+STREETS]={};
     void lights(){
+        // And from the streets, standing between the houses.
+        for(int k=0;k<STREETS;k++){const float a=k*2.39996f,r=150+620*sqrtf((k+.5f)/STREETS),lean=.16f*sinf(seconds*.21f+k*1.9f);
+            const P o={-60+1.15f*r*sinf(a),-520+.62f*r*cosf(a)};beam[ROOFS+k]={{o.x,max(4.f,Rapture::ground(o)+4),o.y},norm(V{.20f*sinf(k*4.1f)+lean,1,.16f*cosf(k*2.7f)})};}
         static constexpr float S[][6]={{-330,250,-560,-.30f,.13f,0},{60,330,-820,.24f,.10f,2.1f},{330,290,-780,-.16f,.12f,4.4f},{900,280,-560,.34f,.11f,1.2f},{-840,300,-420,.20f,.12f,3.3f}};
         for(int k=0;k<5;k++){const float* q=S[k];beam[k]={{q[0],q[1],q[2]},norm(V{q[3]+.34f*sinf(seconds*q[4]*2.2f+q[5]),1,.10f+.20f*cosf(seconds*q[4]*1.7f+q[5]*2)})};}
     }
@@ -152,9 +156,9 @@ struct Murk {
             const F8 oy=y-150,bell=song8*exp8.of<M>(-(hx*hx+oy*oy+hz*hz)/sq(235));
             const F8 blue=(.40f+1.9f*ss8(260,ceiling,y))*(1-dim*ss8(620,240,y))*day;
             const F8 fade=exp8.of<M>(-step*sigma*(.8f+.4f*silt)),thick=hi8(all8(.12f),silt);
-            F8 r=.006f*lamps+.003f*wash+1.f*bell+.003f*rise+.0022f*blue;
+            F8 r=(.006f+.20f*near)*lamps+.003f*wash+1.f*bell+.003f*rise+.0022f*blue;
             F8 g=.570f*lamps+.125f*wash+.112f*rise+.60f*bell+.0175f*blue;
-            F8 b=.250f*lamps+.066f*wash+.064f*rise+.24f*bell+.0275f*blue;
+            F8 b=(.250f+.19f*near)*lamps+.066f*wash+.064f*rise+.24f*bell+.0275f*blue;
             for(const Well& q:WELL){
                 const F8 wx=x-q.at.x,wy=(y-q.at.y)*(1/q.tall),wz=z-q.at.z,on=(.95f*glow)*exp8.of<M>(-(wx*wx+wy*wy+wz*wz)*(1/sq(q.wide)));
                 r+=q.ink.x*on;g+=q.ink.y*on;b+=q.ink.z*on;

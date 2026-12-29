@@ -83,7 +83,7 @@ def costs():
     assert at[-1] == FRAMES
     seconds = [each for (end, each), first in zip(MEASURED, at) for _ in range(first, end)]
     if CUT.name != "extended":
-        seconds[108:252] = [9]*144                         # Jack over the city itself, half as dear as a frame of the ride
+        seconds[108:252] = [11]*144                        # Jack over the city itself, some .6 of a frame of the ride
     if CUT.name == "jack":
         # The cabin and the shaft, the slides, the city from close by, and the landing. Timed on another machine and scaled.
         for first, end, each in ((252, CUT.opening, 15.5), (CUT.opening, 690, 6), (690, 1080, 1.6), (1080, CUT.departs, .3), (FRAMES-CUT.ascent, FRAMES, 3),

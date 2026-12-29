@@ -972,6 +972,31 @@ struct World {
         }();
         return blocks;
     }
+    // Small houses in the gaps between the others, after all of those, so that none of them moves. They keep out from
+    // under the names, off the lava, the lanes and the avenue, clear of the galleries, and leave the ground free where the tail
+    // comes down and Jack walks through the tunnels.
+    static const vector<Block>& infill(){
+        static const vector<Block> blocks=[]{
+            const vector<Block>& old=plan();const auto pipes=tubes();vector<Block> v;RNG r{71993};
+            auto taken=[](const vector<Block>& all,P at,float half,float gap){for(const Block& b:all)if(max(abs(b.at.x-at.x),abs(b.at.y-at.y))<b.half+half+gap)return true;return false;};
+            for(int i=0;i<20000;i++){
+                const P at={r(Rapture::WEST,Rapture::EAST),r(-1700,360)};const float half=r(11,21),tall=r(),kind=r(),stand=Rapture::ground(at);
+                if(at.x>-340&&at.x<380&&at.y>-780&&at.y<-400)continue;
+                if(abs(at.y-Rapture::DECK_SOUTH-20)<half+34)continue;                 // the side of the Olympian stays in view
+                if(taken(old,at,half,7)||taken(v,at,half,9)||Rapture::lava(at)<half+14)continue;
+                if(at.y>HEART.y&&at.y<20&&abs(at.x-HEART.x)<half+52)continue;
+                float low=1e9f,high=-1e9f;for(int k=0;k<4;k++){const float g=Rapture::ground(at+P{sinf(TAU*k/4),cosf(TAU*k/4)}*(half*1.3f));low=min(low,g);high=max(high,g);}
+                if(low<-60||high-low>60)continue;
+                float height=min(half*(3.5f+8*sq(tall)),Rapture::cap(at,half)-stand);
+                for(const auto& t:pipes){const P a={t[0].x,t[0].z},u=P{t[1].x,t[1].z}-a,w=at-a;const float q=clamp((u.x*w.x+u.y*w.y)/(u.x*u.x+u.y*u.y));
+                    if(len(w-u*q)<half*1.5f+12)height=min(height,min(t[0].y,t[1].y)-stand-22);}
+                if(Rapture::lane(at,half,height+stand))height=min(height,130-stand);
+                if(height<34)continue;
+                v.push_back({at,half,height,hash32(uint32_t(i)*977+4001),kind<.72f?DECO:PIPES});
+            }
+            return v;}();
+        return blocks;
+    }
     // Surface of revolution with UVs measured along the wall.
     static void turn(Builder& b,const vector<P>& prof,int seg,V at){
         float R=prof[0].x;
@@ -1121,6 +1146,13 @@ struct World {
                 if(w>90){b.mat=IRON;for(int j=0;j<16;j++){const float f=TAU*j/16;vector<V> rib;for(const P& q:d)rib.push_back(at+V{sinf(f)*q.x*1.01f,q.y+1,cosf(f)*q.x*1.01f});b.tube(rib,2.2f,1.4f,5);}}
                 b.mat=CONCRETE;b.id=k.id;turn(b,{{w*.16f,k.height-w*.16f},{w*.16f,k.height},{.4f,k.height+w*.40f}},10,at);
             }
+        }
+        b.O={};
+        for(const Block& k:infill()){
+            const float stand=land(k.at);b.O={0,stand-4,0};
+            if(k.kind==DECO)deco(b,k.at,k.half*.9f,k.height,k.id,0);
+            else{const V at={k.at.x,0,k.at.y};pipe(b,at,k.half*.52f,k.height,k.id,10,false);
+                for(int i=0;i<5;i++){const float a=TAU*i/5+k.id%7;pipe(b,at+V{sinf(a),0,cosf(a)}*(k.half*.68f),k.half*.30f,k.height*(.45f+.09f*((i*3)%5)),hash32(k.id+i),8,false);}}
         }
         b.O={};
         for(const auto& t:tubes())transit(b,t[0],t[1],803);
