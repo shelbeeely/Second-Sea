@@ -34,9 +34,9 @@ void Plate::stage(){
         Instance hull=set.all.back(),t=Instance::turned(w.tongue,{},.5f,-q[3]);
         t.at=hull.at+hull.out({0,1.60f*World::BUOY,0});set.all.push_back(t);
     }
-    // Key light directions are authored against the camera, then turned into
-    // the tower's own frame.
-    auto aim=[&](V d){d=norm(d);return cam.right*d.x+V{0,d.y,0}+cam.fwd*d.z;};
+    // Key light directions are authored against the wide lens, then turned into
+    // the tower's own frame: a shadow falls the same way in all three films.
+    auto aim=[&](V d){d=norm(d);return moon.right*d.x+V{0,d.y,0}+moon.fwd*d.z;};
     if(c.shot==6){
         // The grey light of the storm comes from the left, that of the sun from the right.
         const float g=c.gale;
@@ -57,7 +57,7 @@ void Plate::stage(){
     }
 }
 
-template<class Keep> void Plate::trace(const Scene& scene,const View& view,const Rig& g,float x0,float y0,float x1,float y1,int spp,Keep keep){
+template<class Keep> void Plate::trace(const Scene& scene,const View& view,const Rig& g,float x0,float y0,float x1,float y1,int spp,Keep keep,float most){
     int a=max(0,int(x0*s)),b=min(w,int(x1*s)+1),top=max(0,int(y0*s)),bot=min(h,int(y1*s)+1);
     for(int j=top;j<bot;j++)for(int i=a;i<b;i++){
         V sum;float cover=0;
@@ -73,7 +73,7 @@ template<class Keep> void Plate::trace(const Scene& scene,const View& view,const
             Shader shader{scene,g,seed};
             V col=shader.fog(shader.shade(view.eye,d,hit),hit.t);
             float peak=max({col.x,col.y,col.z});
-            sum+=col*min(1.f,22/(peak+1e-5f));cover++;
+            sum+=col*min(1.f,most/(peak+1e-5f));cover++;
         }
         if(cover>0){V& p=pix(i,j);p=mix(p,sum/cover,cover/spp);}
     }

@@ -140,10 +140,10 @@ shot. No cut timing changed.
 ### Underwater recovery V4
 
 The 69-joint V4 body is now the single rig throughout the film. Recovery
-(frames 108–251), travel (swim, steps, door reach and tunnel) and surface
-reach are separate authored motions evaluated by the same native skin
-sampler. They share one bind mesh, weight set and face flags; first-person
-views select arm triangles from that body, never from another model.
+(frames 108–251), surface reach, travel (swim, steps, door) and stand (in
+the tunnel) are separate authored motions evaluated by the same native skin
+sampler. They share one bind mesh, weight set and face flags; Jack's own
+view leaves out the triangles of his head and neck, and nothing else.
 The recovery keys and weights are unchanged byte for byte. The original
 6.4-second recovery maps into six film seconds; root placement, city,
 water, vessel, camera blocking and the film clock remain unchanged.
@@ -155,25 +155,27 @@ textures, then prepare the single runtime asset:
 ```sh
 blender -b --python-exit-code 1 -P director/recovery_v4_build.py -- /private/JackRyan.dae /private/v4 shots/jack-recovery-v4.json
 blender -b /private/v4/Underwater_Rig.blend --python-exit-code 1 -P director/prepare_jack.py -- assets/jack.bin.xz
-# Refresh its entry in assets/SHA256SUMS; replace local-assets/jack.bin before unpacking a revision.
-python3 assets/unpack.py
-make check-jack
+python3 -m director.dress_jack    # his motion on the lighthouse and in the tunnel; writes the packet, its checksum and local-assets/jack.bin
+make check-jack check-blocking
 ```
 
-SSJ3 has little-endian mesh counts, triangle indices and face masks, a
+The export of Blender is SSJ3, the finished packet SSJ4 (`director/jack_rig.py`
+reads both). It has little-endian mesh counts, triangle indices and face masks, a
 hip-relative bind mesh and up to five weights per vertex, a left-wrist
-anchor, then three dense arrays of 69 rigid skin transforms. Recovery has
-769 original samples, travel 841 (including a door reach), and surface
-721. The native evaluator blends dual quaternions and interpolates at
+anchor, then four dense arrays of 69 rigid skin transforms: recovery with
+769 original samples, surface 721, travel 1,309 and stand 1,273; then the give of
+his clothes as a few shapes and how much of each there is thirty times a second. The native evaluator blends dual quaternions and interpolates at
 fractional film times. Blender and reference video are not runtime
 dependencies. The old SSJ1 and separate SSJ2 caches have been removed.
 The original underwater animation was independently authored, not extracted
-from the game; the travel controls are ported to this rig and the opening
-hand uses a new shared surface reach.
+from the game; `director/act_jack.py` writes travel and stand with two-bone
+reaches, so that hands and boots go to places in the world.
 
 `make check-jack` checks all motions, finite geometry, fractional recovery,
-first-person arm coverage, that the view masks draw identical vertices,
-and missing/corrupt asset rejection. The previous V4 native-to-Blender
+that his own view is the same body without the head, that his face hides none of
+it from both of his eyes, that he does not look into his clothes from within,
+and missing/corrupt asset rejection. `make check-blocking` holds his boots, his
+hands on the lowest steps and his palm at the door to the stone (6 cm for a boot and for the palm at the door, 9 cm for the hands on the steps). The previous V4 native-to-Blender
 comparison found 0.067 mm RMS and 0.149 mm maximum displacement, and the
 recovery keys and bind data are byte-identical. The surface silhouette,
 door reach, foot placement and camera framing of the consolidated rig
@@ -187,7 +189,8 @@ the foot of the western flight at frame 389, passes the four lamps and stands at
 bare wall there, without the doors, the lettering or the statues of the game. The gilded doors with the round R disc come from the
 film's own model (`World::doorway`). `tests/blocking.cpp` checks his pace, that his eyes stay over the water, and where he ends.
 
-The travel motion is prepared by the shared converter above. The same rig
-and pose are drawn in the exterior and Jack views; the latter draws only arm
-triangles. The door gesture is the last second of the travel clip. The
-existing path and camera clocks are unchanged.
+The travel motion is written by `director/act_jack.py`, which has the same path: change both and pack him again.
+In `jack` the lens sits on the bone of his head (`Swim::eyes`), smoothed over a fifth of a second, and his eyes turn to
+what he looks at (`Swim::gaze`): the lamps, his hands on the lowest steps, his boots, the landing, the door. Sky, sea and
+rain are drawn wide and level and turned with his head (`Swim::Own`); where he looks steeply down the stone is traced again.
+His body is in the traced world for its shadows (`Swim::cast`), by the storm and by the four lamps, for every camera.

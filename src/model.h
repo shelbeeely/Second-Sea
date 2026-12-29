@@ -234,6 +234,9 @@ struct World {
     Mesh tower,rock,lens,pod,line,doorL,doorR,buoy,tongue,city,spire,heights,floe[4],vessel[2];
     static constexpr float GATE_Z=132,GATE_HALF=33,GATE_SPRING=-318;
     static constexpr float GLOBE=12.2f,LENS_BALL=11.2f,FEET=-98;   // the lamp glass, the lens inside it, the guardian's plinth
+    // The four lamps on the landing before the door, that the imported stairs come with, and their light.
+    static constexpr V LANDING[]={{72.4f,-334,8.2f},{56.5f,-334,8.1f},{72.4f,-334,-13},{56.4f,-334,-13.2f}};
+    static bool imported(){static const bool is=[]{const char* c=std::getenv("SECOND_SEA_LIGHTHOUSE");return c&&*c;}();return is;}
     static constexpr V GATE={0,-186,-24};       // offset of the submerged lock
 
     // ---- Lighthouse ------------------------------------------------------

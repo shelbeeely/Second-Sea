@@ -324,6 +324,29 @@ struct Production {
         const auto along = [&](const char *k) { return xyz(mix(vec(from.at(k).at(0)), vec(from.at(k).at(1)), u)); };
         return Camera(J{{"position", along("eye")}, {"target", along("aim")}, {"fov", from.at("fov")}});
     }
+    // Where he stands in it: his boots stay on one place on the floor, whatever the lens does.
+    struct Stands { V at, x, y, z; float t; Jack::Look look; V out(V d) const { return x * d.x + y * d.y + z * d.z; } };
+    Stands stands(const J &view, double t) const {
+        const Camera his = jackSees(view, t, true), mid = jackSees(view, .5 * (view.at("from").get<double>() + view.at("to").get<double>()), true);
+        const V look = his.target - his.eye, ahead = mid.target - mid.eye;
+        Stands s;
+        s.y = {0, 1, 0}; s.z = norm(V{ahead.x, 0, ahead.z}); s.x = cross(s.y, s.z);
+        s.t = float(t - ride.at("flight").at("views").at(0).at("from").get<double>());
+        s.look = {{dot(look, s.x), dot(look, s.y), dot(look, s.z)}, .85f};
+        s.at = mid.eye - s.out(Jack::rig().eyes(Jack::Motion::Stand, 0, s.look).at);
+        return s;
+    }
+    // And what he sees himself, from the bone of his head.
+    Camera jackHimself(const J &view, double t) const {
+        const Stands s = stands(view, t);
+        const auto e = Jack::gaze(Jack::rig(), Jack::Motion::Stand, s.t, s.look, .7f);
+        Camera c = jackSees(view, t, true);
+        const V ahead = s.out(e.ahead), up = s.out(e.up);
+        c.eye = s.at + s.out(e.at);
+        c.target = c.eye + ahead * 80;
+        c.roll = -atan2f(dot(up, norm(cross(ahead, V{0, 1, 0}))), up.y) * 180 / PI;
+        return c;
+    }
     // Both pictures come out of the dark and go back to it, but for the first, which is a plain cut.
     float flightFade(double t) const {
         const J *view = flightView(t);
@@ -441,7 +464,7 @@ struct Production {
         plate.rig.dockArt = !station.face.empty();
         plate.rig.reflections = reflectionSamples;
         Facades detail;
-        ::Mesh debris, figure;                                                    // of the tunnel the tail strikes
+        ::Mesh debris, figure, himself;                                                // of the tunnel the tail strikes
         if (riding()) {
             // Both lenses sample the very same pose. The film set uses lighthouse coordinates.
             auto &d = plate.dive;
@@ -561,20 +584,22 @@ struct Production {
                     const float t = req.value("time", 0.f), sinks = f.at("sinks"), strikes = f.at("strikes");
                     const J *view = scenes(t);
                     ::flight().put(s.all, debris, t - sinks, strikes - sinks, view && view->value("passed", false), t - f.at("lands").get<float>());
-                    // There he stands, and turns to look. Only his own eyes do not see him.
-                    if ((filmRide() || req.contains("camera")) && vehicle && view) {
-                        const Camera his = jackSees(*view, t, true);
-                        const V look = his.target - his.eye, fwd = norm(V{look.x, 0, look.z}), up = norm(V{0, 1, 0} + fwd * .06f);
-                        figure = {};
-                        Builder b(figure);
-                        b.Z = norm(fwd - up * dot(fwd, up)); b.Y = up; b.X = cross(b.Y, b.Z);
-                        b.O = his.eye - b.Y * 7.7f - b.Z * 1.2f;
-                        Jack::rig().draw(b,Jack::Motion::Travel,4.55f + .25f * sinf(1.1f * t));
-                        for (auto &skin : figure.skin) skin.mat = skin.mat == SKIN ? STONE : IRON;
-                        if (!figure.face.empty()) {                      // his model comes with the assets
-                            figure.build();
-                            s.all.push_back(::Instance::turned(figure));
-                        }
+                    // There he stands and looks. With his own eyes he sees all of himself but his head, and his whole shadow.
+                    if (vehicle && view) {
+                        const Stands his = stands(*view, t);
+                        const bool own = !filmRide() && !chase() && !req.contains("camera");
+                        const auto dress = [&](::Mesh &m, Jack::View part) {
+                            m = {};
+                            Builder b(m);
+                            b.O = his.at; b.X = his.x; b.Y = his.y; b.Z = his.z;
+                            Jack::rig().draw(b, Jack::Motion::Stand, his.t, part, his.look);
+                            for (auto &skin : m.skin) skin.mat = skin.mat == SKIN ? STONE : IRON;
+                            m.build();
+                            s.all.push_back(::Instance::turned(m));
+                        };
+                        dress(figure, Jack::View::Body);
+                        s.all.back().shade = own;
+                        if (own) dress(himself, Jack::View::Own);
                     }
                 }
                 if (observer) detail.build(s, plate.c.town.eye, facadeScale, plate.rig.floorPitch, districtWalls);

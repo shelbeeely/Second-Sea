@@ -11,6 +11,12 @@ This is the live execution checklist. [Creative Direction V2](CREATIVE_DIRECTION
 
 **[One Rapture](ONE_RAPTURE.md) applies to all work below.** The split-level city, the bathysphere route and the districts entered on foot occupy the same world.
 
+- [~] **Jack's own eyes, with his own body under them** ("attaches the first-person camera to your character's head bone", "looking down shows nothing—you have no body, legs, or feet", "look down and see your actual shadows", 2026-12-29).
+  - [x] The lens sits on the bone of his head in all his shots. The whole rig is drawn but for the head: chest, legs and boots over the city, his strokes in the swim, hands and boots on the steps, his arm before his face as the tail strikes. `make check-jack`: of ten moments his face hides nothing from both eyes, and at most 3 of some 3,500 pixels see a face of the cloth from within.
+  - [x] New motion for swim, steps, door and tunnel (`director/act_jack.py`). `make check-blocking`: nine boots within 0.4 cm of their steps, his palms within 0.5 cm, his hand at the door within 1.4 cm. Before, his boots sank up to 18 cm into the stone.
+  - [x] He throws shadows on steps, wall and landing, by the storm and by the four lamps, in all three films. The storm's light no longer turns with the camera.
+  - [ ] In the cabin his own hands and knees are not there yet: it is another renderer.
+  - [ ] The owner's word on it in motion.
 - [~] Verify the shared production world. [Evidence required](ONE_RAPTURE.md#evidence-required-for-production). Keep browser evidence distinct. Checked on 2026-12-29 in the C++ film renderer:
   - [x] One craft. Jack's film flew it on another route than the other two, up to 47 m away. All three now have the same place, bow and clock at 628 times from the shaft to the end ([check_world.py](../director/check_world.py)).
   - [x] A Free camera in ten places, from -62 s to 85 s of the ride, sees the same picture to the last bit in all three films. To get there: one time and place for the squid, the same water and the same light on statue and gate (they had been lit by who looked), signs and arches lit for the craft and not for the lens, its beam and wake in every outside view, no rock that only the passenger saw, Jack in the tunnel for a free lens too.

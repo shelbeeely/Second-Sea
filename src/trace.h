@@ -290,6 +290,7 @@ struct Mesh {
 struct Instance {
     const Mesh* mesh=nullptr;
     V x={1,0,0},y={0,1,0},z={0,0,1},at={};
+    bool shade=false;                                     // only its shadow is there: something else draws it
     V in(V p)const{p=p-at;return dir(p);}
     V dir(V d)const{return{dot(x,d),dot(y,d),dot(z,d)};}
     V out(V d)const{return x*d.x+y*d.y+z*d.z;}
@@ -306,7 +307,7 @@ struct Scene {
     bool nearest(V o,V d,Hit& h)const{
         bool found=false;
         for(size_t i=0;i<all.size();i++)
-            if(all[i].mesh->cast<false>(all[i].in(o),all[i].dir(d),h)){h.inst=i;found=true;}
+            if(!all[i].shade&&all[i].mesh->cast<false>(all[i].in(o),all[i].dir(d),h)){h.inst=i;found=true;}
         return found;
     }
     bool blocked(V o,V d,float far)const{

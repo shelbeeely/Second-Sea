@@ -19,7 +19,7 @@ There is **one film with one length: 4,279 frames, 178.29 s, 24 fps.** Three cam
 | Camera | What it is |
 |---|---|
 | `extended` | Always from outside. We watch Jack in the water and on the steps, then the bathysphere from afar. The default |
-| `jack` | Only his own eyes: his arms in the water, the swim and the steps, the cabin and its wide hatch from 0:21 (made after the owner's gameplay video 36692.mp4), then the tail breaking into the tunnel he stands in, and at rest through the glass of the next one. Until 2026-12-28 it was called `bathysphere` |
+| `jack` | Only his own eyes, on the bone of his head, with his own body under them and its shadows (owner, 2026-12-29): in the water, the swim and the steps, the cabin and its wide hatch from 0:21 (made after the owner's gameplay video 36692.mp4), then the tail breaking into the tunnel he stands in, and at rest through the glass of the next one. Until 2026-12-28 it was called `bathysphere` |
 | `follow` | Always from behind: Jack in the water, on the steps and at the door of the craft, then the bathysphere from the shaft to the ring of the port, where the lens stays outside, then Jack in the tunnel |
 
 | Frames | Time | What |
@@ -39,6 +39,7 @@ A movie of 63 or 143 seconds, or one that opens on the lighthouse, is an old ren
 - Each film keeps **one point of view from the first frame to the last** (2026-12-28). Jack: only his eyes. Follow: always from behind. Wide: always outside. No borrowed shots.
   All three show Jack under water and his swim to the lighthouse.
 - Jack has one required 69-joint rig throughout the film. Motion clips may differ, but every POV uses its mesh and skin sampler. No fallback body or hand implementation, no missing-asset bypass.
+- Jack's own lens is on the bone of his head, not on a stand (2026-12-29). He sees of himself what a man sees with his own eyes: all but his head. When he looks down there are his chest, legs and boots, and the shadows he throws, which every camera sees.
 - Everything to scale and in proportion: 10 units are 1 metre.
 - No bottle, no mirrors on the lighthouse, no track or bridges, no whale out of the water, no small print on the picture.
 - It is night, moonlit, with a rough sea, burning fuel, smoke, ice, and haze round the tower.
@@ -71,7 +72,8 @@ A movie of 63 or 143 seconds, or one that opens on the lighthouse, is an old ren
 | Times, lens and light of each shot | `src/cut.h` |
 | Whales, city, lighthouse, title, tagline | `src/cetacean.h`, `src/rapture.h` and `src/sights.h`, `src/model.h`, `src/title.h`, `src/tagline.h` |
 | Flight DF-0301: tail, fall, tunnel, resting place; its fires by the lighthouse; the opening | `src/flight.h`, `src/wreck.h`, `src/crash.h`; times and views under `production.ride.flight` in `shots/arrival.json` |
-| Jack's swim and the steps, one path for three cameras; the wide lens for it is in `src/cut.h` | `src/swim.h` |
+| Jack's swim and the steps, one path for three cameras, and what he sees of it himself (`Swim::Own`); the wide lens for it is in `src/cut.h` | `src/swim.h` |
+| What his body does there and in the tunnel, hands and boots on the stone; packed with `python3 -m director.dress_jack` | `director/act_jack.py`, `director/dress_jack.py`; sampled by `src/jack.h` |
 | Ride: the one route of the craft (`film`), its keys at the lock and the station, squid | `shots/arrival.json`, under `production.ride` |
 | The passenger's cabin, shaft, projector and landing; the shaft from behind the craft (`Boarding::follow`) | `director/cabin.hpp`, `boarding.hpp`, `ascent.hpp` |
 | Camera and craft of the ride | `director/main.cpp`, `director/production.hpp`. The lens that follows: `production.ride.follow` in `shots/arrival.json` |

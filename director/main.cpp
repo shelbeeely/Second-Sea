@@ -430,7 +430,7 @@ struct Shot {
             cam.target=ascent.aim;
             // He is inside now. What is left of the shot belongs to the plane that brought him.
             if(const J *view=production.flightView(seconds)){
-                cam=production.jackSees(*view,seconds);
+                cam=production.withJack(*view)&&!production.chase()?production.jackHimself(*view,seconds):production.jackSees(*view,seconds);
                 if(production.chase()&&production.withJack(*view)){
                     const V look=norm(cam.target-cam.eye);
                     // As far back as the tunnel behind him allows.

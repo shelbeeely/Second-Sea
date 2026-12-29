@@ -86,16 +86,40 @@ void swim(){
     V was{};
     for(int i=252;i<504;i++){
         Plate plate(onClock(i),320,"build/cache");assert(Swim::on(plate.c));
-        const auto m=Swim::man(plate);const float s=plate.c.t-Swim::FROM;const V eye=Swim::eyes(m);
+        const auto m=Swim::man(plate);const float s=plate.c.t-Swim::FROM;const V eye=Swim::eyes(plate,s).eye;
         if(i>252&&sqrtf(dot(eye-was,eye-was))*FPS>=75)printf("He goes %.1f m/s at %d.\n",sqrtf(dot(eye-was,eye-was))*FPS/10,i);
         if(i>252)assert(sqrtf(dot(eye-was,eye-was))*FPS<75);
         assert(eye.y>m.water+.5f);
         was=eye;
     }
-    const V door=Swim::way(10.4f);assert(fabsf(door.y+343)<1&&hypotf(door.x-61,door.z+1.6f)<3);
+    const V door=Swim::way(10.4f);assert(fabsf(door.y+342.1f)<1&&hypotf(door.x-56.5f,door.z+2)<1);
+}
+// His boots are on the stone while they carry him, his hands on the lowest steps, and at last his right hand on the door.
+void touches(){
+    if(!world().imported()){puts("No tower from the game: nothing for his boots to stand on.");return;}
+    auto at=[](float s){return Plate(onClock(252+int(lroundf(s*FPS))),320,"build/cache");};
+    auto body=[](const Plate& p,bool left,bool boot,auto&& f){
+        const float s=p.c.t-Swim::FROM;const auto m=Swim::man(p);const auto& r=Jack::rig();const auto pos=r.positions(Jack::Motion::Travel,s-Swim::CLIP,m.look);
+        const int j=(boot?5:20)+(left?0:boot?4:26);
+        for(unsigned i=0;i<r.count;i++)if((boot?r.vertices[i].joint[0]>=j&&r.vertices[i].joint[0]<j+2:r.vertices[i].joint[0]>=j&&r.vertices[i].joint[0]<j+21)&&r.vertices[i].w[0]>40000)f(m.hip+m.out(pos[i]));
+    };
+    // How far the lowest part of it is over the stone.
+    auto over=[&](const Plate& p,bool left,bool boot){
+        float gap=1e9f;
+        body(p,left,boot,[&](V q){Hit h;if(p.set.nearest(q+V{0,4,0},{0,-1,0},h))gap=min(gap,h.t-4);});return gap;
+    };
+    for(int k=0;k<9;k++){
+        const float s=Swim::FIRST+Swim::STEP*(k+.62f);const Plate p=at(s);const float gap=over(p,k%2,true);
+        printf("Boot %d is %+.1f cm over the stone at %.2f s.\n",k,gap*10,s);assert(fabsf(gap)<.6f);
+    }
+    for(bool left:{true,false}){const Plate p=at(5.75f);const float gap=over(p,left,false);printf("His %s hand is %+.1f cm over the step.\n",left?"left":"right",gap*10);assert(fabsf(gap)<.9f);}
+    {
+        const Plate p=at(10.2f);float gap=1e9f;
+        body(p,false,false,[&](V q){Hit h;if(p.set.nearest(q+V{4,0,0},{-1,0,0},h))gap=min(gap,h.t-4);});printf("His hand is %+.1f cm from the door.\n",gap*10);assert(fabsf(gap)<.6f);
+    }
 }
 int main(){
-    edit();answer();swim();
+    edit();answer();swim();touches();
     float nearest=std::numeric_limits<float>::infinity();
     int closest=-1;float clear=1e9f;
     attitude();tableau();
