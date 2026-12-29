@@ -16,7 +16,7 @@ There is **one film with one length: 4,279 frames, 178.29 s, 24 fps.** Three cam
 
 | Frames | Time | What |
 |---|---|---|
-| 0–107 | 0:00 | The burning wreck in the storm, the lighthouse behind it. SECOND SEA rises out of the swell at once, and "Would you kindly" is written under it. The same in all three films |
+| 0–107 | 0:00 | The burning wreck in the storm, the lighthouse behind it. "Would you kindly" is written over it at once, the same in all three films. With `SECOND_SEA_TITLE=sign` SECOND SEA rises out of the swell first |
 | 108–251 | 0:04.5 | Jack above the city, then a direct cut to the wide storm |
 | 252–503 | 0:10.5 | Three lightning strikes over the lighthouse. Jack swims to it, climbs the steps and stands at the door |
 | 504–2207 | 0:21 | 71 seconds: the wait at the lighthouse, or the cabin and the shaft with those who go along |
@@ -42,7 +42,7 @@ A movie of 63 or 143 seconds, or one that opens on the lighthouse, is an old ren
 - The squid is a whole giant squid that swirls away. It does not pop in or out.
 - The bathysphere and its light point where it is going. Whatever swims, swims in real time.
 - The slides of the projector are the owner's: the private stills where they are at hand, the skyline graphics where not. Do not draw others.
-- The title rises almost immediately (2026-12-28): in the first shot, in all three films, and nowhere else.
+- The title comes almost immediately: in the first shot, in all three films, and nowhere else. By default it is "Would you kindly" alone. SECOND SEA over it is a choice, `SECOND_SEA_TITLE=sign` or `title` in the render workflow (2026-12-29).
 - The tagline is the owner's own animation, `shots/tagline.gif`. It starts when the sign is out of the water and still, and is itself clear of the waves.
 - No GPU for now. Fast renders by default. `tv*`, `pixel*`, `archive` and `all` only when the owner asks for them.
 

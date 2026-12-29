@@ -25,7 +25,7 @@ The picture cuts between two worlds, so the sound does too. Each ambience exists
 
 | Time | Shot | Music | Sound against picture |
 |---|---|---|---|
-| 0–4.5 s | Undertow | Rises from nothing: an open fifth on D, then B flat and G. The count begins in the low strings | Under water: pressure, bubbles, the mother's low call. Over it the sign is hauled up from 0.3 s, pours, drips and takes its weight with a bell at 2.2 s. From 2.5 s a coarse brush, stroke by stroke with the words |
+| 0–4.5 s | Undertow | Rises from nothing: an open fifth on D, then B flat and G. The count begins in the low strings | Under water: pressure, bubbles, the mother's low call. Over it a coarse brush from 0.8 s, stroke by stroke with the words. If the sign is asked for it is hauled up from 0.3 s, pours, drips and takes its weight with a bell at 2.2 s, and the brush begins at 2.5 s |
 | 4.5–10.5 s | City below | Nearly silent, then the whale's three notes at 6.00, 6.75 and 8.25 s, with no horn under them. The last chord leans on what comes | Two-stroke heartbeat, close water. From 9.6 s the water opens into air and rain |
 | 10.5–15 s | The call | D, then C, strings alone. The lamp flashes at 11.25, 12.00 and 13.50 s, silently | Rain on glass. Thunder at 11.85 s, a dull roll, at 12.30 s with some crack, and at 13.54 s, a crack and a long roll |
 | 15–21 s | The second sea, the storm moves off | An open fifth on D, then B flat. One quiet violin from 16.1 s, solo cello | The roll goes on over the cut. Rain and wind die away, swell, buoy bell from the solver. Bolt at 18.65 s, thunder at 19.62 s |

@@ -119,28 +119,38 @@ class Edit(unittest.TestCase):
         self.assertGreater(city[..., 1].mean(), 1.2*city[..., 2].mean())
         self.assertGreater(city[..., 1].mean(), 1.5*city[..., 0].mean())
 
-    def test_title_rises_at_once(self):
-        # All three films open on it. Brass against the storm, and then the owner's red words under it.
-        for pov in ("wide", "jack", "follow"):
-            sky, *held = render_raw([8, 72, 104], 3, pov=pov).astype(float)
-            brass = lambda f: ((f[20:49, 146:310, 0] > 95) & (f[20:49, 146:310, 0] > f[20:49, 146:310, 2]+15)).mean()
-            words = lambda f: ((f[50:80, 176:276, 0] > 85) & (f[50:80, 176:276, 1] < 60)).mean()
-            self.assertLess(brass(sky), .01)
-            self.assertGreater(brass(held[0]), .15)
-            self.assertAlmostEqual(brass(held[0]), brass(held[1]), delta=.06)
-            self.assertLess(words(sky), .01)
-            self.assertGreater(words(held[1]), .06)
+    def test_opening_words_and_sign(self):
+        # All three films open on the owner's red words. The brass sign over them comes only when it is asked for.
+        brass = lambda f: ((f[20:49, 146:310, 0] > 95) & (f[20:49, 146:310, 0] > f[20:49, 146:310, 2]+15)).mean()
+        words = lambda f, a, b: ((f[a:b, 160:292, 0] > 85) & (f[a:b, 160:292, 1] < 60)).mean()
+        for title, low, high in (("words", 30, 72), ("sign", 50, 80)):
+            with self.subTest(title), mock.patch.dict(os.environ, SECOND_SEA_TITLE=title):
+                for pov in ("wide", "jack", "follow"):
+                    sky, middle, last = render_raw([8, 72, 104], 3, pov=pov).astype(float)
+                    self.assertLess(max(brass(sky), words(sky, low, high)), .01)
+                    self.assertGreater(words(last, low, high), .05)
+                    if title == "sign":
+                        self.assertGreater(brass(middle), .15)
+                        self.assertAlmostEqual(brass(middle), brass(last), delta=.06)
+                    else:
+                        self.assertLess(((middle[20:49, 146:310, 0] > 95) & (middle[20:49, 146:310, 1] > 80)).mean(), .02)
+        with mock.patch.dict(os.environ, SECOND_SEA_TITLE="SIGN"), self.assertRaises(sp.CalledProcessError):
+            render_raw([8], 1)
 
     def test_title_is_heard_when_it_is_seen(self):
         text = Path("src/title.h").read_text()
-        value = lambda name: float(re.search(rf"\b{name}=([\d.]+)f", text)[1])
+        value = lambda name: float(re.search(rf"\b{name}=(\d*\.?\d+)f", text)[1])
         self.assertEqual((value("STILL"), value("BRUSH")), (score.STILL, score.BRUSH))
         self.assertAlmostEqual(score.film_time(value("OPENS")+score.RISE), 0, places=4)
         events = json.loads((film.BUILD/"score.json").read_text())
-        first = lambda name: min(e["start"] for e in events if e["source"] == name)
-        self.assertAlmostEqual(first("Tagline"), value("STILL")-value("OPENS")+.1/score.BRUSH, delta=.1)
-        self.assertLess(first("Water off the sign"), .5)
-        self.assertLess(max(e["start"] for e in events if e["source"] in ("Tagline", "Sign hauled up", "Sign dripping", "Title bell")), 4.5)
+        first = lambda name: min((e["start"] for e in events if e["source"] == name), default=None)
+        sign = score.TITLE == "sign"
+        begins, pace = (value("STILL")-value("OPENS"), value("BRUSH")) if sign else (value("BEGINS"), value("PACE"))
+        self.assertAlmostEqual(first("Tagline"), begins+.1/pace, delta=.1)
+        self.assertLess(begins+2.46/pace, 4)
+        # Without the sign nothing is hauled out of the water.
+        for voice in ("Sign hauled up", "Water off the sign", "Sign dripping", "Title bell"):
+            self.assertEqual(first(voice) is not None and first(voice) < 4.5, sign, voice)
 
     def test_the_way_down(self):
         # The city seen below the swimmer is there when the lens sinks
@@ -338,7 +348,7 @@ class Solvers(unittest.TestCase):
         events = json.loads((film.BUILD/"score.json").read_text())
         self.assertTrue(any(e["source"] == "Buoy bell" for e in events))
         self.assertTrue(any(e["source"] == "Bathysphere pressure motor" for e in events))
-        for voice in ("Mother sings the signal", "Calf", "Title bell", "Mother outside"):
+        for voice in ("Mother sings the signal", "Calf", "Tagline", "Mother outside"):
             self.assertTrue(any(e["source"] == voice for e in events), voice)
         self.assertGreaterEqual(sum(e["source"] == "Pressure lock and cradle" for e in events), 4)
 

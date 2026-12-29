@@ -13,6 +13,7 @@ own place in the room, and the sea is all around.
 """
 from pathlib import Path
 import argparse
+import os
 import subprocess
 import json
 import numpy as np
@@ -31,6 +32,11 @@ WAIT, HOLD, BRAKE = 66.5, 200, 1.25
 LIFT = 14
 STILL, BRUSH = 42.3, 1.6                                   # the sign has come to rest; how fast the words are painted: src/title.h
 RISE = 10.5 - 39.9
+# What the film opens with, as `Opening` in src/title.h: the owner's words alone, or the sign with the words under it.
+TITLE = os.environ.get("SECOND_SEA_TITLE") or "words"
+if TITLE not in ("words", "sign"):
+    raise SystemExit(f"SECOND_SEA_TITLE is words or sign, not {TITLE}")
+BEGINS, PACE = (STILL + RISE, BRUSH) if TITLE == "sign" else (10.5 + .7, 1.25)
 EDIT = [(10.5, 4.5), (22.5, 6), (6, 4.5), (30, 10.5), (HOLD, WAIT)]
 
 
@@ -371,6 +377,8 @@ def render(cache, output, welcome=None):
     def place(name, start, signal, gain, pan=0, room=.23, pitch=None, sea=0, near=0.):
         """`room` feeds the hall, `sea` the long dark reverb of open water. What
         is `near` is heard beside the ear, not through the water."""
+        if TITLE != "sign" and name in ("Sign hauled up", "Water off the sign", "Sign dripping", "Title bell"):
+            return                                     # composed all the same: every other sound keeps its draws
         start = film_time(start)
         k = int(round(start * SR))
         begin, end = max(0, -k), min(len(signal), N - k)
@@ -894,13 +902,13 @@ def render(cache, output, welcome=None):
     slip = (.35 + .65 * np.abs(np.sin(TAU * np.cumsum(17 + 14 * grip) / SR))) * (.4 + .6 * grip)
     place("Arm on the window", aboard(arm + .1), (squeak * .8 + .5 * rush(length, 900, 3600)) * slip * np.sin(np.pi * np.minimum(t / length, 1)) ** .8, .015, -.30, .3)
 
-    # The owner's words under the sign: a coarse brush on glass, stroke by stroke as shots/tagline.gif has them.
+    # The owner's words: a coarse brush on glass, stroke by stroke as shots/tagline.gif has them.
     brush = np.random.default_rng(1960)
     for at, length in ((.10, .10), (.17, .09), (.22, .09), (.27, .10), (.34, .12), (.45, .12), (.56, .10), (.64, .16), (.96, .12), (1.06, .16),
                        (1.18, .11), (1.30, .16), (1.60, .14), (1.72, .12), (1.80, .11), (1.90, .08), (1.98, .13), (2.12, .14), (2.28, .11), (2.38, .10), (2.46, .22)):
         t = clock(length * 1.6)
         rasp = band(brush.normal(size=len(t)), 700, 5200) * (.6 + .4 * np.sin(TAU * brush.uniform(38, 60) * t))
-        place("Tagline", STILL + RISE + at / BRUSH, rasp / rasp.std() * smooth(t / .012) * smooth((length * 1.6 - t) / (length * 1.1)),
+        place("Tagline", BEGINS + at / PACE, rasp / rasp.std() * smooth(t / .012) * smooth((length * 1.6 - t) / (length * 1.1)),
               .020 * brush.uniform(.75, 1.1), -.25 + .28 * at, .12, None, 0, .9)
 
     # The bell is struck at peak excursions of Bullet's independent clapper.

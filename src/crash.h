@@ -289,9 +289,10 @@ inline void title(Plate& p,const Storm& storm,const vector<unsigned char>& front
     p.c=kept;
     for(size_t i=0;i<was.size();i++)if(front[i])p.img[i]=was[i];
 }
-// The owner's words, painted on the glass of the lens once the sign is out of the water and still.
+// The owner's words, painted on the glass of the lens. If there is a sign, once it is out of the water and still.
 inline void words(Plate& p,float bob,float t){
-    typedef Hoist G;static const Tagline line("shots/tagline.bin");
+    typedef Hoist G;typedef Opening O;static const Tagline line("shots/tagline.bin");
+    if(!O::sign()){p.tagline(line,(t-O::BEGINS)*O::PACE,1,{G::X,O::MIDDLE+bob},O::ACROSS);return;}
     p.tagline(line,(G::OPENS+t-G::STILL)*G::BRUSH,1,{G::X,G::WORDS+bob},G::WIDE);
 }
 inline void draw(Plate& p,bool below,float t){
@@ -408,7 +409,7 @@ inline void draw(Plate& p,bool below,float t){
         }
         out=col;
     });
-    if(!below)title(p,*storm,front,bob,t);
+    if(!below&&Opening::sign())title(p,*storm,front,bob,t);
     if(!below){
         // Short-lived sparks rise with the hot cores and drift downwind.
         RNG r{412};

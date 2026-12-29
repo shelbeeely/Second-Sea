@@ -9,7 +9,7 @@
 
 | Shot | Frames | Time | Name | Dramatic beat |
 |---|---:|---:|---|---|
-| 01 | 0–107 | 00:00–00:04.5 | Undertow | Burning fuel and the broken airliner at sea level. The title rises |
+| 01 | 0–107 | 00:00–00:04.5 | Undertow | Burning fuel and the broken airliner at sea level. “Would you kindly” |
 | 02 | 108–251 | 00:04.5–00:10.5 | City below | Jack tumbles over Rapture. Cut directly to the wide storm |
 | 03 | 252–359 | 00:10.5–00:15 | The call | Three silent flashes of the lamp, three bolts. Jack swims towards it |
 | 04 | 360–3942 | 00:15–02:44.3 | The second sea | One take. A light on the winter Atlantic by night, among ice and the burning wreck, the storm moves off, the moon comes through the cloud and the lens sinks, for more than a minute. Both seas in one frame. The lock opens, and we watch the bathysphere go all the way down, over the city and in under the arches |
@@ -19,7 +19,7 @@ Each film keeps one point of view from start to finish (the owner, 2026-12-28). 
 
 | Frames | `extended`, from outside | `jack`, his eyes | `follow`, from behind |
 |---|---|---|---|
-| 0–251 | Jack in the burning water as the title rises, then over the city | His hand, his arms | As the wide view |
+| 0–251 | Jack in the burning water as the words are written, then over the city | His hand, his arms | As the wide view |
 | 252–503 | The whole tower under three bolts. Then in to the steps, where he climbs out | His arms stroke. The steps, the lamps, his hand on the door | 5 m behind him, up to the door |
 | 504–1079 | Back out into the long wait | The cabin, the shaft | He goes in. Then behind the craft down the shaft |
 | 1080–3942 | The split view, the ride | The slides, the city through the hatch | Behind the craft to the ring. It goes in alone |
@@ -35,7 +35,7 @@ The shot cards below describe the wide view. Frame 252 is a hard cut from the ci
 - **Sound:** Fuel roar, gale and rain, a low impact, one far thunder and the first distant whale call.
 - **Review frames:** 6, 48, 78, 107.
 
-**Title (0:00.4–0:04.5, all three films).** The sign breaks out of the swell between the tail and the lighthouse, S first, behind Jack and before the fires. It is still at 2.4 s. "Would you kindly" is painted under it until 3.9 s and stands until the cut. `src/title.h` has the times.
+**Title (all three films).** By default “Would you kindly” alone, painted from 0:00.8 to 0:02.7 and there until the cut. With `SECOND_SEA_TITLE=sign`, the sign breaks out of the swell between the tail and the lighthouse, S first, behind Jack and before the fires. It is still at 2.4 s. "Would you kindly" is painted under it until 3.9 s and stands until the cut. `src/title.h` has the times.
 
 ### 02 — City below (108–251)
 

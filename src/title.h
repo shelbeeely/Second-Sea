@@ -1,8 +1,22 @@
 #pragma once
 #include "sign.h"
 #include "tagline.h"
+// What the film opens with. SECOND_SEA_TITLE picks it: `words`, the default, is "Would you kindly" alone,
+// and `sign` is the owner's sign SECOND SEA with those words under it. score.py reads the same switch.
+struct Opening {
+    static bool sign(){
+        static const bool on=[]{
+            const char* s=std::getenv("SECOND_SEA_TITLE");const std::string v=s?s:"";
+            if(!v.empty()&&v!="words"&&v!="sign")throw std::runtime_error("SECOND_SEA_TITLE is words or sign, not "+v);
+            return v=="sign";
+        }();
+        return on;
+    }
+    // Alone, the words begin as soon as it is light, at the pace the owner drew them, larger and where the sign would hang.
+    static constexpr float BEGINS=.7f,PACE=1.25f,MIDDLE=205,ACROSS=600;
+};
 // The owner's sign, hauled out of the sea in the first seconds, between the tail and the lighthouse.
-// All three films open on it. As soon as it is still the owner's words are painted under it.
+// As soon as it is still the owner's words are painted under it.
 // Heights here are in the sign's units, measured from the water.
 struct Hoist {
     static constexpr float K=.60f,EYE=46,FAR=1120/K,X=905;         // pixels to a unit, lens above the water, distance, centre

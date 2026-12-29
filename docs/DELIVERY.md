@@ -17,6 +17,8 @@ The second to fourth part follow [the arrival route](../shots/arrival.json). Eac
 
 Pushes to `main` default to `fast`. A commit subject starting with `[pixel24]`, `[pixel60]` or `[pixelvfr]` selects that preset instead. Pushes for different presets can run together. A newer push for the same preset replaces its earlier run. Pull requests render proofs. Changes confined to Markdown and `review/` skip automatic runs.
 
+**Title** defaults to `words`: “Would you kindly” alone, from 0:00.8 to 0:02.7. `sign` raises SECOND SEA out of the sea and writes the words under it. On your own machine set `SECOND_SEA_TITLE=sign` for `film.py bake`, which makes the matching sound, and for every render after it.
+
 **Run full tests** defaults to off for manual renders. Enable it to require the [regression workflow](../.github/workflows/test.yml) before packaging. Pushes and pull requests select the suite for changes to engine or director code, Python scripts, tests, build files, dependencies, the inspector template or workflows. Shot-only edits skip it. If the previous revision is unavailable in the shallow checkout, automatic runs include the suite.
 
 The suite runs once alongside the frame workers and reuses their bake. It covers the delivery plans, C++ and Python checks, and native 60 fps motion. A failed requested suite blocks packaging. Every movie still goes through frame, timing, stream and duration checks, plus HDR metadata and variable timestamp checks where applicable.

@@ -1,5 +1,5 @@
 name: Render film
-run-name: The Second Sea · ${{ inputs.cut || 'extended' }} · ${{ inputs.quality || (github.event_name == 'pull_request' && 'proofs' || startsWith(github.event.head_commit.message, '[pixel24]') && 'pixel24' || startsWith(github.event.head_commit.message, '[pixel60]') && 'pixel60' || startsWith(github.event.head_commit.message, '[pixelvfr]') && 'pixelvfr' || 'fast') }}
+run-name: The Second Sea · ${{ inputs.cut || 'extended' }}${{ inputs.title == 'sign' && ' with the sign' || '' }} · ${{ inputs.quality || (github.event_name == 'pull_request' && 'proofs' || startsWith(github.event.head_commit.message, '[pixel24]') && 'pixel24' || startsWith(github.event.head_commit.message, '[pixel60]') && 'pixel60' || startsWith(github.event.head_commit.message, '[pixelvfr]') && 'pixelvfr' || 'fast') }}
 on:
   push:
     branches: [main]
@@ -20,6 +20,12 @@ on:
         options: [fast, master, uhd, all, pixel24, pixel60, pixelvfr, proofs]
         default: fast
         required: true
+      title:
+        description: Opening title. words is Would you kindly alone, sign adds SECOND SEA rising out of the sea
+        type: choice
+        options: [words, sign]
+        default: words
+        required: true
       full_tests:
         description: Run full tests
         type: boolean
@@ -29,7 +35,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: second-sea-${{ inputs.cut || 'extended' }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}-${{ inputs.quality || (github.event_name == 'pull_request' && 'proofs' || startsWith(github.event.head_commit.message, '[pixel24]') && 'pixel24' || startsWith(github.event.head_commit.message, '[pixel60]') && 'pixel60' || startsWith(github.event.head_commit.message, '[pixelvfr]') && 'pixelvfr' || 'fast') }}
+  group: second-sea-${{ inputs.cut || 'extended' }}-${{ inputs.title || 'words' }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}-${{ inputs.quality || (github.event_name == 'pull_request' && 'proofs' || startsWith(github.event.head_commit.message, '[pixel24]') && 'pixel24' || startsWith(github.event.head_commit.message, '[pixel60]') && 'pixel60' || startsWith(github.event.head_commit.message, '[pixelvfr]') && 'pixelvfr' || 'fast') }}
   cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
 
 env:
@@ -37,6 +43,7 @@ env:
   SECOND_SEA_NEON: local-assets/neon.bin
   SECOND_SEA_HAND: local-assets/reach.bin
   SECOND_SEA_CUT: ${{ inputs.cut || 'extended' }}
+  SECOND_SEA_TITLE: ${{ inputs.title || 'words' }}
   DEBIAN_FRONTEND: noninteractive
   QUALITY: ${{ inputs.quality || (github.event_name == 'pull_request' && 'proofs' || startsWith(github.event.head_commit.message, '[pixel24]') && 'pixel24' || startsWith(github.event.head_commit.message, '[pixel60]') && 'pixel60' || startsWith(github.event.head_commit.message, '[pixelvfr]') && 'pixelvfr' || 'fast') }}
   PYTHONUNBUFFERED: '1'

@@ -89,6 +89,7 @@ def bake():
         made = audio, audio.with_name("surround.wav"), audio.with_suffix(".json")
         welcome = os.environ.get("SECOND_SEA_WELCOME")
         source = hashlib.sha256(Path(welcome).read_bytes()).hexdigest() if welcome else "original"
+        source += " " + (os.environ.get("SECOND_SEA_TITLE") or "words")
         marker = BUILD / "score-source.txt"
         if (not marker.exists() or marker.read_text() != source or not all(p.exists() for p in made)
                 or newer(audio, "score.py", "shots/arrival.json", CACHE/"buoy.bin")):
