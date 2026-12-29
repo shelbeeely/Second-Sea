@@ -17,7 +17,7 @@ CACHE = BUILD / "cache"
 RENDERER = BUILD / "renderer"
 RIDE = 21                        # seconds the bathysphere is given on its way down, as in src/core.h
 # From which frame of the clock each piece of the film runs, and for how long, as in src/core.h.
-EDIT = ((252, 108), (540, 144), (144, 108), (720, 324+RIDE*24))
+EDIT = ((540, 144), (252, 108), (144, 108), (720, 324+RIDE*24))
 # The story at its own pace. The film dwells on the way down it: see director/delivery.py.
 FPS, FRAMES = 24, sum(count for _, count in EDIT)
 # The film does not say this on screen, so every copy carries it. The same words
@@ -127,11 +127,11 @@ def describe(n):
     # The timeline is authored once, in C++. This lookup only points to
     # functions and data that explain how to review a particular output frame.
     solid = ["src/model.h", "src/trace.h", "src/solid.h"]
-    tower, city, whale = ["src/lighthouse.h", *solid], ["src/abyss.h", *solid], ["src/cetacean.h"]
+    tower, city, whale = ["src/lighthouse.h", *solid], ["src/abyss.h", "src/bubble.h", *solid], ["src/cetacean.h"]
     maps = {
         "Open water": ["buoy.py", *tower, "src/sea.h", "src/weather.h"],
         "The call": [*tower, "src/weather.h"],
-        "Undertow": ["src/crash.h", "src/jack.h", "src/slick.h"],
+        "Undertow": ["src/crash.h", "src/jack.h", "src/slick.h", "src/bubble.h"],
         "City below": ["src/crash.h", "src/jack.h", "src/pipeline.h", "src/split_swimmer.h", "src/descent.h", *tower, *city],
         "The second sea": [*tower, *city, *whale, "src/dive.h", "src/sights.h", "src/sea.h", "src/descent.h", "src/title.h", "src/sign.h"]
     }

@@ -1,5 +1,6 @@
 #pragma once
 #include "model.h"
+#include "bubble.h"
 // The bathysphere: a round ball that swims down into the city, free, on no track. It
 // waits in the lock, leaves over the sill when the doors are open, and steers for the
 // station. All of it is worked out from the clock, in the lighthouse's own frame.
@@ -43,7 +44,7 @@ struct Dive {
             const float every=.17f,born=(floorf(t/every)-k)*every,age=t-born;const uint32_t id=hash32(uint32_t(int(floorf(t/every))-k)*97u+11);
             air[k]=born<LEAVE+.9f?0:(.55f+1.1f*rnd(id))*ss(0,.12f,age)*ss(WAKE*every,WAKE*every-.7f,age);
             const V r={rnd(id+1)-.5f,rnd(id+2)-.5f,rnd(id+3)-.5f};
-            bubble[k]=track().stand(gone(born)).at+V{0,16,0}+r*V{20,12,20}+V{3.5f*sinf(age*4+id%7),age*(27+16*rnd(id+4)),0};
+            bubble[k]=track().stand(gone(born)).at+V{0,16,0}+r*V{20,12,20}+Bubble::sway(2*air[k],age,id)+V{0,age*Bubble::speed(2*(.55f+1.1f*rnd(id))),0};
         }
     }
     Instance stand(const Mesh& m)const{Instance i;i.mesh=&m;i.x=x;i.y=y;i.z=z;i.at=at;return i;}

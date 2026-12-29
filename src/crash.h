@@ -2,6 +2,7 @@
 #include "plate.h"
 #include "slick.h"
 #include "flight.h"
+#include "bubble.h"
 #include "bolt.h"
 #include "jack.h"
 #include "title.h"
@@ -9,6 +10,8 @@
 // The first two clock pieces share a cut at 4.5 s. Camera space is in
 // decimetres, looking down -Z. The city below Jack has a lens of its own: see city().
 namespace Crash {
+// Under water he bends his neck to see what is below him.
+constexpr Jack::Look BELOW{{0,-.9925f,.122f},.85f};
 inline void passenger(Builder& b,float t){
     // Keep the swimmer inside the wide crop until he clears the view of the city.
     const float exit=ss(3.25f,5.35f,t);
@@ -19,7 +22,7 @@ inline void passenger(Builder& b,float t){
     b.X={cosf(a)*cosf(roll),-sinf(a)*cosf(roll),sinf(roll)};
     b.Z=cross(b.X,b.Y);
     b.O={-4+1.55f*t+28*exit,-.85f+.48f*sinf(t*1.7f)-5*exit,-27+7*ss(0,2,t)-4*exit};
-    Jack::rig().draw(b,Jack::Motion::Recovery,seconds);
+    Jack::rig().draw(b,Jack::Motion::Recovery,seconds,Jack::View::Body,BELOW);
 }
 // The tail stays at the surface while the open cabin section falls past Jack.
 // At 02:03 in the gameplay the lettering reads from the tip towards the water.
@@ -89,21 +92,22 @@ template<class Sea> void surfaceDebris(Mesh& m,Sea sea,float t){          // `se
         }
     }
 }
-// First-person views draw a subset of the same skinned body.
-inline void arms(Builder& b,float t){
+// With his own eyes: the lens is on his head, and all of him but his head is there to be seen.
+inline void own(Builder& b,float t){
     const auto& rig=Jack::rig();
-    rig.eye(b,Jack::Motion::Recovery,t);
-    rig.draw(b,Jack::Motion::Recovery,t,Jack::View::Arms);
+    Jack::behind(b,Jack::gaze(rig,Jack::Motion::Recovery,t,BELOW,.80f));
+    rig.draw(b,Jack::Motion::Recovery,t,Jack::View::Own,BELOW);
 }
-// The surface camera retains the approved hand framing, using the same
-// left-arm pose as the exterior. No mesh substitute or procedural fingers.
+// In the swell he treads water half turned from the tower, looks over his left shoulder at it and lifts that hand to it.
+// It is the same pose for every camera. His own lens is where his eyes are, so his hand hangs on his arm.
+inline Jack::Look afloat(Builder& b,float t){
+    b.yaw(2.43f+.16f*sinf(2.3f*t));
+    const V to{0,.02f,-1};return {{dot(to,b.X),dot(to,b.Y),dot(to,b.Z)},.85f};
+}
 inline void hand(Builder& b,float t){
-    const float up=ss(.25f,1.25f,t)*ss(4.35f,3.6f,t),sway=.10f*sinf(1.9f*t);
-    const V wrist={-1.95f+.10f*t+sway,7.65f+1.25f*up+.08f*sinf(2.6f*t),-4.9f};
-    const auto& rig=Jack::rig();
-    b.X={-1,0,0};b.Y={0,1,0};b.Z={0,0,-1};
-    b.O=wrist-b.dir(rig.wristAt(Jack::Motion::Surface,t));
-    rig.draw(b,Jack::Motion::Surface,t,Jack::View::LeftArm);
+    const auto& rig=Jack::rig();const auto look=afloat(b,t);
+    b.O=b.dir(Jack::gaze(rig,Jack::Motion::Surface,t,look,.8f).at)*-1+V{0,10,0};
+    rig.draw(b,Jack::Motion::Surface,t,Jack::View::Own,look);
 }
 inline void fuselage(Builder& b,float t){
     b.O={-25-27*t,13-23*t,-66-7*t};
@@ -172,10 +176,10 @@ struct Storm {
         c.wind=1;c.power=.5f;c.turn=-1.2f+.45f*t;c.beat=3;                                       // no bolts but ours
         for(const Fork& f:FORKS)flash=max(flash,f.power*burns(f,t));
         night.squall=.42f*flash;
-        night.cam=c.view();night.toss(2.f);night.ocean.calm=1;
+        night.moon=night.cam=c.view();night.toss(2.f);night.ocean.calm=1;
         ride=night.ocean.height({night.cam.eye.x,night.cam.eye.z},30);
         c.lamp.y=level-(368-10-ride)*SIZE;
-        night.cam=c.view();night.set=Scene{};night.rig=Rig{};night.stage();
+        night.moon=night.cam=c.view();night.set=Scene{};night.rig=Rig{};night.stage();
         night.sky();
         // Backlight the spray behind the tower before tracing the coast.
         night.box(0,0,WIDTH,HEIGHT,[&](V& o,float x,float y){
@@ -234,17 +238,17 @@ inline void draw(Plate& p,bool below,float t){
     if(!below&&p.pov!=Plate::JACK){
         Builder jack(m);
         jack.id=swimmerId;
-        jack.yaw(2.68f+.18f*sinf(2.3f*t));
+        const auto look=afloat(jack,t);
         const float x=-3+.87f*t,z=-29-1.4f*t;
         // Follow a foreground crest with a limited heave relative to the bobbing lens.
         waterline=6.9f+1.18f*tanhf(storm->height(x,z,5)*.24f);
         jack.O={x,waterline-4.4f+.6f*sinf(4*t),z};
-        Jack::rig().draw(jack,Jack::Motion::Surface,t);
+        Jack::rig().draw(jack,Jack::Motion::Surface,t,Jack::View::Body,look);
     }
     if(below){
         school(m,t);
         Builder cabin(m);fuselage(cabin,t);
-        Builder jack(m);if(p.pov==Plate::JACK)arms(jack,t);else passenger(jack,t);
+        Builder jack(m);if(p.pov==Plate::JACK)own(jack,t);else passenger(jack,t);
         Builder gun(m);const float roll=.7f+1.1f*t;gun.X=norm({cosf(roll),sinf(roll),.35f});gun.Z=norm(cross(gun.X,{.2f,-.3f,1}));gun.Y=cross(gun.Z,gun.X);
         gun.O={4.1f-.25f*t,2.6f-1.35f*t,-9.5f};pistol(gun);
         RNG r{385};
@@ -350,7 +354,7 @@ inline void draw(Plate& p,bool below,float t){
     if(!below&&p.pov==Plate::JACK){                                                   // close to the eye and out of focus
         Mesh mine;{Builder b(mine);hand(b,t);}mine.build();
         const float flash=storm->flash;constexpr int N=28;
-        p.box(60,300,900,HEIGHT,[&](V& out,float x,float y){
+        p.box(0,250,1100,HEIGHT,[&](V& out,float x,float y){
             V sum;float cover=0;const float turn=TAU*rnd(hash32(int(x*7)+int(y*7)*7919));
             const V far=V{(x-960)/1120,(LEVEL+bob-y)/1120,-1}*400;
             for(int k=0;k<N;k++){
@@ -395,8 +399,8 @@ inline void draw(Plate& p,bool below,float t){
         p.snow(1450,1);
         RNG air{116};
         for(int i=0;i<210;i++){
-            float z=air(.45f,2),r=air(1,5)/z;
-            P at={960+air(-860,860)/z+18*sinf(i+t),fract(air()-t*.21f/z)*1000-90};
+            float z=air(.45f,2),wide=air(.02f,.10f),r=50*wide/z;                 // two to ten millimetres, a hundred pixels to the unit at a metre
+            P at={960+air(-860,860)/z+18*sinf(i+t),fract(air()-t*.1f*Bubble::speed(wide)/z)*1000-90};
             p.disc(at,r,r,{.02f,.08f,.07f},.43f);
             p.disc(at+P{-.28f*r,.52f*r},r*.48f,r*.21f,{.31f,.64f,.55f},.36f,true);
         }

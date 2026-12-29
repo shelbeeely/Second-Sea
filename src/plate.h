@@ -196,7 +196,7 @@ struct Plate : Canvas {
     Cut c;
     float shutterScale=1;
     enum Pov {WIDE,JACK,FOLLOW} pov=WIDE;                 // whose picture it is: from outside, with his own eyes, or from behind him
-    void swimmer();              // swim.h
+    void swimmer();void him(const View& view);              // swim.h
     float out=1;                 // how far the picture has gone out at the very end of the film
     std::string cache;
     struct Drop {V pos,vel;float radius;};
@@ -206,6 +206,7 @@ struct Plate : Canvas {
     Pyramid air;                  // sky without foreground, for reflections
     Pyramid behind;               // the sea and the city with nothing in front, for the rock to fade into
     View cam;
+    View moon;                    // the wide lens of this moment. The storm's light is set by it, and lies the same for every camera
     // Directed animals participate in the same nearest-hit test as the streets.
     int citySamples=5;
     vector<char> hidden;          // what the cabin round a passenger's window covers. It is left black
@@ -214,6 +215,7 @@ struct Plate : Canvas {
     std::function<bool(const Mesh*,const Hit&,V,V&)> animalHit;
 
     Mesh beast;                   // the squid that comes up to the bathysphere, built for its frame
+    Mesh jack;                    // the man himself on the swim and the steps, for his shadow
     const Mesh* entranceOverride=nullptr;
     const Mesh* posterOverride=nullptr;
     Scene set;                    // lighthouse, optic, reef, buoy
@@ -244,7 +246,7 @@ struct Plate : Canvas {
         squall=stormlight(c.beat);
         if(c.shot==6&&c.t>=36)for(const Fork& f:WILD)squall=max(squall,.30f*f.power*burns(f,c.now));
         if(caustics)net.build(c.now*.9f);
-        if(c.size>0){cam=c.view();toss(mix(.42f,1.8f,c.gale));}
+        if(c.size>0){moon=cam=c.view();toss(mix(.42f,1.8f,c.gale));}
         if(c.shot==6)day=mix(1.f,.26f,ss(36.6f,39,c.t)*ss(56.5f,52,c.t));
         stage();
     }
@@ -262,7 +264,7 @@ struct Plate : Canvas {
         }
         return surface;
     }
-    template<class Keep> void trace(const Scene& scene,const View& view,const Rig& g,float x0,float y0,float x1,float y1,int spp,Keep keep);
+    template<class Keep> void trace(const Scene& scene,const View& view,const Rig& g,float x0,float y0,float x1,float y1,int spp,Keep keep,float most=22);
     // How high the sea runs. The lens stays above it.
     void toss(float roll){ocean.roll=roll;ocean.lens={cam.eye.x,cam.eye.z};ocean.calm=clamp((c.height()-9)/(roll*Ocean::HIGH));ocean.crest+=1.15f*roll*Ocean::HIGH;}
     vector<float> deep;            // how far ahead the sea is in each pixel, or 1e9

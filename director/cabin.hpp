@@ -374,12 +374,13 @@ struct Room {
         return (unsigned char)std::clamp(255.f * mix(g, g * g * (3 - 2 * g), .62f) + .5f, 0.f, 255.f);
     }
 
-    // Rising air. Domes with a bright upper lip, on three sheets that slide past one another.
-    static float bubbles(float x, float y, float time, float width, float amount) {
+    // Rising air. Domes with a bright upper lip, on sheets that slide past one another as fast as such bubbles rise in
+    // the water they carry up with them. `past` is how far the window has gone down beside them, all in metres.
+    static float bubbles(float x, float y, float time, float past, float width, float amount) {
         float sum = 0;
         if (amount <= 0) return 0;
         for (int k = 0; k < 4; k++) {
-            const float size = .048f + .017f * k, gx = x + .012f * sinf(y * 9 + time * 5 + k), gy = y - time * (1.05f + .23f * k) + 3 * k;
+            const float size = .048f + .017f * k, gx = x + .012f * sinf(y * 9 + time * 5 + k), gy = y - time * (.30f + .1f * Bubble::speed(8 * size)) - past + 3 * k;
             const float i = floorf(gx / size), j = floorf(gy / size), a = hash(i + 31 * k, j), b = hash(j, i + 17 * k);
             const float cx = (i + .5f) * size;
             if (a > amount * expf(-sq(cx / width) * 1.6f)) continue;
@@ -500,7 +501,7 @@ struct Room {
                     // Two dark, three lit: the lamps run past in groups.
                     if (hit.hit && hit.mat == BULB) c += int(floorf((hit.p.y + deep + 99) / .33f)) % 5 < 3 ? V{1.9f, 1.8f, 1.1f} : V{.05f, .06f, .025f};
                     else if (hit.hit) c += lit(map, hit, EYE, lights, 2, V{.02f, .05f, .03f});
-                    c += V{.10f, .13f, .13f} * (bubbles(u, v, t * .8f, .5f, .10f) * dim);
+                    c += V{.10f, .13f, .13f} * (bubbles(u, v, t, -.75f * (deep + 2), .5f, .10f) * dim);
                 }
                 c = c * (.25f * mix(.35f, 1.f, dim) * expf(-.5f * std::max(0.f, t - lift - 1.6f)) * ss(lift + 2.85f, lift + 2.f, t));
                 // The sill of the dock's arch goes down past the window.

@@ -19,13 +19,13 @@ There is **one film with one length: 4,279 frames, 178.29 s, 24 fps.** Three cam
 | Camera | What it is |
 |---|---|
 | `extended` | Always from outside. We watch Jack in the water and on the steps, then the bathysphere from afar. The default |
-| `jack` | Only his own eyes: his arms in the water, the swim and the steps, the cabin and its wide hatch from 0:21 (made after the owner's gameplay video 36692.mp4), then the tail breaking into the tunnel he stands in, and at rest through the glass of the next one. Until 2026-12-28 it was called `bathysphere` |
+| `jack` | Only his own eyes, on the bone of his head, with his own body under them and its shadows (owner, 2026-12-29): in the water, the swim and the steps, the cabin and its wide hatch from 0:21 (made after the owner's gameplay video 36692.mp4), then the tail breaking into the tunnel he stands in, and at rest through the glass of the next one. Until 2026-12-28 it was called `bathysphere` |
 | `follow` | Always from behind: Jack in the water, on the steps and at the door of the craft, then the bathysphere from the shaft to the ring of the port, where the lens stays outside, then Jack in the tunnel |
 
 | Frames | Time | What |
 |---|---|---|
-| 0–107 | 0:00 | The burning wreck in the storm, the lighthouse behind it. "Would you kindly" is written over it at once, the same in all three films. With `SECOND_SEA_TITLE=sign` SECOND SEA rises out of the swell first |
-| 108–251 | 0:04.5 | Jack above the city, then a direct cut to the wide storm |
+| 0–143 | 0:00 | Out of the dark: Jack under water above the city. He rises |
+| 144–251 | 0:06 | He is up, his hand out of the water: the burning wreck in the storm, the lighthouse behind it. "Would you kindly" is written over it at once, the same in all three films. With `SECOND_SEA_TITLE=sign` SECOND SEA rises out of the swell first |
 | 252–503 | 0:10.5 | Three lightning strikes over the lighthouse. Jack swims to it, climbs the steps and stands at the door |
 | 504–2207 | 0:21 | 71 seconds: the wait at the lighthouse, or the cabin and the shaft with those who go along |
 | 2208–3942 | 1:32 | The ride. |
@@ -39,6 +39,7 @@ A movie of 63 or 143 seconds, or one that opens on the lighthouse, is an old ren
 - Each film keeps **one point of view from the first frame to the last** (2026-12-28). Jack: only his eyes. Follow: always from behind. Wide: always outside. No borrowed shots.
   All three show Jack under water and his swim to the lighthouse.
 - Jack has one required 69-joint rig throughout the film. Motion clips may differ, but every POV uses its mesh and skin sampler. No fallback body or hand implementation, no missing-asset bypass.
+- Jack's own lens is on the bone of his head, not on a stand (2026-12-29). He sees of himself what a man sees with his own eyes: all but his head. When he looks down there are his chest, legs and boots, and the shadows he throws, which every camera sees.
 - Everything to scale and in proportion: 10 units are 1 metre.
 - No bottle, no mirrors on the lighthouse, no track or bridges, no whale out of the water, no small print on the picture.
 - It is night, moonlit, with a rough sea, burning fuel, smoke, ice, and haze round the tower.
@@ -47,11 +48,12 @@ A movie of 63 or 143 seconds, or one that opens on the lighthouse, is an old ren
 - The lamp throws two broad fans, by night too, and its entrance is the one of the owner’s pictures.
 - One night and one world: each cut is another point of view in it. The wreck of DF-0301 burns by the lighthouse, and its tail goes from the surface past the city to the tunnel and to the rocks. Every camera shows it.
 - DF-0301 is a Boeing 707 to scale, in the blue and yellow of Apollo Airways.
-- Hold Rapture through frame 251. Cut to the wide storm at 252. No whale or beacon close-up in the opening. Keep the mother and calf in the city.
+- Hold Rapture through frame 143, the wreck through 251. Cut to the wide storm at 252. No whale or beacon close-up in the opening. Keep the mother and calf in the city.
 - The squid is a whole giant squid that swirls away. It does not pop in or out.
 - The bathysphere and its light point where it is going. Whatever swims, swims in real time.
 - The slides of the projector are the owner's: the private stills where they are at hand, the skyline graphics where not. Do not draw others.
-- The title comes almost immediately: in the first shot, in all three films, and nowhere else. By default it is "Would you kindly" alone. SECOND SEA over it is a choice, `SECOND_SEA_TITLE=sign` or `title` in the render workflow (2026-12-29).
+- Jack is under water first and then comes up, never the other way round (2026-12-29: "His hand is above the water after he's under it. It's when he has surfaced").
+- The title comes as soon as he is up, at 0:06.8, in all three films, and nowhere else. By default it is "Would you kindly" alone. SECOND SEA over it is a choice, `SECOND_SEA_TITLE=sign` or `title` in the render workflow (2026-12-29).
 - The words are the owner's own animation, `shots/stacked.gif`: “Would” over “you”, then “kindly”, and the lighthouse stands in the gap (2026-12-29). Under the sign it is `shots/tagline.gif`, side by side. That starts when the sign is out of the water and still, and is itself clear of the waves.
 - No GPU for now. No render and no tests on a push, only for a release or by hand. Fast renders by default. `tv*`, `pixel*`, `archive` and `all` only when the owner asks for them.
 
@@ -70,8 +72,10 @@ A movie of 63 or 143 seconds, or one that opens on the lighthouse, is an old ren
 |---|---|
 | Times, lens and light of each shot | `src/cut.h` |
 | Whales, city, lighthouse, title, tagline | `src/cetacean.h`, `src/rapture.h` and `src/sights.h`, `src/model.h`, `src/title.h`, `src/tagline.h` |
-| Flight DF-0301: tail, fall, tunnel, resting place; its fires by the lighthouse; the opening | `src/flight.h`, `src/wreck.h`, `src/crash.h`; times and views under `production.ride.flight` in `shots/arrival.json` |
-| Jack's swim and the steps, one path for three cameras; the wide lens for it is in `src/cut.h` | `src/swim.h` |
+| Flight DF-0301: tail, fall, tunnel, resting place; the bay it breaks, as bodies that fall and strike; its fires by the lighthouse; the opening | `src/flight.h`, `src/breach.h`, `src/wreck.h`, `src/crash.h`; times and views under `production.ride.flight` in `shots/arrival.json` |
+| Jack's swim and the steps, one path for three cameras, and what he sees of it himself (`Swim::Own`); the wide lens for it is in `src/cut.h` | `src/swim.h` |
+| Bubbles: how fast air rises, everywhere in the film | `src/bubble.h` |
+| What his body does there and in the tunnel, hands and boots on the stone, and his clothes as cloth on that body; packed with `python3 -m director.dress_jack` (three minutes) | `director/act_jack.py`, `director/dress_jack.py`; sampled by `src/jack.h` |
 | Ride: the one route of the craft (`film`), its keys at the lock and the station, squid | `shots/arrival.json`, under `production.ride` |
 | The passenger's cabin, shaft, projector and landing; the shaft from behind the craft (`Boarding::follow`) | `director/cabin.hpp`, `boarding.hpp`, `ascent.hpp` |
 | Camera and craft of the ride | `director/main.cpp`, `director/production.hpp`. The lens that follows: `production.ride.follow` in `shots/arrival.json` |

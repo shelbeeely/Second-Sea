@@ -9,8 +9,8 @@
 
 | Shot | Frames | Time | Name | Dramatic beat |
 |---|---:|---:|---|---|
-| 01 | 0–107 | 00:00–00:04.5 | Undertow | Burning fuel and the broken airliner at sea level. “Would you kindly” |
-| 02 | 108–251 | 00:04.5–00:10.5 | City below | Jack tumbles over Rapture, a dark figure before the fire of Hephaestus and the lit streets. Cut directly to the wide storm |
+| 01 | 0–143 | 00:00–00:06 | City below | Jack tumbles over Rapture, a dark figure before the fire of Hephaestus and the lit streets, and rises |
+| 02 | 144–251 | 00:06–00:10.5 | Undertow | He is up. Burning fuel and the broken airliner at sea level. “Would you kindly”. Cut directly to the wide storm |
 | 03 | 252–359 | 00:10.5–00:15 | The call | Three silent flashes of the lamp, three bolts. Jack swims towards it |
 | 04 | 360–3942 | 00:15–02:44.3 | The second sea | One take. A light on the winter Atlantic by night, among ice and the burning wreck, the storm moves off, the moon comes through the cloud and the lens sinks, for more than a minute. Both seas in one frame. The lock opens, and we watch the bathysphere go all the way down, over the city and in under the arches |
 | 05 | 3943–4278 | 02:44.3–02:58.3 | The lift | Up to the platform of the Welcome Center. The tail strikes the tunnel. Once Jack has gone by, it slides off and comes to rest by Adonis. Dark |
@@ -19,30 +19,30 @@ Each film keeps one point of view from start to finish (the owner, 2026-12-28). 
 
 | Frames | `extended`, from outside | `jack`, his eyes | `follow`, from behind |
 |---|---|---|---|
-| 0–251 | Jack in the burning water as the words are written, then over the city | His hand, his arms | As the wide view |
+| 0–251 | Jack over the city, then up in the burning water as the words are written | His body under him, then his hand | As the wide view |
 | 252–503 | The whole tower under three bolts. Then in to the steps, where he climbs out | His arms stroke. The steps, the lamps, his hand on the door | 5 m behind him, up to the door |
 | 504–1079 | Back out into the long wait | The cabin, the shaft | He goes in. Then behind the craft down the shaft |
 | 1080–3942 | The split view, the ride | The slides, the city through the hatch | Behind the craft to the ring. It goes in alone |
 | 3943–4278 | Ring, tunnel from outside, the tail coming to rest beyond the tunnel Jack stands in | The landing, the tunnel, the tail coming to rest through the glass | Ring, then behind Jack in both tunnels |
 
-The shot cards below describe the wide view. Frame 252 is a hard cut from the city to the storm. Frame 360 continues the same camera move. The mother and calf appear during the city descent. See the [opening review](LIGHTHOUSE.md#underwater-reveal-and-wide-storm) for the reference and checks.
+The shot cards below describe the wide view. Frame 144 is a hard cut from the city to the surface, where he comes up, and 252 another to the wide storm. Frame 360 continues the same camera move. The mother and calf appear during the city descent. See the [opening review](LIGHTHOUSE.md#underwater-reveal-and-wide-storm) for the reference and checks.
 
 ## Shot cards
 
-### 01 — Undertow (0–107)
+### 01 — City below (0–143)
+
+- **Picture:** Out of black we look down past a broken fuselage, Jack and a sinking pistol at the lights of the city. A shoal crosses the streets. Hold the city through frame 143. The whales appear later in the city.
+- **Sync:** Her three notes at 36, 54 and 90: A3, D4, E4. Nobody else sings them.
+- **Sound:** A heartbeat, her notes, then the water opens into air and rain as the surface returns.
+- **Review frames:** 0, 20, 55, 90, 118, 130, 143, 144.
+
+### 02 — Undertow (144–251)
 
 - **Picture:** After a painting from the owner (2026-12-28). The tail of DF-0301 stands in the swell on the left, burning fuel, smoke and floating luggage round it, the wing on the right. Behind the flames stands the lighthouse with its lamp, under the moon and a storm sky, half in sea haze. An opened gift box drifts by. The lens rides rollers of up to 5 or 6 m.
-- **Sound:** Fuel roar, gale and rain, a low impact, one far thunder and the first distant whale call.
-- **Review frames:** 6, 48, 78, 107.
+- **Sound:** He breaks the surface. Fuel roar, gale and rain, a low impact, one far thunder and the first distant whale call.
+- **Review frames:** 150, 192, 222, 251.
 
-**Title (all three films).** By default “Would you kindly” alone, stacked as in the owner's GIF of 2026-12-29, “Would” over “you” to the left of the lighthouse and “kindly” to its right, painted from 0:00.8 to 0:02.7 and there until the cut. With `SECOND_SEA_TITLE=sign`, the sign breaks out of the swell between the tail and the lighthouse, S first, behind Jack and before the fires. It is still at 2.4 s. "Would you kindly" is painted under it until 3.9 s and stands until the cut. `src/title.h` has the times.
-
-### 02 — City below (108–251)
-
-- **Picture:** At frame 108 we look down past a broken fuselage, Jack and a sinking pistol at the lights of the city. A shoal crosses the streets. Hold the city through frame 251. The whales appear later in the city.
-- **Sync:** Her three notes at 144, 162 and 198: A3, D4, E4. Nobody else sings them.
-- **Sound:** A heartbeat, her notes, then the water opens into air and rain as the surface returns.
-- **Review frames:** 107, 108, 128, 163, 198, 226, 232, 238, 244, 247, 251.
+**Title (all three films).** By default “Would you kindly” alone, stacked as in the owner's GIF of 2026-12-29, “Would” over “you” to the left of the lighthouse and “kindly” to its right, painted from 0:06.8 to 0:08.7 and there until the cut. With `SECOND_SEA_TITLE=sign`, the sign breaks out of the swell between the tail and the lighthouse, S first, behind Jack and before the fires. It is still at 0:08.4. "Would you kindly" is painted under it until 0:09.9 and stands until the cut. `src/title.h` has the times.
 
 ### 03 — The call (252–359)
 

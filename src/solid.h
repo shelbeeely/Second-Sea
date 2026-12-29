@@ -26,6 +26,7 @@ struct Rig {
     float floorPitch=0;
     bool under=false;
     bool dry=false;                                       // no rain on the lamp glass
+    const Mesh* him=nullptr;                              // Jack, when he is here, for the shadows of the floodlights
 };
 struct Shader {
     const Scene& scene;
@@ -33,6 +34,18 @@ struct Shader {
     uint32_t seed;
     int ambient=1;
     float r(){return rnd(++seed);}
+    // What the lamps on the landing throw on a place there.
+    V landing(V p,V n)const{
+        if(!World::imported()||fabsf(p.x-64)>150||fabsf(p.z)>150||p.y>-190||p.y<-372)return {};
+        V sum;Shader local=*this;
+        for(int i=0;i<4;i++){
+            V to=World::LANDING[i]-p;to.y+=(local.r()-.5f)*5;to.x+=(local.r()-.5f)*1.4f;to.z+=(local.r()-.5f)*1.4f;
+            const float l2=dot(to,to),far=sqrtf(l2),c=dot(n,to)/far;if(c<=0||far<3)continue;
+            const float light=90/(l2+32)*c;if(light<.004f||scene.blocked(p,to/far,far-3.4f))continue;
+            sum+=V{1,.60f,.25f}*light;
+        }
+        return sum;
+    }
     V env(V d)const{
         if(g.under){
             float up=.5f+.5f*d.y;
@@ -676,8 +689,11 @@ struct Shader {
         }
         if(!g.under&&q.y>-353&&q.y<-104&&sq(q.x)+sq(q.z)<sq(74.f)){
             // Four floodlights on the terrace wash the tower from below, and their light crosses on its faces.
-            for(int k=0;k<4;k++){const V l=V{k&1?88.f:-88.f,-350,k&2?88.f:-88.f}-q;const float l2=dot(l,l);color+=V{1,.60f,.24f}*(4200*clamp(dot(n,l)/sqrtf(l2))/(l2+2600));}
+            for(int k=0;k<4;k++){const V l=V{k&1?88.f:-88.f,-350,k&2?88.f:-88.f}-q;const float l2=dot(l,l);
+                Hit h;h.t=sqrtf(l2);if(g.him&&dot(n,l)>0&&g.him->cast<true>(from,l/h.t,h))continue;                 // he stands before it
+                color+=V{1,.60f,.24f}*(4200*clamp(dot(n,l)/sqrtf(l2))/(l2+2600));}
         }
+        if(!g.under)color+=landing(from,n);
         if(g.key.x+g.key.y+g.key.z>1e-4f){
             V b,t;basis(g.dir,b,t);
             V l=norm(g.dir+(b*(r()-.5f)+t*(r()-.5f))*.16f);

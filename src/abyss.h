@@ -1,5 +1,6 @@
 #pragma once
 #include "plate.h"
+#include "bubble.h"
 // Everything below the waterline.
 // Shafts of light below a broken surface, fanned from a source above frame.
 inline float shafts(float x,float y,P source,float t,float spread=1){
@@ -267,10 +268,11 @@ void Plate::skyline(const Scene* directed){
         for(int i=0;i<1600;i++){
             uint32_t seed=hash32(27391u+i);
             float radius=.07f+.42f*sq(rnd(seed+1));
-            float phase=fract(rnd(seed+2)+t*(5.f+radius*18.f)/94.f);
+            float phase=fract(rnd(seed+2)+t*(3+Bubble::speed(2*radius))/94.f);        // the curtain draws the water up a little
             float y=-58+94*phase;
-            float x=(i%2?1:-1)*(13+17*rnd(seed+3)+1.6f*sinf(y*.2f+6*rnd(seed+4)+t));
-            float z=-148+38*rnd(seed+5)+1.1f*cosf(.27f*y+t);
+            const V sway=Bubble::sway(2*radius,t,seed+7);
+            float x=(i%2?1:-1)*(13+17*rnd(seed+3)+1.6f*sinf(y*.2f+6*rnd(seed+4)+t))+sway.x;
+            float z=-148+38*rnd(seed+5)+1.1f*cosf(.27f*y+t)+sway.z;
             V point=Dive::CITY+Entrance::place(x,y,z);
             V local=c.town.local(point-c.town.eye);
             if(local.z<4)continue;

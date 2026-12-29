@@ -136,7 +136,7 @@ struct Boarding {
                 c = mix(c, V{.012f, .034f, .036f}, wet * (1 - expf(-.045f * far)));
                 c += V{.10f, .15f, .13f} * (wet * low * expf(-1.1f * off));
                 const float air = wet * ss(17.f, 8.f, t);
-                c += V{.26f, .32f, .33f} * (.55f * Room::bubbles(u * 1.1f, v, t, .55f, .75f * air) * (craft ? 0.f : 1.f));
+                c += V{.26f, .32f, .33f} * (.55f * Room::bubbles(u * 1.1f, v, t, .75f * deep, .55f, .75f * air) * (craft ? 0.f : 1.f));
                 c += drift(u, v, t, deep) * wet;
                 sum += c;
             }
@@ -232,7 +232,7 @@ struct Boarding {
                         }
                         const float air = ss(gate + .9f, gate + 2.1f, t) * (1 - .82f * ss(9.5f, 14.f, t)) * ss(21.f, 16.f, t);
                         const float rise = ss(-1.05f + 2.3f * ss(gate + 1.2f, gate + 2.8f, t), -1.35f + 2.3f * ss(gate + 1.2f, gate + 2.8f, t), v);
-                        const float foam = Room::bubbles(u, v, t, .28f, .80f * air) * rise;
+                        const float foam = Room::bubbles(u, v, t, .75f * deep, .28f, .80f * air) * rise;
                         const float smoke = air * rise * expf(-sq(u / .42f)) * Room::fbm(u * 3 + 5, v * 2 - t * 1.4f);
                         sea = sea * (1 - .5f * std::min(1.f, smoke)) + V{.30f, .33f, .37f} * (.75f * foam) + V{.030f, .034f, .042f} * smoke;
                         sea += drift(u, v, t, deep) + shoal(u, v, t);

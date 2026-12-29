@@ -1,4 +1,4 @@
-"""Where one scene goes over into the next: the city cuts to the storm, and the storm sea
+"""Where one scene goes over into the next: he comes up out of the water into the storm, and the storm sea
 goes down to the city in one take. See `EDIT` in src/core.h."""
 import subprocess as sp
 import unittest
@@ -12,7 +12,7 @@ import film
 import score
 from tests.test_film import render_raw
 
-TURN, CUT = range(196, 262), 252
+UP, CUT = 144, 252
 
 
 def of_the_film(first, end, width=160):
@@ -23,13 +23,19 @@ def of_the_film(first, end, width=160):
 
 
 class Picture(unittest.TestCase):
-    def test_city_to_wide_storm(self):
-        frames = render_raw(range(248, 256), 4, 320).astype(float)
-        steps = np.abs(np.diff(frames, axis=0)).mean(axis=(1, 2, 3))
-        self.assertGreater(steps[3], 2 * max(steps[:3].max(), steps[4:].max()))
-        # The lens stood in the water line: under it, away from Hephaestus, the city is green. After the cut there is only the night.
+    def test_he_is_under_water_before_he_is_up(self):
+        # The owner on 2026-12-29: his hand was over the water before he had been under it.
+        self.assertEqual([film.describe(n)["shot"] for n in (0, UP-1, UP, CUT-1, CUT)], ["City below", "City below", "Undertow", "Undertow", "The call"])
+
+    def test_city_to_wreck_to_wide_storm(self):
+        for cut in (UP, CUT):
+            frames = render_raw(range(cut-4, cut+4), 4, 320).astype(float)
+            steps = np.abs(np.diff(frames, axis=0)).mean(axis=(1, 2, 3))
+            self.assertGreater(steps[3], 2 * max(steps[:3].max(), steps[4:].max()))
+        frames = render_raw(range(UP-4, UP), 4, 320).astype(float)
+        # The lens stood in the water line: under it, away from Hephaestus, the city is green.
         green = lambda f: (f[:, 75:, 170:260, 1]-f[:, 75:, 170:260, 0]).mean()
-        self.assertGreater(green(frames[:4]), 15)
+        self.assertGreater(green(frames), 15)
         # Lamp and foot of the tower are both in the picture until the third bolt has struck.
         for n in (252, 270, 288, 324):
             shot = film.describe(n)
@@ -94,9 +100,9 @@ class Sound(unittest.TestCase):
                 return np.array([10*np.log10(np.mean(y[:, int((first+k*step)*rate):int((first+(k+1)*step)*rate)]**2)+1e-12) for k in range(n)])
             # It begins quietly. Under water there are no high notes; at the surface the rain is there.
             self.assertLess(level(20, 0, .2).max(), level(20, 13.5, 14).max()-15, name)
-            self.assertLess(level(3000, 6, 9).mean(), level(3000, 11, 13).mean()-10, name)
+            self.assertLess(level(3000, 1, 4).mean(), level(3000, 11, 13).mean()-10, name)
             # And it comes up while the pictures change, in no step that would be heard as a switch.
-            self.assertLess(np.diff(level(3000, 9.4, 10.9)).max(), 12, name)
+            self.assertLess(np.diff(level(3000, 4.9, 6.4)).max(), 12, name)
             self.assertLess(np.abs(np.diff(level(200, 14.7, 15.4))).max(), 6, name)
 
 

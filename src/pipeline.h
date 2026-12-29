@@ -32,6 +32,8 @@ void Plate::draw(){
             img.swap(wide.img);
         }else Crash::draw(*this,true,c.local);
         break;
-    case 6:if(Swim::on(c))Swim::frame(*this);split();break;
+    case 6:
+        if(Swim::on(c)){if(pov==JACK){Swim::Own(*this).draw();break;}Swim::frame(*this);}
+        split();break;
     }
 }
