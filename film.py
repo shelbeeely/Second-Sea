@@ -90,6 +90,10 @@ def bake():
         welcome = Path(os.environ.get("SECOND_SEA_WELCOME") or ROOT / "assets/welcome.opus")
         source = hashlib.sha256(welcome.read_bytes()).hexdigest()
         source += " " + (os.environ.get("SECOND_SEA_TITLE") or "words")
+        if os.environ.get("SECOND_SEA_SCHERZO"):
+            piano = Path(os.environ["SECOND_SEA_SCHERZO"])
+            source += " " + hashlib.sha256(piano.read_bytes()).hexdigest()
+            source += " " + os.environ.get("SECOND_SEA_SCHERZO_OFFSET", "0")
         marker = BUILD / "score-source.txt"
         if (not marker.exists() or marker.read_text() != source or not all(p.exists() for p in made)
                 or newer(audio, "score.py", "shots/arrival.json", CACHE/"buoy.bin")):

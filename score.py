@@ -365,6 +365,36 @@ def folded(six):
 WELCOME = Path(__file__).resolve().parent / "assets/welcome.opus"
 
 
+def scherzo(source, offset, buses, sub, events):
+    """Play the cabin piano from shaft departure to screen drop, in film time."""
+    boarding = json.loads(Path("shots/arrival.json").read_text())["production"]["ride"]["boarding"]
+    origin = BOARDS - boarding["duration"]
+    start, end = [round((origin + boarding[k]) * SR) for k in ("shaft", "screen")]
+    if not np.isfinite(offset) or offset < 0 or not 0 <= start < end <= round((BOARDS - 33.877625) * SR):
+        raise ValueError("Invalid Scherzo timing")
+    count = end - start
+    raw = subprocess.check_output(["ffmpeg", "-nostdin", "-v", "error", "-ss", str(offset),
+                                   "-i", source, "-map", "0:a:0", "-t", str(count / SR),
+                                   "-ar", str(SR), "-ac", "2", "-f", "f32le", "-"])
+    cue = np.frombuffer(raw, "<f4").reshape(-1, 2).T
+    if cue.shape[1] < count or not np.isfinite(cue).all():
+        raise ValueError("Scherzo recording is too short or invalid at this offset")
+    mix, over, five, beside, hall, deep = buses
+    span = slice(start, end)
+    level = loudness(mix[:, span] + over[:, span]) - loudness(cue[:, :count])
+    if not np.isfinite(level):
+        raise ValueError("Cannot match Scherzo loudness")
+    t = np.arange(count) / SR
+    blend = smooth(t / 1.2) * smooth((count / SR - t) / 2.4)
+    music = cue[:, :count] * blend * 10 ** (level / 20)
+    for bus in buses:
+        bus[:, span] *= 1 - blend
+    sub[span] *= 1 - blend
+    over[:, span] += music
+    beside[:2, span] += music
+    events.append(dict(source="Cohen’s Scherzo No. 7", start=start / SR, end=end / SR, midi=None))
+
+
 def render(cache, output, welcome=WELCOME):
     rng = np.random.default_rng(17446)
     mix, over = np.zeros((2, N)), np.zeros((2, N))
@@ -600,6 +630,10 @@ def render(cache, output, welcome=WELCOME):
         glass(55.4 + 3.4 * rng.random(), int(rng.choice(glow[[0, 1, 2, 3, 4, 6, 7, 8]])), .006 * (.4 + rng.random()), rng.uniform(-.9, .9))
     for i, key in enumerate((74, 81, 88)):
         glass(42.1 + RISE + .012 * i, key, .021 - .005 * i, -.3 + .3 * i, "Title bell", .7)
+
+    if os.environ.get("SECOND_SEA_SCHERZO"):
+        scherzo(Path(os.environ["SECOND_SEA_SCHERZO"]), float(os.environ.get("SECOND_SEA_SCHERZO_OFFSET", "0")),
+                (mix, over, five, beside, hall, deep), sub, events)
 
     if welcome:
         # Gameplay 270.300 is city zero. The album recording starts at 236.422375.

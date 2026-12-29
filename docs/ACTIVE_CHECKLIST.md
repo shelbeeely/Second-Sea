@@ -9,6 +9,8 @@ This is the live execution checklist. [Creative Direction V2](CREATIVE_DIRECTION
 
 ## 0. What is being worked on now
 
+- [ ] Audition Cohen’s Scherzo No. 7 from shaft departure (27.7 s) to screen drop (44.5 s). Set `SECOND_SEA_SCHERZO` to the local recording path and optionally `SECOND_SEA_SCHERZO_OFFSET` to the start in source seconds before running `python3 film.py bake`. The cue fades in over 1.2 s and out over 2.4 s. Leave the path unset to retain the original score. The [routing test](../tests/test_scherzo.py) uses a tone. The performance and phrase selection are pending.
+
 **[One Rapture](ONE_RAPTURE.md) applies to all work below.** The split-level city, the bathysphere route and the districts entered on foot occupy the same world.
 
 - [x] Compare Wide, Jack, Follow and Free in the native director. [State regression](../director/check_one_world.py) passed at 3,783 times. Reviewed 320 × 136 native stills at film frames 156 (split and underwater), 2688 (three ride cameras) and 3744 (port).
