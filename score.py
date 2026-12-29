@@ -1,4 +1,4 @@
-"""Original score and Foley. No sampler, synthesizer plug-ins or sound files.
+"""Original score and Foley with the prepared Welcome to Rapture cue.
 
 All times are seconds except the MIDI pitches, on the clock the picture is timed
 by. The film takes pieces of that clock in an order of its own: `film_time` puts them there,
@@ -354,7 +354,10 @@ def folded(six):
     return six[:2] + np.sqrt(.5) * (six[2] + six[4:6])
 
 
-def render(cache, output, welcome=None):
+WELCOME = Path(__file__).resolve().parent / "assets/welcome.opus"
+
+
+def render(cache, output, welcome=WELCOME):
     rng = np.random.default_rng(17446)
     mix, over = np.zeros((2, N)), np.zeros((2, N))
     hall, deep = np.zeros((2, N)), np.zeros((2, N))
@@ -595,8 +598,10 @@ def render(cache, output, welcome=None):
                                        "-map", "0:a:0", "-ar", str(SR), "-ac", "2", "-f", "f32le", "-"])
         cue = np.frombuffer(raw, "<f4").reshape(-1, 2).T
         count = cue.shape[1]
-        if not 112 * SR <= count <= 114 * SR or start < 0 or start + count > N or not np.isfinite(cue).all():
-            raise ValueError("Expected the 1:53 Welcome to Rapture recording")
+        prepared = Path(welcome).resolve() == WELCOME
+        valid = count == 110 * SR if prepared else 112 * SR <= count <= 114 * SR
+        if not valid or start < 0 or start + count > N or not np.isfinite(cue).all():
+            raise ValueError("Invalid Welcome to Rapture cue duration or samples")
         span = slice(start, start + count)
         level = loudness(mix[:, span] + over[:, span]) - loudness(cue)
         if not np.isfinite(level):
@@ -607,7 +612,8 @@ def render(cache, output, welcome=None):
         for bus in (mix, over, five, beside, hall, deep):
             bus[:, span] *= 1 - blend
         sub[span] *= 1 - blend
-        music = cue * blend * 10 ** (level / 20)
+        # The packaged cue already has the entry and exit fades.
+        music = (cue if prepared else cue * blend) * 10 ** (level / 20)
         over[:, span] += music
         beside[:2, span] += music
         events.append(dict(source="Welcome to Rapture", start=start / SR, end=start / SR + 110, midi=None))
@@ -969,6 +975,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--cache", type=Path, default=Path("build/cache"))
     parser.add_argument("--output", type=Path, default=Path("build/score.wav"))
-    parser.add_argument("--welcome", type=Path, help="Local 1:53 Welcome to Rapture recording")
+    parser.add_argument("--welcome", type=Path, default=WELCOME, help="Local 1:53 Welcome to Rapture recording")
     args = parser.parse_args()
     render(args.cache, args.output, args.welcome)

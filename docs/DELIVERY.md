@@ -151,12 +151,15 @@ For a local package run `make test && python3 deliver.py fast`. Package contents
 
 To check a download, compare its `sha256sum` with the one in the run summary. To check a local package, run `sha256sum -c SHA256SUMS` inside `build/delivery/`.
 
-## Optional local music for either camera
+## Welcome to Rapture
 
-Set `SECOND_SEA_WELCOME` to the absolute path of the 1:53 **Welcome to Rapture**
-MP3 before a local bake or render. Keep the recording outside the repository.
-Use the same setting for subsequent renders. Unset it to restore the original
-score on the next bake. GitHub Actions uses the original score.
+All three cameras use the prepared 110-second cue in `assets/welcome.opus`.
+Local and Actions bakes require FFmpeg. A missing recording stops the bake.
+PixelVFR derives its single speaker track from the same stereo master.
+The six-second split-level preview precedes the music cue.
+
+To audition a private 1:53 recording locally, set `SECOND_SEA_WELCOME` to
+its absolute path. Unset it to return to the packaged cue on the next bake.
 
 ```sh
 export SECOND_SEA_WELCOME="$HOME/Music/Welcome to Rapture.mp3"
@@ -165,7 +168,7 @@ python3 film.py bake
 
 The main musical passage in the gameplay reference aligns with the album
 track at an offset of 236.422375 seconds. The reference reaches the city at
-270.300 seconds, which maps to 92 seconds in both cuts. The recording therefore
+270.300 seconds, which maps to 92 seconds in all three cuts. The recording therefore
 starts at 58.122375 seconds, at its original speed. The mix fades in over
 three seconds and returns to the original score from 160.122 to 168.122
 seconds during arrival. The stereo recording feeds the front pair in 5.1.

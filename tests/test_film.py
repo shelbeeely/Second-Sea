@@ -324,6 +324,9 @@ class Solvers(unittest.TestCase):
         self.assertAlmostEqual(score.loudness(data.T), score.LOUDNESS, delta=.5)
         self.assertTrue(np.max(np.abs(data[-100:])) < .005)
         events = json.loads((film.BUILD/"score.json").read_text())
+        cue, = [e for e in events if e["source"] == "Welcome to Rapture"]
+        self.assertAlmostEqual(cue["start"] + 33.877625, 92, delta=1 / score.SR)
+        self.assertAlmostEqual(cue["end"] - cue["start"], 110)
         self.assertTrue(any(e["source"] == "Buoy bell" for e in events))
         self.assertTrue(any(e["source"] == "Bathysphere pressure motor" for e in events))
         for voice in ("Mother sings the signal", "Calf", "Title bell", "Mother outside"):

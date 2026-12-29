@@ -60,7 +60,7 @@ FONT-01, the typeface Federo, set the line "An unofficial fan film" and was remo
 | PROC-04 | Whale and calf | `src/cetacean.h` | Swept, keyframed mesh, proportioned after REF-06. Silhouette separation is tested |
 | PROC-05 | Ocean surface | `src/sea.h`, `physics.py` | Solver height field, ray-marched near the lens. Not a coupled fluid simulation |
 | PROC-06 | Rain, buoy | `src/weather.h`, `buoy.py`, `physics.py` | Solver caches with fixed seeds |
-| PROC-07 | Score and sound, in stereo and 5.1, and the mixes for the soundbar and the phone's speakers | `score.py`, `soundbar.py`, `phone.py` | Synthesis only. The two mixes are made from the 5.1 one |
+| PROC-07 | Score and sound, in stereo and 5.1, and the mixes for the soundbar and the phone's speakers | `score.py`, `soundbar.py`, `phone.py` | The prepared Welcome to Rapture cue replaces the orchestra during the descent. The two mixes are made from the 5.1 one |
 | PROC-08 | Dock in the lighthouse and bathysphere | `gate()`, `leaf()`, `bathysphere()` and `cradle()` in `src/model.h`, motion and searchlight in `src/dive.h` | Built from code. A round riveted ball after REF-08, with three decorative fish mouths over its door. It swims free. There is no track |
 | PROC-12 | Depth plates, crabs, diver, arm, weed, neon names, stops of the second line, plinth and fan of the statue | `src/sights.h` | Original designs, built from code. The figure of the statue is MODEL-01. The second bathysphere is the same model as the first (PROC-08). The lettering is a stroke alphabet drawn for this film. The names are the owner's choice |
 | PROC-09 | Drowned city | `metropolis()` in `src/model.h`, plan in `src/rapture.h`, landmarks, stops and galleries of glass in `src/landmarks.h`, light in `src/abyss.h` | Built from code. The places and their names are the game's (REF-14). What each looks like is an own design, after the kind of place it is |
@@ -92,7 +92,7 @@ Add a row with:
 - The place names, the four inscriptions and the station also come from the games, at the owner's request.
 - The names SIR PRIZE and FLEET HALL, and possibly the other two, also occur in BioShock. The owner asked for them. No sign artwork, logo or typeface from the game is copied, but the names themselves could still be objected to.
 - Do not redistribute user-supplied model files unless the user confirms rights and intended distribution.
-- Only publish the approved prepared assets and editable scenes. Exclude full game packages, raw source archives, reference footage and soundtrack recordings.
+- Only publish the approved prepared assets and editable scenes. Exclude full game packages, raw source archives, reference footage and raw soundtrack recordings. The owner approved the prepared 110-second Welcome to Rapture cue for the public repo.
 - The Abyssal Deco Synth page is a reference for design ideas; its source code and audio are not automatically reusable.
 - Keep procedural assets original and document the code path that creates each one.
 
