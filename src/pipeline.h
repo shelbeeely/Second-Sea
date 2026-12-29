@@ -21,7 +21,16 @@
 void Plate::draw(){
     switch(c.shot){
     case 2:Crash::draw(*this,false,c.local);break;
-    case 4:Crash::draw(*this,true,c.local);break;
+    case 4:
+        if(pov==WIDE){
+            // Hold the established split camera. Waves advance at real speed.
+            Plate wide(39.65f*FPS,w,cache,h!=int(roundf(w*float(HEIGHT)/WIDTH)),-1,true,60+c.local);
+            wide.shutterScale=shutterScale;
+            wide.c.whales.clear();
+            wide.split(nullptr,c.local);
+            img.swap(wide.img);
+        }else Crash::draw(*this,true,c.local);
+        break;
     case 6:if(Swim::on(c))Swim::frame(*this);split();break;
     }
 }

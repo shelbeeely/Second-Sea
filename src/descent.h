@@ -7,10 +7,11 @@
 #include "sky.h"
 #include "sea.h"
 #include "weather.h"
+#include "split_swimmer.h"
 // The wide shot, layer by layer: the open sea with the lighthouse, and under it the second sea.
 void Plate::scene(){sky();tempest();kindled();mirror();shaft(false);water();wreck();lighthouse();swimmer();mist();}
 // The second sea, in depth order.
-void Plate::split(const Scene* directed){
+void Plate::split(const Scene* directed,float recoveryTime){
     scene();birds();spray();shaft(true);glare();
     if(c.line<HEIGHT){rain();driven(c.now,min(1.f,squall),c.lamp,c.line+20);}                                    // above the line only: the water comes over it
     skyline(directed);behind.build(img,w,h,s,8);
@@ -19,6 +20,7 @@ void Plate::split(const Scene* directed){
     pass(false);drowned();pass(true);
     shoal({1500-18*(c.ride-36),c.line+330},74,90,81,V{.03f,.20f,.13f},-1);
     hoist();
+    if(recoveryTime>=0)recovery(*this,recoveryTime);
     snow(800,.75f);meniscus();
     if(c.line>=HEIGHT){rain();driven(c.now,min(1.f,squall),c.lamp,HEIGHT);}
 }

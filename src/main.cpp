@@ -36,7 +36,7 @@ int main(int argc,char** argv){
     for(int i=0;i<frames;i++){
         const int f=atoi(wanted[i].c_str());
         if(f<0||f>=FRAMES)return 2;
-        Cut c(order[i]=onClock(f));coast|=c.size>0;city|=c.shot==6;title|=c.shot==6&&c.late>=Hoist::FROM;
+        Cut c(order[i]=onClock(f));coast|=c.size>0||c.shot==4;city|=c.shot==6||c.shot==4;title|=c.shot==6&&c.late>=Hoist::FROM;
     }
     if(coast)world();
     if(city)town();

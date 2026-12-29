@@ -18,8 +18,8 @@ import score
 import review
 
 
-def render_raw(ids, jobs, width=480):
-    out = sp.check_output([str(film.RENDERER), str(film.CACHE), str(width), *map(str, ids)],
+def render_raw(ids, jobs, width=480, *, pov="wide"):
+    out = sp.check_output([str(film.RENDERER), str(film.CACHE), str(width), "--crash-pov", pov, *map(str, ids)],
                           env={**os.environ, "OMP_NUM_THREADS": str(jobs)}, stderr=sp.DEVNULL)
     return np.frombuffer(out, np.uint8).reshape(len(ids), width*17//40, width, 3)
 
@@ -137,10 +137,10 @@ class Edit(unittest.TestCase):
         reveal, first, town_, lock, whale, all_ = render_raw(ids, 4).astype(float)
         green = lambda f, box: f[box][..., 1].mean()-f[box][..., 2].mean()
         under, near = (slice(150, 200), slice(20, 460)), (slice(196, 204), slice(200, 340))
-        # Green light now occupies both the former iris and its reflection.
-        for patch in (reveal[102:124, 190:280], reveal[40:75, 200:280]):
+        # Sample submerged towers below the split, away from the orange signs.
+        for patch in (reveal[120:142, 220:310], reveal[143:165, 315:405]):
             self.assertGreater(patch[..., 1].mean(), 1.02*patch[..., 0].mean())
-        self.assertGreater(green(reveal, (slice(102, 124), slice(190, 280))), 10)
+        self.assertGreater(green(reveal, (slice(120, 142), slice(220, 310))), 10)
         self.assertGreater(green(first, near), green(first, (slice(166, 172), slice(200, 340)))+3)
         town = (slice(120, 200), slice(200, 470))
         lamps = [(f[town][..., 0] > 110).mean() for f in (town_, lock, all_)]

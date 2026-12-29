@@ -9,6 +9,9 @@ This is the live execution checklist. [Creative Direction V2](CREATIVE_DIRECTION
 
 ## 0. What is being worked on now
 
+- [x] [Split-level recovery](LIGHTHOUSE.md#split-level-recovery) in extended. Reviewed frames 116, 155, 180, 204, 222 and 251. Director and film matched at 155 at 640×272. The tower, waterline, Jack and city share the frame.
+- [ ] Check the handoff from the staged rise at 251 to the swim at 252 against the gameplay. Review the timing of the storm and light on Jack before final grading.
+
 Kept current with every push. `[x]` is done and tested, `[~]` is begun, `[ ]` is not begun. The work goes on in a cloud session, so every change is pushed at once, to the working branch first.
 
 - [~] **One point of view in each film, and the swim to the lighthouse in all three** ("I want the swim to the lighthouse and jack underwater in all. They all need a single pov", 2026-12-28). Looked at in stills over the whole length of every new stretch and measured for jumps at 256 pixels: only bolts, cuts and the failing lamps of the tunnel stand out.

@@ -273,7 +273,7 @@ struct Plate : Canvas {
     void scene();                  // sky, sea and tower
     // What stands before her when she turns up: the city itself, all of it, for her eye.
     static const Pyramid& before(const std::string& cache);
-    void split(const Scene* directed=nullptr);                  // the second sea: air above the line, city below it
+    void split(const Scene* directed=nullptr,float recoveryTime=-1);                  // the second sea: air above the line, city below it
     void sky();
     V gloom(float v,float a,float up,float x,float share)const;       // `share`: how much of a bolt's light falls there
     void span(int k,P& top,P& foot)const;
