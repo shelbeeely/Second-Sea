@@ -73,11 +73,14 @@ class Thunder(unittest.TestCase):
         for a in range(24, 90, 6):
             level = score.loudness(self.cut(a, a+6))
             self.assertGreater(level, -31, a)
-            self.assertLess(level, -17, a)
+            # From 0:58 on it is the recording of Welcome to Rapture that plays, with its own rise and fall.
+            self.assertLess(level, -17 if a < 54 else -13, a)
 
     def test_it_ends_at_the_station(self):
         end = score.loudness(self.cut(score.DURATION-8, score.DURATION-2))
-        self.assertLess(end, -18)
+        # Little more than the water. The recording leaves the whole film more room between loud and quiet,
+        # so at the same loudness overall this stands 1.5 dB higher than it did under the orchestra.
+        self.assertLess(end, -16)
         self.assertGreater(end, -32)
         self.assertLess(np.abs(self.two[:, -200:]).max(), .003)
 

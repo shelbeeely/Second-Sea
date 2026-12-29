@@ -19,6 +19,7 @@ Kept current with every push. `[x]` is done and tested, `[~]` is begun, `[ ]` is
 
 - [~] **The title rises almost immediately** ("The title should raise almost immediately", 2026-12-28). It left the end of the ride for the first shot, so every film has it: out of the water from 0:00.5, still at 0:02.4, the words done at 0:03.9.
   - [x] A switch for it ("Have a toggle to have only 'would you kindly' shown and make it the default", 2026-12-29): `SECOND_SEA_TITLE` or **title** in the render workflow, `words` or `sign`. Without the sign its sounds are gone too.
+  - [x] Full suite run on 2026-12-29. Limits that spoke of the old orchestra or of the green view under water at 0:04.5 now describe the Welcome to Rapture recording and the split view. The render plan knows the split view costs as much as the city.
   - [x] The sign hangs between the tail and the tower, behind Jack and the swell. Its sounds moved with it.
   - [ ] The owner's word on it in motion.
 - [~] **One point of view in each film, and the swim to the lighthouse in all three** ("I want the swim to the lighthouse and jack underwater in all. They all need a single pov", 2026-12-28). Looked at in stills over the whole length of every new stretch and measured for jumps at 256 pixels: only bolts, cuts and the failing lamps of the tunnel stand out.

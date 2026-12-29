@@ -50,8 +50,8 @@ MACHINES, WORTHWHILE = 18, 240          # machines at a time, and core-seconds t
 
 # Seconds a frame takes at 1280 pixels on the machines of GitHub Actions, up to each of these frames.
 # From 1030 on as measured in run 52205861770. Before that timed on another machine and scaled to it.
-# The opening stands in the storm sea with the lighthouse, timed on another machine. The lamp close by (234 to 330) is as dear as the city.
-MEASURED = ((108, 18), (234, 2), (252, 13), (330, 9), (620, 15), (800, 11.8), (1030, 12),
+# The opening stands in the storm sea with the lighthouse, timed on another machine. From 108 to 330 the wide view has both the storm and the city or the lamp in it.
+MEASURED = ((108, 18), (252, 13), (330, 9), (620, 15), (800, 11.8), (1030, 12),
             (1362, 12), (1863, 12.3), (2075, 12), (2440, 12.7), (2652, 8.2), (2885, 13.9), (3278, 11.7), (3439, 8.6),
             (3899, 14.8), (4030, 16), (4156, 14), (4279, 10))
 
@@ -72,8 +72,8 @@ def limit(quality):
     """Minutes a part may take before it is given to another machine. Most take under fifteen in the
     large sizes. One machine in a hundred or so is several times slower than the others."""
     if quality.startswith("pixel"):
-        # The longest parts of `pixel60` need 71 on a usual machine, and 88 from behind the bathysphere: 250 parts are all there can be.
-        return 120 if CUT.name == "follow" else 90
+        # The longest parts of `pixel60` need 75 on a usual machine, and 88 from behind the bathysphere: 250 parts are all there can be.
+        return 120 if CUT.name == "follow" else 105 if quality == "pixel60" else 90
     return 45 if PRESETS[quality][1] > 3000 else 60
 
 
@@ -82,6 +82,8 @@ def costs():
     at = [0, *(end for end, _ in MEASURED)]
     assert at[-1] == FRAMES
     seconds = [each for (end, each), first in zip(MEASURED, at) for _ in range(first, end)]
+    if CUT.name != "extended":
+        seconds[108:252] = [2]*144                         # Jack under water, seen by himself or from behind
     if CUT.name == "jack":
         # The cabin and the shaft, the slides, the city from close by, and the landing. Timed on another machine and scaled.
         for first, end, each in ((252, CUT.opening, 15.5), (CUT.opening, 690, 6), (690, 1080, 1.6), (1080, CUT.departs, .3), (FRAMES-CUT.ascent, FRAMES, 3),

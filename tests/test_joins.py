@@ -27,7 +27,9 @@ class Picture(unittest.TestCase):
         frames = render_raw(range(248, 256), 4, 320).astype(float)
         steps = np.abs(np.diff(frames, axis=0)).mean(axis=(1, 2, 3))
         self.assertGreater(steps[3], 2 * max(steps[:3].max(), steps[4:].max()))
-        self.assertGreater(frames[:4,:,:,1].mean(), frames[:4,:,:,0].mean()+15)
+        # The lens stood in the water line: under it, away from Hephaestus, the city is green. After the cut there is only the night.
+        green = lambda f: (f[:, 75:, 170:260, 1]-f[:, 75:, 170:260, 0]).mean()
+        self.assertGreater(green(frames[:4]), 15)
         # Lamp and foot of the tower are both in the picture until the third bolt has struck.
         for n in (252, 270, 288, 324):
             shot = film.describe(n)

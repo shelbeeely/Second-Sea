@@ -192,13 +192,13 @@ class Edit(unittest.TestCase):
         self.assertFalse([e for e in events if "rail" in e["source"].lower()])           # it runs free
         with wave.open(str(film.BUILD/"score.wav"), "rb") as wav:
             data = np.frombuffer(wav.readframes(wav.getnframes()), "<i2").reshape(-1, 2)/32768
-        # Quiet while the violin is alone, but never lost; one great wave as the city
-        # lights up; then little more than the water at the station.
+        # The recording of Welcome to Rapture is synced to the picture: it is at its greatest as the city
+        # opens before the window. Then little more than the water at the station.
         level = lambda a, b: score.loudness(data[int(a*48000):int(b*48000)].T)
-        alone, wave_, back = level(93.5, 104), level(154, 160), level(166, 172)
-        self.assertGreater(alone, -23)
-        self.assertGreater(wave_, alone+6)
-        self.assertGreater(alone, back+2)
+        before, opens, after, back = level(82, 92), level(93.5, 104), level(118, 130), level(168, 174)
+        self.assertGreater(before, -23)
+        self.assertGreater(opens, max(before, after)+3)
+        self.assertGreater(opens, back+6)
         self.assertGreater(back, -30)
 
     def test_one_storm(self):
@@ -410,11 +410,11 @@ class Solvers(unittest.TestCase):
         # One file, stereo on and 5.1 beside it, which is also what Google asks of a film for Pixel Buds.
         with tempfile.TemporaryDirectory() as temp:
             out = Path(temp)/"clip.mp4"
-            film.render(0, 4, 480, 480, out)
+            film.render(0, 24, 160, 160, out)                  # a whole second: the encoder needs a moment to settle
             before = deliver.sound(out)
             with mock.patch.object(deliver, "AUDIO", Path(temp)):
                 rate, six = wavfile.read("build/surround.wav")
-                wavfile.write(Path(temp)/"surround.wav", rate, six[107*rate:107*rate+4*rate//film.FPS])
+                wavfile.write(Path(temp)/"surround.wav", rate, six[107*rate:108*rate])
                 deliver.choice(out)
                 self.assertGreater(deliver.validate_choice(out), 24)
                 np.testing.assert_array_equal(deliver.sound(out), before)
