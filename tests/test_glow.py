@@ -45,12 +45,13 @@ class Glow(unittest.TestCase):
 
     def test_jack_over_the_city(self):
         early, broadside = render_raw([116, 155], 2, pov="follow").astype(float)
-        # Green water on both sides of the silhouetted torso. The city
-        # must still resolve as pools of light beyond the right shoulder.
+        # He is dark before the fire of Hephaestus on one side and the green water of the streets on the other.
+        # The city must still resolve as pools of light beyond the right shoulder.
         chest = broadside[80:100, 241:274, 1]
-        for water in (broadside[22:42, 147:199], broadside[140:166, 218:293]):
-            self.assertGreater(water[..., 1].mean(), water[..., 0].mean() + 20)
-            self.assertGreater(water[..., 1].mean(), chest.mean() + 15)
+        fire, water = broadside[120:160, 180:210], broadside[100:140, 330:420]
+        for light, main, other in ((fire, 0, 1), (water, 1, 0)):
+            self.assertGreater(light[..., main].mean(), light[..., other].mean() + 20)
+            self.assertGreater(light[..., 1].mean(), chest.mean() + 15)
         self.assertGreater(broadside[:, 370:450, 1].std(), 12)
         self.assertGreater(np.abs(early - broadside).mean(), 10)
 

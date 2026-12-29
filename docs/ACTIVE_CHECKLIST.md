@@ -31,7 +31,7 @@ This is the live execution checklist. [Creative Direction V2](CREATIVE_DIRECTION
 
 - [~] **The city from above looks like the owner's clip** ("How do we get the city to look like this from above?", 2026-12-29, sheet 36641 and a clip of 12 s; neither is in Git). `city()` in [crash.h](../src/crash.h), for `jack` and `follow`, 108–251.
   - [x] It is drawn with the lamps, windows, names and water of the city, no longer in colours of its own, and from under the surface: the old lens hung ten metres over it. It looks at a slant, with the fire of Hephaestus in the middle. Compared with the clip in brightness: median 42 against 32, brightest hundredth 163 against 164 of 255 in a trial from a nearby place.
-  - [x] Looked at 108–251 of `follow` in motion at 480 pixels, no jumps. The film tests pass.
+  - [x] Looked at 108–251 of `follow` in motion at 480 pixels, no jumps. The whole suite passes. `test_glow` looked for green water where the fire now burns, and checks both sides of him instead, by the same margins.
   - [ ] The ground between the houses is flat green. In the clip the streets are the brightest thing. That light has to come into the shared city, for every camera.
   - [ ] Dark rocks at the edge of the picture, as in the clip.
   - [ ] In the wide view Jack floats some 120 m south-east of the place he looks down from here.
