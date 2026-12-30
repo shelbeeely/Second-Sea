@@ -23,7 +23,7 @@ struct Slick {
 struct Fires {
     struct Ember {V at,light;};vector<Ember> all;
     // Walls of flame some metres wide and high, so near them the light reaches round an edge.
-    V on(V p,V n)const{V sum;for(const auto& e:all){const V q=e.at-p;const float far=dot(q,q);sum+=e.light*(3600*max(0.f,(dot(n,q)/sqrtf(far)+.3f)/1.3f)/(far+1200));}return sum;}
+    V on(V p,V n)const{V sum;for(const auto& e:all){const V q=e.at-p;const float far=dot(q,q);sum+=e.light*(1500*max(0.f,(dot(n,q)/sqrtf(far)+.3f)/1.3f)/(far+1200));}return sum;}
 };
 // One slick at one moment, on the sea as it runs there.
 struct Blaze {

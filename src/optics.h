@@ -27,9 +27,10 @@ void Plate::print(unsigned char* buf){
         p*=min(1.f,10/(peak+.00001f))*ss(.18f,.8f,peak);
     }
     const float share[]={.12f,.12f,.125f,.16f,.18f,.2f,.17f};
-    const int shift=int(roundf(log2f(w/float(WIDTH))));
-    auto weight=[&](int l){int d=l-shift-1;return d>=0&&d<7?share[d]:0.f;};
-    while(int(chain.size())<=7+shift&&chain.back().w>=4&&chain.back().h>=4){
+    // Each level is twice as wide as the one before. At a size between two of them its share is between theirs.
+    const float shift=log2f(w/float(WIDTH));
+    auto weight=[&](int l){const float d=l-shift-1;const int k=int(floorf(d));auto at=[&](int i){return i>=0&&i<7?share[i]:0.f;};return mix(at(k),at(k+1),d-k);};
+    while(int(chain.size())<=int(ceilf(7+shift))&&chain.back().w>=4&&chain.back().h>=4){
         const Level& a=chain.back();Level b;b.w=(a.w+1)/2;b.h=(a.h+1)/2;b.p.resize(size_t(b.w)*b.h);
         for(int j=0;j<b.h;j++)for(int i=0;i<b.w;i++){
             int y0=min(2*j,a.h-1)*a.w,y1=min(2*j+1,a.h-1)*a.w,x0=min(2*i,a.w-1),x1=min(2*i+1,a.w-1);
