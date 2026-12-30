@@ -9,6 +9,8 @@ This is the live execution checklist. [Creative Direction V2](CREATIVE_DIRECTION
 
 ## 0. What is being worked on now
 
+- [x] Run the seven fitted outfits through the [cloth solver and fabric shaders](WARDROBE.md#fitted-cloth-and-surface-detail). The [collection test](../tests/collection.cpp) exercises moving cloth and checks stationary anchors for each cut.
+
 - [x] Keep the ten existing people and their spliced versions. Fit seven garment sets, 48 accessories and prop variants, and nine handheld items in the [fitting room](WARDROBE.md#outfits-and-handheld-items). [Coverage](../tests/collection.cpp) checks 70 valid pairings and both hands. The hook is a replacement.
 
 - Jack uses the supplied head and body diffuse maps on the shared rig. The converter checks the 12,576 source faces. `make check-jack` checks UVs across views. The maps are averaged at a distance, and cloth, skin and leather are wet (`Jack::Rig::dress`). Looked at in the film's own light: Jack's film, 200, 410, 500 and 800, and the follow film, 30, 210, 480 and 4240.

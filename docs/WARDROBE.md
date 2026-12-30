@@ -88,7 +88,37 @@ The loader rejects full-body replacements. The importer strips head, hand
 and bare leg islands from the source collection before packing the clothes.
 The handheld archive is installed separately. Keep raw maps outside Git.
 
-These are skinned garments with 64 × 64 base colors. The fitted garments
-do not run the sheet cloth solver. Inspect cuffs, collars, fingers and
-accessory intersections for close shots. The fitting room does not add
-characters to the film.
+### Fitted cloth and surface detail
+
+The fitting room runs cloth by default. Use `cloth=0` for a skinning-only comparison.
+For example, these commands show a turning dress and a close view of a jacket.
+
+```sh
+build/fitting turn- 360 640 gown kit=outfit:lady pose=twirl film=4 every=6 rays=8
+build/fitting jacket.ppm 720 720 suit kit=outfit:breadwinner view=0,0,12,6
+```
+
+Each fitted outfit replaces the stock sheets for that wearer. The same
+`Cloth` solver advances twenty substeps per frame. It welds coincident UV
+seams for motion, constrains triangle edges and resists bending across shared
+edges. The render mesh retains its UVs and recomputes normals after motion.
+Height-based pins hold shoulders, waist and shoes. Dresses and the doctor's
+apron have more freedom below the waist. Accessories and hand props stay rigid.
+
+The supplied dye maps are 64 × 64. Bounded cubic interpolation preserves color
+edges up close. Normal and specular maps add relief and vary the finish.
+Grossman uses the Doc02 normal map. Alternate colors keep the base outfit's
+surface maps. The same filtered Poly Haven scans used by the native wardrobe
+add small-scale detail. Material choices are artistic approximations.
+
+| Outfit | Fabric scan |
+|---|---|
+| Breadwinner | Herringbone |
+| Cohen and Toasty | Gabardine |
+| Grossman | Poplin |
+| Jane and Lady Smith | Crepe |
+| Rosebud | Denim |
+
+The imported mesh is a single layer per outfit, including footwear.
+Check cuffs, collars, hems and intersections in extreme poses before close
+shots. The fitting room does not add characters to the film.

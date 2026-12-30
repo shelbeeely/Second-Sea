@@ -1,3 +1,4 @@
+#include "cloth.h"
 #include "collection.h"
 #include <cassert>
 #include <filesystem>
@@ -39,6 +40,36 @@ int main(){
             continue;
         }
         garments++;
+        const Look& wearer=closet().find(kit.group(kit.outfit)=="women"?"gown":"suit");
+        const auto& fabric=kit.fabric();
+        Cloth cloth(wearer,motion,Air{},kit.garment(),fabric.kind,fabric.skirt);
+        auto start=cloth.fittedShift();
+        assert(start.size()==c.p.size());
+        float change=0;
+        for(int frame=1;frame<=6;frame++){
+            auto pose=Jack::rig().transforms(Jack::Motion::Travel,1+frame/24.f);
+            cloth.to(pose);
+            auto shift=cloth.fittedShift();
+            for(size_t i=0;i<shift.size();i++){
+                assert(std::isfinite(dot(shift[i],shift[i])));
+                if(c.p[i].y>=4.65f||c.p[i].y<=-7.45f)assert(dot(shift[i],shift[i])<1e-8f);
+                change=max(change,far(shift[i],start[i]));
+            }
+            Mesh m;Builder b(m);kit.put(b,wearer,pose,shift);
+            if(frame==1){
+                float lo=1,hi=0;
+                for(size_t i=0;i<m.face.size();i+=7){
+                    auto s=kit.sample(m.skin[i],m.face[i],.3f,.3f,{0,0,-1},.001f);
+                    assert(std::isfinite(dot(s.ink,s.ink)+s.rough));
+                    assert(fabsf(dot(s.n,s.n)-1)<.001f);
+                    lo=min(lo,s.rough);hi=max(hi,s.rough);
+                }
+                assert(hi-lo>.01f);
+            }
+            for(auto& f:m.face)assert(std::isfinite(dot(f.e,f.e)+dot(f.f,f.f)));
+        }
+        assert(change>1e-4f);
+        std::cout<<kit.outfit<<" peak change (dm) "<<change<<std::endl;
         for(auto p:c.p)assert(p.y<6.85f);
         for(const Look& l:closet().looks){
             if(l.her!=(Collection::group(kit.outfit)=="women")){

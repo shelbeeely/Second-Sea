@@ -5,12 +5,31 @@ namespace Wardrobe {
 // Fitted pieces use the same pose, units and dual-quaternion skinning as the clothes.
 struct Collection {
     static constexpr uint32_t tag=0x58000000;
+    using Map=std::array<unsigned char,64*64*3>;
+    struct Fabric {const char *normal,*spec;Scan::Id scan;int kind;bool skirt;};
+    const Fabric& fabric()const{
+        static const std::map<std::string,Fabric> table={
+            {"breadwinner",{"breadwinner_NORM","breadwinner_COLOR_SPEC",Scan::HERRINGBONE,WOOL,false}},
+            {"cohen",{"Cohen_Normal","Cohen_Specular",Scan::GABARDINE,WOOL,false}},
+            {"grossman",{"Doc02_NORM","Doc_SPEC",Scan::POPLIN,COTTON,true}},
+            {"toasty",{"Toasty_NORM","Toasty_SPEC",Scan::GABARDINE,WOOL,false}},
+            {"jane",{"BabyJane_NORM","BabyJane_SPEC",Scan::CREPE,SATIN,true}},
+            {"lady",{"LS_Body_NORM","LS_Body_SPEC",Scan::CREPE,SATIN,true}},
+            {"rosebud",{"ROSEBUD_NORMALS","ROSEBUD_SPEC",Scan::DENIMS,DENIM,false}}
+        };
+        return table.at(outfit);
+    }
+    Map relief{},shine{};
     struct Item {
         Piece piece;
         unsigned role;
         std::array<unsigned char,64*64*3> rgb;
     };
     vector<Item> items;
+    const Piece* garment()const{
+        for(auto& it:items)if(it.role==4)return &it.piece;
+        return nullptr;
+    }
     // Correct the game-local pivots in the original SSK1 catalog before posing.
     static void fitHead(Piece& c,const std::string& name){
         for(auto& p:c.p){
@@ -100,6 +119,11 @@ struct Collection {
             if(clothes){
                 if(!outfit.empty())throw std::runtime_error("Choose one outfit");
                 group(name);outfit=name;
+                auto channel=[&](const char* id,Map& m){
+                    std::ifstream f(path(std::string("Characters-")+id)+".rgb",std::ios::binary);
+                    if(!f.read((char*)m.data(),m.size())||f.peek()!=EOF)bad();
+                };
+                channel(fabric().normal,relief);channel(fabric().spec,shine);
             }
             wig|=name=="Wig_BJ_ShortHair"||name.find("LP_LS_Hair")==0;
             items.emplace_back();Item& it=items.back();it.role=role;
@@ -125,7 +149,7 @@ struct Collection {
             }
         }
     }
-    void put(Builder& b,const Look& l,const Pose& given)const{
+    void put(Builder& b,const Look& l,const Pose& given,const vector<V>& shift={})const{
         if(items.empty())return;
         const auto was=b.id;const Mat mat=b.mat;b.mat=STONE;
         validate(l);
@@ -133,7 +157,7 @@ struct Collection {
         Pose rest{};for(auto& t:rest)t={Quat{1,{}},{}};
         for(size_t i=0;i<items.size();i++){
             const auto& it=items[i];const Piece& c=it.piece;
-            auto o=lay(l,c,it.role==2?rest:pose,false);
+            auto o=lay(l,c,it.role==2?rest:pose,false,it.role==4?&shift:nullptr);
             if(it.role==3){
                 const int bone=c.bones.front();
                 const V offset=pose[bone].q.rotate(grip(l,bone))*l.scale();
@@ -146,20 +170,60 @@ struct Collection {
         }
         b.id=was;b.mat=mat;
     }
-    Stuff sample(const Mesh::Skin& k,float u,float v,V ray)const{
-        const auto& map=items[k.id&255].rgb;
+    Stuff sample(const Mesh::Skin& k,const Mesh::Face& face,float u,float v,V ray,float px)const{
+        const auto& it=items[k.id&255];
         const P q=k.uv[0]*(1-u-v)+k.uv[1]*u+k.uv[2]*v;
         const float x=q.x*64-.5f,y=q.y*64-.5f;
         const int a=int(floorf(x)),b=int(floorf(y));
-        auto at=[&](int i,int j){
+        auto at=[](const Map& map,int i,int j){
             const auto* p=&map[3*((i&63)+64*(j&63))];
-            V c=V{float(p[0]),float(p[1]),float(p[2])}*(1.f/255);
-            return c*c;
+            return V{float(p[0]),float(p[1]),float(p[2])}*(1.f/255);
         };
-        Stuff s{};s.ink=mix(mix(at(a,b),at(a+1,b),x-a),mix(at(a,b+1),at(a+1,b+1),x-a),y-b);
+        auto linear=[&](const Map& m){
+            return mix(mix(at(m,a,b),at(m,a+1,b),x-a),mix(at(m,a,b+1),at(m,a+1,b+1),x-a),y-b);
+        };
+        Stuff s{};V dye=linear(it.rgb);s.ink=dye*dye;
         s.n=norm(k.n[0]*(1-u-v)+k.n[1]*u+k.n[2]*v);
         if(dot(s.n,ray)>0)s.n=s.n*-1;
-        s.rough=.62f;return s;
+        s.rough=.62f;
+        if(it.role!=4)return s;
+        const auto& mat=fabric();
+        const P e=k.uv[1]-k.uv[0],g=k.uv[2]-k.uv[0];
+        const float det=e.x*g.y-e.y*g.x;
+        if(fabsf(det)<1e-10f)return s;
+        V T=(face.e*g.y-face.f*e.y)/det,B=(face.f*e.x-face.e*g.x)/det;
+        T=T-s.n*dot(T,s.n);B=B-s.n*dot(B,s.n);
+        if(dot(T,T)<1e-10f||dot(B,B)<1e-10f)return s;
+        T=norm(T);B=norm(B);
+        px/=max(.25f,fabsf(dot(s.n,ray)));
+        const auto& tile=Scan::tile(mat.scan);
+        const auto h=tile(q*36.f,px);
+        // Resolve dye boundaries with a bounded cubic filter up close.
+        // Clamp each channel to the central cell to keep light rims off dark seams.
+        const float close=clamp(1-px*64/36);
+        if(close>0){
+            auto cubic=[](V a,V b,V c,V d,float t){
+                V value=b+((c-a)+((a*2-b*5+c*4-d)+(b*3-a-c*3+d)*t)*t)*(.5f*t);
+                auto bound=[](float x,float y,float z){return clamp(x,min(y,z),max(y,z));};
+                return V{bound(value.x,b.x,c.x),bound(value.y,b.y,c.y),bound(value.z,b.z,c.z)};
+            };
+            auto row=[&](int j){
+                return cubic(at(it.rgb,a-1,j),at(it.rgb,a,j),at(it.rgb,a+1,j),at(it.rgb,a+2,j),x-a);
+            };
+            dye=mix(dye,cubic(row(b-1),row(b),row(b+1),row(b+2),y-b),close);
+            s.ink=dye*dye;
+        }
+        const V n=linear(relief);
+        const float spec=clamp(luma(linear(shine)));
+        // Source maps use a downward green axis. Add the filtered thread slopes.
+        s.n=norm(s.n+T*((2*n.x-1)*.75f-h.x)+B*((1-2*n.y)*.75f-h.y));
+        if(dot(s.n,ray)>-.02f)s.n=norm(s.n-ray*(dot(s.n,ray)+.02f));
+        s.ink=s.ink*h.light;
+        s.rough=clamp(sqrtf(sq(tile.rough)+h.spread)+.06f-.34f*spec,.26f,.92f);
+        s.mirror=V{1,1,1}*(.023f+.042f*spec);
+        s.fuzz=mat.kind==WOOL?.65f:.22f;
+        if(mat.kind==SATIN){s.along=norm(B-s.n*dot(B,s.n));s.stretch=.4f;}
+        return s;
     }
 };
 }
