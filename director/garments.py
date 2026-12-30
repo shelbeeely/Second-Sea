@@ -455,7 +455,7 @@ def jacket(form, slot, hem=-2.05, button_y=1.75, vee=.62, ease=(.20, .26, .30), 
         x, y, z = q[..., 0], q[..., 1], q[..., 2]
         r = np.interp(y, [min(hem, waist_y - 1.2), waist_y - .4, waist_y + .5, 3.2, 4.1], [1.6, .30, .16, .10, 0]) * (1 - ss(1.1, 1.6, abs(x)) * ss(2.9, 3.5, y))
         shut = (abs(x) < .6) & (z > 0) & (y < button_y + .2) & (y > waist_y - .9 if hem < .9 else True) if open_ is None else False
-        belted = ss(hem, hem + .35, y) if .9 < hem else 1.                 # what ends under a belt stays there
+        belted = ss(hem + .30, hem + .75, y) if .9 < hem else 1.                 # what ends under a belt stays there
         return r * np.where(shut, .15 + .85 * ss(.15, .6, abs(x)), 1) * belted
     g.play = 3, loose
     return g.finer(2)

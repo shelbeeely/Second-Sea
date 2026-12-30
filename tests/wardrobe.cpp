@@ -93,6 +93,6 @@ int main(){
         printf("%-11s cloth pulled to %.2f (%s); of %d places under it %.1f%% come out (%s); what is sewn on is %.2f dm off\n",l.name.c_str(),pull,when,total,100*bad,where,off);
         worst=max(worst,bad);longest=max(longest,pull);loose=max(loose,off);}
     printf("worst: %.2f long, %.1f%% out, %.2f dm off\n",longest,100*worst,loose);
-    // Measured on 2026-12-30: 2.39, 16.8 % (a narrow skirt rides up over her calves in a stride) and .09. Bones alone pull the same cloth to 5.4.
+    // Measured on 2026-12-30: 2.41, 16.8 % (a narrow skirt rides up over her calves in a stride) and .10. Bones alone pull the same cloth to 5.4.
     assert(longest<2.7f&&worst<.20f&&loose<.13f);
 }

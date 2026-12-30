@@ -391,7 +391,8 @@ def gown(f):
     q = np.arange(200) / 200 * TAU
     for k, (low, wide) in enumerate(((4.86, .66), (4.66, .78))):
         out.append(G.pearls(f, np.stack([wide * np.sin(q), low + (5.42 - low) * ((1 - np.cos(q)) / 2) ** .7, -.55 + .62 * np.cos(q) - .15 * (1 - np.cos(q)) / 2], -1), r=.052))
-    out += gloves(f, "glove", 2.35) + bare_arms(f, "skin", -9, 4.9) + [chest(f, top, low=3.6, sides=2.2)] + earrings("pearl", .065, .19)
+    long = gloves(f, "glove", 2.35)
+    out += long + bare_arms(f, "skin", 1.95, 4.9, long[0]) + [chest(f, top, low=3.6, sides=2.2)] + earrings("pearl", .065, .19)
     return out
 
 
@@ -406,7 +407,7 @@ def gloves(f, slot, top, m=30, n=40):
     a = np.arange(m) / m * TAU
     aim = np.sin(a)[None, :, None] * x[:, None] + np.cos(a)[None, :, None] * z[:, None]
     crumple = .018 * np.sin(y * 9 + 0)[:, None] * np.sin(a * 2 + 3 * y[:, None]) + .012 * np.sin(17 * y)[:, None]
-    p = c[:, None] + aim * cast(f.arms, np.broadcast_to(c[:, None], aim.shape), aim, .03 + crumple * 1, 1.0, 50)[..., None]
+    p = c[:, None] + aim * cast(f.arms, np.broadcast_to(c[:, None], aim.shape), aim, .003 + (.027 + crumple) * ss(-.36, .10, y)[:, None], 1.0, 50)[..., None]
     g = Sheet(p, slot, True, skin="arm")
     g.flip = (g.normals() * aim).sum() < 0
     g.finer(2)
@@ -507,11 +508,11 @@ def whale(skirt):
 def capri(f):
     """A day by the sea: a checked blouse knotted at the waist, black capri trousers and flat shoes."""
     shoes = G.pump(f, "shoes", .10, throat=.76, side_=(52, 34, 16, 18), point=.05)
-    legs = G.trousers(f, "capri", waist=1.75, hem=-6.95, knee=.45, foot=.45, ease=.045, seat=.045, crease=0., longer=1.01, stiff=.10, wear=.12, rise=0.)
+    legs = G.trousers(f, "capri", waist=1.60, hem=-6.95, knee=.45, foot=.45, ease=.045, seat=.045, crease=0., longer=1.01, stiff=.10, wear=.12, rise=0.)
     top = G.jacket(f, "gingham", hem=1.35, button_y=3.95, vee=.62, ease=(.075, .085, .07), pad=(-.02, 0.), lap=.06, cutaway=-.05, round_=0., rows=(26, 30), waist_y=1.5, longer=1.02, stiff=.08)
     legs = [tuck(q, top, d=.05) for q in legs]
     arm = G.sleeve(f, "gingham", upto=.42, wrist=.50, elbow=.50, wide=(.61, .70), start=(1.34, 4.42, -.98), cap=.08, wear=.5, hold=1.01, n=26, longer=1.01)
-    out = [*pair(*shoes), *(tuck(q, *pair(shoes[0]), d=.02) for q in G.bare_legs(f, "skin", .10, top=-6.3)), *legs, *[turned(q, "hem", .2) for q in legs], tuck(G.waistband(f, "capri", 1.75, .22, .055), top, d=.05), top, *edges(top, "hem", "start", "end"), *pair(arm, G.cuff(arm, "gingham", .30, 1.06))]
+    out = [*pair(*shoes), *(tuck(q, *pair(shoes[0]), d=.02) for q in G.bare_legs(f, "skin", .10, top=-6.3)), *legs, *[turned(q, "hem", .2) for q in legs], top, *edges(top, "hem", "start", "end"), *pair(arm, G.cuff(arm, "gingham", .30, 1.06))]
     out += G.lapels(top, "gingham", G.row_at(top, 3.75), .985, ((0, 0), (.2, .30), (.5, .54), (.82, .76)), .24, off=.04, roll=.05) + G.coat_collar(top, "gingham", (.48, .84), .20, start=.04, slant=.42)
     for y in (3.45, 2.80, 2.15):
         out += G.button(*front(top, y, .10), .06, "button", top)
@@ -674,7 +675,7 @@ def bodies():
         at = np.unique(rig.faces[head])
         p[at] = heads.hers(rig.p[at]) - np.outer(ss(5.45, 6.35, rig.p[at, 1]), [0, heads.NECK, 0]) if sex == "f" else rig.p[at]
         at = np.unique(rig.faces[hand])
-        p[at] = heads.wristed(rig.p[at], sex)
+        p[at] = heads.wristed(rig.p[at], sex, Form(sex).arms)
         k.line(p * fit.FINE)
     for sex in "mf":
         fit.put_body(k, Form(sex), fit.Skin(rig, sex == "f"))

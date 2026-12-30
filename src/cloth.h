@@ -22,7 +22,7 @@ inline Hang hang(int kind){
 class Cloth {
     struct Net {                                                        // one garment on one side: every few threads of its sheet
         int piece=0,side=0,n=0,m=0,layer=0;bool closed=false;float out=1;Hang how{};               // `out`: which way round it was cut
-        vector<int> row,column;vector<V> x,was,v,now,next,normal;       // `now` and `next`: where the skin alone would have it, at both ends of a picture
+        vector<int> row,column;vector<V> x,was,v,now,next,normal,seen;  // `seen`: as it is drawn. `now` and `next`: where the skin alone would have it, at both ends of a picture
         vector<float> loose;vector<float> gap[2];                       // how far it may go from there; how near it lay to the body, and to the cloth under it
         float keep=0;                                                   // how much of its cut a tailor has built into it, in one step
         struct Tie {int a,b;float rest,firm;};vector<Tie> ties;size_t threads=0;                 // from `threads` on: those that do not give
@@ -147,10 +147,10 @@ public:
         for(Wall& w:walls){solid(still,&w!=walls,w.p,w.n);w.p0=w.p1=w.p;w.n0=w.n1=w.n;}
         look();
         for(Net& g:nets)for(int k=0;k<2;k++){g.gap[k].assign(g.x.size(),-1e3f);
-            for(size_t i=0;i<g.x.size();i++){const int at=g.near[k][i].at;const float most=k?(g.layer==3?.12f:.05f):g.layer>2?.13f:.05f,least=k?(g.layer==3?.04f:.02f):-1e3f;   // a coat keeps off the creases of what is under it
+            for(size_t i=0;i<g.x.size();i++){const int at=g.near[k][i].at;const float most=k?(g.layer==3?.12f:g.layer==2?.09f:.05f):g.layer>2?.13f:.05f,least=k?(g.layer==3?.04f:g.layer==2?.07f:.02f):-1e3f;   // off the creases of what is under it
                 if(at<0){g.gap[k][i]=k?least:most*.7f;continue;}
                 const V p=k?nets[at>>24].x[at&0xffffff]:wall(g).p[at],n=k?nets[at>>24].normal[at&0xffffff]:wall(g).n[at];const float d=dot(g.x[i]-p,n);
-                g.gap[k][i]=k&&d<0&&g.layer!=3?-1e3f:min(max(d*.9f,least),most);}}       // a sleeve begins inside the armhole, and stays there
+                g.gap[k][i]=k&&d<0&&g.layer>3?-1e3f:min(max(d*.9f,least),most);}}       // a sleeve begins inside the armhole, and stays there
         // Everybody begins as they were cut, and takes up the first pose in three quarters of a second.
         // Where he is and which way he lies is so from the start; only his limbs come to it.
         const auto& root=first[0];const auto put=[&](V& p){p=root.q.rotate(p)+root.t;};
@@ -166,6 +166,16 @@ public:
     void to(const Pose& pose,float seconds=1/24.f){
         pose_to(pose);
         for(int k=0;k<STEPS;k++){if(k%LOOK==0)look();step(float(k+1)/STEPS,seconds/STEPS);}
+        // In a wild kick a petticoat can get through the skirt between two steps. It is drawn under it all the same, as far as the skirt goes.
+        Wall over;vector<char> rim;
+        for(const Net& g:nets)if(g.layer==2)for(size_t i=0;i<g.x.size();i++){over.p.push_back(g.x[i]);over.n.push_back(g.normal[i]);rim.push_back(int(i)/g.m==0||int(i)/g.m==g.n-1);}
+        over.sort();
+        #pragma omp parallel for schedule(dynamic)
+        for(size_t k=0;k<nets.size();k++){
+            Net& g=nets[k];g.seen=g.x;if(l.stuff[l.pieces[g.piece].stuff].kind!=LACE)continue;
+            for(size_t i=0;i<g.x.size();i++)for(int round=0;round<3&&g.loose[i]>0;round++){
+                const int at=over.nearest(g.seen[i]);if(at<0||rim[at])break;
+                const float out=dot(g.seen[i]-over.p[at],over.n[at])+.09f;if(out<=0)break;g.seen[i]=g.seen[i]-over.n[at]*out;}}
     }
     // How far each point of a piece is from where its bones alone would have it, in the room of that pose. Empty for what is no cloth.
     vector<V> shift(int number,int side){
@@ -204,7 +214,7 @@ private:
     // From every few threads to all of them, by a curve through its own points.
     vector<V> spread(const Net& g)const{
         const Piece& c=l.pieces[g.piece];const int wide=c.across,tall=int(c.p.size())/wide,m=g.closed?wide-1:wide;
-        vector<V> d(g.x.size()),half(size_t(tall)*g.m),o(c.p.size());for(size_t i=0;i<d.size();i++)d[i]=g.x[i]-g.next[i];
+        vector<V> d(g.x.size()),half(size_t(tall)*g.m),o(c.p.size());for(size_t i=0;i<d.size();i++)d[i]=g.seen[i]-g.next[i];
         const auto curve=[&](V a,V b,V c,V e,float t){return V{smooth(a.x,b.x,c.x,e.x,t),smooth(a.y,b.y,c.y,e.y,t),smooth(a.z,b.z,c.z,e.z,t)};};
         for(int i=0,k=0;i<tall;i++){while(k+2<g.n&&g.row[k+1]<=i)k++;const float t=float(i-g.row[k])/(g.row[k+1]-g.row[k]);
             const auto at=[&](int r,int j){return d[size_t(std::clamp(r,0,g.n-1))*g.m+j];};

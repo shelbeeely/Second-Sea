@@ -77,13 +77,18 @@ def to_her_hand(p):
     return q * s
 
 
-def wristed(p, sex):
-    """Both hands, with the first of the forearm drawn in to meet a bare arm or a cuff."""
+def wristed(p, sex, arms):
+    """Both hands, with the first of the forearm drawn in to meet a bare arm or a cuff. `arms`: how far a point is off the arms, which the hands grow out of."""
     s = np.where(p[:, :1] > 0, 1., -1.) * V(1, 0, 0) + V(0, 1, 1)
     q, way = p * s, unit(V(.09, -.47, .40))
     axis = V(3.79, -.42, .26) + way * ((q - V(3.79, -.42, .26)) @ way)[:, None]
     q = axis + (q - axis) * (1 - .26 * ss(-.62, -.16, q[:, 1]))[:, None]
-    return to_her_hand(q * s) if sex == "f" else q * s
+    q = (to_her_hand(q * s) if sex == "f" else q * s) * s
+    d, h = arms(q), 1e-3
+    out = np.stack([arms(q + h * k) - arms(q - h * k) for k in np.eye(3)], 1) / (2 * h)
+    along = (q - V(3.79 - NARROW * (sex == "f"), -.42, .26)) @ way
+    first = along.min()
+    return (q - out * ((d + .004) * (1 - ss(first + .10, first + .52, along)))[:, None]) * s
 
 
 # ---- Hair ----------------------------------------------------------------------------------------------------------
