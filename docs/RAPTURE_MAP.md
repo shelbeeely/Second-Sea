@@ -76,7 +76,7 @@ It is one night and one place, seen from several points of view:
 
 | Film time | Where | Seen from |
 |---|---|---|
-| 0:06–0:10.5 | He comes up 73 m south of the tower. The tail stands in the burning slick between him and it, and there are two slicks farther off | the water |
+| 0:06–0:10.5 | He comes up 73 m south of the tower; the outside film watches from 78 m. The tail stands in the burning slick between him and it, and there are two slicks farther off | the water |
 | 0:10.5–1:58 | The current takes the slick and the tail past the lighthouse on its east side, 120 m to the north-east ([slick.h](../src/slick.h)). At first they lie in front of it, at 0:28 the lens goes round them, and at the end they are to the right of it. The fuel burns down, and the tail is under at 26 s of the ride | the second sea. Until 2026-12-30 it stood behind the tower as soon as the picture cut |
 | 2:14–2:44 | It falls past the towers east of the Welcome Center | the second sea. Sometimes the bathysphere |
 | 2:48–2:53.6 | It glides in and strikes the glass tunnel at 2:50.7. The bay breaks where the hull touches it: panes, ribs, rails and slabs of the deck fall, strike one another and the rocks, and lie there ([breach.h](../src/breach.h)). Its air goes up in gulps, the lamps of the flooded end fail | outside the tunnel, and from inside it with Jack |
