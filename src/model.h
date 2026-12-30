@@ -319,7 +319,11 @@ struct World {
         // It stands on the foundation, and behind and beside that on the head of the shaft. The way of the lock is free.
         const float in=min(min(84-fabsf(at.x),84-fabsf(at.y)),(146-fabsf(at.x)-fabsf(at.y))*.70710678f);float ground=-404+3.4f*in;
         if(at.x>64||at.y<-66)ground=max(ground,-436+4.2f*(108-max(max(fabsf(at.x),fabsf(at.y)),(fabsf(at.x)+fabsf(at.y))*.70710678f)));
-        return min(y,ground);
+        // A submerged shelf carries the two mapped rocks down to the casing.
+        const float shelf=len(P{at.x+44,(at.y+69)*.72f});
+        const float rim=max(-at.y,(fabsf(at.x)-at.y)*.70710678f);
+        const float bed=min(-366.f-2.9f*max(0.f,shelf-15),-436.f+6.f*(109-rim));
+        return max(min(y,ground),bed);
     }
     void island(Builder& b){
         // He goes on down under the water, on steps of the same measure.
@@ -329,6 +333,11 @@ struct World {
             for(int k=1;k<=12;k++)b.box(56.6f,75.5f,-405,TREAD-RISE*k,FLIGHT+RUN*(k-1)-3,FLIGHT+RUN*k,.12f);
         }
         b.O={};b.yaw(0);b.mat=BASALT;
+        #include "island.h"
+        for(int i=0;i<2;i++){
+            b.id=1090+i;
+            for(const auto& f:rockFaces)b.tri(rocks[i][f[0]],rocks[i][f[1]],rocks[i][f[2]]);
+        }
         // Columns half a metre thick, broken off at different heights.
         constexpr float SIDE=5.2f,GRID=1.25f;constexpr int W=156,H=176;const P corner={-86,-112};
         struct Top {float y;uint32_t id;};vector<Top> top(size_t(W+1)*(H+1));
@@ -1273,6 +1282,14 @@ struct World {
         Builder n(spire);rank(n,{},58,690,40961,40);
         Builder a(heights);a.walls=&facades;scrapers(a);
     }
+    // Radial surf line measured against the finished mesh, including the steps.
+    static constexpr int RAYS=720;
+    std::array<float,RAYS> coastRadius{};
+    float shore(P direction)const{
+        const float u=fract(atan2f(direction.y,direction.x)/(2*PI))*RAYS;
+        const int i=int(u)%RAYS;
+        return mix(coastRadius[i],coastRadius[(i+1)%RAYS],fract(u));
+    }
     // Only the shots that show the city pay for its million triangles.
     enum Part {COAST,TOWN};
     explicit World(Part part){
@@ -1296,6 +1313,14 @@ struct World {
             #pragma omp task
             heights.build();
             city.build();
+        }
+        if(imported)for(int i=0;i<RAYS;i++){
+            const float a=2*PI*i/RAYS;
+            const V d={cosf(a),0,sinf(a)};
+            Hit h;
+            if(!tower.cast<false>(d*150+V{0,SEA-5,0},d*(-1),h))
+                throw std::runtime_error("Open lighthouse shore");
+            coastRadius[i]=150-h.t;
         }
     }
 };

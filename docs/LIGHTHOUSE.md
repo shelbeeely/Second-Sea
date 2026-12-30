@@ -85,11 +85,15 @@ separate hand mesh, enable switch or procedural substitute.
 
 ## The island
 
-Handed to Codex by the owner on 2026-12-30. Nobody else is working on it.
+The imported tower stands on a [small rocky island](RAPTURE_MAP.md#the-rock). The 142/56 Lighthouse map has two visible `RockSmallB` actors on the −X, −Z side. Both cross mean sea level. Together they cover only part of the shoreline. The map also contains underwater structures, including the tunnel connection.
 
-**Wanted.** The tower itself stands on a small, rocky island ([the owner's words](RAPTURE_MAP.md#the-rock)), and the island is under the stairs too.
+**From the map** — The two rocks use the same transform as the tower and stairs. The renderer assigns them basalt. To regenerate the prepared vertices and faces from the private map, run the following from the checkout root and rebuild the renderer and director.
 
-**Built.** `World::isle` gives the height of the rock and `World::island` makes it, in `src/model.h`: basalt columns under both flights and in the gap to the wall, and twelve more steps down into the water. Only with the imported tower. Round the other sides the rock lies at the mean sea or below, so the tower still seems to rise from the water. Wide shows that best at 360 and 700.
+```sh
+python3 -m director.island local-assets/0-Lighthouse.bsm > src/island.h
+```
+
+**Reconstructed** — `World::isle` and `World::island` in `src/model.h` form the supporting shelf and basalt between the stairs and tower. Both flights continue twelve steps underwater. The shaft and lock retain their film geometry. Inspect the shelf in a wave trough from −Z and check both flights from +X.
 
 **Room for it**, in film units, 10 to the metre. The tower is at x = 0, z = 0, the door on +x, Jack's flight on +z. Mean sea -368, at the steps -388 to -359 in the storm.
 
@@ -101,7 +105,7 @@ Handed to Codex by the owner on 2026-12-30. Nobody else is working on it.
 | Wide lens on the steps | At (38, -343, 147) from frame 408 on. Rock in front of the steps can hide him |
 | The berg that knocks | `KNOCKED`: it stops at x = -80, z = 34, at 38.8 s of the story, and `score.py` has the clang. If the shore lies further out it has to stop there |
 | Floes | None nearer than 182 to the middle |
-| Surf and spray | `src/sea.h` and `src/lighthouse.h` still foam along `World::reef` and the square `TERRACE` of the old tower, not along the shore |
+| Surf and spray | `src/sea.h` and `src/lighthouse.h` use the same contour. The renderer casts 720 horizontal rays against the finished tower mesh half a metre below mean sea. Waves modulate foam and spray around that fixed contour |
 
 **Checks.** `stands()` in `tests/blocking.cpp`: rock under the stairs, none through a step, room for Jack. Then `make check-lighthouse check-blocking check-jack` and `director/check_world.py`. Look at Wide 255, 300, 360, 430, 700 and 1100, Follow 384 and 430, Jack 168 to 250 and 365 to 492.
 
