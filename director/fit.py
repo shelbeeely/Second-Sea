@@ -1,0 +1,279 @@
+"""How the clothes of wardrobe.py hang on the 69 bones of the one rig, and the packet that src/wardrobe.h reads.
+Bone weights come from the mesh the film already has: a coat moves as his own clothes do in the same place."""
+
+import struct
+
+import numpy as np
+from scipy.spatial import cKDTree
+
+from director.dress_jack import parts
+from director.jack_rig import JOINTS
+from director.tailor import NARROW, Sheet, ss
+
+SWAP = np.arange(JOINTS)                                                 # the same bone on his other side
+SWAP[3:7], SWAP[7:11], SWAP[15:41], SWAP[41:67] = np.arange(7, 11), np.arange(3, 7), np.arange(41, 67), np.arange(15, 41)
+FLIP = np.array([-1., 1, 1])
+PELVIS, THIGH, CALF, HEAD = 2, (3, 7), (4, 8), 68
+FINE = 2000                                                              # steps of a place in a decimetre
+SHARE = 4000                                                             # and of a weight in one
+
+
+class Skin:
+    """The weights of a place on somebody. `w`: she is narrower over the shoulders than the rig."""
+
+    def __init__(self, rig, w):
+        self.w = w
+        size = np.bincount(parts(rig))[parts(rig)]
+        dense = np.zeros((len(rig.p), JOINTS))
+        np.add.at(dense, (np.arange(len(rig.p))[:, None], rig.j), rig.w)
+        p = rig.p
+        shirt, trousers, arm = size == 755, size == 484, np.isin(size, [590, 70, 949])
+        foot = np.isin(size, [142, 14, 11])
+        neck = (size == 1964) & (p[:, 1] < 6.3)
+        sets = dict(trunk=shirt | neck | trousers & (p[:, 1] > -5), leg=trousers | foot, arm=arm | shirt & (p[:, 1] > 3.7) & (abs(p[:, 0]) > 1.25), foot=foot | trousers & (p[:, 1] < -5.5))
+        self.source = {}
+        for name, k in sets.items():                                     # both ways round, so that his two sides are alike
+            self.source[name] = cKDTree(np.concatenate([p[k], p[k] * FLIP])), np.concatenate([dense[k], dense[k][:, SWAP]])
+
+    def at(self, p, label):
+        p = np.asarray(p, float).reshape(-1, 3)
+        if label == "head":
+            out = np.zeros((len(p), JOINTS))
+            out[:, HEAD] = 1
+            return out
+        if label == "skirt":
+            return self.skirt(p)
+        q = p.copy()
+        if self.w:
+            q[:, 0] += np.sign(q[:, 0]) * NARROW * (1 if label == "arm" else ss(.7, 1.5, abs(q[:, 0])) * ss(2.8, 4., q[:, 1]))
+        tree, dense = self.source[label]
+        far, k = tree.query(q, 12, workers=-1)
+        w = 1 / (far ** 2 + .0025)
+        out = (dense[k] * (w / w.sum(1, keepdims=True))[..., None]).sum(1)
+        if label in ("leg", "foot"):                                     # below the fork a leg has nothing of the other one
+            f = ss(-2.0, -1.1, p[:, 1])[:, None]
+            for mine, other, here in ((slice(3, 7), slice(7, 11), p[:, 0] >= 0), (slice(7, 11), slice(3, 7), p[:, 0] < 0)):
+                gone = out[here][:, other] * (1 - f[here])
+                out[np.ix_(here, np.arange(JOINTS)[mine])] += gone
+                out[np.ix_(here, np.arange(JOINTS)[other])] -= gone
+        return out
+
+    def skirt(self, p):
+        """A skirt hangs from her hips and lies over both her legs."""
+        x, y = p[:, 0], p[:, 1]
+        out = self.at(np.stack([np.clip(x, -1.6, 1.6), np.maximum(y, .3), np.clip(p[:, 2], -1.6, .8)], 1), "trunk")
+        wide = np.hypot(x, p[:, 2] + .4)
+        left = ss(-1, 1, x / (.45 + .45 * wide))
+        thigh = .92 * ss(.5, -2.4, y)
+        tight = ss(2.6, 1.8, wide)                                       # a narrow hem goes with the calves in it
+        calf = .80 * ss(-3.6, -6.0, y) * (1 - tight) + ss(-3.7, -4.9, y) * tight
+        thigh += (1 - thigh) * calf * tight
+        out *= (1 - thigh)[:, None]
+        for k, share in enumerate((left, 1 - left)):
+            out[:, THIGH[k]] += thigh * share * (1 - calf)
+            out[:, CALF[k]] += thigh * share * calf
+        return out
+
+
+def knots(n):
+    """Which rows of a sheet have weights of their own. Between them they run evenly."""
+    return np.arange(n) if n < 9 else np.unique(np.rint(np.linspace(0, n - 1, (n - 1) // 3 + 1)).astype(int))
+
+
+def spread(w, n, m, closed):
+    """From the knots to every point of a sheet, as src/wardrobe.h does it."""
+    r, c = knots(n), knots(m)
+    if closed:
+        w, c = np.concatenate([w, w[:, :1]], 1), np.r_[c, m]
+    a = np.interp(np.arange(n), r, np.arange(len(r)))
+    b = np.interp(np.arange(m), c, np.arange(len(c)))
+    i, j = np.minimum(a.astype(int), max(len(r) - 2, 0)), np.minimum(b.astype(int), max(len(c) - 2, 0))
+    a, b = (a - i)[:, None, None], (b - j)[None, :, None]
+    i1, j1 = np.minimum(i + 1, len(r) - 1), np.minimum(j + 1, len(c) - 1)
+    return (w[i][:, j] * (1 - b) + w[i][:, j1] * b) * (1 - a) + (w[i1][:, j] * (1 - b) + w[i1][:, j1] * b) * a
+
+
+class Weigher:
+    """Weights of every piece of one look. A pocket goes as the coat under it."""
+
+    def __init__(self, skin):
+        self.skin, self.done = skin, {}
+
+    def follow(self, p, piece):
+        self.of(piece)
+        at, w = self.done[id(piece)][1:]
+        far, k = cKDTree(at).query(p, 4, workers=-1)
+        s = 1 / (far ** 2 + 1e-4)
+        return (w[k] * (s / s.sum(1, keepdims=True))[..., None]).sum(1)
+
+    def of(self, piece):
+        """At the knots of a sheet [row, column, bone], at the points of a solid [point, bone], or [1, bone] where all of it goes with one place."""
+        if id(piece) in self.done:
+            return self.done[id(piece)][0]
+        p = piece.p.reshape(-1, 3)
+        label = piece.skin
+        find = (lambda q: self.follow(q, label)) if not isinstance(label, str) else (lambda q: self.skin.at(q, label))
+        small = np.ptp(p, axis=0).max() < .42
+        if small or label == "head":
+            w = np.rint(tidy(find(p.mean(0)[None])) * SHARE) / SHARE
+            full = np.broadcast_to(w, (len(p), JOINTS))
+        elif isinstance(piece, Sheet):
+            n, m = piece.shape
+            r, c = knots(n), knots(m)
+            if piece.closed:
+                c = c[c < m]
+            g = piece.p[np.ix_(r, c)]
+            w = find(g.reshape(-1, 3)).reshape(len(r), len(c), JOINTS)
+            if isinstance(label, str) and min(len(r), len(c)) > 5:
+                for _ in range(3):
+                    side = (np.roll(w, 1, 1) + np.roll(w, -1, 1)) if piece.closed else np.concatenate([w[:, :1], w[:, :-1]], 1) + np.concatenate([w[:, 1:], w[:, -1:]], 1)
+                    w = .5 * w + .25 * side
+                    w = .5 * w + .25 * (np.concatenate([w[:1], w[:-1]]) + np.concatenate([w[1:], w[-1:]]))
+            w = np.rint(tidy(w) * SHARE) / SHARE
+            full = spread(w, n, m, piece.closed).reshape(-1, JOINTS)
+        else:
+            w = np.rint(tidy(find(p)) * SHARE) / SHARE
+            full = w
+        self.done[id(piece)] = w, p, full
+        return w
+
+
+def tidy(w):
+    """Without the crumbs, and one in all."""
+    w = np.where(w < .015, 0, w)
+    return w / w.sum(-1, keepdims=True)
+
+
+class Packet:
+    """Whole numbers of 16 bits, each told from its neighbours, low and high bytes apart: that packs small."""
+
+    def __init__(self):
+        self.out = []
+
+    def put(self, *v):
+        for a in v:
+            a = np.asarray(a)
+            b = np.rint(a).astype(np.int64)
+            if not np.isfinite(a).all():
+                raise ValueError("The wardrobe has a number that is none")
+            self.out.append((b.ravel() & 0xffff).astype("<u2"))
+
+    def real(self, *v):
+        self.out.append(np.frombuffer(np.array(v, "<f4").tobytes(), "<u2"))
+
+    def grid(self, g):
+        """[row, column]: what is left when three neighbours have foretold it."""
+        g = np.rint(g).astype(np.int64)
+        if abs(g).max(initial=0) > 32767:
+            raise ValueError("The wardrobe has a number that is too large")
+        a = np.pad(g, ((1, 0), (1, 0)))
+        self.put(a[1:, 1:] - a[:-1, 1:] - a[1:, :-1] + a[:-1, :-1])
+
+    def line(self, v, order=1):
+        v = np.rint(np.asarray(v)).astype(np.int64)
+        for _ in range(order):
+            v = np.diff(v, axis=0, prepend=np.zeros((1, *v.shape[1:]), np.int64))
+        self.put(v.T)
+
+    def text(self, s, n=12):
+        self.put(np.frombuffer(s.encode().ljust(n, b"\0"), "u1"))
+
+    def bytes(self):
+        v = np.concatenate(self.out)
+        return b"SSW1" + struct.pack("<I", len(v)) + (v & 255).astype("u1").tobytes() + (v >> 8).astype("u1").tobytes()
+
+
+def alike(a, b):
+    """Whether `b` is `a` on the other side."""
+    return type(a) is type(b) and a.slot == b.slot and a.p.shape == b.p.shape and np.abs(a.p * FLIP - b.p).max() < 1e-6
+
+
+def put_piece(k, piece, slot, weigher, twin):
+    """One piece: kind, material, what it is like, the bones it goes by, its places, its weights."""
+    sheet = isinstance(piece, Sheet)
+    w = weigher.of(piece)
+    w = w.reshape(-1, JOINTS) if not sheet or w.ndim == 2 else w
+    bones = np.flatnonzero(w.reshape(-1, JOINTS).max(0) > 0)
+    round_ = sheet and piece.skin == "skirt" and piece.shape[1] > 300
+    flags = (sheet and piece.closed) | (sheet and bool(piece.flip)) << 1 | twin << 2 | round_ << 3
+    k.put(int(sheet), slot, flags, len(bones), *([v] for v in bones))
+    if sheet:
+        n, m = piece.shape
+        k.put(n, m)
+        for a in range(3):
+            k.grid(piece.p[..., a] * FINE)
+        k.put(*(w.shape[:2] if w.ndim == 3 else (1, 1)))
+        w = w if w.ndim == 3 else w[:, None]
+        for j in bones:
+            k.grid(w[..., j] * SHARE)
+    else:
+        k.put(len(piece.p) & 0xffff, len(piece.f) & 0xffff, len(piece.f) >> 16)
+        k.line(piece.p * FINE)
+        k.line(piece.f)
+        k.put(len(w))
+        for j in bones:
+            k.line(w[:, j] * SHARE)
+
+
+def put_hair(k, locks, wide):
+    """Locks next to one another in the file as they are on the head."""
+    if not len(locks):
+        k.put(0, 0)
+        return
+    root = np.rint((locks[:, 0] - locks[:, 0].min(0)) * 24).astype(int)
+    key = sum((root[:, a] >> b & 1) << (3 * b + a) for a in range(3) for b in range(8))
+    order = np.argsort(key, kind="stable")
+    g = np.rint(locks[order] * 500).astype(np.int64)
+    k.put(*g.shape[:2])
+    k.line(g[:, 0])
+    k.line(np.rint(wide[order] * 10000)[:, None])
+    d = np.diff(g, axis=1)
+    k.put((d[:, 0]).T)
+    k.put(np.diff(d, axis=1).transpose(2, 1, 0))
+
+
+# ---- How they stand ------------------------------------------------------------------------------------------------
+
+# His back forwards, turned and sideways; his head the same; where each wrist is (out, up, ahead of the pelvis), its elbow
+# (out, up, ahead), the way its fingers point (out, up, ahead) and how far they are stretched; then how far each foot is out and ahead of where it was.
+AT_EASE = (2.95, -.72, -.20), (.5, -.1, -1.), (-.05, -1., .22), .45
+ON_HIP = (2.50, 1.02, -.02), (1., -.1, -.9), (-.62, -.42, .66), .55
+CLEAR = (3.75, -.35, -.10), (.6, .1, -1.), (.18, -1., .28), .75          # of a wide skirt
+STANCE = dict(
+    suit=((.02, .10, .02), (.03, .22, .0), AT_EASE, ((2.85, -.62, .25), (.6, 0, -1.), (-.05, -1., .35), .35), (.0, .25), (.05, -.15)),
+    dinner=((.0, -.12, -.02), (.02, -.25, .03), ((2.05, 1.55, 1.75), (1., -.5, -.4), (-.95, .10, .25), .45), AT_EASE, (.05, .0), (.0, .35)),
+    rocker=((-.03, .06, .05), (.10, .20, .05), ((2.22, .50, .62), (1., .1, -.8), (-.42, -.90, .05), .45, (-.25, 0, -1.)), AT_EASE, (.25, .1), (.10, -.05)),
+    sport=((.0, -.08, -.03), (-.03, -.20, -.05), AT_EASE, ((2.75, -.45, .45), (.7, 0, -1.), (-.10, -1., .45), .30), (.10, .3), (.0, -.05)),
+    worker=((.03, .08, .0), (.05, .18, .02), ((2.90, -.55, .10), (.7, 0, -1.), (-.05, -1., .35), .15), ON_HIP, (.20, .0), (.12, .2)),
+    shirtwaist=((.0, .12, .03), (.02, .20, .07), ON_HIP, CLEAR, (-.1, .15), (-.1, -.1)),
+    gown=((-.02, -.12, -.02), (-.03, -.25, -.04), ((3.85, .15, .55), (.7, -.1, -1.), (.10, -.95, .45), .8), CLEAR, (-.1, .0), (-.1, .0)),
+    costume=((.0, .14, .02), (.02, .22, -.05), ((2.75, .95, 1.75), (1., -.5, -.6), (-.72, .05, .70), .5), ((3.05, -.55, .10), (.6, 0, -1.), (.02, -1., .30), .6), (-.22, .12), (-.22, -.12)),
+    bobbysoxer=((-.03, -.10, .05), (.02, -.18, .12), CLEAR, ((3.95, .05, .10), (.6, .1, -1.), (.35, -.95, .20), .8), (-.1, .1), (-.05, -.1)),
+    capri=((-.02, .12, .06), (.0, .20, .08), ((3.15, -.55, .10), (.6, 0, -1.), (.05, -1., .25), .6), ON_HIP, (-.1, .35), (-.05, -.1)))
+
+
+def stance(hands, name, w):
+    """Two moments of one of them standing, between which there is a breath."""
+    from scipy.spatial.transform import Rotation
+
+    from director.act_jack import MIRROR, PIVOT, SIDES, Body
+    from director.tailor import V, unit
+    bend, look, left, right, *feet = STANCE[name]
+    body, breath = Body(2), np.array([-1., 1])
+    body.trunk(np.zeros((2, 3)), np.array(bend) + breath[:, None] * [-.012, .004, .004])
+    for j, parent in ((67, 14), (68, 67)):
+        body.hang([j], parent, PIVOT[j], np.tile(np.array(look) / 2, (2, 1)) + breath[:, None] * [.008, .01, 0])
+    for k, (sign, collar, upper, fore, palm, thigh) in enumerate(SIDES):
+        m = MIRROR if sign < 0 else np.ones(3)
+        at, pole, way, much, *palmed = (left, right)[k]
+        fingers = unit(V(*way)) * m
+        inward = unit(V(*palmed[0]) if palmed else V(-1, 0, .25) if way[1] < -.6 else V(-.75, 0, -.65)) * m
+        place = np.tile((V(*at) + (NARROW * V(1, 0, 0) if w else 0)) * m, (2, 1)) + breath[:, None] * V(.015, .02, 0) * m
+        poles = np.tile(V(*pole) * m, (2, 1))
+        body.reach(k, True, place, poles, np.tile(hands.flat(sign, fingers, inward), (2, 1, 1)))
+        hands.open(body, k, np.full(2, much), .15)
+        out, ahead = feet[k]
+        ankle = np.tile((PIVOT[5] + V(out, 0, ahead)) * m, (2, 1))
+        level = Rotation.from_rotvec([0, sign * out * .5, 0]).as_matrix()
+        body.reach(k, False, ankle, np.tile(V(.15, .1, 1.) * m, (2, 1)), np.tile(level, (2, 1, 1)))
+    return body.keys()
