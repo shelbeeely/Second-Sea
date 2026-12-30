@@ -88,6 +88,6 @@ void Plate::wreck(bool front){
         burn(*b,solid);
         // What they throw on the smoke and the low cloud over them.
         float all=0;for(const auto& e:b->embers)all+=luma(e.light);
-        if(far>300){const P q=cam.project(mid);const float r=300*cam.F/far;glow({q.x,q.y-.15f*r},1.1f*r,.42f*r,V{1,.30f,.06f}*(.0035f*all*expf(-far/mix(15000.f,8200.f,c.gale))*(1+.12f*field.n(c.now*3,far*.01f))));}
+        if(far>300){const P q=cam.project(mid);const float r=300*cam.F/far;glow({q.x,q.y-.15f*r},1.1f*r,.42f*r,V{1,.30f,.06f}*(.0026f*all*expf(-far/mix(15000.f,8200.f,c.gale))*(1+.12f*field.n(c.now*3,far*.01f))));}
     }
 }

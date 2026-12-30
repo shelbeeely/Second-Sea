@@ -26,7 +26,7 @@ int main(){
         printf("%.0f s: %.0f places burn over the water, %.0f of them off the fuel. 6 m up the fire is %.1f m down wind\n",t,low,off,at[0]/all[0]-at[2]/all[2]);assert(low>100&&off<.02f*low&&all[2]>0&&all[2]<all[0]);
     }
     // One place for every camera, and nobody goes through it: not Jack as he swims, nor the lens of the wide film.
-    auto near=[&](V eye,float t){float n=1e9f;for(auto& q:Slick::PLACES){const Blaze b(f,q,t,SEA,[](P){return 0.f;});const V p=b.local(eye);for(float z=.3f;z<b.DEEP;z+=.6f)for(float x=-33;x<33;x+=.6f)if(f.at(x,z,b.t).lit>.3f)n=min(n,len(P{x-p.x,z-p.z}));}return n;};
+    auto near=[&](V eye,float t){float n=1e9f;for(auto& q:Slick::PLACES){const Blaze b(f,q,t,SEA,[](P){return 0.f;});const V p=b.local(eye);for(float z=.3f;z<b.DEEP;z+=.6f)for(float x=-33;x<33;x+=.6f)if(f.at(x,z,b.t).lit>.3f)n=min(n,q.size*len(P{x-p.x,z-p.z}));}return n;};
     float man=1e9f,lens=1e9f,tail=1e9f;
     for(float s=0;s<10;s+=.5f)man=min(man,near(Swim::way(s),Slick::BEGINS+s));
     for(int n=252;n<1200;n+=6){const float film=n/24.f;const Cut c=n<504?Cut(onClock(n)):Cut(min(36.f*24+(n-504)*.5f,64.f*24),-1,film+15);const V eye=c.view().eye;assert(fabsf(Wreck::when(c)-(film-6))<.05f);
