@@ -22,6 +22,8 @@ inline Hang hang(int kind){
 class Cloth {
     struct Net {                                                        // one garment on one side: every few threads of its sheet
         int piece=0,side=0,n=0,m=0,layer=0;bool closed=false;float out=1;Hang how{};               // `out`: which way round it was cut
+        vector<int> vertex; // imported triangle corners -> welded particles
+        vector<std::array<int,3>> triangles;
         vector<int> row,column;vector<V> x,was,v,now,next,normal,seen;  // `seen`: as it is drawn. `now` and `next`: where the skin alone would have it, at both ends of a picture
         vector<float> loose;vector<float> gap[2];                       // how far it may go from there; how near it lay to the body, and to the cloth under it
         float keep=0;                                                   // how much of its cut a tailor has built into it, in one step
@@ -40,6 +42,7 @@ class Cloth {
                 for(int i:it->second){const float d=dot(p[i]-q,p[i]-q);if(d<best||(d==best&&i<at)){best=d;at=i;}}}
             return at;}
     };
+    const Piece* fitted;
     const Look& l;Air air;vector<Net> nets;Wall walls[2],under;vector<std::pair<int,int>> from;   // whose point each one of `under` is
     struct Follow {float out=1;vector<std::array<int,3>> at;vector<std::array<float,3>> w;bool stiff=false;};
     Pose posed;std::map<std::pair<int,int>,Follow> follow;struct Hard {int piece,side;bool inner;};vector<Hard> hard;   // walls: her body in her shoes, and in her shirt and belt, for a jacket
@@ -47,6 +50,15 @@ class Cloth {
     static float smooth(float p,float a,float b,float q,float t){return a+.5f*t*(b-p+t*(2*p-5*a+4*b-q+t*(3*(a-b)+q-p)));}
     static vector<V> skinned(const Look& l,const Piece& c,const Pose& pose,bool side){Laid o=lay(l,c,pose,side,nullptr,false);for(V& p:o.p)p=p/l.scale();return o.p;}
     static void normals(Net& g){
+        if(!g.vertex.empty()){
+            std::fill(g.normal.begin(),g.normal.end(),V{});
+            for(auto [a,b,c]:g.triangles){
+                V n=cross(g.x[b]-g.x[a],g.x[c]-g.x[a]);
+                g.normal[a]+=n;g.normal[b]+=n;g.normal[c]+=n;
+            }
+            for(V& n:g.normal)n=dot(n,n)>1e-14f?norm(n):V{0,1,0};
+            return;
+        }
         const auto at=[&](int i,int j){return g.x[size_t(i)*g.m+j];};const float s=g.out;
         for(int i=0;i<g.n;i++)for(int j=0;j<g.m;j++){
             const int i0=max(i-1,0),i1=min(i+1,g.n-1),j0=g.closed?(j+g.m-1)%g.m:max(j-1,0),j1=g.closed?(j+1)%g.m:min(j+1,g.m-1);
@@ -61,7 +73,11 @@ class Cloth {
     void pose_to(const Pose& given){
         const Pose p=own(l,given);posed=p;
         #pragma omp parallel for schedule(dynamic)
-        for(size_t k=0;k<nets.size();k++){Net& g=nets[k];g.now=g.next;g.next=coarse(g,skinned(l,l.pieces[g.piece],p,g.side));}
+        for(size_t k=0;k<nets.size();k++){Net& g=nets[k];g.now=g.next;if(!fitted)g.next=coarse(g,skinned(l,l.pieces[g.piece],p,g.side));
+            else{
+                auto target=skinned(l,*fitted,p,false);
+                for(size_t i=0;i<target.size();i++)g.next[g.vertex[i]]=target[i];
+            }}
         for(Wall& w:walls){w.p0=w.p1;w.n0=w.n1;solid(p,&w!=walls,w.p1,w.n1);}
     }
     const Wall& wall(const Net& g)const{return walls[g.layer==3];}
@@ -118,11 +134,58 @@ class Cloth {
     }
     static vector<int> pick(int n,int step,bool closed){                // which threads: all of a small sheet's, or every `step`-th
         const int c=closed?max(8,(n+step/2)/step):max(4,(n-1+step/2)/step+1);vector<int> o(c);for(int i=0;i<c;i++)o[i]=int(int64_t(i)*(closed?n:n-1)/(closed?c:c-1));return o;}
+    // Keep UV seams closed. Structural ties span each edge, bend ties
+    // join the opposite corners of adjacent triangles, as in a folded sheet.
+    void triangulate(const Piece& c,int kind,bool skirt){
+        Net g;g.layer=1;g.how=hang(kind);g.keep=skirt?.0015f:.006f;
+        std::map<std::array<int,3>,int> weld;
+        for(V p:c.p){
+            auto key=[](float x){return int(roundf(x*10000));};
+            auto [it,added]=weld.emplace(std::array<int,3>{key(p.x),key(p.y),key(p.z)},int(g.x.size()));
+            g.vertex.push_back(it->second);
+            if(!added)continue;
+            g.x.push_back(p);
+            // Distances in dm. Pin neckline, shoulder seams, waistband and shoes.
+            const float x=fabsf(p.x),y=p.y;
+            float room=0;
+            if(y> -7.45f&&y<4.65f){
+                if(y<-.35f)room=skirt?min(1.15f,(-y-.35f)*.25f):.09f*clamp((y+7.45f)*2);
+                else if(y>.4f)room=.11f*clamp((4.65f-y)*2)*clamp((y-.4f)*2);
+                if(x>2.35f&&y> -1.6f)room=.075f*clamp(4.65f-y);
+            }
+            g.loose.push_back(room);
+        }
+        std::map<std::pair<int,int>,int> edge;
+        auto tie=[&](int a,int b,float firm){
+            if(a!=b)g.ties.push_back({a,b,far(g.x[a],g.x[b]),firm});
+        };
+        for(auto f:c.face){
+            std::array<int,3> t={g.vertex[f[0]],g.vertex[f[1]],g.vertex[f[2]]};
+            if(t[0]==t[1]||t[1]==t[2]||t[0]==t[2])continue;
+            g.triangles.push_back(t);
+            for(int i=0;i<3;i++){
+                auto [it,added]=edge.emplace(std::minmax(t[i],t[(i+1)%3]),t[(i+2)%3]);
+                if(!added)tie(it->second,t[(i+2)%3],g.how.fold);
+            }
+        }
+        g.threads=g.ties.size();
+        for(const auto& e:edge)tie(e.first.first,e.first.second,1);
+        g.was=g.now=g.next=g.x;g.v.resize(g.x.size());g.normal=g.v;
+        for(auto& q:g.near)q.resize(g.x.size());
+        normals(g);nets.push_back(std::move(g));
+    }
 public:
+    vector<V> fittedShift()const{
+        if(!fitted)return {};
+        const Net& g=nets.front();vector<V> result;result.reserve(g.vertex.size());
+        for(int i:g.vertex)result.push_back(g.seen[i]-g.next[i]);
+        return result;
+    }
     float floor=-1e9f;                                                  // where the ground is under her pelvis, if there is one to lie on
-    Cloth(const Look& look_,const Pose& first,Air a={}):l(look_),air(a){
+    Cloth(const Look& look_,const Pose& first,Air a={},const Piece* garment=nullptr,int kind=COTTON,bool skirt=false):fitted(garment),l(look_),air(a){
         Pose still;for(auto& j:still)j={Quat{1,{}},{}};
-        for(size_t k=0;k<l.pieces.size();k++){
+        if(fitted)triangulate(*fitted,kind,skirt);
+        else for(size_t k=0;k<l.pieces.size();k++){
             const Piece& c=l.pieces[k];if(!c.layer)continue;
             if(c.layer>=8){for(int side=0;side<=int(c.twin);side++)hard.push_back({int(k),side,c.layer==8});continue;}
             for(int side=0;side<=int(c.twin);side++){
@@ -172,7 +235,7 @@ public:
         over.sort();
         #pragma omp parallel for schedule(dynamic)
         for(size_t k=0;k<nets.size();k++){
-            Net& g=nets[k];g.seen=g.x;if(l.stuff[l.pieces[g.piece].stuff].kind!=LACE)continue;
+            Net& g=nets[k];g.seen=g.x;if(fitted||l.stuff[l.pieces[g.piece].stuff].kind!=LACE)continue;
             for(size_t i=0;i<g.x.size();i++)for(int round=0;round<3&&g.loose[i]>0;round++){
                 const int at=over.nearest(g.seen[i]);if(at<0||rim[at])break;
                 const float out=dot(g.seen[i]-over.p[at],over.n[at])+.09f;if(out<=0)break;g.seen[i]=g.seen[i]-over.n[at]*out;}}

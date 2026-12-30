@@ -82,7 +82,7 @@ struct Studio {
             return a.ink*(1/(1+sq(t*t/(c*a.area*often))));}
         if(!hit&&wall>=1e29f)return sky(d);
         const V p=o+d*h.t,v=d*-1.f;way+=h.t;
-        if(hit){id=m.skin[h.tri].id;s=(id>>24)==(Collection::tag>>24)?kit->sample(m.skin[h.tri],h.u,h.v,d):made(m.skin[h.tri],m.face[h.tri],h.u,h.v,d,cone*way*(depth?6:1));}
+        if(hit){id=m.skin[h.tri].id;s=(id>>24)==(Collection::tag>>24)?kit->sample(m.skin[h.tri],m.face[h.tri],h.u,h.v,d,cone*way*(depth?6:1)):made(m.skin[h.tri],m.face[h.tri],h.u,h.v,d,cone*way*(depth?6:1));}
         else{s.n=n;s.ink=paper(p);s.rough=.9f;s.mirror={.01f,.01f,.01f};}
         if(s.clear>0&&depth<3){                                         // glass: some of it comes back, the rest goes on, through a lens another way
             const V F=s.fresnel(dot(s.n,v)),l=d+s.n*(2*dot(s.n,v)),on=norm(d-s.lens*(.10f*s.power));const V back=s.shine(l,v).x>=0?F:V{};
@@ -122,7 +122,6 @@ int main(int argc,char** argv){
         else if(k=="every")every=atoi(v.c_str());else if(k=="first")first=atoi(v.c_str());else if(k=="light"){for(size_t i=0;i<v.size();){size_t j=v.find(',',i);if(j==std::string::npos)j=v.size();P p{0,1};if(sscanf(v.substr(i,j-i).c_str(),"%f:%f",&p.x,&p.y)!=2)p={0,float(atof(v.substr(i,j-i).c_str()))};lights.push_back(p);i=j+1;}}
         else if(k=="cloth")cloth=v!="0";else if(k=="wear")wears=v;else if(k=="kit")selection=v;else{fprintf(stderr,"What is %s?\n",argv[i]);return 2;}}
     const Collection kit(selection);
-    if(!kit.outfit.empty())cloth=false;
     vector<const Look*> who;
     if(names=="all")for(int i=0;i<Closet::LOOKS;i++)who.push_back(&closet().looks[i]);
     else for(size_t i=0;i<=names.size();){size_t j=names.find(',',i);if(j==std::string::npos)j=names.size();const std::string n=names.substr(i,j-i);const Look* t=things().find(n);who.push_back(t?t:&closet().find(n));i=j+1;}
@@ -152,7 +151,10 @@ int main(int argc,char** argv){
     const auto lit=[&](float t){float x=lights.empty()?1:lights[0].y;for(const P& p:lights)if(t>=p.x)x=mix(x,p.y,ss(0,.08f,t-p.x));return max(x,.002f);};
     vector<Pupil> eye(who.size());vector<float> lamps_(who.size(),0.f);vector<std::unique_ptr<Cloth>> worn(who.size());
     if(cloth)for(size_t i=0;i<who.size();i++)if(!who[i]->thing){
-        const Look& l=*who[i];worn[i]=std::make_unique<Cloth>(l,stand(l,at0-lead));worn[i]->floor=CLIP.count(clip)?-1e9f:-9.33f;
+        const Look& l=*who[i];const auto* garment=kit.garment();
+        worn[i]=std::make_unique<Cloth>(l,stand(l,at0-lead),Air{},garment,
+            garment?kit.fabric().kind:COTTON,garment&&kit.fabric().skirt);
+        worn[i]->floor=CLIP.count(clip)?-1e9f:-9.33f;
         for(int k=1;k<=int(lead*24+.5f);k++)worn[i]->to(stand(l,at0-lead+k/24.f));}
     #pragma omp parallel for schedule(dynamic)
     for(size_t i=0;i<who.size();i++)if(!who[i]->thing)faces().need(who[i]->face);
@@ -172,9 +174,10 @@ int main(int argc,char** argv){
         b.O={(at-.5f*(who.size()-1))*gap,l->tall(),0};const auto& skull=p[Jack::rig().head];const V eye_=V{0,high,0}+V{0,sinf(lift),cosf(lift)}*(span*3.4f);        // they look at the lens, or as near to it as their eyes go
         const V face=skull.q.rotate({0,7.3f,.5f})+skull.t,here=b.O+(b.X*face.x+V{0,face.y,0}+b.Z*face.z)*l->scale(),w=norm(eye_-here);const V his=skull.q.conj().rotate({dot(w,b.X),w.y,dot(w,b.Z)});
         const V straight=skull.q.rotate({0,0,1});sees.push_back({here+w*.1f,norm(b.X*straight.x+V{0,straight.y,0}+b.Z*straight.z)});
-        draw(b,*l,p,kit.wig?0:strands,cloth?Moved([&](int k,int side){return worn[at]->shift(k,side);}):Moved{},glance(l->face,at0+now,toward(his),1/far(eye_,here),eye[at].glare),hidden(on[at]),kit.outfit);
-        kit.put(b,*l,p);
-        for(const Look* t:on[at])wear(b,*t,p,strands,l,cloth?Moved([&](int k,int side){return worn[at]->shift(k,side);}):Moved{});
+        const Moved moved=cloth&&kit.outfit.empty()?Moved([&](int k,int side){return worn[at]->shift(k,side);}):Moved{};
+        draw(b,*l,p,kit.wig?0:strands,moved,glance(l->face,at0+now,toward(his),1/far(eye_,here),eye[at].glare),hidden(on[at]),kit.outfit);
+        kit.put(b,*l,p,cloth?worn[at]->fittedShift():vector<V>{});
+        for(const Look* t:on[at])wear(b,*t,p,strands,l,moved);
         if(view=="head"){const auto& h=p[Jack::rig().head];const V q=(h.q.rotate({0,7.15f,0})+h.t)*l->scale();high_+=(l->tall()+q.y)/who.size();aside_+=(b.O.x+b.X.x*q.x+b.Z.x*q.z)/who.size();}
         if(high==0&&view!="head"){const auto h=own(*l,p)[view=="hand"?46:20];const V q=(h.q.rotate({(view=="hand"?-1:1)*(l->her?3.45f:3.8f),-1.25f,.70f})+h.t)*l->scale(),w=b.O+b.X*q.x+V{0,q.y,0}+b.Z*q.z;high_+=w.y/who.size();aside_+=w.x/who.size();}
         at++;
