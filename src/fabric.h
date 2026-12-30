@@ -62,6 +62,7 @@ struct Faces {
     static constexpr int N=Jack::Rig::Diffuse::N;
     V tone,palm;float light=1;                                                        // the skin of his brow and of his hands in the map, in the middle
     vector<uint8_t> map[Closet::LOOKS];
+    static constexpr int G=512;vector<float> wrist;                       // how bright the map of the body is about each place of a hand: it is twice as light where the sleeve was
     static float gone(V c){return ss(1.56f,1.38f,c.x/max(c.y,1e-4f));}  // hair in the map is as brown as it is red; skin is redder
     Faces(){
         const auto& r=Jack::rig();const auto& d=Jack::Rig::diffuse();float a=0,b=0;
@@ -70,6 +71,17 @@ struct Faces {
             if(i>=4809&&p.z>.25f&&p.y>6.8f&&p.y<7.95f&&fabsf(p.x)<.7f){const V c=d.sample(d.vertex(i,1),4);if(gone(c)<.05f){tone+=c;a++;}}
             if(i<4809&&p.y<-.7f&&p.y>-2&&fabsf(p.x)>3){palm+=d.sample(d.vertex(i,1),4);b++;}}
         tone=tone/a;palm=palm/b;light=.28f/luma(tone);
+        // The hand itself keeps its light and dark; from the wrist up it is held against the mean at that height.
+        float sum[16]={},n[16]={};const auto at=[&](unsigned i){const auto& v=r.vertices[i];return V{v.p[0]*.001f,v.p[1]*.001f,v.p[2]*.001f};};
+        for(unsigned i=0;i<4809;i++)if(const V p=at(i);fabsf(p.x)>3&&p.y>-1.35f&&p.y<1.05f){const int k=min(15,int((p.y+1.35f)/.15f));sum[k]+=luma(d.sample(d.vertex(i,1),4));n[k]++;}
+        const auto mean=[&](float y){const float f=clamp((y+1.35f)/.15f-.5f,0,14.99f);const int k=int(f);const auto one=[&](int k){return n[k]?sum[k]/n[k]:luma(palm);};return mix(luma(palm),mix(one(k),one(k+1),f-k),ss(-1.35f,-.95f,y));};
+        wrist.assign(size_t(G)*G,luma(palm));
+        for(unsigned f=0;f<r.triangles;f++){
+            const auto& c=r.faces[f];if(max({c[0],c[1],c[2]})>=4809||fabsf(at(c[0]).x)<3||at(c[0]).y>1.2f)continue;
+            P t[3];for(int i=0;i<3;i++)t[i]=d.uv[c[i]]*G;const P e=t[1]-t[0],g=t[2]-t[0];const float area=e.x*g.y-e.y*g.x;if(fabsf(area)<1e-4f)continue;
+            for(int y=int(min({t[0].y,t[1].y,t[2].y}))-1;y<=int(max({t[0].y,t[1].y,t[2].y}))+1;y++)for(int x=int(min({t[0].x,t[1].x,t[2].x}))-1;x<=int(max({t[0].x,t[1].x,t[2].x}))+1;x++){
+                const P q=P{x+.5f,y+.5f}-t[0];const float u=clamp((q.x*g.y-q.y*g.x)/area),v=clamp((e.x*q.y-e.y*q.x)/area,0,1-u);
+                wrist[size_t(y&(G-1))*G+(x&(G-1))]=mean(at(c[0]).y*(1-u-v)+at(c[1]).y*u+at(c[2]).y*v);}}
         #pragma omp parallel for schedule(dynamic)
         for(int l=0;l<Closet::LOOKS;l++)bake(l);
     }
@@ -126,6 +138,9 @@ struct Faces {
                 const float o[3]={c.x,c.y,c.z};for(int i=0;i<3;i++)m[k+i]=uint8_t(255*sqrtf(clamp(o[i]))+.5f);}
         }
     }
+    float about(P t)const{                                             // that brightness, at a place of the map
+        const float x=(t.x-floorf(t.x))*4*G-.5f,y=t.y*G-.5f;const int i=int(floorf(x)),j=int(floorf(y));const auto at=[&](int a,int b){return wrist[size_t(b&(G-1))*G+(a&(G-1))];};
+        return mix(mix(at(i,j),at(i+1,j),x-i),mix(at(i,j+1),at(i+1,j+1),x-i),y-j);}
     // Skin is not as red as the map has it.
     static V calm(V c){return mix(c,V{1.12f,.97f,.88f}*luma(c),.30f);}
     V sample(int number,P t,float px)const{                            // `px`: the size of a pixel there, so that it does not crawl
@@ -209,8 +224,8 @@ inline Stuff made(const Mesh::Skin& k,const Mesh::Face& f,float u,float v,V d,fl
         if(l.her&&m.scale>.5f&&far(s.ink/luma(s.ink),m.b/luma(m.b))<.55f){s.rough=.27f;s.oil=0;s.mirror={.045f,.045f,.045f};}         // lipstick
         break;}
     case HAND:{
-        const V c=Jack::Rig::diffuse().sample(q,px);const V even=faces().tone*(luma(c)/luma(faces().palm));const float y=max(luma(c)/luma(faces().palm),.05f);
-        s.ink=Faces::calm(mix(c*(luma(faces().tone)/luma(faces().palm)),even,l.her?.85f:.65f))*powf(y,l.her?-.55f:-.30f)*m.a*faces().light;s.free=SKIN;s.oil=.10f;s.gloss=.34f;s.rough=.55f;s.mirror={.028f,.028f,.028f};break;}
+        const float base=faces().about(q);const V c=Jack::Rig::diffuse().sample(q,px);const V even=faces().tone*(luma(c)/base);const float y=max(luma(c)/base,.05f);
+        s.ink=Faces::calm(mix(c*(luma(faces().tone)/base),even,l.her?.85f:.65f))*powf(y,l.her?-.55f:-.30f)*m.a*faces().light;s.free=SKIN;s.oil=.10f;s.gloss=.34f;s.rough=.55f;s.mirror={.028f,.028f,.028f};break;}
     case EYE:{                                                          // white, wet, and an iris that lies deep behind clear water
         s.rough=.05f;s.mirror={.025f,.025f,.025f};                      // the film of tears: water, n = 1.376 on the cornea
         const float rim=len(q);const P mid=(k.uv[0]+k.uv[1]+k.uv[2])/3.f;const float far_=len(mid);
