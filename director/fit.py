@@ -8,7 +8,7 @@ from scipy.spatial import cKDTree
 
 from director.dress_jack import parts
 from director.jack_rig import JOINTS
-from director.tailor import NARROW, Sheet, grid_net, ss
+from director.tailor import ARM, NARROW, Sheet, grid_net, ss, unit
 
 SWAP = np.arange(JOINTS)                                                 # the same bone on his other side
 SWAP[3:7], SWAP[7:11], SWAP[15:41], SWAP[41:67] = np.arange(7, 11), np.arange(3, 7), np.arange(41, 67), np.arange(15, 41)
@@ -43,6 +43,23 @@ class Skin:
             return out
         if label == "skirt":
             return self.skirt(p)
+        if label == "bare":                                                # an arm with nothing on it creases where it bends, and not a hand's breadth round about
+            out = self.at(p, "arm")
+            arm = [np.array(k[:3]) - [NARROW * self.w, 0, 0] for k in ARM["f" if self.w else "m"]]
+            bend = unit(unit(arm[3] - arm[1]) + unit(arm[5] - arm[3]))
+            q = p * np.where(p[:, :1] < 0, FLIP, 1)
+            low, hand = ss(-.30, .30, (q - arm[3]) @ bend), ss(-.32, .34, (q - arm[-1]) @ unit(arm[-1] - arm[-2]))
+            for a in (15, 41):
+                upper, lower = np.arange(a, a + 3), np.arange(a + 3, a + 6)
+                all_, one = out[:, a:a + 6].sum(1), lambda k: out[:, k] / np.maximum(out[:, k].sum(1, keepdims=True), 1e-9)
+                up, down = one(upper), one(lower)
+                up[out[:, upper].sum(1) < .02] = [0, 0, 1]
+                down[out[:, lower].sum(1) < .02] = [1, 0, 0]
+                all_ += out[:, a + 6:a + 26].sum(1)                        # and the wrist goes into the hand evenly
+                out[:, a + 6:a + 26] = 0
+                down = np.c_[down[:, :2] / np.maximum(down[:, :2].sum(1, keepdims=True), 1e-9) * (1 - hand[:, None]), hand]
+                out[:, a:a + 3], out[:, a + 3:a + 6] = up * (all_ * (1 - low))[:, None], down * (all_ * low)[:, None]
+            return out
         if label == "foot" and p[:, 1].max() > -5.2:                       # a bare leg goes on up from the foot, over the knee
             f = ss(-5.6, -4.8, p[:, 1])[:, None]
             low = np.minimum(p, [np.inf, -5.2, np.inf])
@@ -128,7 +145,7 @@ class Weigher:
                 c = c[c < m]
             g = piece.p[np.ix_(r, c)]
             w = find(g.reshape(-1, 3)).reshape(len(r), len(c), JOINTS)
-            if isinstance(label, str) and min(len(r), len(c)) > 5:
+            if isinstance(label, str) and label != "bare" and min(len(r), len(c)) > 5:
                 for _ in range(3):
                     side = (np.roll(w, 1, 1) + np.roll(w, -1, 1)) if piece.closed else np.concatenate([w[:, :1], w[:, :-1]], 1) + np.concatenate([w[:, 1:], w[:, -1:]], 1)
                     w = .5 * w + .25 * side
@@ -184,7 +201,7 @@ class Packet:
 
     def bytes(self):
         v = np.concatenate(self.out)
-        return b"SSW1" + struct.pack("<I", len(v)) + (v & 255).astype("u1").tobytes() + (v >> 8).astype("u1").tobytes()
+        return b"SSW3" + struct.pack("<I", len(v)) + (v & 255).astype("u1").tobytes() + (v >> 8).astype("u1").tobytes()
 
 
 def alike(a, b):
@@ -298,13 +315,27 @@ STANCE = dict(
     capri=((-.02, .12, .06), (.0, .20, .08), ((3.15, -.55, .10), (.6, 0, -1.), (.05, -1., .25), .6), ON_HIP, (-.1, .35), (-.05, -.1)))
 
 
-def stance(hands, name, w):
+# And as the spliced ones stand: bent, the head stuck out and aslant, hands like claws.
+WILD = dict(
+    suit=((.26, .16, .10), (-.16, .10, .26), ((3.15, .55, 1.15), (1., .1, -.8), (-.25, -.80, .60), .22), ((3.35, -.45, .35), (1., .2, -.8), (.05, -1., .30), .15), (.05, .45), (.10, -.25)),
+    dinner=((.18, -.22, -.12), (-.12, -.16, -.30), ((3.05, 1.35, 1.35), (1., .2, -.6), (-.35, .30, .90), .30), ((3.30, -.30, .55), (1., .1, -.9), (-.05, -.95, .45), .18), (.20, .10), (.05, .40)),
+    rocker=((.34, .10, .08), (-.24, .14, .16), ((3.55, .25, .95), (1., .3, -.8), (-.10, -.85, .55), .16), ((3.45, .35, .85), (1., .3, -.8), (-.15, -.80, .60), .20), (.30, .35), (.25, -.20)),
+    sport=((.14, -.26, .16), (-.06, -.10, .34), ((3.50, .05, .75), (1., .2, -.8), (.10, -.85, .55), .30), ((3.00, 1.10, 1.45), (1., .1, -.7), (-.45, -.10, .85), .28), (.15, .05), (.15, .35)),
+    worker=((.30, .20, -.08), (-.20, .16, -.22), ((3.40, -.35, .60), (1., .2, -.8), (-.05, -.95, .40), .14), ((3.20, .75, 1.25), (1., .2, -.7), (-.30, -.55, .75), .20), (.25, .05), (.20, .45)),
+    shirtwaist=((.24, -.14, .12), (-.12, -.22, .28), ((3.05, 1.05, 1.35), (1., .2, -.7), (-.35, -.20, .90), .26), ((3.85, .10, .50), (.8, .3, -1.), (.15, -.90, .45), .24), (-.05, .30), (.05, -.20)),
+    gown=((.16, .20, -.12), (-.08, .30, -.26), ((3.90, .45, .75), (.8, .3, -1.), (.20, -.70, .65), .40), ((3.10, 1.35, 1.40), (1., .2, -.7), (-.30, .20, .90), .34), (-.05, .10), (-.05, .30)),
+    costume=((.22, .16, .14), (-.14, .24, .24), ((3.30, .30, 1.00), (1., .2, -.8), (-.15, -.75, .65), .22), ((3.20, .85, 1.25), (1., .2, -.7), (-.30, -.40, .85), .28), (-.15, .22), (-.10, -.18)),
+    bobbysoxer=((.12, -.24, -.16), (-.04, -.20, -.36), ((3.80, .20, .60), (.8, .3, -1.), (.20, -.85, .45), .42), ((3.90, .15, .45), (.8, .3, -1.), (.25, -.85, .40), .38), (-.12, .15), (.05, .10)),
+    capri=((.30, .18, .08), (-.22, .20, .20), ((3.10, .95, 1.35), (1., .2, -.7), (-.35, -.30, .90), .20), ((3.40, .10, .80), (1., .3, -.8), (-.05, -.85, .50), .22), (.05, .45), (.05, -.15)))
+
+
+def stance(hands, name, w, how=STANCE):
     """Two moments of one of them standing, between which there is a breath."""
     from scipy.spatial.transform import Rotation
 
     from director.act_jack import MIRROR, PIVOT, SIDES, Body
     from director.tailor import V, unit
-    bend, look, left, right, *feet = STANCE[name]
+    bend, look, left, right, *feet = how[name]
     body, breath = Body(2), np.array([-1., 1])
     body.trunk(np.zeros((2, 3)), np.array(bend) + breath[:, None] * [-.012, .004, .004])
     for j, parent in ((67, 14), (68, 67)):
