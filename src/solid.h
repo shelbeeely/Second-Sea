@@ -286,7 +286,7 @@ struct Shader {
             if(id==77){base=V{.60f,.185f,.060f}*(.75f+.7f*fbm3(q*.16f,3));metal=.22f;power=18;}
             break;
         case IRON:case CAGE:
-            if(id>=Jack::Rig::WORN&&id<=Jack::Rig::WORN+Jack::Rig::BOOTS){base=Jack::Rig::paint(id-Jack::Rig::WORN);gloss=id==Jack::Rig::WORN+Jack::Rig::WOOL?.02f:.10f;break;}
+            if(id>=Jack::Rig::WORN&&id<=Jack::Rig::WORN+Jack::Rig::BOOTS){base=Jack::Rig::paint(uv);gloss=id==Jack::Rig::WORN+Jack::Rig::WOOL?.02f:.10f;break;}
             base=V{.030f,.036f,.042f}*(1+.6f*fbm3(q*.8f,3));
             base=mix(base,V{.095f,.038f,.018f},ss(.18f,.5f,fbm3(q*.35f+V{1,9,4},3))*.65f);
             metal=.35f;power=34;gloss=.20f;
