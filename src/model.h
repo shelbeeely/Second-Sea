@@ -843,7 +843,18 @@ struct World {
         // Two ducted screws behind, and the runners it sits on in the lock.
         for(int s:{-1,1}){
             on(PI+s*.62f,-.12f);b.mat=BRONZE;b.id=904;b.lathe({{5.4f,R-3},{5.8f,R+1},{5.6f,R+3.6f},{5,R+3.6f},{4.9f,R-1}},32);
-            b.mat=BRASS;for(int k=0;k<4;k++){const float a=TAU*k/4;b.tri({0,R+1,0},{4.8f*sinf(a),R+.4f,4.8f*cosf(a)},{4.8f*sinf(a+.7f),R+2.6f,4.8f*cosf(a+.7f)});b.tri({0,R+1,0},{4.8f*sinf(a+.7f),R+2.6f,4.8f*cosf(a+.7f)},{4.8f*sinf(a),R+.4f,4.8f*cosf(a)});}
+            // Four bronze blades, twisted from the root out and thin at the tip, on a hub.
+            b.mat=BRASS;b.lathe({{1.3f,R-2.5f},{1.3f,R+2.f},{.7f,R+3.1f},{0,R+3.3f}},20);
+            for(int k=0;k<4;k++){
+                constexpr int N=6;V front[N+1][2],back[N+1][2];
+                for(int i=0;i<=N;i++){
+                    const float u=i/float(N),r=1.f+3.75f*u,wide=mix(.62f,.78f,sinf(PI*u))*(1-.45f*u*u*u),turn=mix(1.05f,.38f,u),thick=mix(.26f,.06f,u);
+                    for(int e=0;e<2;e++){const float a=TAU*k/4+(e?wide:-wide)*.72f*mix(1.f,.8f,u),y=R+1.4f+(e?1:-1)*.72f*wide*r*sinf(turn)*.75f;const V p={r*sinf(a),y,r*cosf(a)};front[i][e]=p+V{0,thick,0};back[i][e]=p-V{0,thick,0};}
+                }
+                for(int i=0;i<N;i++){b.quad(front[i][0],front[i][1],front[i+1][1],front[i+1][0]);b.quad(back[i][0],back[i+1][0],back[i+1][1],back[i][1]);
+                    for(int e:{0,1})b.quad(front[i][e],front[i+1][e],back[i+1][e],back[i][e]);}
+                b.quad(front[N][0],front[N][1],back[N][1],back[N][0]);
+            }
         }
         b.O={};b.yaw(0);b.mat=IRON;
         for(int s:{-1,1}){b.tube({{s*9.f,-24.4f,-11},{s*9.f,-25.4f,-7},{s*9.f,-25.4f,7},{s*9.f,-24.4f,11}},1.2f,1.2f,8);
@@ -968,8 +979,20 @@ struct World {
             auto at=[&](int i,int k){i%=n;const float v=k/float(rows),a=TAU*i/n,j=rnd(hash32(q+i*13+k*101)),g=rnd(hash32(q+i*7));
                 const float high=h*(.45f+.55f*sq(.5f+.5f*cosf(a-.8f))+.20f*(g-.5f)),l=r*(1-.62f*powf(v,1.7f))*(.78f+.34f*g+.13f*(j-.5f));
                 return V{l*sinf(a)+.12f*h*v,mix(-.12f*h,high,v)+.05f*h*(j-.5f)*(k>0),.62f*l*cosf(a)};};
-            for(int k=0;k<rows;k++)for(int i=0;i<n;i++){const V a=at(i,k),c=at(i+1,k),d=at(i+1,k+1),e=at(i,k+1);if((i+k)&1){b.tri(a,c,d);b.tri(a,d,e);}else{b.tri(a,c,e);b.tri(c,d,e);}}
-            V mid;for(int i=0;i<n;i++)mid+=at(i,rows)/float(n);for(int i=0;i<n;i++)b.tri(mid,at(i,rows),at(i+1,rows));
+            // The great faces are where it broke. On them: ledges, flutes that the melt has cut, and the notch of the swell.
+            V mid;for(int i=0;i<n;i++)mid+=at(i,rows)/float(n);
+            constexpr int FINE=9,TOP=10;const int N=n*FINE,M=rows*FINE,L=M+TOP;vector<V> p(size_t(N)*(L+1)),nm(p.size());
+            const auto ridge=[](V q,int octaves){float s=0,a=1;for(int o=0;o<octaves;o++,a*=.5f,q=V{q.z*2.03f+7,q.x*2.03f,q.y*2.03f+3})s+=a*(1-2.6f*fabsf(noise3(q)));return s;};
+            for(int j=0;j<=L;j++)for(int i=0;i<N;i++){
+                V o;if(j<=M){const float u=i/float(FINE),v=j/float(FINE);const int a=int(u),k=min(rows-1,int(v));const float x=u-a,y=v-k;o=mix(mix(at(a,k),at(a+1,k),x),mix(at(a,k+1),at(a+1,k+1),x),y);}
+                else{const float u=i/float(FINE);const int a=int(u);o=mix(mix(at(a,rows),at(a+1,rows),u-a),mid,(j-M)/float(TOP));}
+                const V w=o*(1/r),out=norm(V{o.x-.12f*h*max(0.f,o.y)/h,.5f*max(0.f,o.y)*(j>M?6.f:.6f),o.z*1.6f});const float above=ss(-.02f*h,.10f*h,o.y);
+                const float big=ridge(w*2.3f+V{float(q),0,0},4),flute=ridge(V{w.x*9,w.y*1.3f,w.z*9},2),cut=expf(-sq(o.y/(.035f*h)));
+                p[size_t(j)*N+i]=o+out*(r*(.055f*big+.013f*flute*above-.05f*cut))+V{0,.05f*h*ridge(w*3.1f+V{5,float(q),0},3)*above*(j>M?1.f:.6f),0};
+            }
+            const auto id=[&](int i,int j){return size_t(j)*N+(i+N)%N;};
+            for(int j=0;j<=L;j++)for(int i=0;i<N;i++){const V d=cross(p[id(i,min(L,j+1))]-p[id(i,max(0,j-1))],p[id(i+1,j)]-p[id(i-1,j)]);nm[id(i,j)]=dot(d,d)>1e-9f?norm(d)*(j<=M&&dot(d,p[id(i,j)]-V{0,p[id(i,j)].y,0})<0?-1.f:d.y<0&&j>M?-1.f:1.f):V{0,1,0};}
+            for(int j=0;j<L;j++)for(int i=0;i<N;i++){const auto a=id(i,j),c=id(i+1,j),d=id(i+1,j+1),e=id(i,j+1);b.smoothTri(p[a],p[c],p[d],nm[a],nm[c],nm[d]);b.smoothTri(p[a],p[d],p[e],nm[a],nm[d],nm[e]);}
         };
         berg(vessel[BERG],450,310,17);berg(vessel[TOOTH],118,105,71);
     }

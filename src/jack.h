@@ -70,6 +70,7 @@ struct Rig {
         for(auto& k:keys){
             Q q=quat(k);float n=q.inner(q);if(!(n>.999f&&n<1.001f))return false;
         }
+        details();
         return valid=true;
     }
     static Q quat(const Key& k){return {k.q[0]/32767.f,{k.q[1]/32767.f,k.q[2]/32767.f,k.q[3]/32767.f}};}
@@ -145,13 +146,77 @@ struct Rig {
         for(unsigned f=0;f<triangles;f++){
             if(view==View::Own&&flags[f]&HEAD)continue;
             auto [i,j,k]=faces[f];b.mat=flags[f]&SKINNED?SKIN:STONE;
-            b.smoothTri(pos[i],pos[j],pos[k],n[i],n[j],n[k],{float(part[f]),0});
+            b.smoothTri(pos[i],pos[j],pos[k],n[i],n[j],n[k],{float(part[f]),0},{float(f+1),0});
         }
     }
     // Its colour, in every shot that has him. The wool is wet.
     static constexpr uint32_t WORN=0x4a00;                             // and the number of what he wears, plus the part, where a shader goes by numbers
     static V paint(int part){static constexpr V INK[]={{.20f,.20f,.20f},{.42f,.26f,.18f},{.030f,.020f,.014f},{.100f,.104f,.104f},{.048f,.044f,.044f},{.038f,.024f,.016f}};return INK[std::clamp(part,0,5)];}
     static V paint(const Mesh::Skin& k){return paint(int(k.uv[0].x));}
+    // The same close by. Where a ray met him on his resting body decides it, so his nails, the knit, the seams and the laces
+    // go with him in every shot. `px` is the size of a pixel there, in units; what is finer than that is left out.
+    struct Worn{V ink;float shine;};
+    struct Nail{V tip,along,up,side;};
+    vector<Nail> nails;vector<float> fold;                             // and how far a vertex lies in the bend of two joints
+    V at(unsigned i)const{const auto& p=vertices[i].p;return {p[0]*.001f,p[1]*.001f,p[2]*.001f};}
+    void details(){
+        vector<V> sum(joints);vector<float> all(joints);vector<uint8_t> own(count);fold.assign(count,0);
+        for(unsigned i=0;i<count;i++){
+            const auto& v=vertices[i];int a=0,b=1;if(v.w[1]>v.w[0])std::swap(a,b);for(int k=2;k<5;k++)if(v.w[k]>v.w[a]){b=a;a=k;}else if(v.w[k]>v.w[b])b=k;
+            own[i]=v.joint[a];sum[own[i]]+=at(i);all[own[i]]++;fold[i]=min(1.f,4.f*v.w[a]*v.w[b]/(65535.f*65535.f));
+        }
+        for(unsigned j=wrist+1;j<67;j++){                              // the last joints of the fingers, four in a chain, the thumb first
+            const unsigned k=(j-(j<41?21:47));if(j>40&&j<47)continue;if(k%4!=3)continue;
+            if(!all[j]||!all[j-1])continue;
+            const V mid=sum[j]/all[j],go=norm(mid-sum[j-1]/all[j-1]);const float s=mid.x>0?1.f:-1.f;V out=k==3?norm(V{s*.35f,.25f,.9f}):V{s,0,0};out=norm(out-go*dot(out,go));
+            float far=-9;for(unsigned i=0;i<count;i++)if(own[i]==j)far=max(far,dot(at(i)-mid,go));
+            nails.push_back({mid+go*far,go,out,cross(go,out)});
+        }
+    }
+    Worn dress(const Mesh::Skin& k,float u,float v,float px)const{return k.uv[1].x>0?dress(unsigned(k.uv[1].x)-1,u,v,px):Worn{paint(k),.10f};}
+    Worn dress(unsigned f,float u,float v,float px)const{
+        const int is=part[f];V c=paint(is);float shine=is==WOOL?.02f:.10f;const auto& t=faces[f];const V a=at(t[0]),b=at(t[1]),e=at(t[2]);
+        const V p=a*(1-u-v)+b*u+e*v;const float bend=fold[t[0]]*(1-u-v)+fold[t[1]]*u+fold[t[2]]*v;
+        const auto fine=[&](float size){return ss(.8f*size,.25f*size,px);};
+        if(is==FLESH){
+            c=c*(1+.34f*fbm3(p*1.9f,3)+.30f*fine(.05f)*fbm3(p*16,3));shine=.16f;
+            if(flags[f]&ARM){
+                c=mix(c,V{.50f,.21f,.155f},.42f*bend);
+                const float finger=fabsf(p.x)<3.35f?ss(-.75f,-.95f,p.y):ss(-1.42f,-1.52f,p.y);                    // not over the back of the hand
+                const float crease=ss(.30f,.95f,sinf(p.y*TAU/.052f+4.5f*fbm3(p*6,2)))*ss(.55f,1.f,bend)*finger*fine(.035f),lines=ss(.05f,.0f,fabsf(fbm3(p*5.5f,3)))*fine(.03f);
+                c=c*(1-.34f*crease)*(1-.13f*lines);
+                const V n=norm(cross(b-a,e-a));
+                for(const Nail& k:nails){
+                    const V w=p-k.tip;if(dot(w,w)>.05f)continue;const float s=-dot(w,k.along),x=dot(w,k.side);
+                    c=mix(c,V{.52f,.235f,.18f},.35f*ss(.16f,.02f,s));
+                    if(fabsf(dot(n,k.up))<.25f||dot(w+k.along*s,k.up)<-.06f)continue;
+                    const float r=sqrtf(sq(x/.060f)+sq(max(0.f,s-.055f)/.080f)),on=ss(1+px/.05f,1-px/.05f,r);
+                    c=c*(1-.38f*ss(.30f,.05f,fabsf(r-1.05f))*(s>0?1.f:0.f));c=mix(c,s<.020f?V{.60f,.52f,.43f}:s>.105f?V{.60f,.40f,.33f}:V{.55f,.32f,.25f},.85f*on);shine=mix(shine,.55f,on);
+                }
+            }
+        }else if(is==WOOL){                                            // knit in ribs, wet
+            float x,y;
+            if(flags[f]&ARM){const float s=p.x>0?1.f:-1.f;const V o={s*2.19f,3.37f,-.97f},go={s*.389f,-.886f,.248f},w=p-o,r=w-go*dot(w,go),e1=norm(cross(go,V{0,0,1})),e2=cross(go,e1);x=atan2f(dot(r,e1),dot(r,e2))*.46f;y=dot(w,go);}
+            else{x=atan2f(p.x,p.z+.55f)*1.65f;y=p.y;}
+            const float n=fbm3(p*2.4f,3),fu=fract(x/.062f+.25f*n)-.5f,st=fract(y/.050f+1.15f*fabsf(fu)+.2f*n)-.5f,loop=(1-4*fu*fu)*(1-2.4f*st*st);
+            c=c*(1+.40f*fbm3(p*.9f,3)+.25f*n)*mix(1.f,.42f+.95f*loop,fine(.06f))*(1+.26f*fine(.30f)*cosf(TAU*x/.248f));shine=.03f;
+        }else if(is==TROUSERS){
+            const float n=fbm3(V{p.x*2.4f,p.y*.55f,p.z*2.4f},3),twill=fract((p.y+.8f*(p.x+p.z))/.026f);
+            c=c*(1+.45f*n+.22f*fbm3(p*6,3))*(1+.22f*fine(.026f)*(twill<.5f?1.f:-1.f))*(1+.30f*ss(-3.9f,-4.5f,p.y)*ss(-5.1f,-4.5f,p.y)*ss(-.9f,-.2f,p.z));shine=.05f;
+        }else if(is==BOOTS){                                           // laced boots: `x` along the foot, `z` across it
+            const float dx=fabsf(p.x)-1.46f,dz=p.z+.78f,x=.226f*dx+.974f*dz,z=.974f*dx-.226f*dz,y=p.y,n=fbm3(p*1.6f,3),g=fbm3(p*9,3);
+            c=V{.058f,.034f,.020f}*(1+.55f*n+.40f*fine(.10f)*g);shine=.34f;
+            const float vamp=ss(.80f,.95f,x)*ss(1.50f,1.35f,x);c=c*(1-.45f*vamp*ss(.45f,1.f,sinf(x*TAU/.095f+4*fbm3(p*3,2)))*fine(.09f));                // where it bends as he walks
+            const float cap=fabsf(x-1.52f+.35f*z*z);c=c*(1-.6f*ss(.022f+px,.008f,cap));if(fabsf(cap-.045f)<.009f+.3f*px&&fract(z/.045f)<.6f)c=mix(c,V{.17f,.13f,.08f},.7f*fine(.06f));
+            if(x>.25f&&x<1.02f&&fabsf(z)<.26f){                        // the tongue, two rows of eyelets, and laces crossed over it
+                const float gap=ss(.17f,.15f,fabsf(z)),d1=fabsf(fract((x+.55f*z)/.16f)-.5f)*.16f,d2=fabsf(fract((x-.55f*z)/.16f)-.5f)*.16f,eye=len(P{(fract(x/.16f+.5f)-.5f)*.16f,fabsf(z)-.195f});
+                c=c*(1-.55f*gap);c=mix(c,V{.115f,.090f,.060f}*(1+.5f*g),gap*max(ss(.026f+.5f*px,.014f,d1),ss(.026f+.5f*px,.014f,d2)));c=mix(c,V{.26f,.18f,.08f},ss(.026f+.5f*px,.016f,eye)*fine(.09f));
+            }
+            if(y<-9.10f){c=y<-9.15f?V{.030f,.027f,.024f}*(1+.5f*g):mix(c,V{.16f,.12f,.07f},.6f*(fract(x/.05f)<.62f)*fine(.05f));if(y<-9.15f)shine=.06f;}   // the welt and the sole
+            c=c*(1-.30f*ss(-8.95f,-9.2f,y));
+        }
+        return {c,shine};
+    }
     V wristAt(Motion motion,float seconds)const{
         const auto t=transforms(motion,seconds)[wrist];return t.q.rotate(wristRest)+t.t;
     }

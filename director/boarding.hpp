@@ -27,8 +27,15 @@ struct Boarding {
         return rgb;
     }
     bool still = false;       // a private still shows the whole screen, the leader only itself
+    float bright = .4f;       // how much light a slide throws back into the cabin
     void slide(int k) {
         if (k == current) return;
+        load(k);
+        double all = 0;
+        for (unsigned char v : plate) all += powf(v / 255.f, 2.2f);
+        bright = plate.empty() ? 0.f : float(all / plate.size());
+    }
+    void load(int k) {
         current = k;
         plate.clear();
         if (!k) return;
@@ -92,7 +99,16 @@ struct Boarding {
                         at.hit = true; at.p = eye + d * far; at.n = n; at.mat = k.mat == BRASS ? Room::GOLD : k.mat == IRON ? Room::PIPE : Room::BRASS;
                         const V p = at.p;
                         float shine;
-                        const V paint = Room::skin(at.mat, p, shine), to = d * -1;
+                        V paint = Room::skin(at.mat, p, shine);
+                        const V to = d * -1;
+                        if (k.mat == BRONZE && k.id == 901) {                                  // the same plates as before the city
+                            const V q = (V{-o.x, o.y, -o.z} + V{-d.x, d.y, -d.z} * far) / SIZE;
+                            const float see = far * .0011f / SIZE;
+                            float bare;
+                            paint = Shell::colour(q, see, bare); shine = .25f + .5f * bare;
+                            const V look = Shell::out(q, see);
+                            n = V{-look.x, look.y, -look.z};
+                        }
                         V light = V{.10f, .16f, .16f} * (.6f + .4f * n.y);
                         for (const auto &l : lights) {
                             const V q = l.at - p; const float r = length(q); const V g = q / r;
@@ -232,6 +248,7 @@ struct Boarding {
                         hit.n = norm(k.n[0] * (1 - on.u - on.v) + k.n[1] * on.u + k.n[2] * on.v);
                         if (dot(hit.n, d) > 0) hit.n = norm(hit.n - d * (1.02f * dot(hit.n, d)));
                         hit.mat = Room::JACK + int(k.uv[0].x);
+                        hit.worn = Jack::rig().dress(k, on.u, on.v, on.t * 10 / 1100);
                     }
                     through = d.z < 0 && (!hit.hit || hit.p.z < -.35f);
                     if (hit.hit && hit.mat == Room::LAMP) c = V{5.f, 3.1f, .8f} * lamp;
@@ -328,9 +345,13 @@ struct Boarding {
         #pragma omp parallel for
         for (int j = 0; j < h; j++) for (int i = 0; i < w; i++) {
             const float x = (2 * (i + .5f) - w) / h, y = 1 - 2 * (j + .5f) / h + jog;
-            V c = Room::canvas(x, y);
+            V c = Room::canvas(x, y, 2.f / h);
             if (on > 0 && !plate.empty()) {
-                const float u = x + .012f * y, v = y - .008f * x;
+                // The projector is over his head, so the folds of the canvas shade the picture and bend it.
+                const Room::Cloth cloth = Room::cloth(x, y, 2.f / h);
+                const float fold = Room::drape(x, y) - .012f, falls = std::max(0.f, dot(cloth.n, norm(V{-.10f, .62f, 1}))) / .85f, weave = cloth.thread * (.62f + .45f * cloth.stain);
+                const V dyed = V{1, .955f, .86f} * (falls * weave);
+                const float u = x + .012f * y + .06f * fold, v = y - .008f * x + .20f * fold;
                 const float q = std::max(fabsf(u) - .975f, 0.f), s = std::max(fabsf(v) - .67f, 0.f), edge = hypotf(q, s) - .06f;
                 const float inside = ss(.030f, -.030f, edge);
                 const float fx = std::clamp(still ? 483 + 278 * u : (u / 1.04f + 1) * 480 - .5f, 0.f, 958.f),
@@ -346,8 +367,20 @@ struct Boarding {
                 // Out of focus at the edge, where the gate of the projector burns white.
                 light += V{.75f, .72f, .70f} * expf(-sq((edge + .018f) / .026f));
                 const float flash = 1.6f * expf(-14 * (t - change));
-                c = mix(c, light * (flicker + flash) + V{.012f, .009f, .006f}, inside * on);
-                c += V{.055f, .050f, .042f} * (on * (1 - inside) * expf(-std::max(edge, 0.f) * 9) * (1 + flash));
+                light = light * (1 - .22f * sq(hypotf(u, v * 1.2f) / 1.15f));                                                   // the lamp of it burns brightest in the middle
+                c = mix(c, light * dyed * (flicker + flash) + c * .4f, inside * on);
+                // What the picture throws back fills the cabin and comes to the canvas again, most of it close by.
+                c += V{.105f, .092f, .062f} * (on * (1 - inside) * weave * falls * bright * (flicker + flash) * (.55f * expf(-std::max(edge, 0.f) * 7) + .75f * expf(-std::max(edge, 0.f) * 1.3f)));
+                // Its beam over his head, and the dust in it.
+                const float down = std::clamp((1.30f - y) / .62f, 0.f, 1.f), wide = mix(.10f, 1.0f, down), cone = ss(wide + .10f, wide - .12f, fabsf(x)) * ss(-.75f, .75f, y);
+                float dust = .022f * (.35f + 1.1f * Room::fbm(x * 2.2f + t * .05f, y * 2.6f - t * .035f) * Room::fbm(x * 5 - t * .04f, y * 4 + t * .06f));
+                for (int k = 0; k < 2; k++) {
+                    const float cell = .17f + .10f * k, px = x + t * (.012f + .006f * k) + .02f * sinf(t * .4f + 5 * y), py = y + t * .009f * (k ? 1 : -1);
+                    const float ci = floorf(px / cell), cj = floorf(py / cell), a = Room::hash(ci + 31 * k, cj + 7);
+                    const float mx = (ci + .2f + .6f * Room::hash(ci, cj + 3)) * cell, my = (cj + .2f + .6f * Room::hash(cj, ci + 9)) * cell, r = hypotf(px - mx, py - my) / (.0022f + .0045f * a * a);
+                    if (a > .35f) dust += .20f * expf(-r * r) * (.5f + .5f * sinf(t * (.8f + a) + 20 * a));
+                }
+                c += V{1, .93f, .78f} * (dust * cone * on * (.45f + bright) * (flicker + .4f * flash));
             }
             put(rgb, size_t(j) * w + i, c, t);
         }

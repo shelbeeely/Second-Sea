@@ -86,6 +86,7 @@ A movie of 63 or 143 seconds, or one that opens on the lighthouse, is an old ren
 | What goes down round Jack at the beginning and what floats round him after, as bodies that strike him, the cabin section and one another | `src/debris.h`, on the solver that the tunnel uses too, `src/bodies.h`; `tests/debris.cpp` |
 | Bubbles: how fast air rises, everywhere in the film | `src/bubble.h` |
 | What he is made of, in every shot: hair, skin, wool, trousers, boots | `Jack::Rig::paint` in `src/jack.h` |
+| The skin of the bathysphere, for every camera: plates, rivets, verdigris | `src/hull.h` |
 | What his body does there, in the cabin (`board`) and in the tunnel, hands and boots on the stone, and his clothes as cloth on that body; packed with `python3 -m director.dress_jack` (three minutes) | `director/act_jack.py`, `director/dress_jack.py`; sampled by `src/jack.h` |
 | Ride: the one route of the craft (`film`), its keys at the lock and the station, squid | `shots/arrival.json`, under `production.ride` |
 | The passenger's cabin with Jack in it (`Room::jack`, `Room::eyes`), shaft, projector and landing; the shaft from behind the craft (`Boarding::follow`) | `director/cabin.hpp`, `boarding.hpp`, `ascent.hpp` |

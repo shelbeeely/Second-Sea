@@ -427,11 +427,19 @@ struct Production {
                 // The pale water above and the glow of the town behind it model the cast hull.
                 const auto &on = all.all[hit.inst];
                 const auto &skin = on.mesh->skin[hit.tri];
-                const V n = norm(on.grown(skin.n[0] * (1 - hit.u - hit.v) + skin.n[1] * hit.u + skin.n[2] * hit.v));
-                const V metal = skin.mat == BRASS ? V{1.5f, 1.05f, .55f} : skin.mat == IRON ? V{.35f, .37f, .38f} : V{.80f, .72f, .52f};
+                V n = norm(on.grown(skin.n[0] * (1 - hit.u - hit.v) + skin.n[1] * hit.u + skin.n[2] * hit.v));
+                V metal = skin.mat == BRASS ? V{1.5f, 1.05f, .55f} : skin.mat == IRON ? V{.35f, .37f, .38f} : V{.80f, .72f, .52f};
+                float bare = 1;
+                if (skin.mat == BRONZE && skin.id == 901) {                                       // its plates
+                    const V q = on.in(lens.eye + d * far);
+                    const float see = far * length(lens.ray((x + 1.5f) * plate.px, (y + .5f) * plate.px) - d);
+                    metal = Shell::colour(q, see, bare) * 4.2f;
+                    const V plates = on.out(Shell::out(q, see));
+                    if (dot(plates, d) < .15f) n = plates;
+                }
                 const float top = sq(clamp(.5f + .5f * n.y)), edge = sq(1 - fabsf(dot(n, d)));
                 const float shine = powf(clamp(dot(norm(V{.25f, 1, .1f} - d), n)), 40);
-                out += metal * (V{.10f, .20f, .19f} * top + V{.10f, .24f, .22f} * edge + V{.5f, .8f, .75f} * (.5f * shine));
+                out += metal * (V{.10f, .20f, .19f} * top + V{.10f, .24f, .22f} * edge + V{.5f, .8f, .75f} * (.5f * shine * (.25f + .75f * bare)));
             }
             out += plate.dive.light(lens.eye - Dive::CITY, d, far, ride.at("follow").at("lamp"));
         }
@@ -594,7 +602,7 @@ struct Production {
                             Builder b(m);
                             b.O = his.at; b.X = his.x; b.Y = his.y; b.Z = his.z;
                             Jack::rig().draw(b, Jack::Motion::Stand, his.t, part, his.look);
-                            for (auto &skin : m.skin) skin.id = Jack::Rig::WORN + int(skin.uv[0].x), skin.mat = IRON;
+                            for (auto &skin : m.skin) skin.id = Jack::Rig::WORN + unsigned(skin.uv[0].x) + (unsigned(skin.uv[1].x) << 16), skin.mat = IRON;
                             m.build();
                             s.all.push_back(::Instance::turned(m));
                         };

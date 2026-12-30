@@ -46,23 +46,33 @@ struct Landmarks : Letters {
     // round arches, long rails, and glass between them. Lamps stand along the deck, struts
     // go back to the walls, and weed hangs from underneath.
     static constexpr float DEEP=12.5f,HIGH=27;                        // half its width, and how high its ribs are
-    static void gallery(Builder& b,V a,V c,uint32_t seed,float k_){
+    // `inside` is for those that somebody walks through: glass all round, round ribs with their bolts, and a laid floor.
+    static constexpr uint32_t LAID=786;
+    static void gallery(Builder& b,V a,V c,uint32_t seed,float k_,bool inside=false){
         b.yaw(0);b.k=k_;b.O=a;c=(c-a)/k_;a={};const V go=c-a;const float l=sqrtf(dot(go,go));const V x=go/l,z=norm(cross(x,V{0,1,0}));const int n=max(4,int(l/17+.5f));
         auto at=[&](float u,float y,float side){return a+x*(u*l)+V{0,y,0}+z*side;};
         const V front=z.z>0?z:z*-1;const float s=dot(front,z);
         b.mat=CONCRETE;b.id=783;
-        for(float y:{0.f,-5.5f}){const float w=y?DEEP+1:DEEP+2.4f;const V p[]={at(0,y,-w),at(1,y,-w),at(1,y,w),at(0,y,w)};y?b.quad(p[0],p[1],p[2],p[3]):b.quad(p[3],p[2],p[1],p[0]);}
+        for(float y:{0.f,-5.5f}){const float w=y?DEEP+1:DEEP+2.4f;const V p[]={at(0,y,-w),at(1,y,-w),at(1,y,w),at(0,y,w)};y?b.quad(p[0],p[1],p[2],p[3]):b.quad(p[3],p[2],p[1],p[0]);
+            if(inside&&!y){const float v=DEEP*.97f,g=l;b.id=LAID;const V f[]={at(0,.12f,-v),at(1,.12f,-v),at(1,.12f,v),at(0,.12f,v)};b.tri(f[3],f[2],f[1],{0,v},{g,v},{g,-v});b.tri(f[3],f[1],f[0],{0,v},{g,-v},{0,-v});b.id=783;}}
         for(int e:{-1,1}){const float w=DEEP+2.4f,v=DEEP+1;b.quad(at(0,-5.5f,e*v),at(1,-5.5f,e*v),at(1,0,e*w),at(0,0,e*w));b.quad(at(1,-5.5f,e*v),at(0,-5.5f,e*v),at(0,0,e*w),at(1,0,e*w));}
-        auto rib=[&](float u,float grow){vector<V> p;p.push_back(at(u,0,-DEEP*grow));for(int i=0;i<=12;i++){const float q=PI*i/12;p.push_back(at(u,9+(HIGH-9)*grow*sinf(q),-DEEP*grow*cosf(q)));}p.push_back(at(u,0,DEEP*grow));return p;};
+        auto rib=[&](float u,float grow){vector<V> p;p.push_back(at(u,0,-DEEP*grow));const int m=inside?40:12;for(int i=0;i<=m;i++){const float q=PI*i/m;p.push_back(at(u,9+(HIGH-9)*grow*sinf(q),-DEEP*grow*cosf(q)));}p.push_back(at(u,0,DEEP*grow));return p;};
         for(int i=0;i<=n;i++){
-            b.mat=IRON;b.id=0;b.tube(rib(float(i)/n,1.03f),1.75f,1.75f,7);
+            b.mat=IRON;b.id=0;b.tube(rib(float(i)/n,1.03f),1.75f,1.75f,inside?16:7);
+            if(inside){                                                    // a flat flange with bolts, where the panes are let in
+                const auto r=rib(float(i)/n,.985f);
+                for(size_t k=1;k+1<r.size();k++)if(k%2)for(int e:{-1,1})b.ball(r[k]+x*(e*2.0f),.34f,7);
+                for(int e:{-1,1}){vector<V> s;for(const V& p:r)s.push_back(p+x*(e*2.0f));b.tube(s,.42f,.42f,6);}
+            }
             b.mat=GLOW;b.id=WARM;if(i<n)b.ball(at((i+.5f)/n,1.6f,s*(DEEP+1.5f)),1.35f,8);
         }
         b.mat=IRON;b.id=0;                                                 // rails along it
         for(float q:{0.f,.95f,PI-.95f,.10f,PI-.10f,PI/2})b.tube({at(0,q==0?1.5f:9+(HIGH-9)*sinf(q),-DEEP*cosf(q)*1.02f),at(1,q==0?1.5f:9+(HIGH-9)*sinf(q),-DEEP*cosf(q)*1.02f)},.85f,.85f,6);
         // The glass is only drawn on the far side, where the light inside falls on it.
         b.mat=TUBE;b.id=seed;for(int i=0;i<8;i++){const float p=PI/2+PI/2*i/8,q=PI/2+PI/2*(i+1)/8;auto pane=[&](float u,float r){return at(u,9+(HIGH-9)*sinf(r),s*DEEP*cosf(r)*.98f);};
-            for(int m=0;m<n;m++)b.quad(pane(float(m)/n,p),pane(float(m+1)/n,p),pane(float(m+1)/n,q),pane(float(m)/n,q));}
+            for(int m=0;m<n;m++)b.quad(pane(float(m)/n,p),pane(float(m+1)/n,p),pane(float(m+1)/n,q),pane(float(m)/n,q));
+            if(inside)for(int m=0;m<n;m++){auto near_=[&](float u,float r){V v=pane(u,r);return v-z*(2*dot(v-at(u,0,0),z));};b.quad(near_(float(m)/n,q),near_(float(m+1)/n,q),near_(float(m+1)/n,p),near_(float(m)/n,p));}}
+        if(inside)for(int k=0;k<n;k++)b.quad(at(float(k+1)/n,0,s*DEEP*.98f),at(float(k)/n,0,s*DEEP*.98f),at(float(k)/n,9,s*DEEP*.98f),at(float(k+1)/n,9,s*DEEP*.98f));
         for(int k=0;k<n;k++)b.quad(at(float(k)/n,0,-s*DEEP*.98f),at(float(k+1)/n,0,-s*DEEP*.98f),at(float(k+1)/n,9,-s*DEEP*.98f),at(float(k)/n,9,-s*DEEP*.98f));
         b.mat=IRON;b.id=0;for(int e:{-1,1})for(float u:{0.f,1.f}){const float q=u>0?.70f:.30f;b.tube({at(u,-46,e*7.f),at(q,-5,e*7.f)},1.9f,1.5f,6);}
         for(int i=0;i<5;i++)strand(b,at(.12f+.19f*i,-5,(i%2?1:-1)*8.f),22+30*rnd(hash32(seed+i)),hash32(seed*7+i),.9f);

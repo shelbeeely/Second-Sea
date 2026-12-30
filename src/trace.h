@@ -38,6 +38,7 @@ struct Mesh {
     struct Node {V lo;int first;V hi;int count;};
     vector<Face> face;
     vector<Skin> skin;
+    bool clear=false;                                     // glass: light goes through it
     vector<Node> node;
 
     void tri(V a,V b,V c,V na,V nb,V nc,Mat mat,uint32_t id=0,P ua={},P ub={},P uc={}){
@@ -312,6 +313,7 @@ struct Scene {
     }
     bool blocked(V o,V d,float far)const{
         for(auto& i:all){
+            if(i.mesh->clear)continue;
             V p=i.in(o);if(i.mesh->beyond(p,far))continue;
             Hit h;h.t=far;if(i.mesh->cast<true>(p,i.dir(d),h))return true;
         }

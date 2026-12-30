@@ -183,8 +183,9 @@ struct Flight : Landmarks {
     static Instance placed(const Mesh& m,const Pose& p){Instance i;i.mesh=&m;i.x=p.x;i.y=p.y;i.z=cross(p.x,p.y);i.at=p.at;return i;}
 
     // ---- what stands there ----------------------------------------------
-    static void bay(Builder& b,float z0,float z1,uint32_t seed){gallery(b,{FROM.x,FROM.y,z0},{TO.x,TO.y,z1},seed,WIDE);b.k=1;b.O={};b.yaw(0);}
-    static void out(Mesh& m){for(auto& s:m.skin)if(s.mat==GLOW||s.mat==TUBE){s.mat=IRON;s.id=0;}}
+    static void bay(Builder& b,float z0,float z1,uint32_t seed){gallery(b,{FROM.x,FROM.y,z0},{TO.x,TO.y,z1},seed,WIDE,seed!=4759);b.k=1;b.O={};b.yaw(0);}
+    static constexpr uint32_t UNLIT=4758;                              // glass with no lamp behind it any more
+    static void out(Mesh& m){for(auto& s:m.skin)if(s.mat==GLOW){s.mat=IRON;s.id=0;}else if(s.mat==TUBE)s.id=UNLIT;}
     static void house(Builder& b){
         stand(b,{TO.x,TO.z+22},0);solid(b,rect(-23,23,-20,20),-20,74,860);solid(b,rect(-17,17,-14,14),74,80,860);
         b.mat=GLOW;b.id=WARM;for(int k:{-1,0,1})b.box(k*11.f-2,k*11.f+2,34,62,19.6f,20.6f,.2f);
@@ -204,7 +205,11 @@ struct Flight : Landmarks {
         for(int i=0;i<16;i++){const float a=TAU*rnd(hash32(i*3+5)),r=60+44*rnd(hash32(i*3+6));strand(b,g+V{r*cosf(a),4,.5f*r*sinf(a)},-(24+34*rnd(hash32(i+40))),hash32(i*9+4),1.f);}
     }
 
-    Mesh fallen,ends,north_,south_,southDark,middle,stone,walk;
+    Mesh fallen,ends,north_,south_,southDark,middle,stone,walk,panes[4];             // the panes of the four before `middle` and of `walk`
+    static void glaze(Mesh& m,Mesh& glass){
+        Mesh rest;for(size_t i=0;i<m.face.size();i++){Mesh& to=m.skin[i].mat==TUBE?glass:rest;to.face.push_back(m.face[i]);to.skin.push_back(m.skin[i]);}
+        m.face=rest.face;m.skin=rest.skin;glass.clear=true;glass.build();
+    }
     Flight(){
         {Builder b(fallen);tail(b,FALLING);}
         {Builder b(ends);house(b);}
@@ -214,12 +219,23 @@ struct Flight : Landmarks {
         out(southDark);
         {Builder b(middle);bay(b,BAY0,BAY1,4759);}
         {Builder b(stone);rocks(b);}
+        glaze(north_,panes[0]);glaze(south_,panes[1]);glaze(southDark,panes[2]);
         for(Mesh* m:{&fallen,&ends,&north_,&south_,&southDark,&middle,&stone})m->build();
         // Where Jack sees it come to rest: the way on from the house, and the next tunnel, from which one looks out over the
-        // rocks. Nothing blinds the glass.
-        Mesh all;{Builder b(all);gallery(b,{44,26,-470},{196,46,-522},4761,WIDE);gallery(b,{196,46,-522},{336,46,-522},4763,WIDE);}
-        for(size_t i=0;i<all.face.size();i++)if(all.skin[i].mat!=TUBE){walk.face.push_back(all.face[i]);walk.skin.push_back(all.skin[i]);}
-        walk.build();
+        // rocks.
+        constexpr V A={44,26,-470},CORNER={196,46,-522},C={336,46,-522};
+        {Builder b(walk);gallery(b,A,CORNER,4761,WIDE,true);gallery(b,CORNER,C,4763,WIDE,true);}
+        // At the corner the one opens into the other: no pane, bolt or flange of the first stands in the way of the second.
+        const auto within=[](V p,V a,V c){V go=c-a;go.y=0;const float l=sqrtf(dot(go,go));go=go/l;const V d=p-a;const float u=dot(d,go),v=dot(d,V{-go.z,0,go.x});return u>0&&u<l&&abs(v)<DEEP*WIDE*.95f;};
+        Mesh open;
+        for(size_t i=0;i<walk.face.size();i++){
+            const auto& f=walk.face[i];const V p[]={f.a,f.a+f.e,f.a+f.f,f.a+(f.e+f.f)*.34f};bool in=false;const Mat m=walk.skin[i].mat;
+            if(m==TUBE||m==IRON)for(V q:p)in|=len(P{q.x-CORNER.x,q.z-CORNER.z})<60&&within(q,A,CORNER)&&within(q,CORNER,C);
+            if(m==TUBE){const bool first=walk.skin[i].id==4761;for(V q:p)in|=first?within(q,CORNER,C):within(q,A,CORNER);}
+            if(!in){open.face.push_back(f);open.skin.push_back(walk.skin[i]);}
+        }
+        walk.face=open.face;walk.skin=open.skin;
+        glaze(walk,panes[3]);walk.build();
     }
     // Everything of it that the city shows at a time. What becomes of the bay is worked out in breach.h.
     void put(vector<Instance>& all,Mesh& pieces,float t,float strikes,bool passed,float touches)const;

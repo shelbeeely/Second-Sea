@@ -149,21 +149,25 @@ void Plate::spray(){
         puff(p,V{9+8*rnd(q+4),1.2f*(1-2*k),2},.7f+2.2f*k,.34f*blow*sinf(PI*k));
     }
     const float side=World::TERRACE+4;
-    for(int i=0;i<1500;i++){
-        const float life=1.1f+.5f*rnd(hash32(i*11+3)),wave=c.now/2.9f+.25f*(i%4)+.06f*rnd(hash32(i*11+4));const uint32_t q=hash32(uint32_t(int(floorf(wave)))*104729u+i*17u);
+    // A swell that strikes throws up plumes: jets of drops, most of them small, and a mist that hangs where they were.
+    constexpr int DROPS=70;
+    for(int j=0;j<96*DROPS;j++){
+        const int i=j/DROPS;const float life=1.1f+.5f*rnd(hash32(i*11+3)),wave=c.now/2.9f+.25f*(i%4)+.06f*rnd(hash32(i*11+4))-.05f*rnd(hash32(j*5+2));const uint32_t q=hash32(uint32_t(int(floorf(wave)))*104729u+i*17u),own=hash32(q+j*977u);
         const float k=fract(wave)*2.9f/life;if(k>1)continue;
         const float along=(rnd(q)*2-1)*side,on=ss(.15f,.9f,.5f+.5f*sinf(along*.04f+int(floorf(wave))*2.1f+i%4));const int e=i%4;
         float hit=on*(e==0?mix(.30f,1.f,ss(World::STAIR,World::STAIR+20,abs(along))):1.f);            // up the steps it runs, and does not leap
         V wall=e==0?V{along,0,side}:e==1?V{along,0,-side}:e==2?V{side,0,along}:V{-side,0,along},out=e==0?V{0,0,1}:e==1?V{0,0,-1}:e==2?V{1,0,0}:V{-1,0,0};
         if(World::imported()){
-            const float angle=2*PI*rnd(q);
+            const float angle=2*PI*rnd(q)+.17f*(rnd(own)+rnd(own+1)-1);
             out={cosf(angle),0,sinf(angle)};
             wall=out*world().shore({out.x,out.z});
             const float across=(wall.x+fabsf(wall.z-World::MIDST))*.70710678f;
             hit=on*mix(.3f,1.f,ss(10,19,fabsf(across-66)));
         }
-        const float v=(42+78*rnd(q+1))*hit*(.55f+.45f*blow),time=k*life,h=v*time-62*time*time;
-        puff(wall+out*(3+16*time*rnd(q+2))+V{26*time*time,SEA+4+h,0},V{2,(v-124*time)*.045f,0},.7f+2.f*k,.42f*hit*(1-k)*min(1.f,k*9));
+        const float v=(42+78*rnd(q+1))*(.35f+.65f*sqrtf(rnd(own+2)))*hit*(.55f+.45f*blow),time=k*life,h=v*time-62*time*time;const bool mist=j%14==0;
+        const V to=wall+out*(3+(6+26*rnd(own+3))*time*(.4f+.6f*rnd(q+2)))+V{26*time*time,SEA+4+h,(rnd(own+4)-.5f)*14*time};
+        if(mist)puff(to+V{14*time,4*time,0},V{3,0,0},4+11*k,.055f*hit*(1-k)*min(1.f,k*5));
+        else puff(to,V{1.1f,(v-124*time)*.022f,0},.12f+.62f*sq(rnd(own+5))+.30f*k,.46f*hit*(1-k)*min(1.f,k*9));
     }
 }
 

@@ -134,10 +134,10 @@ inline const Breach& breach(float sinks,float gap){static const Breach s(sinks,g
 // Everything of it that the city shows `t` seconds after the tail went under. `touches` counts from when it reaches the
 // rocks, once Jack has gone by. Every camera is shown the same.
 inline void Flight::put(vector<Instance>& all,Mesh& pieces,float t,float strikes,bool passed,float touches)const{
-    for(const Mesh* m:{&stone,&ends,&north_,&walk})all.push_back(Instance::turned(*m));
+    for(const Mesh* m:{&stone,&ends,&north_,&walk,&panes[0],&panes[3]})all.push_back(Instance::turned(*m));
     const float after=t-strikes;
     const bool lamps=after<.35f||(after>.75f&&after<1.5f);                                    // the flooded end fails once, then for good: Jack stands in it, so no strobe
-    all.push_back(Instance::turned(lamps?south_:southDark));
+    all.push_back(Instance::turned(lamps?south_:southDark));all.push_back(Instance::turned(panes[lamps?1:2]));
     if(after<Breach::BEGINS)all.push_back(Instance::turned(middle));
     else{pieces={};                                                                           // to the millisecond, so that no frame has a collapse of its own
         breach(strikes,roundf((after-touches)*1e3f)/1e3f).draw(pieces,passed?after+GLIDE:after);all.push_back(Instance::turned(pieces));}

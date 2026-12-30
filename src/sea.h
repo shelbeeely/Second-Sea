@@ -93,6 +93,19 @@ void Plate::water(){
             F8 chop=Noise::n8(F8{q.x,q.x*2.3f+c.now*3,q.y+31,q.y*2.3f+9},F8{q.y,q.y*2.3f,q.x,q.x*2.3f-c.now*3});
             W.x+=fine*(.050f*chop[0]+.040f*chop[1]);W.z+=fine*(.050f*chop[2]+.040f*chop[3]);
         }
+        // Right before the eyes: ripples a hand wide and less, and a ring for every drop of the rain.
+        const float close=ss(.16f,.02f,side)*(1-.8f*slick);
+        if(close>0){
+            const P q=rot(at,1.9f)*1.25f+P{c.now*3.4f,-c.now*2.2f},r=rot(at,.35f)*3.4f+P{-c.now*4.6f,c.now*3.1f};
+            const F8 chop=Noise::n8(F8{q.x,q.y+17,r.x,r.y+29,q.x*.5f,q.y*.5f+7},F8{q.y,q.x,r.y,r.x,q.y*.5f,q.x*.5f});
+            W.x+=close*(.085f*chop[0]+.055f*chop[2]+.07f*chop[4]);W.z+=close*(.085f*chop[1]+.055f*chop[3]+.07f*chop[5]);
+            if(c.rain>0)for(int k=0;k<3;k++){
+                const float cell=4.2f;const P u=(at+P{k*1.7f,k*2.9f})/cell;const uint32_t id=hash32(uint32_t(int(floorf(u.x)))*73856093u^uint32_t(int(floorf(u.y)))*19349663u^k*83492791u);
+                const float life=.75f,beat=c.now/life+rnd(id);const uint32_t drop=hash32(id+uint32_t(int(floorf(beat)))*7919u);const float age=fract(beat);
+                const P to={(fract(u.x)-.3f-.4f*rnd(drop))*cell,(fract(u.y)-.3f-.4f*rnd(drop+1))*cell};const float d=len(to)+1e-3f,front=age*1.25f,ring=.42f*c.rain*close*sq(1-age)*expf(-sq((d-front)/.13f))*sinf((d-front)*19);
+                W.x+=ring*to.x/d;W.z+=ring*to.y/d;
+            }
+        }
         float foam=0;
         const bool near=depth<9000;               // farther out, foam fades to nothing
         const float rise=ocean.swell(at),crisp=W.h-.62f*rise;            // the foam is on the small waves, and more of it on the backs of the great ones
@@ -196,13 +209,16 @@ void Plate::water(){
             // The air stays in the water where the foam has long gone, in clouds that drift off with the swell.
             const float cloud=field.f(at.x*.55f+c.now*2.2f,at.y*.55f-c.now*1.3f),drift=.62f+.55f*cloud+.25f*swirl[0];
             const float surf=ss(150,4,wall+34*cloud),cap=gale*ss(4.5f-2*gale,13,crisp+2.4f*cloud);
-            const float beaten=max(0.f,drift)*(14*surf*surf+3.2f*cap)+4*clamp(foam);
+            // In streaks: between them the water is as dark as the night.
+            const float streak=ss(-.25f,.55f,field.f(at.x*.13f+c.now*.5f,at.y*.13f)+.55f*field.f(at.x*.9f-c.now*1.1f,at.y*.31f+c.now*.6f)+.3f*swirl[0]);
+            const float beaten=max(0.f,drift)*(mix(1.2f,7.f,streak)*surf*surf+2.6f*cap*streak)+3*clamp(foam);
             const float lamp2=c.power*230000/(d0+130000);
-            out+=(froth+V{1,.54f,.19f}*(.16f*lamp2*(.35f+.65f*facing)))*Scatter::milk(beaten)*((1-fresnel)*.85f);
+            out+=(froth+V{1,.54f,.19f}*(.16f*lamp2*(.35f+.65f*facing)))*Scatter::milk(beaten)*((1-fresnel)*.85f*(1-.55f*close)*clamp(1+close*4.5f*(W.x*.6f+W.z*.4f),.25f,2.2f));       // near by the ripples shade it
         }
         V white2=froth;
         // Bubbles thin the foam into lace, and its lumps shade one another.
         float web=speck[2]+.7f*speck[3]+.45f*speck[4]*ss(1.4f,.2f,side);
+        if(close>0)web+=close*(.55f*field.n(at.x*4.1f+c.now,at.y*4.1f)+.40f*field.n(at.x*11.f,at.y*11.f-c.now));                 // bubbles
         float cover=clamp(foam)*ss(.55f-1.15f*clamp(foam),1.05f-1.15f*clamp(foam),web+.42f);
         white2*=.70f+.38f*web+1.1f*(W.x*.5f+W.z*.35f);white2+=fires*(.30f*(.7f+.4f*web));
         out=mix(out,V{max(0.f,white2.x),max(0.f,white2.y),max(0.f,white2.z)},cover*.90f*ss(9000,900,depth));

@@ -3,6 +3,7 @@
 #include "scatter.h"
 #include "model.h"
 #include "jack.h"
+#include "hull.h"
 #include "cut.h"
 #include "entrance.h"
 #include "placard.h"
@@ -44,6 +45,18 @@ struct Shader {
             const float l2=dot(to,to),far=sqrtf(l2),c=dot(n,to)/far;if(c<=0||far<3)continue;
             const float light=90/(l2+32)*c;if(light<.004f||scene.blocked(p,to/far,far-3.4f))continue;
             sum+=V{1,.60f,.25f}*light;
+        }
+        return sum;
+    }
+    // The same four lamps as what is wet or polished gives them back: `mirror` from p, and how much that is spread.
+    V lamps(V p,V mirror,float spread)const{
+        if(!World::imported()||fabsf(p.x-64)>110||fabsf(p.z)>110||p.y>-190||p.y<-372)return {};
+        V sum;
+        for(const V& at:World::LANDING){
+            const V to=at-p;const float flat_=max(1e-4f,sq(mirror.x)+sq(mirror.z)),t=(to.x*mirror.x+to.z*mirror.z)/flat_;if(t<=0)continue;
+            const float wide=1.5f+spread*t,off=sqrtf(sq(to.x-mirror.x*t)+sq(to.z-mirror.z*t)),over=max(0.f,fabsf(to.y-mirror.y*t)-3.4f),glow=expf(-(sq(off)+sq(over))/sq(wide))*1.5f/wide;
+            if(glow<.004f||scene.blocked(p,mirror,max(.1f,t-3.4f)))continue;
+            sum+=V{1,.62f,.27f}*(3.2f*glow);
         }
         return sum;
     }
@@ -149,6 +162,7 @@ struct Shader {
             V p=o+d*h.t,q=I.in(p);
             P uv=s.uv[0]*w0+s.uv[1]*h.u+s.uv[2]*h.v;
             Mat m=s.mat;
+            if(m==IRON&&(s.id&0xffff)-Jack::Rig::WORN<=Jack::Rig::BOOTS)uv={h.u,h.v};              // he: which triangle is in the number
             if(m==ARCADE_GLASS&&pass<2){
                 const float grazing=1-clamp(abs(dot(flat,d)));
                 const float weight=mix(.0035f,1.f,powf(grazing,5));
@@ -160,6 +174,24 @@ struct Shader {
                 if(galleryReach) *galleryReach=found ? past+h.t : 3600.f;
                 if(!found)return glare+tint*env(d);
                 continue;
+            }
+            // The glass of the tunnels. From afar the light on it is all one sees of it; near by one looks through, past the
+            // bloom of the lamps on it, algae that have grown in from the frames, and what the pane gives back.
+            if(m==TUBE&&pass<2){
+                const float far=past+h.t,film=ss(130,420,far);
+                if(film<1){
+                    if(dot(n,d)>0)n=n*-1;
+                    const float c1=min(1.f,abs(dot(n,d))),fr=.04f+.96f*powf(1-c1,5),grow=fbm3(q*.21f,4),fine=fbm3(q*1.7f,3);
+                    const float edge=min(min(uv.x,1-uv.x)*2.2f,min(uv.y,1-uv.y)),weed=.80f*ss(.16f,-.02f,edge+.22f*grow+.06f*fine),dull=clamp(.07f+.16f*ss(.0f,.45f,grow+.4f*fine));
+                    const float cover=max(film,1-(1-weed)*(1-dull));
+                    const V glow=surface(p,q,d,n,flat,uv,m,s.id,I,far,depth);
+                    glare+=tint*(glow*mix(.10f,1.f,film)*cover*(1-.8f*weed*(1-film))+V{.010f,.026f,.014f}*(g.city*weed*(1-film)*(.7f+.6f*fine)));
+                    if(g.reflections&&film<.5f)glare+=tint*reflected(p+n*.03f,d-n*(2*dot(d,n)),n,300,depth)*(fr*(1-film)*(1-weed));
+                    else glare+=tint*env(d-n*(2*dot(d,n)))*(fr*(1-film)*(1-weed)*.5f);
+                    tint*=(1-cover)*(1-fr);past+=h.t;o=p+d*.02f;h=Hit{};
+                    if(!scene.nearest(o,d,h))return glare+tint*env(d);
+                    continue;
+                }
             }
             if(m==PANE&&pass<2){
                 n=I.out(norm(q));if(dot(n,flat)<0)n=n*-1;      // a true ball: no facets in its highlight
@@ -219,6 +251,33 @@ struct Shader {
         V hue=mix(V{.018f,.66f,.33f},V{.62f,.62f,.26f},powf(heart(p),5));
         return hue*(g.city*(.12f+.55f*heart(p))*pools*expf(-max(0.f,p.y)/27))+upper;
     }
+    static constexpr float TORN=-60;                               // Flight::BREAK, where the cabin of the plane tore off
+    // The walls and roofs of the city close to the lens: blocks and slabs, run-off, silt and moss. From afar it changes nothing.
+    void aged(V q,V flat,uint32_t id,float dist,float near_,V& base,V& emit,V& n)const{
+        if(near_<=0)return;
+        const bool wall=abs(flat.y)<.5f;const float a=abs(flat.x)>abs(flat.z)?q.z:q.x,up=clamp(flat.y),px=dist/2200,row=floorf(q.y/5.4f),along=a/12.5f+.5f*(int(row)&1),fx=fract(along),fy=fract(q.y/5.4f);
+        const Four wear=fbm3(q*.9f,q*V{.05f,.022f,.05f}+V{3,1,7},V{q.x*.42f,q.y*.017f,q.z*.42f},V{q.x*.31f+9,q.y*.013f,q.z*.31f});const float grain=wear.at[0],run=wear.at[2];
+        const float edge=wall?min(min(fy,1-fy)*5.4f,min(fx,1-fx)*12.5f):min(abs(fract(q.x/14)-.5f),abs(fract(q.z/14)-.5f))*14,gap=ss((wall?.22f:.16f)+px,.05f,edge)*ss(2.2f,.4f,px);
+        const float own=wall?.84f+.32f*rnd(hash32(uint32_t(int(row))*977u+uint32_t(int(floorf(along)))*131u+id*7u)):1.f,moss=near_*ss(.02f,.40f,wear.at[3]+.45f*grain+.30f*up);
+        const float f=mix(1.f,1.28f*(1-.60f*gap)*(1-(wall?.55f:.25f)*ss(-.06f,.38f,run))*(1+.75f*grain)*own,near_);
+        base*=f;emit*=f;emit=mix(emit,emit*V{.55f,.95f,.45f},.65f*moss);base=mix(base,V{.040f,.070f,.030f}*(1+grain),.6f*moss);n=bump(n,q,1.7f,.10f*near_);
+    }
+    // Ferns and young palms against a window, seen as shadows on the glass: 1 where a frond is, softer the farther behind it
+    // stands. Rows of plants, each with fronds that rise from one foot and hang over.
+    static float fronds(P c,float wide,float tall,float soft,uint32_t seed){
+        float shade=0;const float cell=floorf(c.x/wide);
+        for(int k=-1;k<=1;k++){
+            const uint32_t h=hash32(seed+uint32_t(int(cell)+k)*2654435761u);const P foot={(cell+k+.25f+.5f*rnd(h))*wide,24+tall*.55f*rnd(h+1)*(h&1)};
+            const float l=tall*(.6f+.6f*rnd(h+2));
+            for(int i=0;i<7;i++){
+                const float a=(i-3+.7f*(rnd(hash32(h+i))-.5f))*.36f,sag=l*(.10f+.10f*abs(i-3));
+                const P w=c-foot,go={sinf(a),cosf(a)},side={cosf(a),-sinf(a)};const float s=(w.x*go.x+w.y*go.y)/l;if(s<0||s>1)continue;
+                const float off=w.x*side.x+w.y*side.y-(a>0?1:-1)*sag*s*s,leaflet=.35f+.65f*abs(fract(s*l*.42f+abs(off)*.30f)-.5f)*2,half=l*.17f*powf(sinf(PI*min(1.f,.08f+s*.95f)),.8f)*leaflet;
+                shade=max(shade,ss(half+soft,half-soft,abs(off)));
+            }
+        }
+        return shade;
+    }
     V surface(V p,V q,V d,V n,V flat,P uv,Mat m,uint32_t id,const Instance& I,float dist,int depth){
         const bool stepped=(m==DECO_WALL||m==FACADE_GLASS)&&g.floorPitch>0;
         if(m==DECO_WALL)m=CITY;
@@ -226,6 +285,20 @@ struct Shader {
         float up=clamp(flat.y);
         switch(m){
         case STONE:case CONCRETE:{
+            if(id==786){                                               // the floor of a tunnel: small tiles, a way of green down the middle between two lines of brass, and always wet
+                const float side=abs(uv.y),along=uv.x,px=dist/2200/1.6f,wear=fbm3(q*.23f,4),fine=fbm3(q*2.1f,3);
+                const bool way=side<5.2f;const float t=way?1.30f:.92f,a=along/t+(way?.5f*(int(floorf(uv.y/t))&1):0),c=uv.y/t;
+                const uint32_t k=hash32(uint32_t(int(floorf(a))*7919+int(floorf(c))*104729));
+                const float gap=min(.5f-abs(fract(a)-.5f),.5f-abs(fract(c)-.5f))*t,line=ss(.045f+px,.015f,gap)*ss(.35f,.08f,px);
+                base=way?V{.030f,.085f,.066f}:((int(floorf(a))+int(floorf(c)))&1)?V{.30f,.28f,.215f}:V{.040f,.046f,.044f};
+                if(way&&abs(side-2.2f)<.24f)base=V{.30f,.28f,.215f};
+                base=base*(.78f+.40f*rnd(k)+.30f*fine);
+                const float worn=ss(.05f,.5f,wear);base=mix(base,V{.060f,.064f,.046f},.55f*worn+.25f*ss(9,12,side));
+                base=base*(1-.65f*line);gloss=mix(.55f,.32f,worn);power=mix(120.f,30.f,worn);
+                n=norm(n+V{field.n(q.x*.9f,q.z*.9f)-.5f,0,field.n(q.x*.9f+9,q.z*.9f)-.5f}*.035f);
+                if(abs(side-5.45f)<.25f){base=V{.52f,.36f,.15f}*(.8f+.4f*fine);metal=.85f;gloss=.5f;power=60;}
+                break;
+            }
             bool wall=abs(flat.y)<.5f;
             float a=abs(flat.x)>abs(flat.z)?q.z:q.x,y=q.y;
             float course=5.4f,row=floorf(y/course),shift=.5f*(int(row)&1);
@@ -244,7 +317,11 @@ struct Shader {
             // Porch and terrace are dressed stone; the ribs and ledges that draw the tower are paler still, in long blocks.
             if(m==STONE&&id>=240&&id<=248)base*=id==248?1.5f:2.3f;
             if(m==STONE&&id>=240&&id<248)joint*=.4f;
-            if(m==STONE&&(id==790||id==791))base=mix(V{.13f,.27f,.32f},V{.74f,.79f,.82f},id==790?ss(1.f,4.6f,q.y+1.5f*broad):clamp(ss(-.1f,.5f,up+.8f*broad)+.45f*ss(-.2f,.3f,run)))*(.92f+.25f*grain);      // sea ice: blue at the broken edge, snow on top
+            if(m==STONE&&(id==790||id==791)){                          // ice: blue at the broken edge, snow on top
+                const float snow=id==790?ss(1.f,4.6f,q.y+1.5f*broad):ss(.12f,.62f,n.y+.35f*broad+.25f*grain),deep_=.5f+.5f*fbm3(q*.035f,3);
+                base=id==790?mix(V{.13f,.27f,.32f},V{.74f,.79f,.82f},snow)*(.92f+.25f*grain):mix(mix(V{.24f,.47f,.55f},V{.58f,.70f,.75f},ss(.25f,.75f,deep_+.35f*run)),V{.86f,.90f,.93f},snow)*(.92f+.16f*grain);
+                if(id==791){base=mix(base,V{.05f,.13f,.15f},.7f*ss(14,2,q.y+5*broad));gloss=.30f*(1-snow);power=40;n=bump(n,q,.55f,.22f*(1-.6f*snow));}
+            }
             else base*=1-.55f*joint;
             if(m==STONE&&!g.under&&q.y<SEA+30&&wall){
                 // White water runs up the wall and drains back between swells.
@@ -254,7 +331,14 @@ struct Shader {
             }
             n=bump(n,q,.85f,.10f);
             gloss=(.035f+.11f*ss(.05f,.4f,run))*g.wet;power=26;
-            if(m==CONCRETE){base=V{.05f,.062f,.06f}*(1+.5f*broad);gloss=.02f;emit=flood(p,flat);}
+            if(m==STONE&&!g.under&&id!=790&&id!=791&&dist<300){     // close by one sees its grain, and the water that stands on it
+                const float near_=ss(300,70,dist),fine=fbm3(q*3.7f,4),pit=ss(.20f,.42f,fbm3(q*5.1f+V{7,3,1},3)),pool=ss(-.02f,.22f,fbm3(V{q.x*.20f,q.y*.05f,q.z*.20f},3)+.25f*fine)*ss(.75f,.97f,up);
+                base*=mix(1.f,(1+.70f*fine)*(1-.30f*pit),near_);base*=1-.45f*pool*near_;
+                n=norm(mix(bump(n,q,3.1f,.13f*near_),n,pool));gloss=mix(gloss,mix(.13f,.30f,pool),near_);power=mix(26.f,mix(40.f,420.f,pool),near_);
+            }
+            if(m==CONCRETE){base=V{.05f,.062f,.06f}*(1+.5f*broad);gloss=.02f;emit=flood(p,flat);
+                if(id!=781)aged(q,flat,id,dist,ss(620,110,dist),base,emit,n);
+            }
             if(m==CONCRETE&&id==781){base=V{.040f,.078f,.026f}*(1+.7f*broad);emit=V{.026f,.085f,.020f}*(g.city*.42f*(.35f+.65f*abs(n.z))*(.55f+.45f*broad*2));}   // weed, olive where the light of the streets comes through it
             break;}
         case BRONZE:case DOOR:{
@@ -274,6 +358,11 @@ struct Shader {
             }
             if(id>110&&id<118)base=mix(base,V{.17f,.34f,.31f}*(1+.5f*fine),.72f);   // the pale panels of the base
             power=mix(38.f,9.f,green);gloss=.4f;
+            if(id==901){
+                const float see=dist/2200;float bare;const V look=I.out(Shell::out(q,see));if(dot(look,d)<.15f)n=look;
+                base=Shell::colour(q,see,bare)*.80f;metal=.15f+.75f*bare;power=mix(14.f,44.f,bare);gloss=.35f;
+                break;
+            }
             n=bump(n,q,.55f,.09f);
             if(m==DOOR){base=mix(base,V{.055f,.075f,.080f},.6f);metal*=.7f;}
             break;}
@@ -281,12 +370,21 @@ struct Shader {
             base=V{.46f,.27f,.10f}*(.86f+.35f*fbm3(q*1.7f,3));metal=.92f;power=60;gloss=.5f;
             // The entrance, in the light of its own lamps: chromium, and copper kept clean of green.
             if(id==796){base=V{.72f,.75f,.77f};metal=1;power=160;gloss=1;emit=V{.185f,.170f,.140f}*(.10f+.90f*powf(clamp(.20f+.62f*n.z+.50f*n.y),2.4f));}
-            if(id==798){base=V{.60f,.40f,.13f}*(.8f+.4f*fbm3(q*.9f,3));metal=.8f;power=46;gloss=.8f;emit=V{.30f,.175f,.050f}*(.12f+.88f*powf(clamp(.10f+.75f*n.z+.35f*n.y),2.f));}   // gilt, with the big lamps on it
+            if(id==798){                                           // gilt bronze: rubbed bright where it stands out, brown behind, green where the salt runs down
+                const float fine=fbm3(q*4.2f,4),run=fbm3(V{q.x*1.1f,q.y*.07f,q.z*1.1f},4),old=fbm3(q*.5f,3);
+                base=mix(V{.60f,.40f,.13f}*(.8f+.4f*fbm3(q*.9f,3)),V{.17f,.105f,.045f},.75f*ss(-.12f,.30f,old+.35f*fine))*(1+.35f*fine);const float green=.7f*ss(.10f,.42f,run+.3f*old);
+                base=mix(base,V{.09f,.17f,.13f},green);metal=.8f-.5f*green;power=mix(46.f,14.f,green);gloss=mix(.8f,.35f,green);n=bump(n,q,1.6f,.05f);emit=base*V{.30f,.26f,.22f}*(.12f+.88f*powf(clamp(.10f+.75f*n.z+.35f*n.y),2.f));}   // gilt, with the big lamps on it
             if(id==797){base=V{.62f,.27f,.13f}*(.8f+.4f*fbm3(q*.7f,3));metal=.85f;power=50;gloss=.7f;emit=V{.20f,.075f,.028f}*(.3f+.7f*sq(clamp(.5f+.5f*n.z)));}
             if(id==77){base=V{.60f,.185f,.060f}*(.75f+.7f*fbm3(q*.16f,3));metal=.22f;power=18;}
+            if(!id&&g.under){                                      // years under water: sheets with a seam and rivets, brown where nobody polishes, green where it runs
+                const float a=abs(flat.x)>abs(flat.z)?q.z:q.x,px=dist/2200,fy=fract(q.y/11)*11,seam=min(fy,11-fy),old=fbm3(q*.13f+V{2,6,1},4),run=fbm3(V{q.x*.8f,q.y*.05f,q.z*.8f},3),fine=fbm3(q*2.3f,3);
+                const float green=clamp(ss(.02f,.42f,old+.7f*run+.3f*ss(2.6f,.2f,seam))),stud=ss(.30f,.18f,len(P{(fract(a/2.2f)-.5f)*2.2f,seam-.75f}))*ss(.5f,.1f,px);
+                base=mix(base*mix(V{1,1,1},V{.42f,.36f,.34f},ss(-.15f,.35f,old+.4f*fine)),V{.070f,.155f,.125f}*(.8f+.5f*fine),.85f*green);
+                base=base*(1-.70f*ss(.16f+px,.05f,seam))*(1+.6f*stud);metal=mix(.85f,.15f,green);gloss=mix(.45f,.10f,green);power=mix(38.f,10.f,green);n=bump(n,q,.7f,.05f);
+            }
             break;
         case IRON:case CAGE:
-            if(id>=Jack::Rig::WORN&&id<=Jack::Rig::WORN+Jack::Rig::BOOTS){base=Jack::Rig::paint(id-Jack::Rig::WORN);gloss=id==Jack::Rig::WORN+Jack::Rig::WOOL?.02f:.10f;break;}
+            if((id&0xffff)>=Jack::Rig::WORN&&(id&0xffff)<=Jack::Rig::WORN+Jack::Rig::BOOTS){const auto k=Jack::rig().dress((id>>16)-1,uv.x,uv.y,dist/2200);base=k.ink;gloss=k.shine;power=40;break;}
             base=V{.030f,.036f,.042f}*(1+.6f*fbm3(q*.8f,3));
             base=mix(base,V{.095f,.038f,.018f},ss(.18f,.5f,fbm3(q*.35f+V{1,9,4},3))*.65f);
             metal=.35f;power=34;gloss=.20f;
@@ -297,6 +395,20 @@ struct Shader {
             gloss=.12f;power=40;n=bump(n,q,.4f,.07f);
             break;
         case BASALT:{
+            if(!id&&g.under){                                      // the front of the Welcome Center: dressed blocks, stained, with weed in the joints and barnacles
+                const V top=Entrance::top(),side=Entrance::side(),ahead=Entrance::ahead();const float px=dist/2200;
+                const float a=abs(dot(flat,side))>.7f?dot(q,ahead):dot(q,side),y=abs(dot(flat,top))>.7f?dot(q,abs(dot(flat,side))>.7f?top:ahead):dot(q,top);
+                const float row=floorf(y/6.2f),along=a/11.f+.5f*(int(row)&1),fx=fract(along),fy=fract(y/6.2f);const uint32_t k=hash32(uint32_t(int(row))*977u+uint32_t(int(floorf(along)))*131u);
+                const float gap=min(min(fx,1-fx)*11,min(fy,1-fy)*6.2f),broad=fbm3(q*.07f,4),run=fbm3(V{a*.55f,y*.035f,3.f},4),grain=fbm3(q*1.9f,4),spot=fbm3(q*.8f+V{4,1,9},3);
+                const float joint=ss(.20f+px,.06f,gap)*ss(3.f,.4f,px),weed=clamp(ss(.05f,.45f,broad+.5f*run+.5f*ss(1.3f,.1f,gap)));
+                base=V{.086f,.090f,.082f}*(.80f+.45f*rnd(k)+.55f*grain+.35f*broad);
+                base=mix(base,V{.030f,.036f,.032f},.75f*ss(.02f,.40f,run));
+                base=mix(base,V{.046f,.080f,.040f}*(1+.8f*grain),.75f*weed);
+                const P c={a*3.1f+2.8f*spot,y*3.1f+2.8f*broad};const uint32_t one=hash32(uint32_t(int(floorf(c.x)))*7919u+uint32_t(int(floorf(c.y)))*104729u);
+                const float r=len(P{fract(c.x)-.35f-.3f*rnd(one),fract(c.y)-.35f-.3f*rnd(one+1)}),shell=ss(.34f,.16f,r)*(1-.45f*ss(.10f,.04f,r))*ss(.12f,.34f,spot+.5f*broad+.45f*rnd(one+2)-.22f)*ss(.6f,.1f,px);      // barnacles, each with its mouth
+                base=mix(base,V{.15f,.145f,.12f},.60f*shell);base=base*(1-.72f*joint);
+                n=bump(n,q,.95f,.16f);n=norm(n+(gap==min(fx,1-fx)*11?side*(fx<.5f?-1.f:1.f):top*(fy<.5f?-1.f:1.f))*(.30f*ss(.7f,.15f,gap)));gloss=.10f*g.wet;power=22;
+                break;}
             const Four rock=fbm3(V{q.x*.05f+id%97,q.y*.30f,q.z*.05f},q*.8f,q*.35f,q);float layer=rock.at[0],fine=rock.at[1];
             base=V{.034f,.038f,.042f}*(1.05f+.9f*fine+.55f*(rnd(id)-.5f));
             base*=1-.55f*ss(.20f,.34f,layer);
@@ -328,6 +440,12 @@ struct Shader {
                 emit=mix(V{1,.50f,.17f}*(1.25f*expf(-(sq(q.x)+sq(q.y-5))/34)+.26f),V{.42f,.050f,.024f}*(.62f+.35f*button),seat)*ss(10,8.4f,l);
             }
             if(id==8)emit=V{.72f,1,.94f}*3.2f;                      // its searchlight
+            if(id==1&&World::imported()&&!g.under){                 // the lamps of the lighthouse: opal glass in bronze, brightest where the tube in it is, and dark at the edge
+                const bool stands=fabsf(q.x-64)<13&&fabsf(q.z)<17&&q.y<-328;const float y=stands?q.y+333.6f:0,tube=expf(-sq(y*.27f)),core=powf(clamp(abs(dot(n,d))),1.5f),px=dist/2200;
+                const float bar=stands?ss(.16f+px,.07f,abs(fract(q.y/2.05f)-.5f)*2.05f):0,foot=stands?ss(-336.2f,-336.5f,q.y):0,metal_=max(foot,bar);
+                emit=mix(V{1,.44f,.12f}*.42f,V{1,.70f,.34f}*2.1f,core*(.22f+.78f*tube))*((.86f+.3f*shade)*(1-metal_)*(.35f+.65f*max(g.city,g.gate)));
+                base=mix(V{.10f,.08f,.05f},V{.16f,.105f,.045f}*(.7f+.8f*shade),metal_);metal=.7f*metal_;gloss=.5f;power=60;break;
+            }
             if(id==9)emit=V{1,.42f,.13f}*.34f;
             if(id!=7)emit*=.72f+.5f*shade;
             base=V{.02f,.02f,.02f};gloss=.7f;power=120;
@@ -373,11 +491,22 @@ struct Shader {
                 on*=2.2f;
             }
             float flick=rnd(w+3)<.02f?(.6f+.4f*sinf(g.seconds*9+rnd(w+4)*40)):1,far=ss(2000,3800,dist);
-            emit=hue*(mix(on*glass*flick,share*.27f,far)*(1.75f+1.7f*near+2.6f*high)*g.city)+flood(p,flat);
+            V wall=flood(p,flat);base=V{.046f,.060f,.056f}*(1+.6f*fbm3(q*.05f,3))*(j%8==(stepped?3:5)?1.5f:1.f);
+            // Close by a window has a frame and a room behind it: a lamp somewhere, curtains, and what stands before the light.
+            const float close=m==CITY?ss(430,120,dist):0.f;
+            if(close>0){
+                aged(q,flat,id,dist,close*(1-glass),base,wall,n);
+                const P o=stepped?P{.345f,.33f}:P{.16f,.16f},room=stepped?P{.31f,.34f}:P{.72f,.78f};const float x=(fx-o.x)/room.x,y=(fy-o.y)/room.y,rim=min(min(x,1-x)*cw*room.x,min(y,1-y)*ch*room.y),px=dist/2200;
+                const float frame=max(ss(.20f+px,.10f,rim),max(ss(.10f+px,.04f,abs(x-.5f)*cw*room.x),ss(.09f+px,.03f,abs(y-.60f)*ch*room.y)));
+                const V t=norm(cross(V{0,1,0},n));const float c=.55f/max(.3f,abs(dot(n,d))),xx=x+dot(t,d)*c,yy=y+d.y*c;
+                const float lamp=.42f+1.25f*expf(-(sq(xx-.2f-.6f*rnd(w+21))+sq(yy-.35f-.3f*rnd(w+22)))*7),fold=.5f+.5f*sinf(x*46+5*rnd(w+23)),drawn=.16f+.22f*rnd(w+24),cloth=max(ss(drawn+.03f,drawn,x),ss(1-drawn-.03f,1-drawn,x));
+                const float shelf=rnd(w+25)<.6f?ss(.02f,-.02f,yy-.16f-.20f*rnd(hash32(w+int(floorf(xx*5))))):0.f;
+                on*=mix(1.f,lamp*(1-cloth*(.35f+.35f*fold))*(1-.85f*shelf)*(1-.93f*frame),close);
+            }
+            emit=hue*(mix(on*glass*flick,share*.27f,far)*(1.75f+1.7f*near+2.6f*high)*g.city)+wall;
             // Bring close panes down from skyline exposure to reveal the transom.
             if(m==FACADE_GLASS)emit*=mix(.16f,1.f,ss(30,110,dist/I.mesh->facadeScale));
-            base=V{.046f,.060f,.056f}*(1+.6f*fbm3(q*.05f,3))*(j%8==(stepped?3:5)?1.5f:1.f);
-            base*=1-.6f*glass;gloss=.08f*glass;power=40;
+            base*=1-.6f*glass;gloss=mix(.08f,.40f,close)*glass;power=40;
             break;}
         case BEACON:{
             // The mouths of the pipes, and the lantern over the bell.
@@ -516,7 +645,22 @@ struct Shader {
         case GLASSHOUSE:{
             if(id==4){                                             // the hall of Arcadia: tall windows, cold and bright, warmer at the foot
                 const float up_=clamp((p.y-28)/100),shade=.62f+.5f*fbm3(V{p.x*.05f,p.y*.02f,p.z*.05f},3);
-                emit=mix(V{.72f,.98f,.62f},V{.12f,.80f,.80f},ss(0,.55f,up_))*(g.city*(1+.7f*g.song)*shade*(1.05f-.45f*up_));base=V{.02f,.03f,.03f};gloss=.4f;power=60;break;}
+                emit=mix(V{.72f,.98f,.62f},V{.12f,.80f,.80f},ss(0,.55f,up_))*(g.city*(1+.7f*g.song)*shade*(1.05f-.45f*up_));base=V{.02f,.03f,.03f};gloss=.4f;power=60;
+                const float near_=ss(560,190,dist);
+                if(near_>0){                                       // near by there is a garden behind it, and the glass is wet and old
+                    const V along=norm(cross(V{0,1,0},n));const float cut=1/max(.25f,abs(dot(n,d)));const P go={dot(along,d)*cut,d.y*cut};
+                    const float grey=fbm3(q*.22f,4),fine=fbm3(q*1.4f,3),run=fbm3(V{p.x*.9f,p.y*.045f,p.z*.9f},3);
+                    const P bend={1.1f*grey,.8f*fine};
+                    const float first=fronds(uv+bend+go*7,17,46,.5f+.6f*max(0.f,grey),41),second=fronds(uv+bend+go*30,24,74,2.2f,97),third=fronds(uv+go*70,38,104,6,173);
+                    const float haze=fbm3(V{uv.x*.03f+go.x*3,uv.y*.02f+go.y*2,2.f},3);
+                    V in=emit*(.72f+.55f*haze+.35f*ss(.75f,1.f,up_));
+                    in=mix(in,in*V{.38f,.50f,.42f},third);in=mix(in,in*V{.20f,.34f,.22f},second);in=mix(in,in*V{.07f,.15f,.07f},first);
+                    // Panes a metre high in lead, green at the putty, streaked where the water ran down.
+                    const float px=dist/2200,fx=fract(uv.x/5.15f),fy=fract((uv.y-28)/10),rim=min(min(fx,1-fx)*5.15f,min(fy,1-fy)*10),lead=ss(.16f+px,.10f,rim),weed=ss(1.9f,.1f,rim+2.2f*grey);
+                    in=in*(1-.94f*lead)*(1-.55f*weed)*(.80f+.45f*run+.22f*fine)*(.86f+.28f*rnd(hash32(uint32_t(int(uv.x/5.15f)*31+int(uv.y/10)*977))));
+                    emit=mix(emit,in,near_);if(lead<.5f)n=norm(n+V{fine,.6f*run,grey}*.05f);
+                }
+                break;}
             // Lit from the floor up, with planting and frames in silhouette.
             bool great=id==2||id==3;float a=great?11.2f:6.f,h=great?14.f:8.f;
             float fx=fract(uv.x/a),fy=fract(uv.y/h),line=clamp(dist/16000);
@@ -531,7 +675,7 @@ struct Shader {
         case TUBE:{
             // The light of the lamps on the deck, lying on the glass behind them.
             const float seg=fract((q.x+q.z)*.040f),low=ss(1,.0f,abs(flat.y));
-            emit=(V{.30f,.86f,.66f}*(.16f+.30f*low)+V{1,.74f,.40f}*(.42f*expf(-sq((seg-.5f)/.17f))*low))*g.city;
+            emit=(V{.30f,.86f,.66f}*(.16f+.30f*low)+V{1,.74f,.40f}*(.42f*expf(-sq((seg-.5f)/.17f))*low))*(g.city*(id==4758?.03f:1.f));
             base=V{.02f,.04f,.04f};gloss=.35f;power=50;
             break;}
         case NEON:{
@@ -629,7 +773,19 @@ struct Shader {
             if(id%4){
                 static const V ink[]={{.46f,.50f,.50f},{.035f,.12f,.36f},{.62f,.42f,.045f},{.012f,.025f,.085f},{.20f,.36f,.56f},{.27f,.30f,.31f}};
                 const V flat=ink[min(id/4,5u)]*(1+.22f*fbm3(q*.10f,3));
-                if(id%4==1){base=flat;emit=base*V{.85f,1.30f,1.25f}*(g.city*(.10f+.62f*sq(clamp(dot(n,V{.62f,.25f,.74f})))+.35f*clamp(-n.y))+1.5f*ss(230,560,p.y)*(.35f+.65f*abs(n.z)));}
+                if(id%4==1){base=flat;
+                    // The skin near by: laps and butt joints with their rivets, the sheet a little hollow between the frames, old
+                    // dirt drawn out by the wind, and soot and bare metal where it tore.
+                    const bool fin=q.y>22;const float px=dist/2200,x=fin?.93f*q.x-.36f*q.y:q.x,y=fin?q.y:atan2f(q.y,abs(q.z))*18.8f,near_=ss(.34f,.10f,px);
+                    if(near_>0){
+                        const float fx=(abs(fract(x/5.08f)-.5f))*5.08f,fy=(abs(fract(y/9.7f)-.5f))*9.7f,edge=min(2.54f-fx,4.85f-fy);
+                        const bool butt=int(floorf(x/5.08f+.5f))%3==0;const float line=(butt||4.85f-fy<2.54f-fx?.62f:.16f)*ss(.09f+px,.02f,edge);
+                        const float along=4.85f-fy<2.54f-fx?x:y,stud=ss(.13f,.07f,len(P{(fract(along/.62f)-.5f)*.62f,edge-.34f}))*ss(.10f,.03f,px);
+                        const float wind=fbm3(V{q.x*.035f,q.y*.75f,q.z*.75f},4),spot=fbm3(q*.55f,4),tear=ss(17,1,q.x-TORN+7*spot),bare=ss(.10f,.40f,fbm3(V{q.x*.5f,q.y*2.6f,q.z*2.6f},3))*tear;
+                        base=base*(1-near_*line)*(1-.40f*near_*ss(-.02f,.34f,wind))*(1-.10f*stud)*(1-.78f*near_*tear);base=mix(base,V{.30f,.32f,.33f},.45f*bare*near_);
+                        const float sag=sinf(TAU*x/5.08f)*.045f*near_;n=norm(n+I.out(V{sag,0,0})+V{fbm3(q*.16f,2),fbm3(q*.16f+V{7,0,0},2),0}*(.10f*near_));gloss=.34f;power=44;
+                    }
+                    emit=base*V{.85f,1.30f,1.25f}*(g.city*(.10f+.62f*sq(clamp(dot(n,V{.62f,.25f,.74f})))+.35f*clamp(-n.y))+1.5f*ss(230,560,p.y)*(.35f+.65f*abs(n.z)));}
                 else{base=mix(flat*.30f,V{.030f,.048f,.028f},.80f*ss(-.2f,.35f,fbm3(q*.06f,4)+.35f*n.y));emit=base*V{.60f,1.15f,1.0f}*(g.city*(.14f+.75f*sq(clamp(dot(n,V{-.45f,.45f,.77f})))));}
             }
             break;
@@ -766,6 +922,7 @@ struct Shader {
             }
         }
         V result=base*color*(1-.85f*metal)+emit;
+        if(!g.under&&gloss>.03f&&m!=PORTHOLE)result+=(mix(V{.04f,.04f,.04f},base,metal)+white*(fres*.8f))*lamps(from,mirror,sqrtf(2/(power+2)))*mix(.3f,1.f,open)*min(1.f,gloss*4);
         if(leaf)result+=Scatter::LEAF*behind;
         if(metal>0||gloss>.3f){
             V e=reflected(from,mirror,flat,power,depth);

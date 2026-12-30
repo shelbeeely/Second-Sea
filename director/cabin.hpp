@@ -6,7 +6,7 @@
 namespace city {
 struct Room {
     enum Mat { BRASS, GOLD, RED, CUSHION, STONE, PLANK, LAMP, GREEK, WALL, MEDAL, PALE, PIPE, PANEL, SIGN, NUMERAL,
-               STATUE, ZIGZAG, TROUGH, MARBLE, FLOOR, SLIT, DARK, COLUMN, BULB, BALUSTER, JACK };        // and after that what he is made of: Jack::Rig::Part
+               STATUE, ZIGZAG, TROUGH, MARBLE, FLOOR, SLIT, DARK, COLUMN, BULB, BALUSTER, HALL, JACK };        // and after that what he is made of: Jack::Rig::Part
     struct Surf { float d; int mat; };
     struct Light { V at, power; };
     static constexpr V EYE{0, 1.15f, 1.25f};
@@ -106,8 +106,11 @@ struct Room {
             // Benches on both sides, with the aisle between.
             float side = std::max(std::max(.92f + .08f * sinf(p.z) - fabsf(p.x), .75f - p.z), r - R - .05f);
             add(std::max(std::max(1.2f - r, p.y - .44f), side), STONE);
-            add(std::max(std::max(1.28f - r, fabsf(p.y - .47f) - .05f), side + .07f), CUSHION);
-            add(std::max(std::max(1.92f - r, p.y - .85f), side), CUSHION);
+            // Upholstered: filled, so no edge of it is sharp, and piped along the front.
+            const auto pad = [](float a, float b, float c, float k) { a += k; b += k; c += k; return length(V{std::max(a, 0.f), std::max(b, 0.f), std::max(c, 0.f)}) + std::min(std::max(a, std::max(b, c)), 0.f) - k; };   // its side and its front are not at right angles, hence .7
+            add(pad(1.28f - r, fabsf(p.y - .47f) - .05f, side + .07f, .042f) * .7f, CUSHION);
+            add(pad(1.92f - r, p.y - .85f, side, .06f) * .7f, CUSHION);
+            add(std::max(hypotf(r - 1.292f, p.y - .508f) - .009f, side + .09f), CUSHION);
             // The lever on its pedestal, before a round boss.
             V q = p - V{0, 0, 3.35f};
             add(box(q - V{0, .5f, 0}, {.10f + .06f * (1 - p.y), .5f, .13f}, .03f) * .8f, STONE);
@@ -136,6 +139,13 @@ struct Room {
             V c{fabsf(p.x) - 2.15f, p.y, p.z + 6.1f};
             for (int k = 0; k < 3; k++) add(box(c - V{0, 1.1f, 0}, {.32f - .1f * k, 2.f + .15f * k, .08f + .07f * k}, .02f), PALE);
             add(std::max(hypotf(p.x, (p.z + 4.4f)) - 2.7f, fabsf(p.y + .1f) - .08f), PALE);
+            // The portal in which the craft hangs, in a wall of the same courses, with a bronze moulding and a pier on either side.
+            const float arch = p.y > .82f ? hypotf(p.x, p.y - .82f) : fabsf(p.x);
+            add(std::max(fabsf(p.z - .62f - .03f * ss(0, .03f, block)) - .20f, 2.62f - arch) * .8f, WALL);
+            add(hypotf(std::max(fabsf(arch - 2.74f) - .10f, 0.f), p.z - .42f) - .05f, BRASS);
+            add(hypotf(arch - 2.64f, p.z - .40f) - .045f, GOLD);
+            const V e{fabsf(p.x) - 3.75f, p.y, p.z - .42f};
+            for (int k = 0; k < 3; k++) add(box(e - V{0, 1.6f, 0}, {.42f - .12f * k, 2.9f + .15f * k, .10f + .07f * k}, .02f), PALE);
         }
         // The gangway, with its rolled ends.
         add(box(p - V{0, -.07f, -1.5f}, {.95f, .06f, .95f}, .02f), GREEK);
@@ -272,16 +282,39 @@ struct Room {
             add(rod(q, {0, 0, 0}, {0, top - .4f, 0}, .34f, .34f) + .015f * cosf(26 * atan2f(q.x, q.z)), BALUSTER);
         }
         add(rod(V{x, p.y, p.z}, {.95f, 0, -8}, {.95f, .85f, -8}, .05f, .04f), BALUSTER);
-        add(p.z + 11.6f, DARK);
+        // The hall round it: a flat vault on pilasters, with a lamp in every bay, and the door in a stepped portal.
+        if (p.z < -.5f) {
+            if (p.y > -.3f) {
+                const float vault = p.y < 3.3f ? 4.4f - x : 4.4f - hypotf(x, (p.y - 3.3f) * 1.75f), bay = p.z + 2.05f - 2.4f * roundf((p.z + 2.05f) / 2.4f);
+                add(vault * .57f, HALL);
+                add(box(V{x - 4.36f, p.y - 1.55f, bay}, {.20f, 1.75f, .26f}, .02f), MARBLE);
+                add(box(V{x - 4.36f, p.y - 1.55f, bay}, {.24f, 1.70f, .07f}, .02f), GOLD);
+                add(box(V{x - 4.36f, p.y - 3.24f, 0}, {.30f, .05f, 99}, .02f), GOLD);
+                add(box(V{x - 4.40f, p.y - .16f, 0}, {.10f, .16f, 99}, .02f), MARBLE);
+                add(std::max(fabsf(vault) - .10f, fabsf(bay) - .16f) * .57f, HALL);
+                const float lamp = p.z + 3.25f - 2.4f * roundf((p.z + 3.25f) / 2.4f);
+                add(rod(V{x, p.y, lamp}, {4.14f, 2.05f, 0}, {4.14f, 2.55f, 0}, .055f, .11f), BULB);
+                add(rod(V{x, p.y, lamp}, {4.22f, 1.80f, 0}, {4.14f, 2.02f, 0}, .03f, .085f), GOLD);
+            } else add((p.z + 3.05f) * .9f, MARBLE);
+        }
+        add(p.z + 11.6f, HALL);
+        for (int k = 0; k < 3; k++) add(std::max(box(p - V{0, 1.75f, -11.6f}, {.62f + .22f * k, 2.0f + .22f * k, .34f - .10f * k}, .02f), -box(p - V{0, 1.7f, -11.4f}, {.44f, 1.95f, .9f})), k == 1 ? MARBLE : GOLD);
         add(box(p - V{0, 1.9f, -11.55f}, {.42f, 1.75f, .06f}), SLIT);
-        // Someone waits in the light of the door.
-        add(rod(p, {.16f, .35f, -10.8f}, {.17f, 1.3f, -10.8f}, .10f, .15f), DARK);
-        add(length(p - V{.17f, 1.58f, -10.8f}) - .11f, DARK);
+        // Someone waits in the light of the door: a coat, a hat, one hand on the frame.
+        const V m = p - V{.17f, 0, -10.8f};
+        if (length(m - V{0, .9f, 0}) < 1.3f) {
+            for (int e : {-1, 1}) add(rod(m, {.09f * e, .05f, 0}, {.07f * e, .85f, 0}, .055f, .085f), DARK);
+            add(rod(V{m.x, m.y, m.z * 1.5f}, {0, .72f, 0}, {0, 1.36f, 0}, .17f, .15f) * .7f, DARK);
+            add(rod(m, {-.19f, 1.38f, 0}, {-.27f, 1.10f, .03f}, .06f, .05f), DARK); add(rod(m, {-.27f, 1.10f, .03f}, {-.36f, 1.33f, .05f}, .05f, .04f), DARK);
+            add(rod(m, {.19f, 1.38f, 0}, {.25f, .92f, .02f}, .06f, .045f), DARK);
+            add(rod(m, {0, 1.40f, 0}, {0, 1.62f, .01f}, .055f, .095f), DARK);
+            add(std::max(length(V{m.x, 0, m.z}) - .165f, fabsf(m.y - 1.685f) - .012f), DARK); add(rod(m, {0, 1.69f, 0}, {0, 1.76f, 0}, .10f, .085f), DARK);
+        }
         return s;
     }
 
     // ---- Light --------------------------------------------------------------------------------------
-    struct Hit { bool hit = false; float t = 0; V p{}, n{}; int mat = 0; };
+    struct Hit { bool hit = false; float t = 0; V p{}, n{}; int mat = 0; Jack::Rig::Worn worn{{}, -1}; };
     template <class Map> static Hit march(const Map &map, V o, V d, float far, int steps = 110) {
         Hit h;
         for (int k = 0; k < steps && h.t < far; k++) {
@@ -303,25 +336,81 @@ struct Room {
         for (float e : {.03f, .09f, .2f, .42f}) { o += w * std::max(0.f, e - map(p + n * e).d); w *= .55f; }
         return std::clamp(1 - 2.1f * o, 0.f, 1.f);
     }
+    // ---- What the cabin is made of ------------------------------------------------------------------
+    static float soft(V p) { return std::clamp(.5f + .9f * ::fbm3(p, 3), 0.f, 1.f); }
+    static float tarnish(V p) { return .62f * soft(p * 3.1f + V{7, 0, 2}) + .38f * soft(p * 17.f); }
+    // How far it is to the next seam of the wall, in metres. The leather is in eighteen pieces.
+    static float seam(V p) { const float a = atan2f(p.x, p.z - BACK) * 9 / PI; return (.5f - fabsf(a - floorf(a) - .5f)) * PI * R / 9; }
+    // The backs of the benches are sewn in upright rolls: where across one of them this is, from -.5 to .5.
+    static float flute(V p) { const float a = atan2f(p.x, p.z - BACK) * R / .14f; return a - floorf(a) - .5f; }
+    // How rough, how far a metal, and whether there is varnish over it.
+    struct Make { float rough = 1, metal = 0, coat = 0; };
+    static Make make(int mat) {
+        switch (mat) {
+        case BRASS: return {.42f, 1, 0};
+        case GOLD: return {.27f, 1, 0};
+        case STONE: return {.50f, 1, 0};
+        case RED: return {.40f, 0, .7f};
+        case CUSHION: return {.36f, 0, .8f};
+        case PLANK: return {.17f, 0, 1};
+        case MARBLE: return {.14f, 0, 1};
+        case FLOOR: return {.10f, 0, 1};
+        case BALUSTER: return {.34f, 1, 0};
+        case HALL: return {.55f, 0, .3f};
+        }
+        return {};
+    }
+    // How far the face stands out here, in metres: leather that is filled, drawn in at its seams and creased beside them, with
+    // its grain; boards with round edges; metal that has been hammered and knocked. `see` is what one sample covers.
+    static float relief(int mat, V p, float see) {
+        const auto fine = [&](float size) { return ss(.9f * size, .3f * size, see); };
+        switch (mat) {
+        case RED: case CUSHION: {
+            const float e = mat == RED ? seam(p) : .2f, by = expf(-e / .07f), g = fine(.006f);
+            float o = mat == RED || p.y < .53f ? 0 : .020f * sqrtf(std::max(0.f, 1 - sq(2 * flute(p))));
+            o += .0032f * ::noise3(p * 13.f) + .0016f * ::noise3(p * 34.f + V{0, 5, 0});
+            if (mat == RED) o += -.013f * expf(-e / .022f) + .0040f * by * ::noise3(V{p.x * 6, p.y * 38, p.z * 6});
+            if (g > 0) o += .00045f * g * (1 - 2.2f * fabsf(::noise3(p * 170.f)));
+            return o;
+        }
+        case PLANK: { const float s = p.x * 9, off = .5f - fabsf(s - floorf(s) - .5f); return -.0022f * fine(.016f) * ss(.05f, .0f, off) + .0007f * ::noise3(V{p.x * 16, 0, p.z * 1.5f}) + .0004f * hash(floorf(s), 5) * p.x; }
+        case MARBLE: case FLOOR: return .00025f * ::noise3(p * 5.f);
+        case HALL: return .0012f * ::noise3(p * 9.f);
+        case BRASS: case STONE: case BALUSTER: return .0016f * ::noise3(p * 11.f) + .0007f * ::noise3(p * 39.f) + .00022f * fine(.010f) * ::noise3(p * 140.f);
+        case GOLD: return .0005f * ::noise3(p * 15.f) + .00006f * fine(.008f) * ::noise3(p * 160.f);
+        }
+        return 0;
+    }
+    static V raised(int mat, V p, V n, float see) {
+        const float e = std::max(.0012f, .5f * see);
+        const V x = norm(cross(n, fabsf(n.y) < .9f ? V{0, 1, 0} : V{1, 0, 0})), y = cross(n, x);
+        const float o = relief(mat, p, see);
+        return norm(n - x * ((relief(mat, p + x * e, see) - o) / e) - y * ((relief(mat, p + y * e, see) - o) / e));
+    }
     // Colour, and how much it shines.
     static V skin(int mat, V p, float &shine) {
         const float grime = .55f * worn(p.x * 1.9f + p.z * 1.1f, p.y * 1.7f + p.z) + .5f * fbm(p.x * 9 + p.z * 5, p.y * 8 + p.z * 4);
         shine = .15f;
         if (mat >= JACK) { shine = mat == JACK + Jack::Rig::WOOL ? .02f : .10f; return Jack::Rig::paint(mat - JACK); }
         switch (mat) {
-        case BRASS: shine = .55f; return V{.33f, .185f, .075f} * (.45f + .9f * grime);
-        case GOLD: shine = .9f; return V{.62f, .37f, .10f} * (.6f + .7f * grime);
-        case RED: {
-            float a = atan2f(p.x, p.z - BACK) * 9 / PI, seam = fabsf(a - floorf(a) - .5f);
-            return V{.42f, .075f, .035f} * ((.5f + .8f * grime) * (1 - .6f * ss(.485f, .497f, seam)));
+        // The metals: what they throw back. They were polished once, and where nobody rubs them they have gone brown.
+        case BRASS: shine = .55f; return mix(V{.21f, .115f, .055f}, V{.56f, .335f, .155f}, ss(.25f, .75f, tarnish(p)));
+        case GOLD: shine = .9f; return mix(V{.40f, .235f, .10f}, V{.86f, .60f, .26f}, ss(.15f, .55f, tarnish(p)));
+        case STONE: shine = .3f; return mix(V{.17f, .10f, .055f}, V{.50f, .325f, .165f}, ss(.2f, .8f, tarnish(p))) * (1 - .4f * ss(.03f, .015f, fabsf(p.y - .33f)) - .4f * ss(.03f, .015f, fabsf(p.y - .25f)));
+        // Leather, dyed red: darker in the folds and at the seams, paler where backs and hands have been.
+        case RED: case CUSHION: {
+            const float old = soft(p * 2.3f), used = ss(.50f, .80f, soft(p * 5.1f + V{3, 1, 0}));
+            const V dye = mat == RED ? V{.235f, .026f, .018f} : V{.265f, .020f, .016f};
+            return mix(dye * (.55f + .8f * old), V{.33f, .085f, .050f}, .35f * used) * (mat == RED ? 1 - .75f * ss(.007f, .002f, seam(p)) : p.y < .53f ? 1.f : 1 - .7f * ss(.44f, .495f, fabsf(flute(p))));
         }
-        case CUSHION: return V{.50f, .035f, .025f} * (.55f + .7f * grime);
-        case STONE: shine = .3f; return V{.46f, .31f, .15f} * (.55f + .7f * grime) * (1 - .4f * ss(.03f, .015f, fabsf(p.y - .33f)) - .4f * ss(.03f, .015f, fabsf(p.y - .25f)));
         case PLANK: {
-            float s = p.x * 9, seam = fabsf(s - floorf(s) - .5f), r = std::max(fabsf(p.x) - .45f, fabsf(p.z - 2.7f) - .75f);
+            // Boards of mahogany under old varnish, no two of one tree, with a line of brass let in.
+            const float s = p.x * 9, board = floorf(s), off = .5f - fabsf(s - board - .5f), r = std::max(fabsf(p.x) - .45f, fabsf(p.z - 2.7f) - .75f), a = hash(board, 3);
             shine = .35f;
-            if (fabsf(r) < .012f || fabsf(r + .1f) < .008f) return {.55f, .33f, .10f};
-            return V{.38f, .065f, .028f} * ((.55f + .7f * fbm(p.x * 9, p.z * 1.3f)) * (1 - .55f * ss(.44f, .49f, seam)));
+            if (fabsf(r) < .012f || fabsf(r + .1f) < .008f) return {.62f, .42f, .17f};
+            const float bend = .5f * noise(p.x * 9 + 9 * a, p.z * 1.1f + 7 * a), vein = noise((p.x + .05f * bend) * 85 + 31 * a, p.z * 1.7f), pore = noise(p.x * 310, p.z * 9 + 5 * a);
+            const V wood = mix(V{.085f, .024f, .013f}, V{.30f, .100f, .046f}, std::clamp(.62f * vein + .55f * bend - .12f + .35f * (a - .5f), 0.f, 1.f));
+            return wood * ((1 - .30f * ss(.72f, .95f, pore)) * (1 - .85f * ss(.030f, .010f, off)));
         }
         case GREEK: {
             // A key pattern of nested squares, split by a rib down the middle.
@@ -347,21 +436,39 @@ struct Room {
         case ZIGZAG: shine = .6f; return V{.20f, .24f, .11f} * (.2f + grime);
         case TROUGH: return V{.15f, .17f, .10f} * (.3f + grime);
         case MARBLE: {
-            float w = fbm(p.x * 1.7f + 11, p.y * 1.7f + p.z), vein = fabsf(fbm(p.x * 2.2f + 2.4f * w, p.y * 2.2f + 2 * w) - .5f);
+            // Serpentine: dark green, clouded, with fine pale veins that cross one another.
+            const V q = p * 1.35f, w{::noise3(q * 1.7f), ::noise3(q * 1.7f + V{9, 3, 1}), ::noise3(q * 1.7f + V{2, 8, 5})};
+            const float thin = fabsf(::noise3(q * 1.9f + w * .9f)), fine = fabsf(::noise3(q * 5.3f + w * 1.6f + V{4, 1, 7})), cloud = soft(q * 2.6f + w);
+            V c = mix(V{.018f, .036f, .026f}, V{.075f, .125f, .092f}, cloud);
+            c = mix(c, V{.42f, .52f, .45f}, .75f * ss(.030f, .004f, thin) * ss(.25f, .7f, soft(q * 1.1f)));
             shine = .6f;
-            return mix(V{.065f, .095f, .055f} * (.4f + 1.2f * fbm(p.x * 8, p.y * 8)), V{.20f, .47f, .44f}, ss(.030f, .004f, vein) * ss(.35f, .6f, w));
+            return mix(c, V{.26f, .36f, .31f}, .45f * ss(.040f, .006f, fine) * cloud);
+        }
+        case HALL: {
+            // Plaster, cream once: damp from below, and streaked where water has come through the vault.
+            const float damp = soft(V{p.x * 2.2f + p.z * 2.2f, p.y * .35f, p.z}), low = ss(1.9f, .1f, p.y + 1.1f * (damp - .5f));
+            const float line = std::min(fabsf(p.y - 1.02f), fabsf(p.y - 1.10f));
+            return mix(V{.30f, .265f, .19f} * (.45f + .7f * soft(p * 1.7f)), V{.075f, .095f, .065f}, std::clamp(.75f * low + .55f * ss(.55f, .85f, damp), 0.f, 1.f)) * (1 - .6f * ss(.012f, .006f, line));
         }
         case FLOOR: {
-            float r = hypotf(p.x, (p.z + 3.6f) * .9f);
+            // Laid in stone and always wet: a red rosette and a red way to the door, edged with brass, in slabs of black and buff.
+            const float r = hypotf(p.x, (p.z + 3.6f) * .9f), x = fabsf(p.x);
+            const float cloud = soft(p * 3.1f), vein = ss(.035f, .006f, fabsf(::noise3(p * 4.3f + V{0, 2, 0})));
             shine = .5f;
-            if (r < .40f) return V{.10f, .085f, .07f};
-            if (fabsf(r - .47f) < .025f || fabsf(r - 1.85f) < .03f) return V{.24f, .15f, .065f};
-            float bare = ss(.42f, .58f, fbm(p.x * 2.2f + 3, p.z * 1.9f));
-            if (r < 1.83f || fabsf(p.x) < .62f) return mix(V{.17f, .065f, .035f}, V{.23f, .14f, .08f}, bare) * (.4f + grime);
-            return V{.05f, .06f, .055f};
+            const bool way = x < .62f && r > 1.85f;
+            if (fabsf(r - .47f) < .022f || fabsf(r - 1.85f) < .028f || (r > 1.85f && fabsf(x - .62f) < .02f)) return V{.50f, .33f, .14f};
+            if (r < .45f) return V{.030f, .030f, .030f} + V{.10f, .10f, .09f} * vein;
+            if (r < 1.83f || way) {
+                const float ray = way ? fabsf(fmodf(p.z + 40, .9f) - .45f) / .45f : fabsf(fmodf(atan2f(p.x, p.z + 3.6f) + 4 * PI, PI / 10) - PI / 20) * 20 / PI;
+                const bool star = !way && ray < .85f * (1.42f - r) / .95f, band = !way && fabsf(r - 1.60f) < .055f;
+                return (star ? V{.040f, .036f, .032f} : band ? V{.30f, .22f, .11f} : V{.150f, .030f, .022f}) * (.55f + .8f * cloud) * (1 - .5f * vein) * (way ? 1 - .7f * ss(.03f, .01f, ray) : 1);
+            }
+            const float a = p.x / .62f, b = p.z / .62f, gap = std::min(.5f - fabsf(a - floorf(a) - .5f), .5f - fabsf(b - floorf(b) - .5f));
+            const bool dark = (int(floorf(a)) + int(floorf(b))) & 1;
+            return (dark ? V{.022f, .025f, .024f} + V{.12f, .13f, .12f} * vein : V{.120f, .104f, .078f} * (.55f + .75f * cloud)) * (1 - .7f * ss(.014f, .006f, gap));
         }
         case COLUMN: shine = .5f; return V{.20f, .36f, .13f} * (.6f + .7f * grime);
-        case BALUSTER: shine = 1.4f; return V{.045f, .042f, .032f} * (.4f + grime);
+        case BALUSTER: shine = 1.4f; return mix(V{.12f, .075f, .040f}, V{.46f, .30f, .15f}, ss(.25f, .75f, tarnish(p)));
         case DARK: return {.018f, .024f, .024f};
         }
         return {.05f, .05f, .05f};
@@ -385,12 +492,19 @@ struct Room {
     template <class Map> static V lit(const Map &map, const Hit &h, V eye, const Light *lights, int n, V fill, const ::Mesh *him = nullptr) {
         float shine;
         V c = skin(h.mat, h.p, shine), to = norm(eye - h.p), sum = fill * hollow(map, h.p, h.n), gloss{};
+        if (h.worn.shine >= 0) c = h.worn.ink, shine = h.worn.shine;
         if (him) sum = sum * (.25f + .75f * past(*him, h.p, h.n, h.n, .5f, 1.4f));
+        // The cabin itself, not the dock before it: its metal shows the room, its varnish and its leather the lamp.
+        const Make m = (h.p.z > -.35f && h.mat < JACK) || h.mat == MARBLE || h.mat == FLOOR || h.mat == BALUSTER || h.mat == HALL ? make(h.mat) : Make{};
+        const bool good = m.rough < 1;
+        const V nn = good ? raised(h.mat, h.p, h.n, length(eye - h.p) * .0016f) : h.n;
+        const float view = std::max(.02f, dot(nn, to)), a2 = sq(sq(std::max(m.rough, .24f)));
+        const V f0 = mix(V{.04f, .04f, .04f} * m.coat, c, m.metal), back = f0 + (V{1, 1, 1} - f0) * (powf(1 - view, 5) * sq(1 - m.rough) * std::max(m.coat, m.metal));
         for (int k = 0; k < n; k++) {
             V l = lights[k].at - h.p;
             float d = length(l);
             l = l / d;
-            float f = std::max(0.f, dot(h.n, l));
+            float f = std::max(0.f, dot(nn, l)) * ss(-.05f, .08f, dot(h.n, l));
             // The lamps of the dock hardly reach into the cabin, and what cannot be seen needs no shadow.
             if (f <= 0 || (lights[k].at.z < -.3f && h.p.z > .5f) || f * luma(lights[k].power) < .004f * (.25f + d * d)) continue;
             float t = .03f, open = 1;
@@ -403,9 +517,38 @@ struct Room {
             if (him) open *= past(*him, h.p, h.n, l, d - .1f, .07f / d);
             const V e = lights[k].power * (open / (.25f + d * d));
             sum += e * f;
-            gloss += e * (powf(std::max(0.f, dot(h.n, norm(l + to))), 28) * shine);
+            const V half = norm(l + to);
+            const float nh = std::max(0.f, dot(nn, half));
+            if (good) gloss += e * (f * a2 / (sq(nh * nh * (a2 - 1) + 1) * 4 * sq(std::max(.2f, dot(l, half)))));
+            else gloss += e * (powf(nh, 28) * shine);
         }
-        return c * sum + gloss * mix(V{.5f, .5f, .5f}, c, .6f);
+        if (!good) return c * sum + gloss * mix(V{.5f, .5f, .5f}, c, .6f);
+        // One look at what stands opposite, the plainer the smoother the thing is.
+        V room = sum * .30f;
+        const float clear = ss(.60f, .12f, m.rough);
+        if (std::max(m.metal, m.coat * (m.rough < .3f)) > 0) {
+            V d = nn * (2 * dot(nn, to)) - to;
+            if (dot(d, h.n) < .02f) d = norm(d + h.n * (.04f - dot(d, h.n)));
+            const V from = h.p + h.n * .012f;
+            Hit at = march(map, from, d, 6, 48);
+            ::Hit on;
+            on.t = at.hit ? at.t : 6;
+            V seen{.01f, .012f, .012f};
+            const bool his = him && him->cast<false>(from, d, on);
+            if (his) seen = Jack::Rig::paint(int(him->skin[on.tri].uv[0].x)) * sum * .5f;
+            else if (at.hit && at.mat == LAMP) seen = lights[0].power * 1.7f;
+            else if (at.hit && at.mat == BULB) seen = V{1.6f, 1.15f, .58f};
+            else if (at.hit && at.mat == SLIT) seen = V{.12f, .38f, .34f};
+            else if (at.hit) {
+                float none;
+                V got = fill;
+                for (int k = 0; k < std::min(n, 2); k++) { V l = lights[k].at - at.p; const float q = dot(l, l); got += lights[k].power * (std::max(0.f, dot(at.n, l) / sqrtf(q)) / (.25f + q)); }
+                seen = skin(at.mat, at.p, none) * got;
+            }
+            room = mix(room, seen, clear);
+        }
+        const float open = hollow(map, h.p, h.n);
+        return c * sum * ((1 - m.metal) * (.55f + .45f * open)) + gloss * back * (1 - .8f * clear * (m.rough < .3f)) + room * back * (.35f + .65f * open);
     }
     // Print with a toe, so that the corners of the rooms sink into black.
     static unsigned char byte(float v) {
@@ -413,19 +556,26 @@ struct Room {
         return (unsigned char)std::clamp(255.f * mix(g, g * g * (3 - 2 * g), .62f) + .5f, 0.f, 255.f);
     }
 
-    // Rising air. Domes with a bright upper lip, on sheets that slide past one another as fast as such bubbles rise in
-    // the water they carry up with them. `past` is how far the window has gone down beside them, all in metres.
+    // Rising air, on sheets that slide past one another as fast as such bubbles rise in the water they carry up with them:
+    // a mist of small ones and few large, in gulps. One sees through a bubble. What shows is its rim, brighter above, and a
+    // glint; the large ones are flat and wobble. `past` is how far the window has gone down beside them, all in metres.
     static float bubbles(float x, float y, float time, float past, float width, float amount) {
-        float sum = 0;
+        float sum = 0, size = .011f;
         if (amount <= 0) return 0;
-        for (int k = 0; k < 4; k++) {
-            const float size = .048f + .017f * k, gx = x + .012f * sinf(y * 9 + time * 5 + k), gy = y - time * (.30f + .1f * Bubble::speed(8 * size)) - past + 3 * k;
-            const float i = floorf(gx / size), j = floorf(gy / size), a = hash(i + 31 * k, j), b = hash(j, i + 17 * k);
-            const float cx = (i + .5f) * size;
-            if (a > amount * expf(-sq(cx / width) * 1.6f)) continue;
-            const float u = (gx / size - i - .5f - .3f * (b - .5f)) * 2.5f, v = (gy / size - j - .5f - .3f * (a - .5f)) * 2.9f;
-            const float r = hypotf(u, v), dome = ss(1, .82f, r) * ss(-.50f, .05f, v);
-            sum += dome * (.16f + .95f * ss(.50f, .95f, r) * ss(-.1f, .7f, v)) * (.4f + .7f * b);
+        for (int k = 0; k < 6; k++, size *= 1.62f) {
+            const float gx = x + .35f * size * sinf(y * 9 + time * 5 + k), gy = y - time * (.30f + .1f * Bubble::speed(8 * size)) - past + 3 * k;
+            // The cells of each sheet lie askew, each its own way, or they would show as rows.
+            const float co = cosf(.5f + .9f * k), si = sinf(.5f + .9f * k), gu = gx * co + gy * si, gv = gy * co - gx * si;
+            const float i = floorf(gu / size), j = floorf(gv / size), a = hash(i + 31 * k, j), b = hash(j, i + 17 * k);
+            const float cx = ((i + .5f) * co - (j + .5f) * si) * size, cy = ((i + .5f) * si + (j + .5f) * co) * size, gulp = ss(.30f, .62f, fbm(cx * 3.1f + 5 * k, cy * 1.7f + 9));
+            if (a > amount * (k < 2 ? .52f : .95f - .13f * k) * gulp * expf(-sq(cx / width) * (1.2f + .15f * k))) continue;
+            const float r = k < 2 ? .10f + .20f * b * b : .16f + .26f * b, flat = 1 + .7f * ss(.018f, .05f, r * size), c = hash(i + 7, j + 13 * k), off = 1 - 2 * r;
+            const float du = gu / size - i - .5f - off * (c - .5f), dv = gv / size - j - .5f - off * (hash(j + 5, i + 3 * k) - .5f), u = (du * co - dv * si) / (r * flat), v = (du * si + dv * co) / r;
+            const float turn = atan2f(v, u), far = hypotf(u, v) * (1 + .09f * (flat - 1) * sinf(3 * turn + 11 * time + 40 * b)), in = ss(1, .86f, far);
+            if (in <= 0) continue;
+            const float light = .35f + .8f * hash(j + 3, i + k);
+            sum += light * (k < 2 ? in * (.22f + .5f * ss(-.2f, .8f, v))
+                                  : .05f * in + .75f * in * ss(.62f, .93f, far) * (.18f + .82f * ss(-.5f, .8f, v)) + 1.1f * expf(-26 * (sq(u + .30f) + sq(v - .42f))));
         }
         return sum;
     }
@@ -489,11 +639,31 @@ struct Room {
             }
         }
     }
-    // The canvas that rolls down over the window: olive brown, worn, a little brighter where the lamp falls.
-    static V canvas(float x, float y) {
-        const float old = fbm(x * 1.6f + 4, y * 1.6f) * .7f + fbm(x * 9, y * 5) * .3f;
-        const float fold = ss(.35f, .8f, fbm(x * .8f + 9, y * .5f));
-        return V{.043f, .032f, .012f} * ((.35f + 1.1f * old) * (1 - .3f * fold) * (.55f + .8f * expf(-1.3f * (sq(x + .15f) + sq(y - .75f)))));
+    // The canvas that rolls down over the window: olive brown, worn, hanging in folds from its roller, with a seam across.
+    static float drape(float x, float y) {
+        const float a = x + .16f * (fbm(x * .7f + 3, y * .45f) - .5f);
+        return .030f * sinf(a * 4.6f + 3.f * fbm(x * .5f + 8, y * .3f)) + .010f * sinf(a * 12.5f + 5.f * fbm(x * .9f, y * .6f + 5)) + .020f * fbm(x * 3.1f + 1.7f * y, y * 1.5f - .8f * x);
+    }
+    struct Cloth { V n; float thread, stain; };
+    static Cloth cloth(float x, float y, float see) {
+        constexpr float E = .008f;
+        const float o = drape(x, y);
+        Cloth c;
+        c.n = norm(V{(o - drape(x + E, y)) / E, (o - drape(x, y + E)) / E, 1});
+        // Warp over weft, a thread a few tenths of a millimetre too thick, left out where the picture cannot show it.
+        constexpr float FINE = .0105f;
+        const float u = x / FINE, v = y / FINE, over = (int(floorf(u)) + int(floorf(v))) & 1 ? cosf(PI * (u - floorf(u) - .5f)) : cosf(PI * (v - floorf(v) - .5f));
+        c.thread = mix(1.f, .72f + .42f * over, ss(FINE * .7f, FINE * .22f, see)) * (.90f + .20f * fbm(x * 95, y * 9)) * (.92f + .16f * fbm(x * 8, y * 90));
+        const float seam = fabsf(y + .80f + .004f * sinf(x * 7)), stitch = x / .026f - floorf(x / .026f);
+        c.thread *= 1 - .45f * ss(.006f + see, .001f, seam);
+        if (fabsf(seam - .013f) < .003f + .3f * see && stitch < .6f) c.thread *= 1.30f;
+        c.stain = .74f + .40f * fbm(x * 1.6f + 4, y * 1.6f) + .16f * fbm(x * 9, y * 5) - .30f * ss(.60f, .85f, fbm(x * .8f + 9, y * .5f));
+        return c;
+    }
+    static V canvas(float x, float y, float see = .003f) {
+        const Cloth c = cloth(x, y, see);
+        const V to = norm(V{-.15f - x, 1.05f - y, .62f});              // the lamp in the roof
+        return V{.060f, .045f, .019f} * (c.thread * c.stain * (.16f + 1.25f * std::max(0.f, dot(c.n, to)) * (.35f + .9f * expf(-1.1f * (sq(x + .15f) + sq(y - .75f))))));
     }
     // The canvas hangs in front of everything, down to `hem`.
     static void roll(vector<unsigned char> &rgb, int w, int h, float hem) {
@@ -501,7 +671,7 @@ struct Room {
         for (int j = 0; j < h; j++) {
             const float y = 1 - 2 * (j + .5f) / h;
             if (y > hem) for (int i = 0; i < w; i++) {
-                const V c = canvas((2 * (i + .5f) - w) / h, y) * (.6f + .4f * ss(hem, hem + .06f, y));
+                const V c = canvas((2 * (i + .5f) - w) / h, y, 2.f / h) * (.6f + .4f * ss(hem, hem + .06f, y));
                 auto p = &rgb[3 * (size_t(j) * w + i)];
                 p[0] = byte(c.x); p[1] = byte(c.y); p[2] = byte(c.z);
             }
