@@ -2,6 +2,7 @@
 #include "bodies.h"
 #include "flight.h"
 #include "luggage.h"
+#include "passengers.h"
 #include "plunge.h"
 // What sinks and drifts round Jack: torn sheets of the hull, a panel, the ribs of a frame, an engine, seats, cases and
 // splinters of DF-0301, after the owner's clip (5feaa0e6, 2026-12-30), and what the passengers had with them, after the
@@ -26,23 +27,27 @@ struct Debris : Bodies {
             r*=1.1f;limb.push_back({j,mid+axis*min(0.f,lo+r),mid+axis*max(0.f,hi-r),r});
         }
         limbs=bodies.size();
-        for(const Limb& l:limb){Body b{};b.kind=RIB;b.density=1;b.r=l.r;b.led=true;const V d=(l.b-l.a)*.5f;const float h=max(.05f,sqrtf(dot(d,d)));b.points={{-h,0,0},{h,0,0}};b.half={h+l.r,l.r,l.r};b.size=h;bodies.push_back(b);}
+        for(const Limb& l:limb)bone(l);
     }
-    // The backs of the seats, three to a side.
+    void bone(const Limb& l){Body b{};b.kind=RIB;b.density=1;b.r=l.r;b.led=true;const V d=(l.b-l.a)*.5f;const float h=max(.05f,sqrtf(dot(d,d)));b.points={{-h,0,0},{h,0,0}};b.half={h+l.r,l.r,l.r};b.size=h;bodies.push_back(b);}
+    // The backs of the seats, three to a side, and who sits there, but for their hands.
+    static constexpr float HAND=.40f;
     void furnish(){
         seats_=bodies.size();
         for(int k=0;k<Hull::ROWS;k++)for(int e:{-1,1}){if(!Hull::row(k,e).there)continue;for(bool back:{false,true}){Body b{};b.kind=SLAB;b.density=1;b.r=.1f;b.led=true;b.half=back?V{1.0f,3.6f,7.1f}:V{2.2f,1.9f,7.1f};b.size=sqrtf(dot(b.half,b.half));bodies.push_back(b);}}
+        for(size_t m=0;m<passengers().all.size();m++)for(const Limb& l:limb)if(l.r>HAND)bone(l);
     }
     void lead(float t,float dt)override{
         const float now=t+dt;const auto pose=Jack::rig().transforms(Jack::Motion::Recovery,max(0.f,now),BELOW);
         Mesh none;Builder w(none);body(w,max(0.f,now));
-        for(size_t i=0;i<limb.size();i++){
-            const Limb& l=limb[i];Body& b=bodies[limbs+i];const auto& j=pose[l.joint];const V a=w.to(j.q.rotate(l.a)+j.t),d=w.to(j.q.rotate(l.b)+j.t)-a,at=a+d*.5f;
-            b.move=(at-b.at)/dt;b.at=at;b.turn=facing(dot(d,d)>1e-6f?d:w.X,w.Z);
-        }
+        const auto goes=[&](Body& b,const Limb& l,const Jack::Transform& j,const Builder& w){
+            const V a=w.to(j.q.rotate(l.a)+j.t),d=w.to(j.q.rotate(l.b)+j.t)-a,at=a+d*.5f;b.move=(at-b.at)/dt;b.at=at;b.turn=facing(dot(d,d)>1e-6f?d:w.X,w.Z);};
+        for(size_t i=0;i<limb.size();i++)goes(bodies[limbs+i],limb[i],pose[limb[i].joint],w);
         hull=section(t);const Section next=section(now);sweeps=(next.at-hull.at)/dt;
         const V turned=(cross(hull.x,next.x)+cross(hull.y,next.y)+cross(hull.z,next.z))*(.5f/dt);turns=turned;size_t i=seats_;
         for(int k=0;k<Hull::ROWS;k++)for(int e:{-1,1}){const auto r=Hull::row(k,e);if(!r.there)continue;for(bool back:{false,true}){Body& b=bodies[i++];const V at=next.out(r.at+(back?V{-2.7f,7.5f,0}:V{0,2.3f,0}));b.move=(at-b.at)/dt;b.at=at;b.turn=facing(next.x,next.y);}}
+        Builder c(none);c.O=next.at;c.X=next.x;c.Y=next.y;c.Z=next.z;
+        for(const auto& m:passengers().all){const Builder o=Passengers::sits(c,m);const auto his=Passengers::at(m,max(0.f,now));for(const Limb& l:limb)if(l.r>HAND)goes(bodies[i++],l,his[l.joint],o);}
     }
     Section hull{};V sweeps,turns;
     // Its wall, from inside and from outside, and its floor. Both ends are open.
@@ -143,7 +148,7 @@ struct Debris : Bodies {
         sleeps=false;loud=2.5f;fit();furnish();lead(BEGINS-FRAME/STEPS,FRAME/STEPS);
         // In the cabin, on their way past him.
         own=bodies.size();
-        thing(Luggage::handbag,1.03f,{17,4.6f,6.2f},euler(.5f,1.1f,.2f),{.18f,.12f,-.10f});
+        thing(Luggage::handbag,1.03f,{18,4.9f,8.6f},euler(.5f,1.1f,.2f),{.18f,.12f,-.10f});
         {Body b;b.kind=RIB;b.density=1.5f;b.r=Luggage::ROUND_PEARL;Builder w(b.skin);Luggage::pearls(w);vector<V> p;for(int i=0;i<24;i+=2)p.push_back(Luggage::pearl(i));piece(std::move(b),p,aboard({12.5f,3.9f,-1.6f}),euler(.35f,.2f,1.0f),{.15f,.1f,.2f});}
         for(int i=0;i<16;i++){Body b;b.kind=RIB;b.density=1.6f;b.r=Luggage::ROUND_PEARL;Builder w(b.skin);w.mat=BRASS;w.id=PEARL;w.ball({},b.r,10);piece(std::move(b),{{-.01f,0,0},{.01f,0,0}},aboard({12+r(-3,3),3.9f+r(-1.8f,1.4f),-1.6f+r(-2.4f,2.6f)}),{1,{}},{});}
         thing(Luggage::bag,1.02f,{20,3.6f,-5.6f},euler(.4f,.9f,-.5f),{-.1f,.2f,.2f});
@@ -152,10 +157,10 @@ struct Debris : Bodies {
         thing(Luggage::shoe,1.08f,{27,1.4f,4.4f},euler(.2f,.4f,1.3f),{-.3f,.2f,.1f});
         rod(Luggage::spoon,.95f,.07f,2.2f,{7.2f,2.6f,2.0f},euler(.5f,.2f,.5f),{.3f,.3f,-.4f});
         rod(Luggage::fork,.95f,.07f,2.2f,{12,3.5f,-4.2f},euler(-.6f,.5f,.9f),{-.3f,.2f,.5f});
-        thing(Luggage::cap,1.02f,{20,3.0f,6.4f},euler(.8f,.7f,-.2f),{.2f,.2f,.2f});
+        thing(Luggage::cap,1.02f,{30,2.6f,8.5f},euler(.8f,.7f,-.2f),{.2f,.2f,.2f});
         thing(Luggage::book,1.06f,{19,3.6f,-1.0f},euler(.3f,1.2f,.6f),{.3f,-.4f,.2f});
         rod(Luggage::bottle,1.1f,.38f,1.25f,{31,2.0f,-2.4f},euler(1.0f,.6f,.2f),{.3f,.2f,-.3f});
-        for(int i=0;i<4;i++){Body b;b.kind=SLAB;b.density=1.10f;b.r=.05f;Builder w(b.skin);const float bend=r(-.45f,.45f);const V h=Luggage::paper(w,bend);V at;for(int k=0;k<30;k++){at=aboard({r(16,44),r(1,6),(i%2?1:-1)*r(7,12)});if(clear(at,1.2f))break;}piece(std::move(b),board(h),at,any(),{r(-.5f,.5f),r(-.5f,.5f),r(-.5f,.5f)});}
+        for(int i=0;i<4;i++){Body b;b.kind=SLAB;b.density=1.10f;b.r=.05f;Builder w(b.skin);const float bend=r(-.45f,.45f);const V h=Luggage::paper(w,bend);V at;for(int k=0;k<30;k++){at=aboard({r(16,44),r(1,6),(i%2?1:-1)*r(9,13)});if(clear(at,1.2f))break;}piece(std::move(b),board(h),at,any(),{r(-.5f,.5f),r(-.5f,.5f),r(-.5f,.5f)});}
         for(V at:{V{39,3.4f,5.5f},V{46,-1.0f,-3.0f},V{-6,3.4f,8.0f}})suitcase(r(.62f,.85f),aboard(at),any(),{r(-.3f,.3f),r(-.3f,.3f),r(-.3f,.3f)});
         // Round it, over the city: the torn hull, a panel, the ribs, the heavy piece.
         sheet(23,17,{-46,-30,-88},euler(.5f,1.05f,.45f),{.15f,.10f,-.12f});

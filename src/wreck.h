@@ -51,7 +51,7 @@ void Plate::burn(const Blaze& b,const vector<float>& solid){
         if(z<20){x0=y0=0;x1=WIDTH;y1=HEIGHT;break;}
         const P p=cam.project(e+cam.eye);x0=min(x0,p.x);y0=min(y0,p.y);x1=max(x1,p.x);y1=max(y1,p.y);
     }
-    const float mid=max(60.f,dot(b.world({0,0,.5f*Blaze::DEEP})-cam.eye,cam.fwd)),step=clamp(1.5f*mid/cam.F*px/Blaze::M,.28f,1.2f),air=expf(-mid/mix(15000.f,8200.f,c.gale));
+    const float mid=max(60.f,dot(b.world({0,0,.5f*Blaze::DEEP})-cam.eye,cam.fwd)),step=clamp(1.5f*mid/cam.F*px/Blaze::M,.20f,1.2f),air=expf(-mid/mix(15000.f,8200.f,c.gale));
     box(max(0.f,x0),max(0.f,y0),min(float(WIDTH),x1),min(c.shot==6?c.line:HEIGHT,y1),[&](V& out,float x,float y){
         const int n=std::clamp(int(y*s),0,h-1)*w+std::clamp(int(x*s),0,w-1);float far=deep.empty()?1e9f:deep[n];if(!solid.empty())far=min(far,solid[n]);
         const V ray=cam.ray(x,y);b.over(out,cam.eye,ray,far/max(.1f,dot(ray,cam.fwd)),step,px/cam.F,air);

@@ -35,6 +35,7 @@ A movie of 63 or 143 seconds, or one that opens on the lighthouse, is an old ren
 
 ## Settled by the owner. Do not undo
 
+- **Everything in the film looks like a stylised photoreal** (owner, 2026-12-30: "I want everything in second sea to look like a stylized photoreal", "close to photo real"). Light, water, fire, stone, skin and cloth behave as they do before a real lens; the style is in colour, light and framing. What looks painted on, flat, made of plastic or drawn with a formula is a fault. Hold a still beside a photograph or the trailer of the rebuilt BioShock before you call it done.
 - One timeline, three selectable cameras, the full wait. What we see from inside the bathysphere is Jack's view.
 - Each film keeps **one point of view from the first frame to the last** (2026-12-28). Jack: only his eyes. Follow: always from behind. Wide: always outside. No borrowed shots.
   All three show Jack under water and his swim to the lighthouse.
@@ -49,14 +50,14 @@ A movie of 63 or 143 seconds, or one that opens on the lighthouse, is an old ren
 - The lamp throws two broad fans, by night too, and its entrance is the one of the owner’s pictures.
 - What is heard is heard from where the POV is (2026-12-30). The storm goes on in the world from the first frame to the last; how much of it is heard depends on the place: all of it in the open, little in the tower, next to nothing in the cabin.
 - Debris is made of bodies. It strikes Jack, the wreck and other debris and goes through nothing, and it is under water too, as in the owner's clip 5feaa0e6 (2026-12-30): torn sheets of the hull, a panel, ribs, an engine, seats, cases. All three films show the same pieces.
-- The fires are the fuel of the plane: a liquid that lies on the water, is mixed into it and burns where it is thick enough, worked out as a liquid and as fire (2026-12-30). The slick has one place for all cameras, and the current takes it and the tail past the lighthouse.
+- The fires are the fuel of the plane: a liquid that lies on the water, is mixed into it and burns where it is thick enough, worked out as a liquid and as fire (2026-12-30). It is kerosene, Jet A-1, of which the 707 carries 71,200 litres: a pool burns down 3 mm a minute, with flames as high as the pool is wide and much black smoke. Its colour is that of hot soot, not a painted orange. The slick has one place for all cameras, and the current takes it and the tail past the lighthouse.
 - One night and one world: each cut is another point of view in it. The wreck of DF-0301 burns by the lighthouse, and its tail goes from the surface past the city to the tunnel and to the rocks. Every camera shows it.
 - DF-0301 is a Boeing 707 to scale, in the blue and yellow of Apollo Airways.
 - Hold Rapture through frame 143, the wreck through 251. Cut to the wide storm at 252. No whale or beacon close-up in the opening. Keep the mother and calf in the city.
 - The squid is a whole giant squid that swirls away. It does not pop in or out.
 - The bathysphere and its light point where it is going. Whatever swims, swims in real time.
 - The slides of the projector are the owner's: the private stills where they are at hand, the skyline graphics where not. Do not draw others.
-- The film begins in the cabin of the plane, as that trailer does ("Jack is also in the cabin of the plane. Match the trailer", 2026-12-30): seats, what the passengers had with them, the burning surface past the torn end, Jack dark before it, then the city. He, the cabin and the pieces are in one place for all three films.
+- The film begins in the cabin of the plane, as that trailer does ("Jack is also in the cabin of the plane. Match the trailer", 2026-12-30): seats with the passengers still strapped into them, what they had with them, the burning surface past the torn end, Jack dark before it, then the city. He, the cabin and the pieces are in one place for all three films.
 - Jack is under water first and then comes up, never the other way round (2026-12-29: "His hand is above the water after he's under it. It's when he has surfaced").
 - The title comes as soon as he is up, at 0:06.8, in all three films, and nowhere else. By default it is "Would you kindly" alone. SECOND SEA over it is a choice, `SECOND_SEA_TITLE=sign` or `title` in the render workflow (2026-12-29).
 - The words are the owner's own animation, `shots/stacked.gif`: “Would” over “you”, then “kindly”, and the lighthouse stands in the gap (2026-12-29). Under the sign it is `shots/tagline.gif`, side by side. That starts when the sign is out of the water and still, and is itself clear of the waves.
@@ -79,9 +80,9 @@ A movie of 63 or 143 seconds, or one that opens on the lighthouse, is an old ren
 | Whales, city, lighthouse with its islet (`World::isle`), title, tagline | `src/cetacean.h`, `src/rapture.h` and `src/sights.h`, `src/model.h`, `src/title.h`, `src/tagline.h` |
 | Flight DF-0301: tail, fall, tunnel, resting place; the bay it breaks, as bodies that fall and strike; its fires by the lighthouse; the opening | `src/flight.h`, `src/breach.h`, `src/wreck.h`, `src/crash.h`; times and views under `production.ride.flight` in `shots/arrival.json` |
 | Jack's swim and the steps, one path for three cameras, and what he sees of it himself (`Swim::Own`); the wide lens for it is in `src/cut.h` | `src/swim.h` |
-| The fuel on the water as a liquid, and its flames and smoke in three dimensions, worked out once into `build/cache/fuel.bin` | `src/fuel.h`; `tests/fuel.cpp` |
+| The fuel on the water as a liquid, and its flames and smoke in three dimensions, worked out once into `build/cache/fuel.bin` by the bake (two or three minutes) | `src/fuel.h`; `tests/fuel.cpp` |
 | Where the slick and the tail lie and how they drift (`Slick::PLACES`, `drift`), and how they are drawn for every camera (`Plate::burn`, `Plate::wreck`) | `src/slick.h`, `src/wreck.h` |
-| The beginning: where he, the cabin and the lenses are, and his one pose (`src/plunge.h`); the cabin with its seats, and the passengers' things; how it all looks under the burning water, from inside and from the water line | `src/plunge.h`, `src/fuselage.h`, `src/luggage.h`, `src/under.h` |
+| The beginning: where he, the cabin and the lenses are, and his one pose (`src/plunge.h`); the cabin with its seats, the passengers in them and their things; how it all looks under the burning water, from inside and from the water line | `src/plunge.h`, `src/fuselage.h`, `src/passengers.h` (poses: `python3 -m director.passengers`, a second), `src/luggage.h`, `src/under.h` |
 | What goes down round Jack at the beginning and what floats round him after, as bodies that strike him, the cabin section and one another | `src/debris.h`, on the solver that the tunnel uses too, `src/bodies.h`; `tests/debris.cpp` |
 | Bubbles: how fast air rises, everywhere in the film | `src/bubble.h` |
 | What his body does there, in the cabin (`board`) and in the tunnel, hands and boots on the stone, and his clothes as cloth on that body; packed with `python3 -m director.dress_jack` (three minutes) | `director/act_jack.py`, `director/dress_jack.py`; sampled by `src/jack.h` |

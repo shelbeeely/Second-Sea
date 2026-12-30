@@ -1,5 +1,6 @@
 #pragma once
 #include "crash.h"
+#include "passengers.h"
 // The beginning as it is seen: the cabin, Jack, what drifts there and the city, by the light of the fuel that burns on the
 // water over them. The same light for the lens at the water line (recovery) and for the two that are down with him (dive).
 namespace Crash {
@@ -17,25 +18,33 @@ struct Below {
     // Waves gather the light and part it again, and what sinks stands in it: this is the pattern that comes down with it.
     float ripples(V p,const Lamp& l)const{
         const float k=p.y/min(-1e-3f,p.y-l.at.y);const V q=p+(l.at-p)*k;
-        const float a=1-fabsf(field.n(q.x*.085f+.35f*t,q.z*.085f-.25f*t)),b=1-fabsf(field.n(q.x*.21f-.5f*t+7,q.z*.19f+.4f*t));return .22f+1.5f*a*a*a*a+.8f*b*b*b*b*a;
+        const float a=1-fabsf(field.n(q.x*.085f+.35f*t,q.z*.085f-.25f*t)),b=1-fabsf(field.n(q.x*.21f-.5f*t+7,q.z*.19f+.4f*t));return .07f+2.3f*a*a*a*a*a*a+1.1f*b*b*b*b*a*a;
     }
-    V falls(V p,const Lamp& l)const{const V d=l.at-p;const float far=dot(d,d),wet=sqrtf(far)*clamp(p.y/min(-1e-3f,p.y-l.at.y));return l.light*(850/(far+350)*expf(-wet/CLEAR));}
+    V falls(V p,const Lamp& l)const{const V d=l.at-p;const float far=dot(d,d),wet=sqrtf(far)*clamp(p.y/min(-1e-3f,p.y-l.at.y));return l.light*V{1,.74f,.55f}*(850/(far+350)*expf(-wet/CLEAR));}
     bool dark(V p,V n,V to)const{V d=to-p;const float far=sqrtf(dot(d,d));Hit h;h.t=far;return solid.cast<true>(p+n*.04f,d/far,h);}
 
-    // The surface with the fire on it, through the waves.
+    // The surface with the fire on it, through the waves. The small ones break it into glints: each bends the ray elsewhere,
+    // so several are looked through for one point of the picture.
     V surface(V eye,V d,float wide)const{
-        const float s=-eye.y/d.y;const V q=eye+d*s;const float fine=ss(.9f,.12f,s*wide);
-        const V n=norm(V{-slope({q.x,q.z},t,1.2f,0),1,-slope({q.x,q.z},t,0,1.2f)}+V{field.n(q.x*.70f+2.4f*t,q.z*.62f),0,field.n(q.x*.60f+40,q.z*.74f-2.4f*t)}*.11f+V{field.n(q.x*1.1f+3*t,q.z*.9f),0,field.n(q.x*.9f+40,q.z*1.2f-3*t)}*(.24f*fine));
-        const float in=dot(d,n),k=1-sq(1.333f)*(1-in*in);const V w=placed(q);const auto film=fire.film({w.x,w.z});
-        V up;float mirror=1;
+        const float s=-eye.y/d.y,spot=s*wide;const V q=eye+d*s;const V swell{-slope({q.x,q.z},t,1.2f,0),1,-slope({q.x,q.z},t,0,1.2f)};
+        const uint32_t id=hash32(int(q.x*37)*7919+int(q.z*37));constexpr int LOOKS=4;V sum;
+        for(int e=0;e<LOOKS;e++){
+            const V p=q+V{rnd(id+2*e)-.5f,0,rnd(id+2*e+1)-.5f}*min(3.f,1.2f*spot);V n=swell;float f=.55f,steep=.17f;
+            for(int o=0;o<5;o++,f*=2.05f,steep*=.92f){const float c=.8f*sqrtf(f)*t*(o&1?-1:1),seen=max(.35f,1-f*spot);n+=V{field.n(p.x*f+c,p.z*f*.86f+9*o),0,field.n(p.x*f*.86f+40,p.z*f-c)}*(steep*seen);}
+            n=norm(n);sum+=through(p,d,n,wide)/LOOKS;
+        }
+        return sum;
+    }
+    V through(V q,V d,V n,float wide)const{
+        const float in=dot(d,n),k=1-sq(1.333f)*(1-in*in);const V w=placed(q);const auto film=fire.film({w.x,w.z});V up;float mirror=1;
         if(in>0&&k>0){
             const V r=d*1.333f+n*(sqrtf(k)-1.333f*in);mirror=.02f+.98f*powf(1-sqrtf(k),5.f);
-            up=V{.004f,.0075f,.010f};fire.over(up,V{w.x,SEA+.5f,w.z},wayOut(norm(r)),240,.35f,wide*2);up=up*V{.62f,.43f,.32f}*expf(-.22f*film.thick*(1-film.lit));
+            up=V{.003f,.007f,.010f};fire.over(up,V{w.x,SEA+.5f,w.z},wayOut(norm(r)),240,.5f,wide*2);up=up*V{2.1f,1.45f,.85f}*expf(-.22f*film.thick*(1-film.lit));
         }
-        // Where it burns the film itself glows, and the froth in the water round it takes that up.
-        const float froth=.5f+.5f*field.n(q.x*.62f+1.1f*t,q.z*.54f-.9f*t),spark=powf(max(0.f,.5f+.62f*field.n(q.x*.95f-1.8f*t,q.z*1.05f+1.5f*t)+.3f*field.n(q.x*2.1f,q.z*1.9f+3*t)),4);
-        up+=V{.95f,.17f,.022f}*(film.lit*(.2f+1.2f*froth*froth))+V{4.4f,1.45f,.24f}*(film.lit*spark);
-        return up*(1-mirror)+(V{.0035f,.010f,.0105f}+V{.20f,.036f,.006f}*film.lit)*mirror+V{1.5f,.32f,.05f}*(mirror*film.lit*(.10f+1.1f*spark))+V{.030f,.011f,.004f}*(film.under*.4f);
+        // Where it burns the film is lit through from above, brightest where a wave gathers that light.
+        const float a=1-fabsf(field.n(q.x*.55f+1.1f*t,q.z*.50f-.9f*t)),b=1-fabsf(field.n(q.x*1.7f-1.8f*t,q.z*1.8f+1.5f*t)),spark=a*a*a*b*b*b*b;
+        up+=(V{.85f,.13f,.012f}*(.15f+.6f*a*a)+V{9.5f,3.9f,.95f}*(spark*spark))*film.lit;
+        return up*(1-mirror)+(V{.0025f,.009f,.0105f}+V{.16f,.024f,.003f}*film.lit)*mirror+V{.022f,.007f,.002f}*(film.under*.4f);
     }
     // What the water between shows of that light: shafts, and the shadows of him and of the cabin in them. Worked out on a
     // coarse grid, in steps away from the lens.
@@ -52,7 +61,8 @@ struct Below {
                 if(p.y<-.5f&&s<420)for(size_t l=0;l<lamps.size()&&l<3;l++){
                     const V to_=norm(lamps[l].at-p);const float c=dot(to_,d);if(dark(p,to_,lamps[l].at))continue;
                     const float ahead=.75f/powf(1.5625f-1.5f*c*.8333f,1.5f);
-                    sum+=falls(p,lamps[l])*(ripples(p,lamps[l])*(.05f+ahead)*.0024f*(to-from)*expf(-s/170));
+                    float ripple=0;for(int e=0;e<4;e++)ripple+=.25f*ripples(eye+d*mix(from,to,(e+rnd(id+k+31*e))*.25f),lamps[l]);
+                    sum+=falls(p,lamps[l])*(ripple*(.03f+ahead)*.0021f*(to-from)*expf(-s/170));
                 }
                 air[(size_t(j)*GX+i)*SLICES+k]=sum;from=to;
             }
@@ -114,6 +124,7 @@ inline Mesh gathered(float t,bool own){
     Mesh m;school(m,t);
     const Section s=section(t);const Mesh& cabin=Hull::cabin();
     for(size_t i=0;i<cabin.face.size();i++){auto f=cabin.face[i];const auto way=[&](V d){return s.x*d.x+s.y*d.y+s.z*d.z;};f.a=s.out(f.a);f.e=way(f.e);f.f=way(f.f);m.face.push_back(f);auto k=cabin.skin[i];for(V& n:k.n)n=way(n);m.skin.push_back(k);}
+    {Builder b(m);b.O=s.at;b.X=s.x;b.Y=s.y;b.Z=s.z;passengers().draw(b,t);}
     sinking().draw(m,t);
     Builder jack(m);body(jack,t);Jack::rig().draw(jack,Jack::Motion::Recovery,t,own?Jack::View::Own:Jack::View::Body,BELOW);
     m.build();return m;

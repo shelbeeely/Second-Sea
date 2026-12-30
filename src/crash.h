@@ -201,7 +201,7 @@ inline void draw(Plate& p,float t){
             col+=V{.51f,.58f,.77f}*(spray*ss(-.31f,.45f,chop+.2f));
             // The fuel burns before, round and behind what floats there.
             const Plate& night=storm.night;const float level=night.deep[size_t(clamp((y+p.oy)*p.s,0,p.h-1))*p.w+size_t(clamp(x*p.s,0,p.w-1))]/-d.z;
-            if(!night.blazes.empty())night.blazes[0].over(col,night.cam.eye,night.cam.right*d.x+V{0,d.y,0}-night.cam.fwd*d.z,solid?min(h.t,level):level,.32f,p.px/1120);
+            if(!night.blazes.empty())night.blazes[0].over(col,night.cam.eye,night.cam.right*d.x+V{0,d.y,0}-night.cam.fwd*d.z,solid?min(h.t,level):level,.13f,p.px/1120);
         }
         out=col;
     });

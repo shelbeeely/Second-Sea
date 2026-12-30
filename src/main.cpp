@@ -4,6 +4,7 @@ int main(int argc,char** argv){
     if(!__builtin_cpu_supports("avx2")){fprintf(stderr,"This renderer was built for AVX2. Rebuild it here with make -B ARCH=\n");return 4;}
 #endif
     if(argc==3&&!strcmp(argv[1],"--clouds")){cloud.bake(argv[2]);return 0;}
+    if(argc==3&&!strcmp(argv[1],"--fuel")){fuel(argv[2]);return 0;}
     bool all=argc==2&&!strcmp(argv[1],"--timeline");
     if(all||(argc==3&&!strcmp(argv[1],"--inspect"))){
         int start=all?0:atoi(argv[2]);
