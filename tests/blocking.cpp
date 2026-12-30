@@ -118,8 +118,28 @@ void touches(){
         body(p,false,false,[&](V q){Hit h;if(p.set.nearest(q+V{4,0,0},{-1,0,0},h))gap=min(gap,h.t-4);});printf("His hand is %+.1f cm from the door.\n",gap*10);assert(fabsf(gap)<.6f);
     }
 }
+// Both flights stand on the islet: where a trough of the storm bares their foot there is rock, not nothing. No rock
+// comes through a step, and he swims in without touching any.
+void stands(){
+    if(!world().imported())return;
+    const Mesh& m=world().tower;constexpr float r=.70710678f;int rock=0;
+    for(int e:{-1,1})for(float z=0;z<=60;z+=1.5f)for(float y=-401;y<-368;y+=3){
+        Hit h;assert(m.cast<false>({200,y,World::MIDST+e*z},{-1,0,0},h));const auto& s=m.skin[h.tri];
+        assert(s.mat==BASALT||(s.mat==STONE&&s.id==40));rock+=s.mat==BASALT;                     // and not the wall behind the stairs
+    }
+    for(int e:{-1,1})for(float a=-15;a<=World::FLIGHT+18;a+=.8f)for(float w=60.6f;w<=73.5f;w+=1.6f){
+        Hit h;assert(m.cast<false>({(w-a)*r,-335,World::MIDST+e*(w+a)*r},{0,-1,0},h));assert(m.skin[h.tri].mat!=BASALT);
+        const float step=World::TREAD+World::RISE/World::RUN*(World::FLIGHT-a);assert(fabsf(-335-h.t-step)<1.6f);
+    }
+    float room=1e9f;
+    for(float s=2;s<6.5f;s+=.125f){
+        const Plate p(onClock(252+int(lroundf(s*FPS))),320,"build/cache");const auto man=Swim::man(p);const auto pos=Jack::rig().positions(Jack::Motion::Travel,p.c.t-Swim::FROM-Swim::CLIP,man.look);
+        for(size_t i=0;i<pos.size();i+=5){const V q=man.hip+man.out(pos[i]);Hit h;if(m.cast<false>(q+V{0,25,0},{0,-1,0},h)&&m.skin[h.tri].mat==BASALT)room=min(room,h.t-25);}
+    }
+    printf("The stairs stand on rock at %d places from the sea, and he keeps %.0f cm from it.\n",rock,room*10);assert(rock>400&&room>0);
+}
 int main(){
-    edit();answer();swim();touches();
+    edit();answer();swim();touches();stands();
     float nearest=std::numeric_limits<float>::infinity();
     int closest=-1;float clear=1e9f;
     attitude();tableau();

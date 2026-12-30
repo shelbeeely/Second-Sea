@@ -43,7 +43,7 @@ The last two commands require a built renderer and baked caches. With the prepar
 
 The 142/56 exporter places 65 exterior components using the map transforms. It keeps the wings, halo and stair assembly and removes the solid globe by connected component. The working lens, lamp cage, submerged lock and foundation stay in the renderer. A uniform fit places the globe at the film origin and the water surface at −368. This is a film scale estimate. The assembly faces the wing span toward the opening camera. The stairs face sideways relative to the statue.
 
-The renderer supplies missing wall backing, cornices, landing and lamp bases with procedural geometry. It assigns four existing surface finishes. This is an exterior approximation with no walkable interior. The separate inspection GLB has the solid globe, available small textures and nine reconstructed objects labeled by name. It is for inspection only.
+The renderer supplies missing wall backing, cornices, landing and lamp bases with procedural geometry. The map's stairs end at the mean sea and are hollow below: the renderer continues them by twelve steps and puts the islet under them (`World::island`). `make check-blocking` looks at it from the sea. It assigns four existing surface finishes. This is an exterior approximation with no walkable interior. The separate inspection GLB has the solid globe, available small textures and nine reconstructed objects labeled by name. It is for inspection only.
 
 Compare frames 324, 420 and 456 at the same exposure in both modes. Check the optic, wing silhouette and entrance against gameplay before approving the shot.
 
