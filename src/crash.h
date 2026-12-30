@@ -185,8 +185,10 @@ inline void draw(Plate& p,float t){
         if(solid){
             auto& k=m.skin[h.tri];
             V n=norm(k.n[0]*(1-h.u-h.v)+k.n[1]*h.u+k.n[2]*h.v);
-            float rim=sq(1-fabsf(dot(n,d))),lit=max(0.f,dot(n,{-.7f,.55f,.4f}));
+            float rim=sq(1-fabsf(dot(n,d)));
             float albedo=k.mat==STONE?1.f:k.mat==IRON?.22f:.55f;
+            const View& c=storm.night.cam;const auto out_=[&](V q){return c.right*q.x+V{0,q.y,0}-c.fwd*q.z;};
+            const V burns=storm.night.fires.on(c.eye+out_(d*h.t),out_(dot(n,d)>0?n*-1:n));
             if(k.id==swimmerId){
                 // The storm from above, the burning fuel on his left, the lamp before him; and what is wet shines at its edges.
                 const V paint=Jack::Rig::dress(k,h.u,h.v,h.t/1700).ink;const float fire=max(0.f,dot(n,norm(V{-.80f,.22f,-.45f}))+.15f),lamp=max(0.f,dot(n,norm(V{.30f,.30f,-.90f})));
@@ -200,8 +202,8 @@ inline void draw(Plate& p,float t){
                 float seam=ss(.46f,.497f,fabsf(fract((o.y+d.y*h.t)*.115f)-.5f));
                 static const V ink[]={{.19f,.23f,.32f},{.020f,.065f,.25f},{.40f,.25f,.035f},{.004f,.008f,.03f},{.10f,.20f,.38f},{.10f,.13f,.21f}};
                 V tint=ink[min(k.id/4,5u)]*(metal*(1-.42f*seam)*(.25f+.75f*ss(95,15,o.y+d.y*h.t)));
-                col=k.mat==DOOR?V{.004f,.006f,.009f}:tint*(.075f+.33f*storm.flash)+V{1.f,.30f,.055f}*((.05f*max(0.f,dot(n,{.62f,-.45f,.3f}))+.10f*rim)*(.8f+.4f*field.n(t*7,3))*ss(150,10,o.y+d.y*h.t));
-            }else col+=V{.52f,.18f,.061f}*(albedo*(.09f+lit+rim*.26f)*.30f);
+                col=k.mat==DOOR?V{.004f,.006f,.009f}:tint*(.075f+.33f*storm.flash)+burns*(tint+V{.06f,.06f,.06f}*rim);
+            }else col=burns*(albedo*.5f)+V{.30f,.42f,.50f}*(albedo*(.14f+.3f*storm.flash)*(.6f+.4f*n.y));
         }
         {
             const float horizon_=(storm.height(-.43f*TAIL,-TAIL,60)-10)/TAIL;

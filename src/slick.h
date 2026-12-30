@@ -19,16 +19,23 @@ struct Slick {
     static V ahead(float yaw=YAW){return{-sinf(yaw),0,-cosf(yaw)};}
     static P spot(P from,float t){const V r=right(),f=ahead();const P d=drift(t);return{CAME.x+r.x*from.x+f.x*from.y+d.x,CAME.y+r.z*from.x+f.z*from.y+d.y};}
 };
+// What burns lights whatever stands round it, for every camera the same: all four places, also behind the lens.
+struct Fires {
+    struct Ember {V at,light;};vector<Ember> all;
+    // Walls of flame some metres wide and high, so near them the light reaches round an edge.
+    V on(V p,V n)const{V sum;for(const auto& e:all){const V q=e.at-p;const float far=dot(q,q);sum+=e.light*(1500*max(0.f,(dot(n,q)/sqrtf(far)+.3f)/1.3f)/(far+1200));}return sum;}
+};
 // One slick at one moment, on the sea as it runs there.
 struct Blaze {
     static constexpr float M=10;                                       // units in a metre
     static constexpr int GX=56,GZ=38;static constexpr float G=1.2f,HALF=.5f*Fuel::WIDE,DEEP=Fuel::DEEP,HIGH=Fuel::FAR.tall();
-    struct Ember {V at,light;};
+    using Ember=Fires::Ember;
     const Fuel& fuel;float t;P at;V right,ahead;bool turned;V sky{.0020f,.0028f,.0034f};float level,size,m;      // m: units in a metre of the simulation, which a smaller pool has fewer of
     vector<float> sea=vector<float>(GX*GZ),tops=vector<float>(GX*GZ);vector<Ember> embers;
     static constexpr int SX=28,SY=9,SZ=19;static constexpr float S=2.4f;vector<V> shine=vector<V>(SX*SY*SZ);      // what the fire throws on its own smoke
-    // `height` is how high the water stands somewhere, `level` where it stands when it is still.
-    template<class Height> Blaze(const Fuel& fuel_,const Slick::Place& q,float now,float level_,Height height):fuel(fuel_),t(now+q.later),at(q.at+Slick::drift(now)),right(Slick::right(q.yaw)),ahead(Slick::ahead(q.yaw)),turned(q.turned),level(level_),size(q.size),m(M*q.size){
+    // Where it lies. `level` is where the water stands when it is still, `height` below how high it stands somewhere.
+    Blaze(const Fuel& fuel_,const Slick::Place& q,float now,float level_):fuel(fuel_),t(now+q.later),at(q.at+Slick::drift(now)),right(Slick::right(q.yaw)),ahead(Slick::ahead(q.yaw)),turned(q.turned),level(level_),size(q.size),m(M*q.size){}
+    template<class Height> Blaze(const Fuel& fuel_,const Slick::Place& q,float now,float level_,Height height):Blaze(fuel_,q,now,level_){
         for(int k=0;k<GZ;k++)for(int i=0;i<GX;i++){const V w=world({(i+.5f)*G-HALF,0,(k+.5f)*G});sea[k*GX+i]=height(P{w.x,w.z})/m;}
         // How high there is anything over each place, so that a ray can pass over the rest.
         vector<float> top(GX*GZ);
@@ -45,12 +52,17 @@ struct Blaze {
             for(int l=0;l<SX*SY*SZ;l++){const V o{(l%SX+.5f)*S-HALF,(l/(SX*SZ)+.5f)*S,(l/SX%SZ+.5f)*S};V sum;for(const auto& e:hot){const V d=e.at-o;const float r=dot(d,d);sum+=e.light*(expf(-.10f*sqrtf(r))/(r+3));}shine[l]=sum/(4*PI);}
         }
         for(int k=0;k<GZ;k++)for(int i=0;i<GX;i++){float h=0;for(int e=-1;e<=1;e++)for(int f=-1;f<=1;f++)h=max(h,top[std::clamp(k+e,0,GZ-1)*GX+std::clamp(i+f,0,GX-1)]);tops[k*GX+i]=h;}
-        // Its light, from the places where most of it burns.
+        embers=lights();
+    }
+    // Its light, from the places where most of it burns.
+    vector<Ember> lights()const{
+        vector<Ember> embers;
         constexpr int BX=5,BZ=2;struct Lot {float area=0;V sum;};Lot lots[BX*BZ];
         for(float z=.4f;z<DEEP;z+=.8f)for(float x=.4f-HALF;x<HALF;x+=.8f){const float lit=fuel.at(x,z,t).lit*.64f;if(lit>.05f){Lot& l=lots[int(z/DEEP*BZ)*BX+min(BX-1,int((x+HALF)/Fuel::WIDE*BX))];l.area+=lit;l.sum+=V{x,0,z}*lit;}}
         std::sort(lots,lots+BX*BZ,[](const Lot& a,const Lot& b){return a.area>b.area;});
         for(int i=0;i<5;i++)if(lots[i].area>4){V p=lots[i].sum/lots[i].area;p.y=wave(p.x,p.z)+2.4f;V w=world(p);w.y=level+m*p.y;
             embers.push_back({w,V{1.f,.37f,.07f}*(9*min(2.2f,lots[i].area*size*size/32)*(1+.2f*field.n(6*t,9.f*i)))});}
+        return embers;
     }
     static V middle(const Slick::Place& q,float now){const P d=Slick::drift(now);const V f=Slick::ahead(q.yaw)*(.5f*DEEP*M*q.size);return{q.at.x+d.x+f.x,SEA,q.at.y+d.y+f.z};}
     V world(V p)const{const float z=turned?DEEP-p.z:p.z;const V w=right*(p.x*m)+ahead*(z*m);return{at.x+w.x,level+p.y*m,at.y+w.z};}
@@ -60,9 +72,9 @@ struct Blaze {
     bool holds(float x,float z)const{return x>-HALF&&x<HALF&&z>0&&z<DEEP;}
     Fuel::Film film(P w)const{const V p=local({w.x,level,w.y});return holds(p.x,p.z)?fuel.at(p.x,p.z,t):Fuel::Film{};}
     // Soot glows as anything does that is so hot: at 1200 degrees fifty times brighter than at 900, and less red.
-    static constexpr float THICK=1.6f,LENS=44;                          // how much a metre of it hides, and how the lens is set
+    static constexpr float THICK=2.2f,LENS=110;                         // how much a metre of it hides, and how the lens is set
     static V glows(float heat){
-        static const auto table=[]{std::array<V,256> a;for(int i=0;i<256;i++){const float T=300+1000*(i/255.f*1.8f);const auto at=[&](float um){return expf(-14388/um*(1/T-1/1500.f));};a[i]=V{at(.610f),.30f*at(.550f),.030f*at(.465f)}*LENS;}return a;}();
+        static const auto table=[]{std::array<V,256> a;for(int i=0;i<256;i++){const float T=300+1000*(i/255.f*1.8f);const auto at=[&](float um){return expf(-14388/um*(1/T-1/1500.f));};a[i]=V{at(.610f),.21f*at(.550f),.022f*at(.465f)}*LENS;}return a;}();
         const float x=clamp(heat*(255/1.8f),0,254.99f);const int i=int(x);return mix(table[i],table[i+1],x-i);
     }
     V shines(V p)const{
@@ -81,13 +93,16 @@ struct Blaze {
         const auto look=[&](float s,V& shine,float& soot){
             const V p=o+d*s;const float top=tops[min(GZ-1,max(0,int(p.z/G)))*GX+min(GX-1,max(0,int((p.x+HALF)/G)))];if(top<=0||p.y>top+6||p.y<-6)return;
             const float y=p.y-wave(p.x,p.z);if(y>top||y<-.5f)return;
-            // What is finer than a cell are folds that run up with the flame and lean with the wind, as fine as a pixel shows them.
-            const float u=1.5f*(.76f*p.x+.65f*y),v=.50f*(.76f*y-.65f*p.x)-4.4f*t,w=1.5f*p.z,fine=ss(.30f,.10f,s*wide),finer=ss(.12f,.035f,s*wide);
-            const float n1=field.n(u+.35f*w,v),n2=field.n(w-.3f*u+17,1.1f*v+5);float n3=0,n4=0,n5=0;if(fine>0)n3=fine*field.n(2.7f*u+w+3,2.0f*v+1.1f*n1);if(finer>0){n4=finer*field.n(6.1f*u-2*w+n3,3.6f*v+9);n5=finer*field.n(5.7f*w+2*u+31,3.9f*v+n3);}
-            const float bend=.85f*cell*ss(0,1.2f,y);
-            const P g=fuel.gas(p.x+bend*(n1+.5f*n3+.2f*n4),max(0.f,y+.9f*bend*(n2+.4f*n5)),p.z+bend*(n2+.5f*n3+.2f*n5),t);if(g.x<.05f&&g.y<.004f)return;
-            const float ends=ss(HIGH,HIGH-8,y),heat=g.x*(.25f+.75f*ends)*(1+.04f*n1+.065f*n3+.035f*n4+.03f*n5),thick=g.y*ends*max(.05f,1+.45f*n2+.4f*n3+.25f*n5);
-            soot=thick;shine=glows(heat)+shines(p)*.07f+sky;
+            // What is finer than a cell are billows and torn edges that go up with the flame, as fine as a pixel shows them.
+            const float u=p.x+.35f*y,v=.8f*y-3.6f*t,w=p.z+.5f*t,fine=ss(.30f,.10f,s*wide),finer=ss(.12f,.035f,s*wide);
+            const float n0=field.n(.42f*u+.3f*w,.42f*v+.2f*w),n1=field.n(1.15f*u+.5f*w+n0,1.05f*v),n2=field.n(1.15f*w-.4f*u+17,1.05f*v+5-n0);
+            float n3=0,n4=0,n5=0;if(fine>0){n3=fine*field.n(2.7f*u+1.3f*w+n1,2.4f*v+1.2f*n2);n5=fine*field.n(2.7f*w-1.1f*u+31,2.4f*v+n1);}if(finer>0)n4=finer*field.n(6.3f*u+2.9f*w+n3,5.6f*v+1.4f*n5);
+            const float bend=ss(0,1.5f,y)*(.55f*cell+.35f);
+            const P g=fuel.gas(p.x+bend*(n1+.45f*n3+.2f*n4),max(0.f,y+.9f*bend*(n0+.5f*n5)),p.z+bend*(n2+.45f*n5+.2f*n4),t);if(g.x<.05f&&g.y<.004f)return;
+            // Where there is little of it the billows eat into the edge, so that it is torn and not faded out.
+            const float curl=.55f*n0+.45f*n1+.38f*n3+.26f*n4,ends=ss(HIGH,HIGH-8,y),torn=ss(-.02f,.26f,g.y-.20f*(.36f-curl));
+            const float heat=g.x*(.25f+.75f*ends)*(1+.07f*n1+.075f*n3+.05f*n4+.04f*n5),thick=g.y*ends*torn*max(.15f,1+.8f*curl);
+            soot=thick;shine=glows(heat)+shines(p)*(.036f*clamp(1+1.6f*curl,.10f,2.5f))+sky;
         };
         // From one look to the next all of it changes evenly. Through empty air it goes in longer strides, and back when it meets something.
         const float stride=max(step,.36f);V was;float had=0,go=step;

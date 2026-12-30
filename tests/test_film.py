@@ -112,8 +112,9 @@ class Edit(unittest.TestCase):
         frame = render_raw([1159], 4)[0].astype(float)
         # Hephaestus with its lava and the statue's fan light the water round them on
         # purpose, so it is read low down between the two. The sign is brass, so
-        # the sky is read beyond the tower.
-        sky, city = frame[10:60, :130], frame[186:204, 200:232]
+        # the sky is read beyond the tower, and clear of the halo of the tail that burns there: up to column 130
+        # it had that in it, and the fire is as bright as fire now.
+        sky, city = frame[10:60, :110], frame[186:204, 200:232]
         red, green, blue = sky.mean(axis=(0, 1))
         self.assertTrue(red < .8*green and green < .95*blue and blue < 140, (red, green, blue))
         self.assertGreater(city[..., 1].mean(), 1.2*city[..., 2].mean())

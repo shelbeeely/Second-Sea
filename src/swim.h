@@ -179,7 +179,7 @@ void Plate::him(const View& view){
             const float rim=sq(1-fabsf(dot(n,d))),glow=max(0.f,dot(n,lampward)),sky=.5f+.5f*n.y;
             const auto worn=Jack::Rig::dress(t,h.u,h.v,h.t*px/view.F);const V paint=worn.ink;
             cover++;sum+=paint*(V{.12f,.215f,.29f}*(.25f+sky*(.8f+4*squall))+V{2.4f,1.86f,.90f}*(.10f*glow+.22f*rim*max(0.f,.3f-n.z)))+V{.30f,.42f,.50f}*(rim*(.05f+1.6f*squall));
-            sum+=local.landing(q+off*.10f,n)*paint;
+            sum+=local.landing(q+off*.10f,n)*paint;if(rig.fires)sum+=rig.fires->on(q,n)*paint;
             if(worn.shine>.05f)sum+=local.lamps(q+off*.10f,d-n*(2*dot(n,d)),.16f)*(worn.shine*(.05f+.6f*rim));        // wet skin and leather
         }
         if(cover>0)out=mix(out,sum/cover,cover/N);
