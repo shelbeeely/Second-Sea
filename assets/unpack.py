@@ -62,6 +62,7 @@ with tempfile.TemporaryDirectory() as tmp:
     (stage / "rooms.bin").write_bytes(lzma.decompress(checked("rooms.bin.xz")))
     if args.wardrobe:
         unpack(["splicers.tar.xz"], stage)
+        unpack(["handheld.tar.xz"], stage)
         for name in ("cloth.bin", "wardrobe.bin", "hand.bin", "things.bin"):
             (stage / name).write_bytes(lzma.decompress(checked(name + ".xz")))
     if args.studies:

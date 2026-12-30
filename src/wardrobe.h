@@ -190,6 +190,11 @@ struct Closet {
             locks(in,l);
         }
         if(!in.done())stop();
+        for(auto& look:looks){                                          // the last two, for draw() with an outfit; before the splicers, who copy them
+            if(look.stuff.size()>254)stop();
+            look.stuff.push_back({BARE,{1,1,1},{1,1,1},1});
+            look.stuff.push_back({HAND,{1,1,1},{1,1,1},1});
+        }
         looks.resize(2*LOOKS);
         #pragma omp parallel for schedule(dynamic)
         for(int i=0;i<LOOKS;i++)looks[LOOKS+i]=spliced(looks[i],i,body[looks[i].her]);
@@ -394,14 +399,54 @@ inline void pupils(Mesh& m,const Look& l,float half){
 inline float pupil(uint32_t id){const int w=id>>16&255;return w?mix(Pupil::LEAST,Pupil::MOST,(w-1)/254.f):.016f;}
 struct Hidden {bool bald=false,neat=false;vector<std::pair<V,V>> press;};      // what of theirs goes for it
 inline void tresses(Builder& b,const Look& l,const Pose::value_type& h,int strands,const Hidden& gone={});
-inline void draw(Builder& b,const Look& l,const Pose& given,int strands=3,const Moved& moved={},Glance eyes={},const Hidden& gone={}){
+inline void draw(Builder& b,const Look& l,const Pose& given,int strands=3,const Moved& moved={},Glance eyes={},const Hidden& gone={},const std::string& outfit={}){
     const Pose pose=own(l,given);const uint32_t id=ID|uint32_t(closet().number(l))<<8;
     const auto was=b.id;const Mat mat=b.mat;b.mat=STONE;
-    for(const Piece& c:l.pieces)for(int side=0;side<=int(c.twin);side++){
+    const bool changed=!outfit.empty();
+    if(changed){
+        // Draw exposed surfaces of this same character beneath the garment.
+        const Piece& form=closet().body[l.her];
+        // Tuck cut edges into the neckline, cuffs and hems in rest space.
+        Piece exposed=form;
+        for(V& a:exposed.p){
+            if(a.y>4.2f&&fabsf(a.x)<1.8f){
+                float k=outfit=="jane"?clamp((4.96f-a.y)*2.3f):clamp((5.94f-a.y)*1.8f);
+                a.x*=1-.39f*k;
+                a.z=mix(a.z,-.59f,.64f*k);
+            }
+            if(a.y<0&&a.y> -4&&fabsf(a.x)<2&&outfit=="jane"){
+                const float k=clamp((a.y+3.6f)*.74f);
+                a.x*=1-.13f*k;
+                a.z=mix(a.z,-.38f,.26f*k);
+            }
+        }
+        auto mesh=lay(l,exposed,pose,false);
+        for(size_t i=0;i<form.p.size();i++){
+            const V a=form.p[i];
+            if(a.y< -7.4f&&(outfit=="lady"||outfit=="jane")){
+                const float k=clamp((-a.y-7.4f)/.94f);
+                mesh.p[i]+=pose[a.x>0?5:9].q.rotate({0,-.47f*k,.31f*k})*l.scale();
+            }
+        }
+        b.id=id|uint32_t(l.stuff.size()-2);
+        const bool dress=outfit=="jane"||outfit=="lady";
+        for(auto [i,j,k]:form.face){
+            V p=(form.p[i]+form.p[j]+form.p[k])/3;
+            const bool jane=outfit=="jane";
+            const bool neck=p.y>(jane?4.22f:5.06f)&&fabsf(p.x)<(jane?1.65f:.76f);
+            const bool arm=p.y<(outfit=="toasty"?.86f:.53f)&&p.y>-.95f&&fabsf(p.x)>(l.her?2.f:2.38f);
+            const bool leg=dress&&p.y<(jane?-.78f:-3.75f);
+            if(arm||neck||leg)b.smoothTri(mesh.p[i],mesh.p[j],mesh.p[k],mesh.n[i],mesh.n[j],mesh.n[k],form.uv[i],form.uv[j],form.uv[k]);
+        }
+    }
+    for(const Piece& part:l.pieces)for(int side=0;side<=int(part.twin);side++){
+        if(changed && &part!=&l.pieces[0] && &part!=&l.pieces[1]&&l.stuff[part.stuff].kind!=LASH&&l.stuff[part.stuff].kind!=EYE)continue;
+        const bool nativeHand=changed && &part==&l.pieces[1];
+        const Piece& c=nativeHand?hands().skin[l.her]:part;
         if(gone.neat&&headdress(l,c))continue;
         vector<V> shift=moved&&!c.skin?moved(int(&c-l.pieces.data()),side):vector<V>{};
         if(&c==&l.pieces[0]){const Quat q=pose[Jack::rig().head].q;shift.resize(c.p.size());for(size_t i=0;i<shift.size();i++)shift[i]=q.rotate(living(c.p[i],l.her,eyes)-c.p[i]);}
-        Laid o=lay(l,c,pose,side,&shift);b.id=id|uint32_t(c.stuff);
+        Laid o=lay(l,c,pose,side,&shift);b.id=id|uint32_t(nativeHand?l.stuff.size()-1:c.stuff);
         if(!c.torn.empty()){
             const Torn& t=c.torn[side];vector<P> uv=c.uv;for(auto [i,j,f]:t.cuts){o.p.push_back(mix(o.p[i],o.p[j],f));o.n.push_back(norm(mix(o.n[i],o.n[j],f)));uv.push_back(c.uv[i]*(1-f)+c.uv[j]*f);}
             const int fine=(c.skin||l.stuff[c.stuff].kind==BARE)&&strands>3?(c.fine?1:2)*(strands>5?2:1):1;

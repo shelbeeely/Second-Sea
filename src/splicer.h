@@ -96,7 +96,7 @@ inline bool cloth(int kind){return kind==WOOL||kind==LEATHER||kind==SATIN||kind=
 inline Look spliced(const Look& clean,int number,const Piece& body){
     Look l=clean;Ruin r=ruin(number);l.name+="_splicer";l.spliced=true;
     // What is under the holes: skin. She has stockings or bare legs already, so of her it is the arms and shoulders.
-    int bare=-1;for(size_t i=0;i<l.stuff.size();i++)if(l.stuff[i].kind==BARE)bare=int(i);
+    int bare=-1;for(size_t i=0;i<l.stuff.size();i++)if(bare<0&&l.stuff[i].kind==BARE)bare=int(i);
     if(bare<0){bare=int(l.stuff.size());l.stuff.push_back({BARE,{1,1,1},{1,1,1},1});}
     // Each tear goes to the cloth that is nearest to where it was put, or it would be in the air before it.
     for(Rip& a:r.rips){
