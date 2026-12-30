@@ -123,6 +123,17 @@ void touches(){
 void stands(){
     if(!world().imported())return;
     const Mesh& m=world().tower;constexpr float r=.70710678f;int rock=0;
+    // The two RockSmallB actors break the surface and intersect their support.
+    for(unsigned id:{1090u,1091u}){
+        int faces=0;float high=-1e9f,overlap=-1e9f;
+        for(size_t i=0;i<m.skin.size();i++)if(m.skin[i].mat==BASALT&&m.skin[i].id==id){
+            const V v=m.face[i].a;
+            ++faces;high=max(high,v.y);overlap=max(overlap,World::isle({v.x,v.z})-v.y);
+        }
+        assert(faces==460&&high>SEA&&overlap>0);
+    }
+    for(float d:world().coastRadius)assert(d>40&&d<120);
+    assert(world().shore({-48,-81})>85);
     for(int e:{-1,1})for(float z=0;z<=60;z+=1.5f)for(float y=-401;y<-368;y+=3){
         Hit h;assert(m.cast<false>({200,y,World::MIDST+e*z},{-1,0,0},h));const auto& s=m.skin[h.tri];
         assert(s.mat==BASALT||(s.mat==STONE&&s.id==40));rock+=s.mat==BASALT;                     // and not the wall behind the stairs

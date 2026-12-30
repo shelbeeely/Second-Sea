@@ -180,14 +180,17 @@ void Plate::water(){
         float lace=swirl[0]+.55f*swirl[1]-.8f*slick;                   // oil keeps the small ones from breaking
         const float gale=max(c.gale,c.wind);
         foam+=.85f*ss(8.2f-2.6f*gale,14.5f-3.6f*gale,crisp+3.2f*lace)*ss(.02f,.42f,lace);
-        if(at.x*at.x+at.y*at.y<250*250){
-            float reef=World::reef(at)-SEA,wash=reef+W.h*1.4f+15*field.f(at.x*1.6f,at.y*1.6f+c.now*14);
+        const bool mapped=World::imported();
+        const float radius=len(at);
+        const float edge=mapped&&radius<250?radius-world().shore(at):radius-96;
+        if(radius<250){
+            float reef=mapped?-5.f-3*max(0.f,edge):World::reef(at)-SEA,wash=reef+W.h*1.4f+15*field.f(at.x*1.6f,at.y*1.6f+c.now*14);
             float r=len(at);
             foam+=ss(-58,-8,wash+20*lace)*ss(-.35f,.45f,lace+.004f*wash)*1.05f*ss(250,150,r);
-            foam+=.5f*expf(-sq((r-104-12*lace-5*sinf(c.now*1.7f+at.x*.03f))/9))*ss(-.2f,.5f,lace);
+            foam+=.5f*expf(-sq((edge-8-12*lace-5*sinf(c.now*1.7f+at.x*.03f))/9))*ss(-.2f,.5f,lace);
         }
         // Surf working at the foot of the tower.
-        float ax=abs(at.x),az=abs(at.y),wall=max(max(ax,az)-World::TERRACE-3,(ax+az-2*World::TERRACE)*.707f-1);
+        float ax=abs(at.x),az=abs(at.y),wall=mapped?edge:max(max(ax,az)-World::TERRACE-3,(ax+az-2*World::TERRACE)*.707f-1);
         if(wall<60)foam+=1.25f*ss(17+30*lace+5*sinf(c.now*1.7f+(at.x+at.y)*.045f)+.8f*W.h,1,wall)*ss(-.75f,.25f,lace);
         if(Scatter::on){
             // The air stays in the water where the foam has long gone, in clouds that drift off with the swell.
