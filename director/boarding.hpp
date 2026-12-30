@@ -108,7 +108,7 @@ struct Boarding {
                         const V local = hit.p;
                         hit.p.y -= deep;
                         float shine;
-                        const V paint = Room::skin(hit.mat, hit.p, shine), flat = Room::skin(hit.mat, local, shine);
+                        const V paint = Room::skin(hit.mat, hit.p, shine, hit.jackUV), flat = Room::skin(hit.mat, local, shine);
                         hit.p = local;
                         const V got = Room::lit(place, hit, eye, lights, 5, V{.075f, .105f, .090f});
                         c = V{got.x * paint.x / std::max(flat.x, .004f), got.y * paint.y / std::max(flat.y, .004f), got.z * paint.z / std::max(flat.z, .004f)};
@@ -173,7 +173,7 @@ struct Boarding {
                     V local = hit.p;
                     hit.p.y -= deep;
                     float shine;
-                    const V paint = Room::skin(hit.mat, hit.p, shine), flat = Room::skin(hit.mat, local, shine);
+                    const V paint = Room::skin(hit.mat, hit.p, shine, hit.jackUV), flat = Room::skin(hit.mat, local, shine);
                     hit.p = local;
                     V got = Room::lit(wall, hit, from, down, maiden > 0 ? 2 : 1, V{.02f, .03f, .025f});
                     sea = V{got.x * paint.x / std::max(flat.x, .004f), got.y * paint.y / std::max(flat.y, .004f), got.z * paint.z / std::max(flat.z, .004f)};
@@ -231,6 +231,7 @@ struct Boarding {
                         hit.hit = true; hit.t = on.t; hit.p = eye + d * on.t;
                         hit.n = norm(k.n[0] * (1 - on.u - on.v) + k.n[1] * on.u + k.n[2] * on.v);
                         if (dot(hit.n, d) > 0) hit.n = norm(hit.n - d * (1.02f * dot(hit.n, d)));
+                        hit.jackUV = Jack::Rig::coordinates(k, on.u, on.v);
                         hit.mat = Room::JACK + int(k.uv[0].x);
                     }
                     through = d.z < 0 && (!hit.hit || hit.p.z < -.35f);
@@ -239,11 +240,11 @@ struct Boarding {
                         V local = hit.p;
                         if (local.z < -.3f) hit.p.y -= deep;       // the pattern belongs to the dock
                         float shine;
-                        const V paint = Room::skin(hit.mat, hit.p, shine);
+                        const V paint = Room::skin(hit.mat, hit.p, shine, hit.jackUV);
                         hit.p = local;
                         c = over < 1 ? Room::lit(room, hit, eye, inside, 4, V{.07f, .045f, .022f} * (.25f + .75f * lamp), &whole) * (1 - over) : V{};
                         if (over > 0) c += Room::lit(room, hit, eye, dusk, 3, dim, &whole) * over;
-                        const V flat = Room::skin(hit.mat, hit.p, shine);
+                        const V flat = Room::skin(hit.mat, hit.p, shine, hit.jackUV);
                         c = V{c.x * paint.x / std::max(flat.x, .004f), c.y * paint.y / std::max(flat.y, .004f), c.z * paint.z / std::max(flat.z, .004f)};
                     }
                     // Steam at the dock and dust under the lamp.

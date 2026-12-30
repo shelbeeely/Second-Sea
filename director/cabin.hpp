@@ -281,7 +281,7 @@ struct Room {
     }
 
     // ---- Light --------------------------------------------------------------------------------------
-    struct Hit { bool hit = false; float t = 0; V p{}, n{}; int mat = 0; };
+    struct Hit { bool hit = false; float t = 0; V p{}, n{}; int mat = 0; P jackUV{}; };
     template <class Map> static Hit march(const Map &map, V o, V d, float far, int steps = 110) {
         Hit h;
         for (int k = 0; k < steps && h.t < far; k++) {
@@ -304,10 +304,10 @@ struct Room {
         return std::clamp(1 - 2.1f * o, 0.f, 1.f);
     }
     // Colour, and how much it shines.
-    static V skin(int mat, V p, float &shine) {
+    static V skin(int mat, V p, float &shine, P jackUV = {}) {
         const float grime = .55f * worn(p.x * 1.9f + p.z * 1.1f, p.y * 1.7f + p.z) + .5f * fbm(p.x * 9 + p.z * 5, p.y * 8 + p.z * 4);
         shine = .15f;
-        if (mat >= JACK) { shine = mat == JACK + Jack::Rig::WOOL ? .02f : .10f; return Jack::Rig::paint(mat - JACK); }
+        if (mat >= JACK) { shine = mat == JACK + Jack::Rig::WOOL ? .02f : .10f; return Jack::Rig::paint(jackUV); }
         switch (mat) {
         case BRASS: shine = .55f; return V{.33f, .185f, .075f} * (.45f + .9f * grime);
         case GOLD: shine = .9f; return V{.62f, .37f, .10f} * (.6f + .7f * grime);
@@ -384,7 +384,7 @@ struct Room {
     }
     template <class Map> static V lit(const Map &map, const Hit &h, V eye, const Light *lights, int n, V fill, const ::Mesh *him = nullptr) {
         float shine;
-        V c = skin(h.mat, h.p, shine), to = norm(eye - h.p), sum = fill * hollow(map, h.p, h.n), gloss{};
+        V c = skin(h.mat, h.p, shine, h.jackUV), to = norm(eye - h.p), sum = fill * hollow(map, h.p, h.n), gloss{};
         if (him) sum = sum * (.25f + .75f * past(*him, h.p, h.n, h.n, .5f, 1.4f));
         for (int k = 0; k < n; k++) {
             V l = lights[k].at - h.p;

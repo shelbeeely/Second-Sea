@@ -145,13 +145,48 @@ struct Rig {
         for(unsigned f=0;f<triangles;f++){
             if(view==View::Own&&flags[f]&HEAD)continue;
             auto [i,j,k]=faces[f];b.mat=flags[f]&SKINNED?SKIN:STONE;
-            b.smoothTri(pos[i],pos[j],pos[k],n[i],n[j],n[k],{float(part[f]),0});
+            b.smoothTri(pos[i],pos[j],pos[k],n[i],n[j],n[k],
+                        diffuse().vertex(i,part[f]),diffuse().vertex(j,part[f]),diffuse().vertex(k,part[f]));
         }
     }
     // Its colour, in every shot that has him. The wool is wet.
     static constexpr uint32_t WORN=0x4a00;                             // and the number of what he wears, plus the part, where a shader goes by numbers
-    static V paint(int part){static constexpr V INK[]={{.20f,.20f,.20f},{.42f,.26f,.18f},{.030f,.020f,.014f},{.100f,.104f,.104f},{.048f,.044f,.044f},{.038f,.024f,.016f}};return INK[std::clamp(part,0,5)];}
-    static V paint(const Mesh::Skin& k){return paint(int(k.uv[0].x));}
+    struct Diffuse {
+        static constexpr int N=2048;
+        P uv[count];
+        vector<uint8_t> rgb;
+        float linear[256];
+        Diffuse():rgb(2*N*N*3){
+            std::ifstream in("local-assets/jack.jtx",std::ios::binary);
+            char tag[4];
+            static_assert(sizeof(P)==8);
+            if(!in.read(tag,4)||memcmp(tag,"JTX1",4)||!in.read((char*)uv,sizeof uv)||
+               !in.read((char*)rgb.data(),rgb.size())||in.peek()!=EOF)
+                throw std::runtime_error("Missing or invalid Jack textures: run python3 assets/unpack.py");
+            for(P t:uv)if(!(t.x>=0&&t.x<2&&t.y>=0&&t.y<1))throw std::runtime_error("Invalid Jack UV");
+            for(int i=0;i<256;++i){
+                float x=i/255.f;
+                linear[i]=x<=.04045f?x/12.92f:powf((x+.055f)/1.055f,2.4f);
+            }
+        }
+        // Keep the part in integer U for the wet finish. V tile 2 selects the head.
+        P vertex(unsigned i,int part)const{return {part+uv[i].x*.25f,uv[i].y+(i>=4809?2.f:0.f)};}
+        V sample(P t)const{
+            int layer=t.y>1.5f;
+            float x=(t.x-floorf(t.x))*4*N-.5f,y=(t.y-2*layer)*N-.5f;
+            int a=int(floorf(x)),b=int(floorf(y));
+            auto pixel=[&](int u,int v){
+                auto k=3*((layer*N+(v&(N-1)))*N+(u&(N-1)));
+                return V{linear[rgb[k]],linear[rgb[k+1]],linear[rgb[k+2]]};
+            };
+            return mix(mix(pixel(a,b),pixel(a+1,b),x-a),mix(pixel(a,b+1),pixel(a+1,b+1),x-a),y-b);
+        }
+    };
+    static const Diffuse& diffuse(){static const Diffuse data;return data;}
+    static P coordinates(const Mesh::Skin& k,float u,float v){
+        return k.uv[0]*(1-u-v)+k.uv[1]*u+k.uv[2]*v;
+    }
+    static V paint(P uv){return diffuse().sample(uv);}
     V wristAt(Motion motion,float seconds)const{
         const auto t=transforms(motion,seconds)[wrist];return t.q.rotate(wristRest)+t.t;
     }

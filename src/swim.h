@@ -177,7 +177,7 @@ void Plate::him(const View& view){
             const Mesh::Skin& t=m.skin[h.tri];V n=norm(t.n[0]*(1-h.u-h.v)+t.n[1]*h.u+t.n[2]*h.v);
             const V flat=norm(cross(m.face[h.tri].e,m.face[h.tri].f));const V off=dot(flat,d)>0?flat*-1:flat;
             const float rim=sq(1-fabsf(dot(n,d))),glow=max(0.f,dot(n,lampward)),sky=.5f+.5f*n.y;
-            const V paint=Jack::Rig::paint(t);
+            const V paint=Jack::Rig::paint(Jack::Rig::coordinates(t,h.u,h.v));
             cover++;sum+=paint*(V{.12f,.215f,.29f}*(.25f+sky*(.8f+4*squall))+V{2.4f,1.86f,.90f}*(.10f*glow+.22f*rim*max(0.f,.3f-n.z)))+V{.30f,.42f,.50f}*(rim*(.05f+1.6f*squall));
             sum+=local.landing(q+off*.10f,n)*paint;
         }

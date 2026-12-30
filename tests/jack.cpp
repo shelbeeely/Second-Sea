@@ -31,6 +31,16 @@ int main(int argc,char** argv){
         size_t mine=0;
         for(unsigned f=0;f<c.triangles;f++){
             assert(std::isfinite(dot(all.face[f].a,all.face[f].a)));
+            const auto& skin=all.skin[f];
+            for(int j=0;j<3;j++){
+                const auto i=c.faces[f][j];
+                assert((skin.uv[j].y>1.5f)==(i>=4809));
+                assert(int(skin.uv[j].x)==c.part[f]);
+                if(!(c.flags[f]&Jack::Rig::HEAD)){
+                    auto uv=own.skin[mine].uv[j];
+                    assert(uv.x==skin.uv[j].x&&uv.y==skin.uv[j].y);
+                }
+            }
             if(c.flags[f]&Jack::Rig::HEAD){skull.face.push_back(all.face[f]);skull.skin.push_back(all.skin[f]);}
             else {const V d=all.face[f].a-own.face[mine].a;assert(dot(d,d)==0);mine++;}
         }

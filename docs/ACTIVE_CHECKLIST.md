@@ -9,6 +9,8 @@ This is the live execution checklist. [Creative Direction V2](CREATIVE_DIRECTION
 
 ## 0. What is being worked on now
 
+- Jack uses the supplied head and body diffuse maps on the shared rig. The converter checks the 12,576 source faces. `make check-jack` checks UVs across views. An unlit inspection showed the face and sweater aligned. Full production frames remain unreviewed.
+
 - [x] Sample shared source positions, obstruction and reflected paths from the native director. [Three-cut regression](../director/check_acoustics.py) passed at the station, including an unobstructed path and three metal intersections at comparable distance. [DSP checks](../tests/test_acoustics.py) cover propagation, motion, materials and direction.
 - [ ] Review [location-based audio](ACOUSTICS.md) in all delivery formats. Extend coverage to the opening, cabin geometry and mixed air and water paths.
 
