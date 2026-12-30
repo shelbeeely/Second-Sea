@@ -31,7 +31,7 @@ Rain, wind, surf and thunder never stop. They are the same storm from the first 
 | Sound | Anchor |
 |---|---|
 | Pressure motor, lift, ride bubbles, hydraulics, lock and cradle, sill, depth plates | 2.2 m behind the craft centre |
-| Fires of the wreck, from 0:15 | The second field of fuel, 6 m up |
+| Fires of the wreck, from 0:15 | Beside the tail, 4 m up, and it drifts with it |
 | Bell of the buoy | On the buoy at its mooring |
 | Ice | Where the berg knocks against the terrace |
 | Crabs | Their place on the lighthouse rock |

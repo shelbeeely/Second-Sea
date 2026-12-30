@@ -4,6 +4,7 @@
 #include "volume.h"
 #include "solid.h"
 #include "sights.h"
+#include "slick.h"
 #include "storm.h"
 
 // The Blender ocean tile, prefiltered. Each level keeps mean slope, height and
@@ -284,11 +285,13 @@ struct Plate : Canvas {
     void hits();
     void fork(const Fork& f,float t,float level,float x0=0);
     void tempest();
-    struct Ember {V at,light;};
-    vector<Ember> embers;         // fires on the water, for the light they send through the waves
+    vector<Blaze> blazes;         // the fuel that burns on the water, and its light in the waves
+    vector<Blaze::Ember> embers;
+    void kindle(float t);          // `t` as in slick.h
+    void burn(const Blaze& b,const vector<float>& solid={});
     V blaze;                       // which way the bolt of the painting burns, for the same
     void kindled();
-    void wreck();                  // what burns on the water: wreck.h
+    void wreck(bool front);        // the tail of DF-0301 and what burns round it: wreck.h
     void mirror();
     void lighthouse();
     void drowned();

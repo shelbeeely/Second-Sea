@@ -83,7 +83,10 @@ void Plate::water(){
             W.x+=q.x/3;W.z+=q.z/3;W.h+=q.h/3;W.s+=(q.s+q.x*q.x+q.z*q.z)/3;
         }
         W.s=max(0.f,W.s-W.x*W.x-W.z*W.z);
-        float fine=ss(2.2f,.2f,side);
+        // The fuel. It lies thick and smooth on the small waves, in rainbows where it is thinnest.
+        Fuel::Film oil{};for(const Blaze& b:blazes){const auto f=b.film(at);if(f.thick+f.under>oil.thick+oil.under)oil=f;}
+        const float slick=ss(.03f,.7f,oil.thick);W.s*=1-.6f*slick;
+        float fine=ss(2.2f,.2f,side)*(1-.75f*slick);
         if(fine>0){
             // Capillary chop below the resolution of the solver tile.
             P q=rot(at,.7f)*.42f+P{c.now*2.1f,c.now*1.2f};
@@ -110,6 +113,8 @@ void Plate::water(){
             sky=air.at(clamp(sx,-200,WIDTH+200),clamp(sy<6?12-sy:sy,6,level-8),blur);
             sky=mix(sky,top,ss(20,-900,sy));
         }else sky=top;
+        for(const Blaze& b:blazes)b.over(sky,p+V{0,1.5f,0},mirrorRay,6000,1.1f,.004f);
+        if(oil.thick>.004f&&oil.thick<.6f){const float bands=26*sqrtf(oil.thick)+2*swirl[0];sky=sky*mix(V{1,1,1},V{1+.6f*sinf(bands),1+.6f*sinf(bands+2.1f),1+.6f*sinf(bands+4.2f)},ss(.004f,.03f,oil.thick)*ss(.6f,.1f,oil.thick));}
         // The tower itself, traced from the wave facet.
         if(v>7&&depth<4200){
             float dx=mirrorRay.x,dz=mirrorRay.z,q=dx*dx+dz*dz+1e-6f;
@@ -140,13 +145,16 @@ void Plate::water(){
             if(!lit_){inner={};lit_=true;
             const float d2=dot(p,p);
             inner+=through(p,n,norm(ray),p*(-1/sqrtf(d2)),V{1,.54f,.19f}*(c.power*facing*230000/(d2+130000)),side);
-            for(const Ember& e:embers){const V q=e.at-p;const float r2=dot(q,q);inner+=through(p,n,norm(ray),q/sqrtf(r2),e.light*(90000/(r2+20000)),side);}
+            for(const auto& e:embers){const V q=e.at-p;const float r2=dot(q,q);inner+=through(p,n,norm(ray),q/sqrtf(r2),e.light*(90000/(r2+20000)),side);}
             if(sunlight>0)inner+=through(p,n,norm(ray),sunDir,V{.80f,.92f,1}*(.15f*sunlight),side);
             if(strike.y>0)inner+=through(p,n,norm(ray),strike,V{.80f,.76f,1}*(9.f*squall),side);
             }
             body+=inner;
         }
         if(c.day>0)body=mix(body,V{.010f,.058f,.060f}+V{.020f,.120f,.105f}*ss(-6,14,W.h),.62f*c.day);         // rough, green-blue
+        // Fuel that the crests have beaten into it: a brown milk, with the light of the fires in it.
+        V fires;if(near)for(const auto& e:embers){const V q=e.at-p;fires+=e.light*(9000/(dot(q,q)+4000));}
+        if(oil.under+oil.thick>.05f)body=mix(body,V{.016f,.013f,.008f}+fires*.05f,.8f*(1-expf(-.45f*(oil.under+.5f*oil.thick))));
         // Close under the lens one looks into it, and there is a city down there.
         if(c.shot==6&&v>70)body+=V{.012f,.160f,.098f}*(ss(36.2f,38.2f,c.t)*c.city*ss(70,240,v)*(.45f+.55f*expf(-sq((x-1180)/760)))*(.75f+.7f*ss(-9,15,W.h)));
         V out=body*(1-fresnel)+sky*fresnel;
@@ -165,7 +173,7 @@ void Plate::water(){
         if(sunlight>0)out+=mix(V{.80f,.92f,1},V{1.f,.93f,.80f},c.day)*(sunlight*min(12.f,glitter(sunDir))*.15f*(.2f+1.6f*grain));
         if(near){
         // Whitecaps on the steep, high faces and a lace of surf at the reef.
-        float lace=swirl[0]+.55f*swirl[1];
+        float lace=swirl[0]+.55f*swirl[1]-.8f*slick;                   // oil keeps the small ones from breaking
         const float gale=max(c.gale,c.wind);
         foam+=.85f*ss(8.2f-2.6f*gale,14.5f-3.6f*gale,crisp+3.2f*lace)*ss(.02f,.42f,lace);
         if(at.x*at.x+at.y*at.y<250*250){
@@ -189,9 +197,10 @@ void Plate::water(){
         // Bubbles thin the foam into lace, and its lumps shade one another.
         float web=speck[2]+.7f*speck[3]+.45f*speck[4]*ss(1.4f,.2f,side);
         float cover=clamp(foam)*ss(.55f-1.15f*clamp(foam),1.05f-1.15f*clamp(foam),web+.42f);
-        white2*=.70f+.38f*web+1.1f*(W.x*.5f+W.z*.35f);
+        white2*=.70f+.38f*web+1.1f*(W.x*.5f+W.z*.35f);white2+=fires*(.30f*(.7f+.4f*web));
         out=mix(out,V{max(0.f,white2.x),max(0.f,white2.y),max(0.f,white2.z)},cover*.90f*ss(9000,900,depth));
         }
+        if(oil.lit>.02f)out=mix(out,V{2.6f,.62f,.06f}*(.7f+.5f*swirl[0]),.85f*oil.lit);                             // it burns down here first
         float fog=1-expf(-depth/mix(15000.f,8200.f,c.gale));
         return mix(out,far[i],fog);
     };
