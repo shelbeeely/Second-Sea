@@ -101,7 +101,13 @@ Kept current with every push. `[x]` is done and tested, `[~]` is begun, `[ ]` is
   - [ ] In it the open water between the far roofs was black from about 1:50 to 2:01 and looked like towers upside down. It is now as pale as the last towers (`mist` in `src/abyss.h`, the water Jack sees). Sampled frames of Jack's film and the wide one are the same to the byte. A new `follow` has to be looked at in motion.
   - [x] Same night for all three (owner, 2026-12-29): once Jack has gone by, the tail slides off the tunnel and comes to rest on the rocks by Adonis, with its sound and silt. One pose for one moment in every camera (`Flight::sliding`). The tunnel he watches from is now there for all of them. Checked: stills of all three, 4060–4278 for jumps, `check_arrival.py`, `check_follow.py`.
   - [ ] All three rendered with it, looked at and sent.
-- [x] A push starts nothing, neither a render nor the tests (owner, 2026-12-29): `render.yml` starts only by hand, and `release.yml` starts all three cameras, with the full tests, when a release is published. The release has not been tried yet.
+- [~] **Renders that do not burn the allowance** ("We burned thru my usage. Optimize to prevent that", 2026-12-30). 46,930 machine minutes in eight days, 57% of them for runs that were cancelled or failed. [What a film costs](DELIVERY.md#what-a-film-costs).
+  - [x] Neither a push nor a release starts anything (owner, 2026-12-29 and 2026-12-30). `release.yml` is gone.
+  - [x] `draft`, 640 × 272, is what a run draws unless told otherwise (owner, 2026-12-30). A run says what it will cost and stops before it draws if that is more than its **minutes**, while the repository is private.
+  - [~] One director for each core (`part` in `deliver.py`, `raw FIRST END WIDTH TURN TURNS`). One alone kept one core of four busy at all six places measured in the wide film. Built for AVX2 too. The same hashes as before at the frames compared so far; the sweep over all three films is not finished.
+  - [ ] The costs in `deliver.py` measured again. The full suite.
+  - [ ] A run on GitHub. None can start before the allowance is renewed or the repository is public.
+  - [ ] A public repository with the assets in a private one (owner's idea, 2026-12-30). The packs are in the history of this one, so it has to be a new repository, and what the jobs hand to one another has to be encrypted.
   - [ ] The owner's word on all three in motion.
   - [x] The title stood only in the wide film. It now opens all three, see below.
   - [ ] The imported tower has no "WELCOME TO RAPTURE" and no statues. The gilded doors are the film's own model.

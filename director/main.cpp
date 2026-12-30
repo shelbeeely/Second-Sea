@@ -617,9 +617,12 @@ struct Shot {
 int main(int argc, char **argv) {
     using namespace city;
     try {
+#ifdef __AVX2__
+        require(__builtin_cpu_supports("avx2"), "This director was built for AVX2. Rebuild it here with make -B director ARCH=");
+#endif
         if (argc < 3 || string(argv[1]) == "--help") {
             std::cout << "director SHOT.json list|inspect ID|near RADIUS [T]|compose ID DX DY DZ|sample "
-                         "T|pick X Y [T]|preview OUT.ppm [T]|sequence DIR|session|live|rawvfr FIRST END WIDTH TICKS\n";
+                         "T|pick X Y [T]|preview OUT.ppm [T]|sequence DIR|session|live|raw FIRST END WIDTH [TURN TURNS]|rawvfr FIRST END WIDTH TICKS [TURN TURNS]\n";
             return argc == 2 ? 0 : 1;
         }
         string cmd = argv[2];
@@ -668,7 +671,13 @@ int main(int argc, char **argv) {
                     require(ticks[i]>ticks[i-1] && ticks[i]<=end && ticks[i]-ticks[i-1]<=5,
                             "invalid VFR interval");
             }
-            for (int f=first, i=0; f<end; f=variable ? ticks[++i] : f+1) {
+            // Several directors can share the work, one to a core: `raw FIRST END WIDTH 1 4` draws the second of every four frames.
+            const int share = variable ? 7 : 6;
+            const int turn = argc>share ? std::stoi(arg(share)) : 0, turns = argc>share ? std::stoi(arg(share+1)) : 1;
+            require(turn >= 0 && turn < turns, "invalid share of the frames");
+            for (int f=first, i=0; f<end; ++i, f=variable ? ticks[i] : f+1) {
+                if (i % turns != turn)
+                    continue;
                 const float shutterScale = variable ? (ticks[i+1]-f)*FPS/120.f : 1.f;
                 const double authored = double(f)*FPS/rate;
                 if ((shot.lead && authored<boards) || (!shot.lead && prod.riding() && authored<begin)) {

@@ -1,6 +1,6 @@
 name: Render film
 run-name: The Second Sea · ${{ inputs.cut }}${{ inputs.title == 'sign' && ' with the sign' || '' }} · ${{ inputs.quality }}
-# Only by hand, or started by release.yml. A push starts nothing, neither a film nor the tests.
+# Only by hand. Neither a push nor a release starts anything: every minute drawn in a private repository is paid for.
 on:
   workflow_dispatch:
     inputs:
@@ -11,10 +11,10 @@ on:
         default: extended
         required: true
       quality:
-        description: fast is 720p, master 1080p, uhd 4K; Pixel presets make native HDR phone editions
+        description: draft is 640 wide and costs a quarter of fast, which is 720p. master is 1080p, uhd 4K; Pixel presets make native HDR phone editions
         type: choice
-        options: [fast, master, uhd, all, pixel24, pixel60, pixelvfr, proofs]
-        default: fast
+        options: [draft, fast, master, uhd, all, pixel24, pixel60, pixelvfr, proofs]
+        default: draft
         required: true
       title:
         description: Opening title. words is Would you kindly alone, sign adds SECOND SEA rising out of the sea
@@ -26,12 +26,17 @@ on:
         description: Run full tests
         type: boolean
         default: false
+      minutes:
+        description: Machine minutes this may cost. A dearer film stops before it is drawn. Counts only while the repository is private
+        type: number
+        default: 600
 
 permissions:
   contents: read
 
+# The same film is not drawn twice at once, whichever branch asks for it.
 concurrency:
-  group: second-sea-${{ inputs.cut }}-${{ inputs.title }}-${{ inputs.quality }}-${{ github.ref }}
+  group: second-sea-${{ inputs.cut }}-${{ inputs.title }}-${{ inputs.quality }}
   cancel-in-progress: false
 
 env:
@@ -67,6 +72,20 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
+      # Before anything is made. An answer that is not a plain "public" counts as private.
+      - name: See what it will cost
+        env:
+          PRIVATE: ${{ github.event.repository.private != false }}
+          MOST: ${{ inputs.minutes }}
+        run: |
+          cores=$(nproc)
+          echo "CORES=$cores" >> "$GITHUB_ENV"
+          minutes=$(CORES=$cores python3 deliver.py "$QUALITY" --minutes)
+          echo "About $minutes machine minutes, on machines with $cores cores." | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ "$PRIVATE" = true ] && [ "$minutes" -gt "$MOST" ]; then
+            echo "::error::This film costs about $minutes minutes and $MOST are allowed. Choose draft, or start it again with more under minutes."
+            exit 1
+          fi
       - name: Reuse solved physics
         id: solved
         uses: actions/cache/restore@v6
@@ -81,7 +100,7 @@ jobs:
         run: |
           grep "  assets/welcome.opus$" assets/SHA256SUMS | sha256sum -c -
           python3 assets/unpack.py
-          make director ARCH=
+          make director ARCH=-march=x86-64-v3    # AVX2, which every machine here has. The pixels are the same without, and slower
           python3 film.py bake
           python3 director/trailer.py
           echo "parts=$(python3 deliver.py "$QUALITY" --plan)" >> "$GITHUB_OUTPUT"

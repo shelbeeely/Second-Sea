@@ -4,7 +4,7 @@
 
 ## Choose a render
 
-There is one film, 178.29 s or 4,279 frames at 24 fps. Choose a camera under **cut**, then a quality preset. A manual run renders just the selected camera, `extended` unless you choose another. A release renders all three. [`Cut`](../director/delivery.py) says what it is made of:
+There is one film, 178.29 s or 4,279 frames at 24 fps. Choose a camera under **cut**, then a quality preset. A manual run renders just the selected camera, `extended` unless you choose another. [`Cut`](../director/delivery.py) says what it is made of:
 
 | Frames | Time | Part |
 |---|---|---|
@@ -15,18 +15,29 @@ There is one film, 178.29 s or 4,279 frames at 24 fps. Choose a camera under **c
 
 The second to fourth part follow [the arrival route](../shots/arrival.json). Each camera keeps one point of view all through. The default `extended` camera stays outside. The `jack` camera sees only with Jack's eyes: his own body over the city at 0:01 and his hand over the water at 0:06, the swim to the lighthouse at 0:10, the [cabin and its hatch](DIRECTOR.md#passenger-viewport) from 0:21, and the tail breaking into the tunnel at 2:50. The `follow` camera is behind Jack until he is aboard, behind the bathysphere until it goes into the port, and behind Jack again in the tunnel. SECOND SEA and its tagline rise from the sea in the `extended` view alone. The cameras retain their own authored paths and share the same edit, soundtrack and presentation timestamps. CI uses the procedural entrance when the private OBJ is absent.
 
-A push starts nothing, neither a film nor the tests. Start a film by hand under **Actions**, **Render film**, **Run workflow**, or publish a GitHub release: that starts all three cameras as `fast` at the tag of the release, each as a run of its own, and the films are under **Artifacts** of those runs. A second render of the same camera, title and preset on the same branch waits for the first.
+Neither a push nor a release starts anything. Start a film by hand under **Actions**, **Render film**, **Run workflow**. It is under **Artifacts** of its run. A second render of the same camera, title and preset waits for the first, whichever branch it is for, and a third takes the place of the one that waits.
+
+### What a film costs
+
+GitHub's own machines are free for a public repository. A private one draws on a monthly allowance of the account, some 2,000 minutes with GitHub Free or 3,000 with Pro, and its machines have two cores and not four. Each run says at its start what it will cost and stops there, before anything is drawn, if that is more than its **minutes** (600 unless you change it). In a public repository there is no such limit. To ask beforehand:
+
+```sh
+SECOND_SEA_CUT=jack CORES=2 python3 deliver.py draft --minutes
+```
+
+The estimate comes from the measured seconds a frame in `deliver.py`. It leaves out the full tests, about half an hour more. When the picture gets dearer, measure again.
 
 **Title** defaults to `words`: “Would you kindly” alone, from 0:06.8 to 0:08.7. `sign` raises SECOND SEA out of the sea and writes the words under it. On your own machine set `SECOND_SEA_TITLE=sign` for `film.py bake`, which makes the matching sound, and for every render after it.
 
-**Run full tests** defaults to off for manual renders. Enable it to require the [regression workflow](../.github/workflows/test.yml) before packaging. A release runs them once, with the `extended` film.
+**Run full tests** defaults to off for manual renders. Enable it to require the [regression workflow](../.github/workflows/test.yml) before packaging.
 
 In a render the suite runs once alongside the frame workers and reuses their bake. It covers the delivery plans, C++ and Python checks, and native 60 fps motion. A failed requested suite blocks packaging. Every movie still goes through frame, timing, stream and duration checks, plus HDR metadata and variable timestamp checks where applicable.
 
 | Quality | Output | Internal render |
 |---|---|---|
-| `proofs` | Twelve PNGs, and no film | 1280 × 544 |
-| `fast` | The whole film at 1280 × 544. The usual choice | 1280 × 544 |
+| `proofs` | Thirteen PNGs, and no film | 1280 × 544 |
+| `draft` | The whole film at 640 × 272, for motion, timing and sound. The usual choice | 640 × 272 |
+| `fast` | The whole film at 1280 × 544, four times as dear. For a film that is ready | 1280 × 544 |
 | `master` | The whole film at 1920 × 816 | 2560 × 1088 |
 | `uhd` | The whole film at 3840 × 1632 | 3840 × 1632 |
 | `all` | Eight files: the whole film in four sizes, each as an `.mp4` and for a home cinema | 3840 × 1632 |

@@ -4,8 +4,9 @@ One machine:    python3 deliver.py fast
 Many machines:  python3 deliver.py fast --plan          (after one bake; prints the parts)
                 python3 deliver.py fast --part 0-91     (once for each part, anywhere)
                 python3 deliver.py fast --join          (with every part in build/parts)
+What it will cost:  CORES=2 python3 deliver.py fast --minutes
 
-`fast` is for every day. `master` is the film at 1920. `all` renders it once at 3840 and
+`draft` is for every day, at a quarter of the pixels and so of the minutes. `fast` is for a film that is ready. `master` is the film at 1920. `all` renders it once at 3840 and
 makes four sizes of that. Every film is an .mp4 with stereo sound and 5.1 to choose from,
 and `all` has each as an .mkv for a home cinema too.
 
@@ -15,13 +16,16 @@ to run, so parts from separate bakes would not match where they meet.
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 import hashlib
+from itertools import cycle
 import json
 import os
 from pathlib import Path
+from queue import Queue
 import shlex
 import shutil
 import subprocess
 import tempfile
+from threading import Thread
 
 import film
 import review
@@ -32,7 +36,7 @@ CUT = Cut()
 FRAMES = CUT.frames
 AUDIO = CUT.audio
 
-PRESETS = {"proofs": (1280, 1280), "fast": (1280, 1280),
+PRESETS = {"proofs": (1280, 1280), "draft": (640, 640), "fast": (1280, 1280),
            "master": (1920, 2560), "uhd": (3840, 3840), "all": (3840, 3840),
            "pixel24": (2424, 4848), "pixel60": (2424, 3640), "pixelvfr": (2424, 2560)}
 
@@ -45,7 +49,9 @@ BASS = 1.58
 TRACKS = ("Stereo", "5.1 Surround")       # as the menu for sound shows them
 PARTS = film.BUILD/"parts"
 PLAN = film.BUILD/"plan.json"
-MACHINES, WORTHWHILE = 18, 240          # machines at a time, and core-seconds that justify one
+CORES = int(os.environ.get("CORES", 4))  # of one machine of GitHub Actions: 4 in a public repository, 2 in a private one
+MOST = 250                              # parts. A matrix holds 256 jobs
+PART = 30                               # minutes of drawing in one part. Each part costs 1.3 more to set up and to round up
 
 
 # Seconds a frame takes at 1280 pixels on the machines of GitHub Actions, up to each of these frames.
@@ -60,21 +66,20 @@ def schedule(quality):
     return vfr.load(FRAMES) if quality == "pixelvfr" else None
 
 
-def most(quality):
-    """How many parts at most. The large pictures go out as many small parts that wait in one queue:
-    whichever machine is free takes the next, so a slow one holds up a few minutes and not the film."""
-    if PRESETS[quality][1] > 2000:
-        return 250  # A matrix holds 256 jobs. Many small parts, or the slow ones run out of time.
-    return 2*MACHINES          # two rounds of twenty minutes each for the fast film
-
-
 def limit(quality):
-    """Minutes a part may take before it is given to another machine. Most take under fifteen in the
-    large sizes. One machine in a hundred or so is several times slower than the others."""
-    if quality.startswith("pixel"):
-        # The longest parts of `pixel60` need 75 on a usual machine, and 88 from behind the bathysphere: 250 parts are all there can be.
-        return 120 if CUT.name == "follow" else 105 if quality == "pixel60" else 90
-    return 45 if PRESETS[quality][1] > 3000 else 60
+    """Minutes a part may take before another machine draws it again. What was drawn by then is lost, and paid for,
+    so this is for a machine that hangs. The slowest are not half as fast as the usual ones."""
+    longest = max(sum(part) for part in shares(quality))/60
+    return round(min(120, max(60, 2.5*longest)))
+
+
+def minutes(quality):
+    """What a whole run is billed for, about, without the tests. Every job is rounded up to a minute."""
+    parts = shares(quality)
+    longest = max(map(sum, parts))/60
+    if 1.2*longest > 120:
+        raise SystemExit(f"{quality} is too large for machines with {CORES} cores: one part would take {longest:.0f} minutes and is stopped after 120")
+    return round(sum(map(sum, parts))/60 + 1.3*len(parts) + 11)        # 11: the bake, the package and what tidies up
 
 
 def costs():
@@ -105,22 +110,29 @@ def costs():
     return [4*(960/1280)**2*each for each in seconds]
 
 
+def seconds(quality):
+    """What each frame of the film takes one machine, in seconds."""
+    timing = schedule(quality)
+    scale = (PRESETS[quality][1]/960)**2/CORES * (60/film.FPS if quality == "pixel60" else 1)
+    return [scale*cost*(timing.index(i+1)-timing.index(i) if timing else 1) for i, cost in enumerate(costs())]
+
+
+def shares(quality):
+    """The seconds of every frame, part by part."""
+    each = seconds(quality)
+    if quality == "proofs":
+        return [[each[i] for i in SAMPLES]]
+    return [each[slice(*map(int, part.split("-")))] for part in plan(quality)]
+
+
 def plan(quality):
-    """Contiguous parts of equal work. Only `proofs`, which has no film, draws stills."""
+    """Contiguous parts of equal work, half an hour each: the cheapest that a slow machine still finishes in time.
+    They wait in one queue, and whichever machine is free takes the next. Only `proofs`, which has no film, draws stills."""
     if quality == "proofs":
         return ["stills"]
-    cost = costs()
-    timing = schedule(quality)
-    if timing:
-        cost = [weight*(timing.index(i+1)-timing.index(i)) for i, weight in enumerate(cost)]
+    cost = seconds(quality)
     total = sum(cost)
-    work = total*(PRESETS[quality][1]/960)**2
-    if quality == "pixel60":
-        work *= 60 / film.FPS
-    count = max(1, min(most(quality), round(work/WORTHWHILE)))
-    if PRESETS[quality][1] > 2000:
-        # Half an hour of drawing each. A machine half as fast is still done before the limit.
-        count = max(1, min(most(quality), round(work/4/1800)))
+    count = max(1, min(MOST, round(total/60/PART)))
     # The smallest longest part that `count` parts can have.
     def cut(most_):
         edges, done = [0], 0
@@ -157,7 +169,7 @@ def stills(folder, width, internal, pixel_shape=False):
         film.render(first, first+1, width, internal, folder/f"{index:04d}.png",
                     still=True, pixel=pixel_shape, shot=CUT.shot)
 
-    with ThreadPoolExecutor(max_workers=1) as pool:
+    with ThreadPoolExecutor(max_workers=workers(internal)) as pool:
         list(pool.map(draw, SAMPLES))
 
 
@@ -178,7 +190,8 @@ def part(quality, name):
     PARTS.mkdir(parents=True, exist_ok=True)
     rate = 60 if quality == "pixel60" else film.FPS
     timing = schedule(quality)
-    out = PARTS/(f"{timing.index(first):05d}.mkv" if timing else f"{output_tick(first, rate):04d}.mkv")
+    begin, until = (timing.index(n) if timing else output_tick(n, rate) for n in (first, end))
+    out = PARTS/f"{begin:05d}.mkv"
     # The delivery-size pictures exactly, with the checksums film.py takes of them.
     # Encoding the film here would leave a keyframe and a dip in quality at every
     # join. Ut Video is lossless and quick to read back, which the encoder needs.
@@ -203,13 +216,49 @@ def part(quality, name):
               "-map", "[scene]", "-c:v", "utvideo", "-pix_fmt", "gbrp", out,
               "-map", "[checks]", "-c:v", "rawvideo", "-f", "framehash", "-hash", "sha256",
               out.with_suffix(".frames")]
-    with subprocess.Popen([str(v) for v in render], stdout=subprocess.PIPE) as renderer:
-        try:
-            film.run(*encode, stdin=renderer.stdout)
-        finally:
-            renderer.stdout.close()
-    if renderer.returncode:
-        raise RuntimeError(f"Renderer exited with {renderer.returncode}")
+    # The director draws one frame after the other and keeps one core busy with it. So every core has a director of its
+    # own, and they take turns at the frames.
+    jobs, size = workers(internal), internal*internal_height*3
+    alone = {**os.environ, "OMP_NUM_THREADS": str(max(1, film.JOBS//jobs))}
+    directors = [subprocess.Popen([*map(str, render), str(turn), str(jobs)], stdout=subprocess.PIPE, env=alone) for turn in range(jobs)]
+    try:
+        with subprocess.Popen([str(v) for v in encode], stdin=subprocess.PIPE) as encoder:
+            drawn = 0
+            for picture in pictures(directors, size):
+                encoder.stdin.write(picture)
+                drawn += 1
+        if encoder.returncode:
+            raise RuntimeError(f"The encoder exited with {encoder.returncode}")
+        if drawn != until-begin:
+            raise RuntimeError(f"{drawn} pictures came from the directors and not {until-begin}")
+        if any([director.wait() for director in directors]):
+            raise RuntimeError(f"The directors exited with {[director.returncode for director in directors]}")
+    finally:
+        for director in directors:
+            director.kill()
+            director.wait()
+
+
+def pictures(directors, size):
+    """Their frames in the order of the film. Each may be two ahead, so that a dear frame does not hold up the others."""
+    def read(director, line):
+        while len(picture := director.stdout.read(size)) == size:
+            line.put(picture)
+        line.put(None)
+    lines = [Queue(maxsize=2) for _ in directors]
+    for each in zip(directors, lines):
+        Thread(target=read, args=each, daemon=True).start()
+    for line in cycle(lines):
+        picture = line.get()
+        if picture is None:
+            return
+        yield picture
+
+
+def workers(internal):
+    """How many directors have room beside each other: each needs the city, and up to 95 bytes a pixel."""
+    room = .66*os.sysconf("SC_PHYS_PAGES")*os.sysconf("SC_PAGE_SIZE")
+    return max(1, min(film.JOBS, int(room/(1.2e9+95*internal*internal*816/1920))))
 
 
 def part_manifest(expected):
@@ -558,11 +607,15 @@ def main():
     step = parser.add_mutually_exclusive_group()
     step.add_argument("--plan", action="store_true", help="Print the parts to share out, as JSON")
     step.add_argument("--limit", action="store_true", help="Print the minutes a part may take")
+    step.add_argument("--minutes", action="store_true", help="Print about how many machine minutes a run is billed for")
     step.add_argument("--part", metavar="FIRST-END", help="Render one part, or `stills`")
     step.add_argument("--join", action="store_true", help="Package the parts in build/parts")
     args = parser.parse_args()
     if args.limit:
         print(limit(args.quality))
+        return
+    if args.minutes:
+        print(minutes(args.quality))
         return
     if args.plan:
         parts = plan(args.quality)

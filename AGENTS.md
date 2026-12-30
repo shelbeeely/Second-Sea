@@ -58,7 +58,7 @@ A movie of 63 or 143 seconds, or one that opens on the lighthouse, is an old ren
 - Jack is under water first and then comes up, never the other way round (2026-12-29: "His hand is above the water after he's under it. It's when he has surfaced").
 - The title comes as soon as he is up, at 0:06.8, in all three films, and nowhere else. By default it is "Would you kindly" alone. SECOND SEA over it is a choice, `SECOND_SEA_TITLE=sign` or `title` in the render workflow (2026-12-29).
 - The words are the owner's own animation, `shots/stacked.gif`: “Would” over “you”, then “kindly”, and the lighthouse stands in the gap (2026-12-29). Under the sign it is `shots/tagline.gif`, side by side. That starts when the sign is out of the water and still, and is itself clear of the waves.
-- No GPU for now. No render and no tests on a push, only for a release or by hand. Fast renders by default. `tv*`, `pixel*`, `archive` and `all` only when the owner asks for them.
+- No GPU for now. No render and no tests on a push or for a release, only by hand. **Draft renders by default** (2026-12-30), `fast` when a film is ready. `tv*`, `pixel*`, `archive` and `all` only when the owner asks for them.
 
 ## Two clocks: the usual way to break it
 
@@ -118,10 +118,14 @@ Codex and Claude Code work here at the same time (owner, 2026-12-30). Both read 
 - If it collides, run `git merge origin/main` and keep what both wanted. Of two words of the owner the later counts. Do not throw out what another did to make yours fit. Look at stills afterwards: a clean merge can still be a wrong picture.
 - What a program makes cannot be merged: `assets/*.xz`, `assets/SHA256SUMS`, `shots/*.bin`. See that nobody else has it open, and after a collision take the one on `main` and make yours again.
 - Leave the branches, folders and running programs of others alone. If you can only open a pull request, merge `main` into your branch first.
-- **A push starts nothing**, neither a render nor the tests (owner, 2026-12-29). Films are drawn when a release is published (`release.yml`: all three cameras, with the full tests) or by hand (`render.yml`), when the owner wants to see one. So run the tests that a change touches here, before the push, and the whole suite before a release.
+- **A push starts nothing, and neither does a release** (owner, 2026-12-29 and 2026-12-30). Films are drawn by hand (`render.yml`), when the owner wants to see one. So run the tests that a change touches here, before the push, and the whole suite before a release.
+- **Machine minutes are money.** In eight days of December the renders took 46,930 of them, 57% for runs that were cancelled or failed. While the repository is private the whole account has some 2,000 to 3,000 a month, for all its repositories. So:
+  - Look at the stretch you changed here first: `python3 deliver.py draft --part 144-252` draws it on every core into `build/parts`. That is free.
+  - Ask for one film, one camera, as `draft`, after the branch has landed. Not one for each change, and not one that the next change makes useless.
+  - `CUT` and size decide the price: `SECOND_SEA_CUT=follow CORES=2 python3 deliver.py fast --minutes` tells it. A run in a private repository stops by itself above its **minutes**. Raise that only when the owner has said yes to the price.
 - **If GitHub's billing or spending limit stops the tests, skip testing** (owner, 2026-12-30). Do not wait, try again or hold back a push for it. Say in the commit that it was not tested, and go on.
 - Update section 0 of the checklist in the same commit. `[x]` needs evidence. A merge keeps the lines of both sides there, so look for a line that stands twice.
-- Branches from 22 to 24 December are old: `screens-*`, `original-cut`, `creative-direction-v2` and the rest. Do not build on them or merge them.
+- Branches from 22 to 24 December are old: `screens-*`, `original-cut`, `creative-direction-v2` and the rest. Do not build on them or merge them. **Do not push to them or open a pull request from them either**: they and a few later ones (`codex/one-rapture-docs`, `codex/welcome-medical-studies`, `lighthouse-layout`, `physalia-*`) still have the old workflow, which draws a whole film for every push. The owner keeps them (2026-12-30).
 - Only prepared render assets and editable scenes are approved for publication under `assets/`. Keep raw maps, original archives, reference footage, build outputs and unpacked local-assets out of Git.
 
 ## House style

@@ -87,7 +87,7 @@ Nobody here has tried the files on the TV, the soundbar or the phone.
 - The fine noise lattice is a hash of its position, computed on the spot instead of being fetched from a four-megabyte table.
 - The sea is marched only from the height of its tallest wave down.
 - Each shot builds only the geometry it shows. The city has a million triangles and appears in three shots.
-- Each core takes the next frame as soon as it is free. Frames leave in order. `JOBS` limits the cores, and the renderer lowers the number itself if memory is short.
+- Each core takes the next frame as soon as it is free. Frames leave in order. `JOBS` limits the cores, and the renderer lowers the number itself if memory is short. `build/director … raw` draws one frame after the other and keeps one core busy. So for a part `deliver.py` starts one director for each core, and they take turns at the frames. Until 2026-12-30 it started one alone, and three of the four cores of every machine were paid for and idle.
 - `deliver.py` can split the film into contiguous parts of equal work, using the times measured in it. Parts are kept lossless and encoded together in one pass, so a join leaves no mark in the picture. The checksum of every joined frame is compared with the one its part recorded.
 
 All parts of one film must come from the same bake. Blender's ocean differs in the last bit from run to run, so parts baked separately would not match where they meet.

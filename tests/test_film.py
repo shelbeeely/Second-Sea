@@ -287,26 +287,36 @@ class Edit(unittest.TestCase):
         cost = deliver.costs()
         self.assertEqual(len(cost), deliver.FRAMES)
         self.assertEqual(deliver.plan("proofs"), ["stills"])
-        for quality in ("fast", "master", "uhd", "all", "pixel24", "pixel60"):
+        for quality in ("draft", "fast", "master", "uhd", "all", "pixel24", "pixel60"):
             parts = deliver.plan(quality)
             self.assertNotIn("stills", parts)
             spans = [tuple(map(int, p.split("-"))) for p in parts]
-            self.assertLessEqual(len(spans), deliver.most(quality))
+            self.assertLessEqual(len(spans), deliver.MOST)
             self.assertEqual([a for a, _ in spans]+[deliver.FRAMES], [0]+[b for _, b in spans])
             work = [sum(cost[a:b]) for a, b in spans]
-            if len(spans) <= deliver.MACHINES:
-                self.assertLess(max(work), 1.1*min(work))
-            else:                                            # many small ones in a queue: only the largest counts
-                self.assertLess(max(work), 1.25*sum(work)/len(work))
+            self.assertLess(max(work), 1.25*sum(work)/len(work))              # they wait in a queue: only the largest counts
 
-    def test_large_pictures_wait_in_one_queue(self):
-        """The machines take the next part as they get free. Every part has to fit the limit by the
-        measured times, with a fifth to spare and three minutes to set up."""
-        cost = deliver.costs()
-        for quality, rate in (("pixel24", 1), ("pixel60", 2.5)):
-            scale = rate*(deliver.PRESETS[quality][1]/960)**2/4/60
-            longest = max(sum(cost[slice(*map(int, p.split("-")))])*scale for p in deliver.plan(quality))
-            self.assertLess(3+1.2*longest, deliver.limit(quality), quality)
+    def test_every_part_fits_its_limit(self):
+        """What a machine has not finished by then is lost, and paid for. By the measured times every part has a fifth
+        to spare and three minutes to set up, on the four cores of a public repository and the two of a private one."""
+        for cores in (2, 4):
+            with mock.patch.object(deliver, "CORES", cores):
+                for quality in ("proofs", "draft", "fast", "master"):
+                    longest = max(map(sum, deliver.shares(quality)))/60
+                    self.assertLess(3+1.2*longest, deliver.limit(quality), (quality, cores))
+                    self.assertLessEqual(deliver.limit(quality), 120)
+        for quality in ("uhd", "pixel24", "pixel60"):
+            self.assertLess(3+1.2*max(map(sum, deliver.shares(quality)))/60, deliver.limit(quality), quality)
+
+    def test_the_price_is_known_beforehand(self):
+        price = {quality: deliver.minutes(quality) for quality in ("proofs", "draft", "fast", "master")}
+        self.assertLess(price["proofs"], 30)
+        self.assertLess(price["draft"], .35*price["fast"])
+        self.assertLess(price["fast"], .35*price["master"])
+        with mock.patch.object(deliver, "CORES", 2):
+            self.assertGreater(deliver.minutes("fast"), 1.8*price["fast"])
+            with self.assertRaises(SystemExit):              # a part would be stopped before it is done, whatever is paid
+                deliver.minutes("pixel60")
 
     def test_a_frame_alone_is_the_frame_of_the_film(self):
         run = render_raw(range(1184, 1188), 2)

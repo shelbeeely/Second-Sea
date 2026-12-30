@@ -53,3 +53,11 @@ with tempfile.TemporaryDirectory() as tmp:
     assert render(passenger, -1092, 1, "raw")[0] == still.read_bytes()[-stride:]
 assert render(passenger, 2682, 1, "raw") == render(passenger, -1596, 1, "raw")
 print("Passenger opening, cabin clock and end fade passed")
+
+# Directors that share a part draw what one alone would: the first and the third frame, and the second.
+for shot, first in ((wide, -1300), (passenger, 611), (follow, 900)):
+    whole = b"".join(render(shot, first, 3, "raw"))
+    shares = [sp.check_output(["build/director", shot, "raw", str(first), str(first+3), "160", str(turn), "2"]) for turn in (0, 1)]
+    assert whole == shares[0][:stride]+shares[1]+shares[0][stride:] and len(shares[1]) == stride, first
+assert vfr[stride:] == sp.check_output(["build/director", passenger, "rawvfr", "3055", "3065", "160", "[3055,3060]", "1", "2"])
+print("Shared frames are the frames of the film")
