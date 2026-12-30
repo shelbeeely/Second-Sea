@@ -3,7 +3,7 @@
 #include <cstring>
 #include <memory>
 // The fitting room: the people of wardrobe.h before a roll of grey paper, in the light of a portrait studio.
-//   build/fitting OUT.ppm WIDTH HEIGHT NAMES|all [view=front|back|side|head|hand|lefthand|LIFT,TURN,HIGH,SPAN[,ASIDE]] [pose=own|rest|twirl|CLIP:SECONDS] [rays=48] [fine=.022] [gap=7.4]
+//   build/fitting OUT.ppm WIDTH HEIGHT NAMES|all [view=front|back|side|head[:TURN,LIFT,SPAN]|hand|lefthand|LIFT,TURN,HIGH,SPAN[,ASIDE]] [pose=own|rest|twirl|CLIP:SECONDS] [rays=48] [fine=.022] [gap=7.4]
 //                 [light=LEVEL|SECOND:LEVEL,...]            the lamps turned down or up, and the pupils go with them
 //                 [film=SECONDS [first=FRAME] [every=N]]    pictures from there on, 24 a second, as OUT0000.ppm and so on
 // Several names, with commas between them, stand in a row. CLIP is a motion of the film's rig: recovery, surface, travel, stand or board.
@@ -121,7 +121,7 @@ int main(int argc,char** argv){
         for(size_t a=i;a<j;){size_t e=min(j,wears.find('+',a));const std::string n=wears.substr(a,e-a);const Look* t=things().find(n,who[w]->her);if(!t){fprintf(stderr,"There is no %s\n",n.c_str());return 2;}on[w].push_back(t);a=e+1;}
         i=j+1;}
     float turn=.0f,lift=.04f,high=8.6f,span=20.5f,aside=0;              // the lens: round him, over the level, what height it looks at, how much it sees, and how far to the right
-    if(view=="back")turn=3.14159f;else if(view=="side")turn=1.5f;else if(view=="head"){high=0;span=5.2f;turn=.0f;}
+    if(view=="back")turn=3.14159f;else if(view=="side")turn=1.5f;else if(view.rfind("head",0)==0){high=0;span=5.2f;turn=.0f;sscanf(view.c_str(),"head:%f,%f,%f",&turn,&lift,&span);view="head";}
     else if(view=="hand"||view=="lefthand"){high=0;span=3.6f;}
     else if(view!="front"&&sscanf(view.c_str(),"%f,%f,%f,%f,%f",&lift,&turn,&high,&span,&aside)<4)return 2;
     if(!strands)strands=span<5?16:span<8?10:span<14?6:4;
@@ -153,7 +153,7 @@ int main(int argc,char** argv){
     for(const Look* l:who){
         if(l->thing){                                                   // a thing by itself: a hat where a head would be, the rest on the floor
             Pose p;for(auto& j:p)j={Quat{1,{}},{}};Builder b(s.m);b.X={cosf(turn),0,-sinf(turn)};b.Z={sinf(turn),0,cosf(turn)};float low=0;
-            if(!l->thing->worn){low=1e9f;for(const auto& c:l->thing->pieces[0])for(V q:c.p)low=min(low,q.y);}
+            if(!l->thing->worn){low=1e9f;for(const auto& c:l->thing->parts[0])for(V q:c.p)low=min(low,q.y);}
             b.O={(at-.5f*(who.size()-1))*gap,l->thing->worn?l->tall():s.floor-low+.01f,0};wear(b,*l,p,strands);sees.push_back({{0,1e3f,0},{0,0,1}});at++;continue;}
         const Pose p=stand(*l,at0+frame/24.f);
         Builder b(s.m);const float a=turn+(who.size()>1&&view=="front"?.10f*((at*7)%5-2):0);b.X={cosf(a),0,-sinf(a)};b.Z={sinf(a),0,cosf(a)};
@@ -161,7 +161,7 @@ int main(int argc,char** argv){
         const V face=skull.q.rotate({0,7.3f,.5f})+skull.t,here=b.O+(b.X*face.x+V{0,face.y,0}+b.Z*face.z)*l->scale(),w=norm(eye_-here);const V his=skull.q.conj().rotate({dot(w,b.X),w.y,dot(w,b.Z)});
         const V straight=skull.q.rotate({0,0,1});sees.push_back({here+w*.1f,norm(b.X*straight.x+V{0,straight.y,0}+b.Z*straight.z)});
         draw(b,*l,p,strands,cloth?Moved([&](int k,int side){return worn[at]->shift(k,side);}):Moved{},glance(l->face,at0+now,toward(his),1/far(eye_,here),eye[at].glare),hidden(on[at]));
-        for(const Look* t:on[at])wear(b,*t,p,strands);
+        for(const Look* t:on[at])wear(b,*t,p,strands,l,cloth?Moved([&](int k,int side){return worn[at]->shift(k,side);}):Moved{});
         if(view=="head"){const auto& h=p[Jack::rig().head];const V q=(h.q.rotate({0,7.15f,0})+h.t)*l->scale();high_+=(l->tall()+q.y)/who.size();aside_+=(b.O.x+b.X.x*q.x+b.Z.x*q.z)/who.size();}
         if(high==0&&view!="head"){const auto h=own(*l,p)[view=="hand"?46:20];const V q=(h.q.rotate({(view=="hand"?-1:1)*(l->her?3.45f:3.8f),-1.25f,.70f})+h.t)*l->scale(),w=b.O+b.X*q.x+V{0,q.y,0}+b.Z*q.z;high_+=w.y/who.size();aside_+=w.x/who.size();}
         at++;

@@ -18,7 +18,7 @@ Ten people of the nineteen-fifties on the one rig the film has (owner, 2026-12-3
 ## See them
 
 ```sh
-python3 assets/unpack.py --wardrobe        # 105 MB into local-assets/
+python3 assets/unpack.py --wardrobe        # 130 MB into local-assets/
 make fitting
 build/fitting out.ppm 960 1200 gown pose=travel:7.4 view=.05,.9,8.6,20
 build/fitting out.ppm 960 700 capri view=.02,-.05,15.1,.95 light=0:1,1:.02,3:4 film=5     # her pupils as the lamps go down and up
@@ -39,12 +39,37 @@ All the choices are at the top of `src/fitting.cpp`.
 - **Pupils.** From the light that really falls on the face: 7.5 mm in the dark, 2 in the sun (Moon and Spencer 1944). They close in well under a second and take seconds to open, both alike, and the iris folds up as they do. A lamp that flares up makes them squint.
 - **Looks.** `mood` gives each of the ten brows, lids and a smile of their own. They look at you, let their eyes wander for a moment, and blink.
 
-## Their second life (unfinished)
+## The splicer's version of each outfit
 
-Each of them is there twice: `suit` and `suit_splicer`, and so on. The second is worked out from the first when the
-wardrobe is loaded (`src/splicer.h`), so a change of a cut changes both. Cloth is torn along a line through its triangles and
-frays into threads; dirt and blood are in bits 16 to 23 of each triangle's number; the face gets growths, veins and what has run
-down it (`Faces::spoil` in `src/fabric.h`), the hair falls out, and they stand otherwise (`WILD` in `director/fit.py`).
+Every outfit is there twice: `suit` and `suit_splicer`, and so on. **Only the clothes differ** (owner, 2026-12-30: "just the
+outfits to have splicer versions, not the actual character model"): face, eyes, hair, hands, skin and stance are those of the
+clean one. The second is worked out from the first when the wardrobe is loaded (`src/splicer.h`), so a change of a cut changes
+both. Cloth is torn along a line through its triangles and frays into threads. Dirt and blood are in bits 16 to 23 of each
+triangle's number. No tear shows the chest or the hips.
+
+## What they put on
+
+Masks, hats, wigs, glasses, a flower, a belt of dynamite and what lies about: 35 things, 48 with their colours, after the
+owner's archive of splicer accessories (REF-28). The archive was looked at and measured. Every piece is worked out anew by
+`director/masks.py`, `hats.py` and `props.py`, with the tools of `sculpt.py`; `director/accessories.py` holds the list with
+all colours and packs them, `src/things.h` puts them on people.
+
+| On | Names for `wear=` |
+|---|---|
+| The face | `rabbit_black` `rabbit_white`, `bird_white` `bird_cyan` `bird_pink`, `cat_white` `cat_black`, `butterfly_white` `butterfly_orange`, `spider_black` `spider_white`, `owl_white` `owl_brown`, `fish`, `welding`, `sack` |
+| The head | `cap_grey` `cap_tan`, `fedora`, `trilby`, `nurse_white` `nurse_stained`, `veil`, `party`; wigs `bob`, `updo_blonde` `updo_red` `updo_grey` |
+| The eyes | `glasses`, `goggles`, `lamp`, `lens`, which enlarges the eye behind it |
+| The body | `flower`, `dynamite` |
+| Nobody, drawn by itself | `party_flat`, `shoes`, `dress`, `jacket`, `shirt`, `trousers`, `handcuffs` `handcuffs_hung`, `suitcase_yellow` `suitcase_grey`, `suitcase_open_yellow` `suitcase_open_grey`, `mannequin`, `dummy` |
+
+```sh
+build/fitting out.ppm 900 900 suit_splicer,gown wear=rabbit_black,bird_pink view=head
+build/fitting out.ppm 900 900 worker wear=goggles+dynamite
+build/fitting out.ppm 900 900 suitcase_open_yellow view=.4,.5,1.8,8.5
+```
+
+Anybody can wear any of them. Hair lies flat under a hat or a mask, or goes for a wig. The belt and the flower come in small
+pieces, each of which looks for the outermost cloth where it is and lies on that, so they fit every outfit.
 
 ## What they cannot do
 

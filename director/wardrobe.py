@@ -546,7 +546,8 @@ def cut(name):
 # ---- What it is all made of ----------------------------------------------------------------------------------------
 
 KINDS = ("wool", "leather", "polish", "satin", "denim", "knit", "felt", "gingham", "dots", "tweed", "cotton", "metal", "pearl", "skin", "nylon",
-         "rubber", "jewel", "terry", "lace", "eye", "scalp", "hair", "dial", "face", "hand", "lash", "cord")           # as Wardrobe::Kind in src/wardrobe.h
+         "rubber", "jewel", "terry", "lace", "eye", "scalp", "hair", "dial", "face", "hand", "lash", "cord",
+         "lacquer", "gilt", "plume", "glass", "steel", "paper", "sack", "wood")                                             # as Wardrobe::Kind in src/wardrobe.h
 BLACK, WHITE = "17181a", "efebe2"
 # Of each material its kind, its colour, a second one, and how large its pattern is.
 STUFF = dict(
@@ -640,9 +641,8 @@ def finished(name):
     k.text(name)
     k.put(sex == "f")
     k.real(.62 if name in ("shirtwaist", "gown") else .66 if name == "costume" else 0.)
-    for how in (fit.STANCE, fit.WILD):
-        q, t = fit.stance(Hand(rig), name, sex == "f", how)
-        k.put(q * 32767, t * 1000)
+    q, t = fit.stance(Hand(rig), name, sex == "f")
+    k.put(q * 32767, t * 1000)
     k.put(len(slots))
     for s in slots:
         kind, a, b, scale = material(name, s)
