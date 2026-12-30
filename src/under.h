@@ -39,7 +39,7 @@ struct Below {
         const float in=dot(d,n),k=1-sq(1.333f)*(1-in*in);const V w=placed(q);const auto film=fire.film({w.x,w.z});V up;float mirror=1;
         if(in>0&&k>0){
             const V r=d*1.333f+n*(sqrtf(k)-1.333f*in);mirror=.02f+.98f*powf(1-sqrtf(k),5.f);
-            up=V{.003f,.007f,.010f};fire.over(up,V{w.x,SEA+.5f,w.z},wayOut(norm(r)),240,.5f,wide*2);up=up*V{.55f,.52f,.30f}*expf(-.22f*film.thick*(1-film.lit));
+            up=V{.003f,.007f,.010f};fire.over(up,V{w.x,SEA+.5f,w.z},wayOut(norm(r)),240,.5f,wide*2);up=up*V{1.25f,1.18f,.68f}*expf(-.22f*film.thick*(1-film.lit));
         }
         // Where it burns the film is lit through from above, brightest where a wave gathers that light.
         const float a=1-fabsf(field.n(q.x*.55f+1.1f*t,q.z*.50f-.9f*t)),b=1-fabsf(field.n(q.x*1.7f-1.8f*t,q.z*1.8f+1.5f*t)),spark=a*a*a*b*b*b*b;
