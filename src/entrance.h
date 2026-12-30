@@ -65,12 +65,12 @@ struct Entrance : Landmarks {
             b.box(e*1.1f-.35f,e*1.1f+.35f,-56,-22,-164,-161,.12f);
             b.box(e*9.f-.36f,e*9.f+.36f,-55,-41,-164,-162,.12f);
             b.id=STRING;
-            for(int i=0;i<21;i++)b.ball({e*18.5f,-55.f+2.9f*i,-160},.85f,9);
+            for(int i=0;i<21;i++)b.ball({e*18.5f,-55.f+2.9f*i,-160},.85f,18);
         }
         b.id=TRIM;
         b.box(-17,17,-59,-56,-167,-157,.35f);
-        b.ball({0,-42,-161},2.6f,14);
-        b.id=DOOR;b.ball({0,-42,-159},1.35f,12);
+        b.ball({0,-42,-161},2.6f,24);
+        b.id=DOOR;b.ball({0,-42,-159},1.35f,18);
     }
     static void build(Builder& b,bool replaceFinal=false,bool proceduralLetters=false){
         const auto &radii = replaceFinal ? RIDE_RADIUS : ROUND;
@@ -166,7 +166,7 @@ struct Entrance : Landmarks {
                 }
             }
         }
-        if(!replaceFinal){b.id=STRING;for(int e:{-1,1})for(int i=0;i<13;i++)b.ball({e*18.5f,-44.f+2.9f*i,-163},1.2f,7);}
+        if(!replaceFinal){b.id=STRING;for(int e:{-1,1})for(int i=0;i<13;i++)b.ball({e*18.5f,-44.f+2.9f*i,-163},1.2f,18);}
         // The front of the Welcome Center, plumb, in three steps.
         plumb(b);b.id=STONE_;
         auto block=[&](float x0,float x1,float y0,float y1,float z0,float z1){b.id=STONE_;b.box(x0,x1,y0,y1,z0,z1,1.6f);};

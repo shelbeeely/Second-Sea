@@ -112,12 +112,14 @@ struct Sights : Letters {
         auto frame=[&](float s){Frame f;f.o=on(s);f.t=norm(on(s+2)-on(s-2));f.a=norm(cross(V{.05f,1,.02f},f.t));f.b=cross(f.t,f.a);return f;};
         auto round=[](const Frame& f,float a){return f.a*cosf(a)+f.b*sinf(a);};
         Builder b(m);b.mat=SKIN;
-        auto skin=[&](int rows,int cols,const std::function<V(int,int)>& at){
+        // `from` and `to` say where along its body the rows lie, so that what is drawn on it goes with it. `ring`: the last column is the first.
+        auto skin=[&](int rows,int cols,const std::function<V(int,int)>& at,float from=1,float to=60,bool ring=true){
             vector<V> p((rows+1)*(cols+1));for(int i=0;i<=rows;i++)for(int j=0;j<=cols;j++)p[i*(cols+1)+j]=at(i,j);
-            auto P_=[&](int i,int j){return p[std::clamp(i,0,rows)*(cols+1)+std::clamp(j,0,cols)];};
+            auto P_=[&](int i,int j){return p[std::clamp(i,0,rows)*(cols+1)+(ring?(j+cols)%cols:std::clamp(j,0,cols))];};
+            auto T=[&](int i,int j){return P{mix(from,to,float(i)/rows),float(j)/cols};};
             auto N=[&](int i,int j){const V u=P_(i+1,j)-P_(i-1,j),v=P_(i,j+1)-P_(i,j-1),n=cross(v,u);return n/(sqrtf(dot(n,n))+1e-9f);};
             for(int i=1;i<=rows;i++)for(int j=1;j<=cols;j++){
-                b.smoothTri(P_(i-1,j-1),P_(i-1,j),P_(i,j),N(i-1,j-1),N(i-1,j),N(i,j));b.smoothTri(P_(i-1,j-1),P_(i,j),P_(i,j-1),N(i-1,j-1),N(i,j),N(i,j-1));}
+                b.smoothTri(P_(i-1,j-1),P_(i-1,j),P_(i,j),N(i-1,j-1),N(i-1,j),N(i,j),T(i-1,j-1),T(i-1,j),T(i,j));b.smoothTri(P_(i-1,j-1),P_(i,j),P_(i,j-1),N(i-1,j-1),N(i,j),N(i,j-1),T(i-1,j-1),T(i,j),T(i,j-1));}
         };
         // Mantle and head. It fills and empties: that is what drives it.
         const float breath=1+(.05f+.06f*free*(1-away))*sinf(q*7);constexpr float NECK=10,LONG=52;b.id=0;
@@ -129,7 +131,7 @@ struct Sights : Letters {
         for(int s:{-1,1})for(int face:{-1,1})skin(16,8,[&](int i,int j){
             const float x=i/16.f,v=j/8.f;const Frame f=frame(head+NECK+LONG*(1.02f-.46f*x));const float w=(face*s>0?v:1-v);
             const float r=1.9f+3.8f*x+w*19.5f*sinf(PI*powf(x,.72f)),flap=5.8f*w*w*sinf(q*5.5f-x*4+s*.5f);
-            return f.o+f.a*(s*r)+f.b*(flap+face*.45f*(1-w));});
+            return f.o+f.a*(s*r)+f.b*(flap+face*.45f*(1-w));},80,110,false);
         // An eye on either side, as large as a plate.
         {const Frame f=frame(head+3);for(int s:{-1,1}){b.id=0;b.ball(f.o+f.a*(s*5.6f),3.4f,14);b.id=2;b.ball(f.o+f.a*(s*6.6f),2.8f,14);}}
         // Eight arms, and two tentacles more than twice as long with a club at the end of each.
@@ -153,10 +155,19 @@ struct Sights : Letters {
             }
             b.id=0;vector<Frame> along(n+1);V ref=frame(head).a;
             for(int i=0;i<=n;i++){Frame& f=along[i];f.o=path[i];f.t=norm(path[min(i+1,n)]-path[max(i-1,0)]);f.a=norm(ref-f.t*dot(ref,f.t));f.b=cross(f.t,f.a);ref=f.a;}
-            skin(n,9,[&](int i,int j){return along[i].o+round(along[i],-TAU*j/9)*thick[i];});
+            skin(n,far?16:14,[&](int i,int j){return along[i].o+round(along[i],-TAU*j/(far?16:14))*thick[i];},200.f*(k+1),200.f*(k+1)+longer);
             b.id=1;const V middle=hold&&grip>.5f?at:frame(head-longer*.5f).o;
-            for(int i=far?int(n*.84f):4;i<n;i++){const Frame& f=along[i];V in=middle-path[i];in=in-f.t*dot(in,f.t);in=in/(sqrtf(dot(in,in))+1e-6f);const V side=cross(f.t,in);
-                for(int s:{-1,1})b.ball(path[i]+in*(thick[i]*.80f)+side*(s*thick[i]*.42f),thick[i]*.36f,6);}
+            // Cups on short stalks, a hard ring in the mouth of each: two rows on an arm, four on a club, the outer ones small.
+            static constexpr P CUP[]={{.50f,-.30f},{.84f,.22f},{1.f,.50f},{.98f,.66f},{.80f,.70f},{.64f,.52f},{.32f,.32f},{.02f,.26f}};
+            for(float x=far?n*.82f:3.5f;x<n-1;x+=far?.36f:.72f){
+                const int i=int(x);const float w=x-i,r=mix(thick[i],thick[i+1],w);const V mid=mix(path[i],path[i+1],w),t=along[i].t;
+                V in=middle-mid;in=in-t*dot(in,t);in=in/(sqrtf(dot(in,in))+1e-6f);const V side=cross(t,in);
+                for(int row=far?0:1;row<(far?4:3);row++){
+                    const float off=far?-.78f+.52f*row:row==1?-.44f:.44f,size=r*(far?(row%3?.235f:.13f):.32f);
+                    const V up=in*sqrtf(1-off*off)+side*off,over=cross(t,up),o=mid+up*(r*.97f)+t*((row&1)*(far?.6f:.9f));
+                    skin(int(std::size(CUP))-1,far?14:9,[&](int a,int j){const float c=TAU*j/(far?14:9);return o+(over*cosf(c)+t*sinf(c))*(CUP[a].x*size)+up*(CUP[a].y*size);},1,2);
+                }
+            }
         }
         m.build();
     }

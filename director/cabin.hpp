@@ -266,9 +266,14 @@ struct Room {
         auto add = [&](float d, int m) { if (d < s.d) s = {d, m}; };
         const float x = fabsf(p.x) - .98f;
         add(box(V{x, 0, p.z + 2.6f}, {.17f, 9, .12f}, .02f), COLUMN);
+        add(box(V{x, 0, p.z + 2.6f}, {.225f, 9, .07f}, .015f), COLUMN);
         add(box(V{fabsf(x) - .15f, 0, p.z + 2.46f}, {.02f, 9, .05f}), COLUMN);
         const float pitch = .33f, y = fmodf(p.y + 99, pitch) - pitch / 2;
-        add(length(V{x, y, (p.z + 2.46f) * 1.5f}) - .085f, BULB);
+        // Each lamp in a socket of its own, and a rivet on either side of it.
+        add(length(V{x, y, p.z + 2.425f}) - .066f, BULB);
+        add(std::max(fabsf(hypotf(x, y) - .088f) - .011f, fabsf(p.z + 2.455f) - .035f), GOLD);
+        add(length(V{fabsf(x) - .198f, fabsf(y) - .085f, p.z + 2.53f}) - .014f, COLUMN);
+        add(box(V{x, fabsf(y) - pitch / 2, p.z + 2.6f}, {.20f, .012f, .14f}, .004f), COLUMN);
         for (float at : {-1.2f, 5.f}) add(std::max(fabsf(p.y - at) - .22f, fabsf(p.z + 4.5f) - .35f), COLUMN);
         return s;
     }
@@ -387,7 +392,7 @@ struct Room {
         case PLANK: { const float s = p.x * 9, off = .5f - fabsf(s - floorf(s) - .5f); return -.0022f * fine(.016f) * ss(.05f, .0f, off) + .0007f * ::noise3(V{p.x * 16, 0, p.z * 1.5f}) + .0004f * hash(floorf(s), 5) * p.x; }
         case MARBLE: case FLOOR: return .00025f * ::noise3(p * 5.f);
         case HALL: return .0012f * ::noise3(p * 9.f);
-        case BRASS: case STONE: case BALUSTER: return .0010f * ::noise3(p * 7.f) + .00025f * ::noise3(p * 39.f) + .00022f * fine(.010f) * ::noise3(p * 140.f);
+        case BRASS: case STONE: case BALUSTER: return .0010f * ::noise3(p * 7.f) + .00025f * ::noise3(p * 39.f) + .00009f * fine(.010f) * ::noise3(p * 140.f);
         case GOLD: return .0005f * ::noise3(p * 15.f) + .00006f * fine(.008f) * ::noise3(p * 160.f);
         }
         return 0;
@@ -482,7 +487,7 @@ struct Room {
             const bool dark = (int(floorf(a)) + int(floorf(b))) & 1;
             return (dark ? V{.022f, .025f, .024f} + V{.12f, .13f, .12f} * vein : V{.120f, .104f, .078f} * (.55f + .75f * cloud)) * (1 - .7f * ss(.014f, .006f, gap));
         }
-        case COLUMN: shine = .5f; return V{.20f, .36f, .13f} * (.6f + .7f * grime);
+        case COLUMN: shine = .5f; return mix(V{.105f, .165f, .085f}, V{.14f, .075f, .035f}, ss(.52f, .70f, tarnish(p * .8f))) * (.55f + .8f * grime);      // green paint, and the rust under it
         case BALUSTER: shine = 1.4f; return mix(V{.12f, .075f, .040f}, V{.46f, .30f, .15f}, ss(.25f, .75f, tarnish(p)));
         case DARK: return {.018f, .024f, .024f};
         }
@@ -677,7 +682,7 @@ struct Room {
     static V canvas(float x, float y, float see = .003f) {
         const Cloth c = cloth(x, y, see);
         const V to = norm(V{-.15f - x, 1.05f - y, .62f});              // the lamp in the roof
-        return V{.060f, .045f, .019f} * (c.thread * c.stain * (.16f + 1.25f * std::max(0.f, dot(c.n, to)) * (.35f + .9f * expf(-1.1f * (sq(x + .15f) + sq(y - .75f))))));
+        return V{.036f, .0275f, .0118f} * (c.thread * c.stain * (.16f + 1.25f * std::max(0.f, dot(c.n, to)) * (.35f + .9f * expf(-1.1f * (sq(x + .15f) + sq(y - .75f))))));
     }
     // The canvas hangs in front of everything, down to `hem`.
     static void roll(vector<unsigned char> &rgb, int w, int h, float hem) {
@@ -722,8 +727,28 @@ struct Room {
                     const V d = norm(V{u * LENS, v * LENS, -1});
                     const auto hit = march(map, EYE, d, 9, 90);
                     // Two dark, three lit: the lamps run past in groups.
-                    if (hit.hit && hit.mat == BULB) c += int(floorf((hit.p.y + deep + 99) / .33f)) % 5 < 3 ? V{1.9f, 1.8f, 1.1f} : V{.05f, .06f, .025f};
-                    else if (hit.hit) c += lit(map, hit, EYE, lights, 2, V{.02f, .05f, .03f});
+                    const auto burns = [](float n) { return int(n) % 5 < 3; };
+                    if (hit.hit && hit.mat == BULB) {
+                        const float face = std::max(0.f, -dot(hit.n, d)), edge = powf(1 - face, 4);
+                        if (burns(floorf((hit.p.y + deep + 99) / .33f))) c += V{1.9f, 1.75f, 1.05f} * (.22f + 1.5f * powf(face, 2.4f));
+                        else c += V{.022f, .026f, .018f} + V{.16f, .26f, .15f} * edge + V{1.2f, 1.3f, .8f} * powf(std::max(0.f, dot(hit.n, norm(V{.3f, .75f, .8f}))), 60);        // out: dark glass, and the others in it
+                    } else if (hit.hit) c += lit(map, hit, EYE, lights, 2, V{.02f, .05f, .03f});
+                    // What the lamps near by give the metal, and the water before it.
+                    for (float side : {-.98f, .98f}) {
+                        const V a = d * ((-2.36f - EYE.z) / d.z) + EYE;
+                        const float n = floorf((a.y + deep + 99) / .33f);
+                        for (int k = -2; k <= 2; k++) if (burns(n + k)) {
+                            const V on{side, (n + k + .5f) * .33f - 99 - deep, -2.36f};
+                            const float r = hypotf(a.x - on.x, a.y - on.y);
+                            c += V{.55f, .60f, .30f} * (.10f * expf(-r / .055f) + .030f * expf(-r / .20f));
+                            if (hit.hit && hit.mat != BULB) {
+                                float shine;
+                                const V l = on - hit.p, own = skin(hit.mat, V{hit.p.x, hit.p.y + deep, hit.p.z}, shine);
+                                const float q = dot(l, l);
+                                c += own * V{1.5f, 1.45f, .85f} * (.085f * (.25f + .75f * std::max(0.f, dot(hit.n, l) / sqrtf(q))) / (q + .012f));
+                            }
+                        }
+                    }
                     c += V{.10f, .13f, .13f} * (bubbles(u, v, t, -.75f * (deep + 2), .5f, .10f) * dim);
                 }
                 c = c * (.25f * mix(.35f, 1.f, dim) * expf(-.5f * std::max(0.f, t - lift - 1.6f)) * ss(lift + 2.85f, lift + 2.f, t));

@@ -738,11 +738,33 @@ struct Shader {
         case SKIN:
             if(id==2){                                                   // the eye: black, with a rim of gold
                 base={.012f,.011f,.010f};gloss=.9f;power=90;emit=V{.50f,.34f,.10f}*(.10f*powf(1-clamp(-dot(n,d)),2.f));break;}
-            base=id?V{.52f,.36f,.27f}:mix(V{.23f,.060f,.055f},V{.40f,.17f,.10f},ss(-.1f,.5f,fbm3(q*.16f,3)));
-            emit=(base+V{.02f,.02f,.01f})*V{1,.56f,.24f}*(1.5f*expf(-dot(p-g.at,p-g.at)/sq(38)));    // the window lights what lies across it
+            {
+            // Where on its own body this is: along it and round it. The spots and folds of the skin go with it.
+            const bool own=uv.x>0;const float thick=uv.x<150?9.f:2.2f;const V k=own&&!id?V{thick*cosf(TAU*uv.y),uv.x,thick*sinf(TAU*uv.y)}:q;
+            const float close=ss(150,35,dist);
+            if(!id){
+                const float old=fbm3(k*.16f,3),pulse=fbm3(V{k.x*.05f,k.y*.05f,k.z*.05f+g.seconds*.7f},2);
+                base=mix(V{.23f,.060f,.055f},V{.40f,.17f,.10f},ss(-.1f,.5f,old));
+                base=mix(base,V{.60f,.42f,.34f},.55f*ss(.30f,.52f,fbm3(V{k.x*.4f,k.y*.13f,k.z*.4f}+V{9,2,5},3)));             // rubbed pale
+                if(close>0){
+                    // Sacs of colour in the skin that draw together and open, in waves.
+                    const float fine=fbm3(k*2.6f,2),spot=ss(.10f,.34f,fine+.35f*pulse),dots=ss(.18f,.40f,fbm3(k*7.f,2)+.2f*pulse);
+                    base=base*(1+close*(.22f-.62f*spot-.40f*dots));
+                    n=norm(mix(n,bump(n,V{k.x*1.2f,k.y*3.2f,k.z*1.2f},.8f,.055f),close));n=norm(mix(n,bump(n,k,5.5f,.030f),close));
+                }
+            }else if(own){                                               // a sucker: soft lip, a ring with teeth, and dark within
+                const float r=(uv.x-1)*7,teeth=.5f+.5f*cosf(uv.y*TAU*26);
+                base=r<2.6f?V{.50f,.30f,.23f}:r<4.3f?mix(V{.66f,.56f,.42f},V{.34f,.22f,.15f},teeth*ss(3.2f,4.2f,r)*close):mix(V{.30f,.13f,.10f},V{.12f,.045f,.040f},ss(4.6f,6.6f,r));
+            }else base=V{.52f,.36f,.27f};
+            // The window lights what lies across it, and the water what is over it.
+            const V to=g.at-p;const float r2=dot(to,to);const V l=to/sqrtf(r2+1e-4f);
+            emit=(base+V{.02f,.02f,.01f})*V{1,.56f,.24f}*(1.9f*(.30f+.70f*max(0.f,dot(n,l)))*expf(-r2/sq(38)));
+            const float wet=powf(max(0.f,dot(norm(l-d),n)),70)*2.2f*expf(-r2/sq(60))+powf(max(0.f,dot(norm(V{.2f,.95f,.25f}-d),n)),46)*.34f;
+            emit+=V{.42f,.62f,.60f}*(wet*(.35f+.65f*close));
             // Living skin: patches of it pale and darken, and its edges give a cold light of their own.
-            emit+=(base*V{1.05f,1.05f,.95f}+V{.030f,.095f,.098f}*powf(1-min(1.f,abs(dot(n,d))),1.6f))*(.55f+.45f*fbm3(V{q.x*.07f,q.y*.07f,q.z*.07f+g.seconds*.8f},3));
-            gloss=.55f;power=30;n=bump(n,q,.7f,.07f);
+            emit+=(base*V{1.05f,1.05f,.95f}*(.55f+.55f*n.y*n.y*(n.y>0?1.f:-.5f)+.15f)+V{.030f,.095f,.098f}*powf(1-min(1.f,abs(dot(n,d))),1.6f))*(.55f+.45f*fbm3(V{k.x*.07f,k.y*.07f,k.z*.07f+g.seconds*.8f},3));
+            }
+            gloss=.55f;power=30;if(uv.x<=0)n=bump(n,q,.7f,.07f);
             break;
         case STATUE:{
             // Brown bronze, green only in the folds, floodlit from below and gold round the feet.
