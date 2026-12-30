@@ -265,35 +265,40 @@ void Plate::skyline(const Scene* directed){
             pix(i,j)+=mix(V{.009f,.064f,.085f},V{.029f,.18f,.185f},ss(900,650,c.town.eye.z))*(haze*day*ss(-.8f,.14f,d.y)*(1-.6f*ss(335,530,c.town.eye.y)));
         }
     }
-    // Independent rising streams along both jambs. Keep their paths fixed in
-    // world space, and test each pixel against the visible opaque surface.
+    // Air from seven vents along each jamb, in gulps: plumes that widen as they rise, a mist of small ones and few
+    // large, which are flat and wobble. Keep their paths fixed in world space, and test each pixel against the
+    // visible opaque surface.
     if(bubbles){
         const float t=g.dockTime, strength=g.bubblePower*ss(62,65,t);
-        for(int i=0;i<1600;i++){
+        for(int i=0;i<6000;i++){
             uint32_t seed=hash32(27391u+i);
-            float radius=.07f+.42f*sq(rnd(seed+1));
-            float phase=fract(rnd(seed+2)+t*(3+Bubble::speed(2*radius))/94.f);        // the curtain draws the water up a little
+            const float draw=rnd(seed+1),gulp=rnd(seed+2);const int vent=i%14,own=9001+17*vent;
+            float radius=draw<.80f?.035f+.075f*draw:draw<.965f?.10f+1.1f*(draw-.80f):.28f+9.f*(draw-.965f);
+            float phase=fract(gulp+.75f*sinf(TAU*(5*gulp+rnd(own)))/(TAU*5)+t*(3+Bubble::speed(2*radius))/94.f);        // the curtain draws the water up a little
             float y=-58+94*phase;
             const V sway=Bubble::sway(2*radius,t,seed+7);
-            float x=(i%2?1:-1)*(13+17*rnd(seed+3)+1.6f*sinf(y*.2f+6*rnd(seed+4)+t))+sway.x;
-            float z=-148+38*rnd(seed+5)+1.1f*cosf(.27f*y+t)+sway.z;
+            const float round=TAU*rnd(seed+3),wide=(.35f+.062f*94*phase)*sqrtf(-2*logf(max(1e-3f,rnd(seed+4))))*(radius<.11f?1.f:.6f);
+            float x=(vent%2?1:-1)*(14+2.6f*(vent/2)+1.2f*rnd(own+1)+1.5f*sinf(y*.10f+6*rnd(own+2)+.6f*t))+wide*cosf(round)+sway.x;
+            float z=-146+34*rnd(own+3)+1.1f*cosf(.13f*y+.7f*t+vent)+wide*sinf(round)+sway.z;
             V point=Dive::CITY+Entrance::place(x,y,z);
             V local=c.town.local(point-c.town.eye);
             if(local.z<4)continue;
             P center=c.town.project(point)*s;
-            float r=c.town.F*s*radius/local.z, bound=r+1;
+            float r=c.town.F*s*radius/local.z, bound=1.25f*r+1;
+            const float flat=1+.75f*ss(.14f,.45f,radius),tilt=.35f*ss(.14f,.4f,radius)*sinf(7*t+6*rnd(seed+8));
             float fade=strength*ss(0,.09f,phase)*ss(1,.85f,phase)*ss(4,15,local.z);
             for(int j=max(first,int(center.y-bound));j<=min(h-1,int(center.y+bound));j++)
                 for(int k=max(0,int(center.x-bound));k<=min(w-1,int(center.x+bound));k++){
                     if(j<surface[k] || local.z>dockDepth[j*w+k])continue;
                     float dx=k+.5f-center.x,dy=j+.5f-center.y;
+                    dy=(dy+tilt*dx)*flat;
                     float dist=sqrtf(dx*dx+dy*dy);
                     float edge=bell((dist-r)/max(.56f,.17f*r));
                     float glint=bell((dx+.32f*r)/max(.6f,.28f*r))*bell((dy+.66f*r)/max(.6f,.24f*r));
                     float alpha=clamp(fade*min(1.f,r*r));
                     V& bg=pix(k,j);
                     bg=bg*(1-.19f*alpha*ss(r+.45f,r-.45f,dist))
-                       +V{.55f,.89f,1.f}*(alpha*(.33f*edge+1.7f*glint));
+                       +V{.60f,.92f,.90f}*(alpha*(.52f*edge*(.22f+.78f*ss(.35f*r,-.9f*r,dy))+1.5f*glint));
                 }
         }
     }
