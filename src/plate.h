@@ -225,6 +225,7 @@ struct Plate : Canvas {
     float day=1;                  // light under the farewell: next to none until the city shows
     vector<float> fore,hid;       // what stands nearer than a whale swims, for passing behind
     V dark=rgb(0x06111d),haze;
+    V calm;P struck;float struckBy=0;  // see tempest: the sky low over the horizon but for the bolt, where that comes down, and how brightly it burns
     float squall;                 // how much light the storm throws on everything just now
     Pyramid arc,halo;             // the channel of the strike that burns now, alone, and its glow in the cloud
     Plate(float sample,int width,const std::string& dir,bool pixel=false,int as=-1,bool caustics=true,float passed=-1):Canvas(width,pixel),c(sample,as,passed),cache(dir),dive(c.t){
