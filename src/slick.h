@@ -60,7 +60,7 @@ struct Blaze {
     bool holds(float x,float z)const{return x>-HALF&&x<HALF&&z>0&&z<DEEP;}
     Fuel::Film film(P w)const{const V p=local({w.x,level,w.y});return holds(p.x,p.z)?fuel.at(p.x,p.z,t):Fuel::Film{};}
     // Soot glows as anything does that is so hot: at 1200 degrees fifty times brighter than at 900, and less red.
-    static constexpr float THICK=1.6f,LENS=13;                          // how much a metre of it hides, and how the lens is set
+    static constexpr float THICK=1.6f,LENS=44;                          // how much a metre of it hides, and how the lens is set
     static V glows(float heat){
         static const auto table=[]{std::array<V,256> a;for(int i=0;i<256;i++){const float T=300+1000*(i/255.f*1.8f);const auto at=[&](float um){return expf(-14388/um*(1/T-1/1500.f));};a[i]=V{at(.610f),.30f*at(.550f),.030f*at(.465f)}*LENS;}return a;}();
         const float x=clamp(heat*(255/1.8f),0,254.99f);const int i=int(x);return mix(table[i],table[i+1],x-i);

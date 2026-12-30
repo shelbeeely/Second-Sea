@@ -6,7 +6,7 @@
 namespace city {
 struct Room {
     enum Mat { BRASS, GOLD, RED, CUSHION, STONE, PLANK, LAMP, GREEK, WALL, MEDAL, PALE, PIPE, PANEL, SIGN, NUMERAL,
-               STATUE, ZIGZAG, TROUGH, MARBLE, FLOOR, SLIT, DARK, COLUMN, BULB, BALUSTER, FLESH, SUIT };
+               STATUE, ZIGZAG, TROUGH, MARBLE, FLOOR, SLIT, DARK, COLUMN, BULB, BALUSTER, JACK };        // and after that what he is made of: Jack::Rig::Part
     struct Surf { float d; int mat; };
     struct Light { V at, power; };
     static constexpr V EYE{0, 1.15f, 1.25f};
@@ -307,9 +307,8 @@ struct Room {
     static V skin(int mat, V p, float &shine) {
         const float grime = .55f * worn(p.x * 1.9f + p.z * 1.1f, p.y * 1.7f + p.z) + .5f * fbm(p.x * 9 + p.z * 5, p.y * 8 + p.z * 4);
         shine = .15f;
+        if (mat >= JACK) { shine = mat == JACK + Jack::Rig::WOOL ? .02f : .10f; return Jack::Rig::paint(mat - JACK); }
         switch (mat) {
-        case FLESH: return {.42f, .27f, .19f};
-        case SUIT: shine = .04f; return {.075f, .075f, .080f};
         case BRASS: shine = .55f; return V{.33f, .185f, .075f} * (.45f + .9f * grime);
         case GOLD: shine = .9f; return V{.62f, .37f, .10f} * (.6f + .7f * grime);
         case RED: {

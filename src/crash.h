@@ -181,8 +181,10 @@ inline void draw(Plate& p,float t){
             float rim=sq(1-fabsf(dot(n,d))),lit=max(0.f,dot(n,{-.7f,.55f,.4f}));
             float albedo=k.mat==STONE?1.f:k.mat==IRON?.22f:.55f;
             if(k.id==swimmerId){
-                col=V{.018f,.034f,.042f}*((k.mat==SKIN?.28f:1.f)*(.4f+lit+storm.flash))
-                    +V{1,.31f,.09f}*(rim*.68f*max(0.f,-n.x)) + V{.32f,.52f,.64f}*(rim*(.15f+storm.flash));
+                // The storm from above, the burning fuel on his left, the lamp before him; and what is wet shines at its edges.
+                const V paint=Jack::Rig::paint(k);const float fire=max(0.f,dot(n,norm(V{-.80f,.22f,-.45f}))+.15f),lamp=max(0.f,dot(n,norm(V{.30f,.30f,-.90f})));
+                col=paint*(V{.10f,.165f,.20f}*((.55f+.45f*n.y)*(1+5*storm.flash))+V{1,.33f,.075f}*(1.5f*fire*(.85f+.3f*field.n(t*6,5)))+V{1,.72f,.38f}*(.25f*lamp))
+                    +V{1,.33f,.08f}*(rim*.30f*fire)+V{.32f,.46f,.55f}*(rim*(.030f+.45f*storm.flash)*(.6f+.4f*n.y));
             }
             else if(k.mat==BEACON)col+=V{9,.035f,.006f}*(.34f+.66f*sq(cosf(t*3.5f)));
             else if(k.mat==PILOT)col+=V{.04f,3,.95f};

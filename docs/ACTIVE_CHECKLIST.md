@@ -45,7 +45,8 @@ This is the live execution checklist. [Creative Direction V2](CREATIVE_DIRECTION
   - [ ] The light of the fires on the stone of the tower and on Jack in the swim.
   - [ ] The owner's word on it in motion.
 - [~] **A stylised photoreal throughout** ("I want everything in second sea to look like a stylized photoreal", 2026-12-30). It is the first of the owner's rules in [AGENTS.md](../AGENTS.md).
-  - [x] The fire, above.
+  - [x] The fire, above. Its heart is burnt out almost to white now, as before a lens at night. `test_glow` had asked for that and was right.
+  - [x] Jack: a white plaster figure without hair in the water, and brickwork in the tunnel. Now hair, skin, wet grey wool, trousers and boots, by one table for every shot (`Jack::Rig::paint`). Stills 22, 204, 410, 540 and 4180.
   - [ ] Stills of all three films from end to end, ranked by how real they look; the least real first. Not the island, which is Codex's.
 - [x] **Codex and Claude Code side by side** (owner, 2026-12-30). `agents.py` and the rules in [AGENTS.md](../AGENTS.md). `tests/test_agents.py`, in a repository of its own: two change one file and both stay, two land at the same moment, 25 times out of 25, and nothing is lost, a collision is announced beforehand and pushes nothing, halves that do not compile stay out, and `main` cannot be forced. Codex 0.180.0 was seen to run the hook and to take its report into the session.
 - [x] **His whole hand over the swell** (found in the clip of the opening, 2026-12-30). In Jack's film nothing of his hand was drawn above line 250 of the picture, a limit from an older lens, so his fingers ended in a straight cut from about 0:07.5 to 0:09. Stills 168, 182, 196, 210, 224 and 238 before and after.

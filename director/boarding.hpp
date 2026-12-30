@@ -231,7 +231,7 @@ struct Boarding {
                         hit.hit = true; hit.t = on.t; hit.p = eye + d * on.t;
                         hit.n = norm(k.n[0] * (1 - on.u - on.v) + k.n[1] * on.u + k.n[2] * on.v);
                         if (dot(hit.n, d) > 0) hit.n = norm(hit.n - d * (1.02f * dot(hit.n, d)));
-                        hit.mat = k.mat == SKIN ? Room::FLESH : Room::SUIT;
+                        hit.mat = Room::JACK + int(k.uv[0].x);
                     }
                     through = d.z < 0 && (!hit.hit || hit.p.z < -.35f);
                     if (hit.hit && hit.mat == Room::LAMP) c = V{5.f, 3.1f, .8f} * lamp;

@@ -74,6 +74,6 @@ int main(){
      printf("KNOCKS = [");for(size_t i=0;i<heard.size();i++){const auto& c=heard[i];const bool iron=(c.kind==Bodies::RIB&&c.size>2)||c.size>6;printf("%s(%.2f, \"%s\", %.2f, %.0f)",i?", ":"",c.at,iron?"iron":"box",c.force,c.where.x+0.f);
          float when;same=same&&(at=score.find('(',at+1))!=string::npos&&sscanf(score.c_str()+at,"(%f",&when)==1&&fabsf(when-c.at)<.02f;}
      puts("]");assert(same&&"KNOCKS in score.py must be the line above");}
-    // All of it goes down, and no piece faster than its weight lets it.
-    for(int i=0;i<n;i++)if(!d.bodies[i].led){const V v=pose(pictures-1,i).at-pose(from,i).at;if(i>=int(d.pistol))assert(dot(v,d.down)>0);}
+    // All of it goes down but what he takes up with him on his arms, and no piece faster than its weight lets it.
+    for(int i=0;i<n;i++)if(!d.bodies[i].led){const V v=pose(pictures-1,i).at-pose(from,i).at;if(i>=int(d.pistol))assert(dot(v,d.down)>0||hit[i]);}
 }

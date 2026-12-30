@@ -22,6 +22,9 @@ struct Rig {
     V wristRest;
     vector<Face> faces;
     vector<uint8_t> flags;
+    // What each triangle of him is made of, and the hair: what grows out of the skull, some millimetres thick.
+    enum Part {NONE,FLESH,HAIR,WOOL,TROUSERS,BOOTS};vector<uint8_t> part;vector<V> grown;
+    static bool scalp(V p){return (p.y>7.72f&&p.z<.60f)||(p.y>6.55f&&p.z<-.42f&&fabsf(p.x)<1.05f);}
     vector<Vertex> vertices;
     vector<Key> keys;
     // The give of the clothes: `shapes` ways in which `worn` vertices leave the skin, and how much of each thirty times a second.
@@ -54,6 +57,12 @@ struct Rig {
             for(auto j:faces[i])if(j>=count)return false;
         }
         for(auto i:cloth)if(i>=count)return false;
+        grown.assign(count,{});part.resize(triangles);const auto at=[&](int i){const auto& p=vertices[i].p;return V{p[0]*.001f,p[1]*.001f,p[2]*.001f};};
+        for(unsigned f=0;f<triangles;f++){
+            const auto [i,j,k]=faces[f];const float y=at(i).y;
+            part[f]=flags[f]&HEAD&&scalp(at(i))&&scalp(at(j))&&scalp(at(k))?HAIR:flags[f]&SKINNED?FLESH:flags[f]&ARM||y>-.4f?WOOL:y>-8.3f?TROUSERS:BOOTS;
+            if(part[f]==HAIR)for(auto a:{i,j,k}){const V p=at(a);grown[a]=norm(p-V{0,7.2f,-.45f})*(.09f+.05f*field.n(5*p.x+p.z,4*p.y));}
+        }
         for(auto& v:vertices){
             unsigned sum=0;for(int i=0;i<5;i++){if(v.joint[i]>=joints)return false;sum+=v.w[i];}
             if(sum!=65535)return false;
@@ -129,15 +138,20 @@ struct Rig {
     }
     vector<V> positions(Motion motion,float seconds,Look look={})const{return positions(transforms(motion,seconds,look),rest(motion,seconds));}
     void draw(Builder& b,Motion motion,float seconds,View view=View::Body,Look look={})const{
-        const auto pos=positions(motion,seconds,look);vector<V> n(count);
+        auto shape=rest(motion,seconds);for(unsigned i=0;i<count;i++)shape[i]+=grown[i];
+        const auto pos=positions(transforms(motion,seconds,look),shape);vector<V> n(count);
         for(auto [i,j,k]:faces){V d=cross(pos[j]-pos[i],pos[k]-pos[i]);for(auto a:{i,j,k})n[a]+=d;}
         for(auto& v:n)v=dot(v,v)>1e-18f?norm(v):V{0,1,0};
         for(unsigned f=0;f<triangles;f++){
             if(view==View::Own&&flags[f]&HEAD)continue;
             auto [i,j,k]=faces[f];b.mat=flags[f]&SKINNED?SKIN:STONE;
-            b.smoothTri(pos[i],pos[j],pos[k],n[i],n[j],n[k]);
+            b.smoothTri(pos[i],pos[j],pos[k],n[i],n[j],n[k],{float(part[f]),0});
         }
     }
+    // Its colour, in every shot that has him. The wool is wet.
+    static constexpr uint32_t WORN=0x4a00;                             // and the number of what he wears, plus the part, where a shader goes by numbers
+    static V paint(int part){static constexpr V INK[]={{.20f,.20f,.20f},{.42f,.26f,.18f},{.030f,.020f,.014f},{.100f,.104f,.104f},{.048f,.044f,.044f},{.038f,.024f,.016f}};return INK[std::clamp(part,0,5)];}
+    static V paint(const Mesh::Skin& k){return paint(int(k.uv[0].x));}
     V wristAt(Motion motion,float seconds)const{
         const auto t=transforms(motion,seconds)[wrist];return t.q.rotate(wristRest)+t.t;
     }
