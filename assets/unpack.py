@@ -14,7 +14,7 @@ parser.add_argument(
     "--studies", action="store_true", help="also unpack editable scenes"
 )
 parser.add_argument(
-    "--wardrobe", action="store_true", help="also unpack the clothes and what goes with them, which the film does not draw yet"
+    "--wardrobe", action="store_true", help="also unpack the clothes, what goes with them and the Splicer collection, which the film does not draw yet"
 )
 parser.add_argument("--out", type=Path, default=root.parent / "local-assets")
 args = parser.parse_args()
@@ -61,6 +61,7 @@ with tempfile.TemporaryDirectory() as tmp:
     (stage / "jack.bin").write_bytes(lzma.decompress(checked("jack.bin.xz")))
     (stage / "rooms.bin").write_bytes(lzma.decompress(checked("rooms.bin.xz")))
     if args.wardrobe:
+        unpack(["splicers.tar.xz"], stage)
         for name in ("cloth.bin", "wardrobe.bin", "hand.bin", "things.bin"):
             (stage / name).write_bytes(lzma.decompress(checked(name + ".xz")))
     if args.studies:

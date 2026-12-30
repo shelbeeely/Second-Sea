@@ -77,3 +77,41 @@ pieces, each of which looks for the outermost cloth where it is and lies on that
 - What sits tight, as a shirt or a bodice, goes with the bones and does not move by itself.
 - The licence of the hands asks that Elena FF is named wherever they are seen, and that a changed hand is passed on under the same licence.
 - Only a studio draws them so far. The film has its own way to trace, so to put them in it takes that work, and time to draw them.
+
+## Imported bodies and accessories
+
+These are the models of the game themselves, chosen with `kit=`. The things above, chosen with `wear=`, are our own work.
+Both can be put on one person.
+
+Run `python3 assets/unpack.py --wardrobe` and `make fitting` from the repository root.
+The installer checks `assets/splicers.tar.xz` and installs 55 fitted entries,
+218 texture maps and the catalog under `local-assets/splicers/`. Existing files
+are preserved. The prepared assets derive from the owner's BioShock collection.
+Keep the original maps and source archive outside Git.
+
+```sh
+build/fitting hat.ppm 480 600 suit kit=FedoraHatMale_Brown view=head
+build/fitting ears.ppm 480 600 gown_splicer kit=RabbitMask view=0,0,8,7
+build/fitting pose.ppm 480 600 worker kit=toasty+RabbitMask pose=travel:1
+build/fitting red.ppm 480 600 costume kit=lady@Characters-LS_Red_Body_DIFF+LP_LS_Hair
+build/fitting shop.ppm 900 600 dinner kit=Mannequin
+g++ -std=c++17 -O2 -Isrc tests/collection.cpp -o build/check-kit && build/check-kit
+```
+
+The optional kit applies to each look in the row. Use the keys in
+`local-assets/splicers/catalog.json` and join them with plus signs. The catalog
+has seven bodies (jane, breadwinner, grossman, lady, rosebud, toasty, cohen)
+and 48 wearable or prop entries including color variants. The two earlier
+rabbit exports share their geometry and colors with the two catalog rabbits.
+Use @ and a map filename without .rgb to override base color. The renderer
+uses the 64 by 64 color map. It does not recreate the game's layer shaders.
+
+Accessories alone retain the selected clean or spliced outfit. A wig suppresses
+the generated hair strands. One imported body replaces the clothed mesh for
+that fitting, retaining its chosen stance, scale and the film rig's motion.
+The original game skeleton was absent. The converter rotates arms into rest
+position and interpolates the nearest eight rig vertices' weights. Rigid
+accessories use estimated head, chest or waist placement. Props stand beside
+the figure. Inspect close-ups and extreme poses for intersections before
+shooting. Imported bodies have no cloth simulation, independent eyes or
+facial animation. No shot or camera selects these items automatically.
