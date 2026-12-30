@@ -588,7 +588,7 @@ def assemble(folder, quality, joined=False):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("quality", choices=PRESETS, nargs="?", default="fast")
+    parser.add_argument("quality", choices=PRESETS, nargs="?", default="draft")
     step = parser.add_mutually_exclusive_group()
     step.add_argument("--plan", action="store_true", help="Print the parts to share out, as JSON")
     step.add_argument("--limit", action="store_true", help="Print the minutes a part may take")

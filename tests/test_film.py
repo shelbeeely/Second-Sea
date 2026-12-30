@@ -301,12 +301,10 @@ class Edit(unittest.TestCase):
         to spare and three minutes to set up, on the four cores of a public repository and the two of a private one."""
         for cores in (2, 4):
             with mock.patch.object(deliver, "CORES", cores):
-                for quality in ("proofs", "draft", "fast", "master"):
+                for quality in ("proofs", "draft", "fast", "master", "uhd", "pixel24", "pixel60"):
                     longest = max(map(sum, deliver.shares(quality)))/60
                     self.assertLess(3+1.2*longest, deliver.limit(quality), (quality, cores))
                     self.assertLessEqual(deliver.limit(quality), 120)
-        for quality in ("uhd", "pixel24", "pixel60"):
-            self.assertLess(3+1.2*max(map(sum, deliver.shares(quality)))/60, deliver.limit(quality), quality)
 
     def test_the_price_is_known_beforehand(self):
         price = {quality: deliver.minutes(quality) for quality in ("proofs", "draft", "fast", "master")}
@@ -315,6 +313,7 @@ class Edit(unittest.TestCase):
         self.assertLess(price["fast"], .35*price["master"])
         with mock.patch.object(deliver, "CORES", 2):
             self.assertGreater(deliver.minutes("fast"), 1.8*price["fast"])
+        with mock.patch.object(deliver, "SHARED", 10*deliver.SHARED):
             with self.assertRaises(SystemExit):              # a part would be stopped before it is done, whatever is paid
                 deliver.minutes("pixel60")
 
