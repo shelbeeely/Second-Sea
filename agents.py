@@ -111,7 +111,7 @@ def land(check=True):
         sys.exit("Land from a branch of your own, not from main.")
     if lines("status", "--porcelain"):
         sys.exit("Commit first. Only what is committed can land.")
-    for _ in range(5):                      # somebody else may land in between
+    for attempt in range(5):                # somebody else may land in between
         if not fetch():
             sys.exit("GitHub did not answer.")
         for ref in (f"origin/{branch}", MAIN):          # the first if another session works on this very branch
@@ -130,8 +130,11 @@ def land(check=True):
         if not run.returncode:
             print(f"Landed: main is {git('rev-parse', '--short', 'HEAD').stdout.strip()}.")
             return
-        if "fetch first" not in run.stderr and "non-fast-forward" not in run.stderr and "stale info" not in run.stderr:
+        # Git has many words for being too late. Whether it was shows in what is there now.
+        fetch()
+        if all(contains("HEAD", ref) for ref in (f"origin/{branch}", MAIN) if lines("rev-parse", "-q", "--verify", ref)) and "lock" not in run.stderr:
             sys.exit(run.stderr.strip())
+        time.sleep(1+attempt)
     sys.exit("Main moved five times. Try again.")
 
 

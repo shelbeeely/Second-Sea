@@ -59,7 +59,7 @@ class Agents(unittest.TestCase):
             self.write(where, f"{where.name}.h", "x\n")
         jobs = [subprocess.Popen(["python3", "agents.py", "land"], cwd=w, env=WHO, stdout=subprocess.PIPE, stderr=subprocess.STDOUT) for w in (self.claude, self.codex)]
         said = [j.communicate()[0].decode() for j in jobs]
-        self.assertEqual([j.returncode for j in jobs], [0, 0], said)
+        self.assertEqual([j.returncode for j in jobs], [0, 0], "\n".join(said))
         self.assertEqual([self.main("one.h"), self.main("two.h")], ["x\n", "x\n"])
 
     def test_a_collision_is_seen_and_nothing_is_pushed(self):
