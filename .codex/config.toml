@@ -1,0 +1,11 @@
+# The rules are in AGENTS.md, which Codex reads by itself. This tells it at the start who else is at work.
+# Codex runs it once you have trusted this folder and the hook.
+[hooks]
+
+[[hooks.SessionStart]]
+matcher = "startup|resume"
+
+[[hooks.SessionStart.hooks]]
+type = "command"
+command = 'python3 "$(git rev-parse --show-toplevel)/agents.py" hook'
+timeout = 60

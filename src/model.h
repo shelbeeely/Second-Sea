@@ -300,6 +300,50 @@ struct World {
         b.mat=BRONZE;
         for(float x:{56.5f,71.1f})for(float z:{-10.5f,10.8f})
             b.box(x-1,x+1,-343,-339,z-1,z+1,.12f);
+        island(b);
+    }
+    // The islet the stairs stand on, of basalt columns (owner, 2026-12-30). The map's two flights are a shell that ends
+    // at the mean sea, and a trough of the storm lies two metres under that. Both are the same about MIDST. Along a
+    // flight runs `a`, down to the sea, and across it `w`. Its last tread ends at a=FLIGHT, y=TREAD.
+    static constexpr float MIDST=-2.285f,FLIGHT=26.15f,TREAD=-367.55f,RISE=.755f,RUN=1.61f;
+    static float isle(P at){
+        const P q={at.x,fabsf(at.y-MIDST)};const float a=(q.y-q.x)*.70710678f,w=(q.y+q.x)*.70710678f;
+        // How far outside of tower and stairs, by their shadow on the ground from sixteen sides.
+        static const auto reach=[]{std::array<float,17> r{};const P rim[]={{34.1f,73.5f},{42.5f,65.6f},{64.4f,43.8f},{69.6f,35.6f},{72.3f,27.f},{72.9f,23.f}};
+            for(int k=0;k<17;k++){const P n={cosf(PI*k/16),sinf(PI*k/16)};r[k]=0;for(P p:rim)r[k]=max(r[k],dot(p,n));for(P p:eight(50))r[k]=max(r[k],dot(p,n));}return r;}();
+        float out=-99;for(int k=0;k<17;k++)out=max(out,q.x*cosf(PI*k/16)+q.y*sinf(PI*k/16)-reach[k]);
+        const float tread=TREAD+RISE/RUN*(FLIGHT-a),lee=ss(-10,45,q.x);           // low by the tower, where the craft goes down
+        float y=mix(-373.f,-361.5f,lee)-.30f*max(0.f,out)-1.6f*max(0.f,out-16);
+        if(out<0)y=w<56&&a>-28?min(-355.f,max(tread+1,-357.f)):-366.f;                               // up the gap between the stairs and the wall
+        if(w>54&&w<78)y=min(y,tread-RISE/RUN*4-2);                                 // never through a step
+        // It stands on the foundation, and behind and beside that on the head of the shaft. The way of the lock is free.
+        const float in=min(min(84-fabsf(at.x),84-fabsf(at.y)),(146-fabsf(at.x)-fabsf(at.y))*.70710678f);float ground=-404+3.4f*in;
+        if(at.x>64||at.y<-66)ground=max(ground,-436+4.2f*(108-max(max(fabsf(at.x),fabsf(at.y)),(fabsf(at.x)+fabsf(at.y))*.70710678f)));
+        return min(y,ground);
+    }
+    void island(Builder& b){
+        // He goes on down under the water, on steps of the same measure.
+        b.mat=STONE;b.id=40;
+        for(int e:{-1,1}){
+            const float r=.70710678f;b.O={0,0,MIDST};b.X={r,0,e*r};b.Z={r*-1,0,e*r};
+            for(int k=1;k<=12;k++)b.box(56.6f,75.5f,-405,TREAD-RISE*k,FLIGHT+RUN*(k-1)-3,FLIGHT+RUN*k,.12f);
+        }
+        b.O={};b.yaw(0);b.mat=BASALT;
+        // Columns half a metre thick, broken off at different heights.
+        constexpr float SIDE=5.2f,GRID=1.25f;constexpr int W=156,H=176;const P corner={-86,-112};
+        struct Top {float y;uint32_t id;};vector<Top> top(size_t(W+1)*(H+1));
+        const auto site=[&](int i,int j){const uint32_t k=hash32(uint32_t(i+512)*73856093u^uint32_t(j+512)*19349663u);return std::pair<P,uint32_t>{{SIDE*(i+.15f+.7f*rnd(k)),SIDE*(j+.15f+.7f*rnd(k+1))},k};};
+        for(int j=0;j<=H;j++)for(int i=0;i<=W;i++){
+            const P p=corner+P{GRID*i,GRID*j};const int ci=int(floorf(p.x/SIDE)),cj=int(floorf(p.y/SIDE));float best=1e9f;P at;uint32_t id=0;
+            for(int v=-1;v<2;v++)for(int u=-1;u<2;u++){const auto [q,k]=site(ci+u,cj+v);const float d=dot(q-p,q-p);if(d<best){best=d;at=q;id=k;}}
+            const float swell=2.6f*sinf(at.x*.085f+1.3f)*sinf(at.y*.071f+.4f),broken=5.f*rnd(id+7)-3.6f;
+            top[size_t(j)*(W+1)+i]={max(-440.f,min(isle(at)+swell+broken,isle(p)+2.2f)),id};
+        }
+        for(int j=0;j<H;j++)for(int i=0;i<W;i++){
+            const Top *t=&top[size_t(j)*(W+1)+i],*n=t+W+1;if(max(max(t[0].y,t[1].y),max(n[0].y,n[1].y))<-438)continue;
+            const P p=corner+P{GRID*i,GRID*j};b.id=1000+t->id%89;
+            b.quad({p.x,t[0].y,p.y},{p.x,n[0].y,p.y+GRID},{p.x+GRID,n[1].y,p.y+GRID},{p.x+GRID,t[1].y,p.y});
+        }
     }
     void shaft(bool imported=false){
         Builder b(tower);

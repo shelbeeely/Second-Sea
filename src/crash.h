@@ -354,7 +354,7 @@ inline void draw(Plate& p,bool below,float t){
     if(!below&&p.pov==Plate::JACK){                                                   // close to the eye and out of focus
         Mesh mine;{Builder b(mine);hand(b,t);}mine.build();
         const float flash=storm->flash;constexpr int N=28;
-        p.box(0,250,1100,HEIGHT,[&](V& out,float x,float y){
+        p.box(0,0,WIDTH,HEIGHT,[&](V& out,float x,float y){              // all of it: he lifts that hand as high as he likes
             V sum;float cover=0;const float turn=TAU*rnd(hash32(int(x*7)+int(y*7)*7919));
             const V far=V{(x-960)/1120,(LEVEL+bob-y)/1120,-1}*400;
             for(int k=0;k<N;k++){

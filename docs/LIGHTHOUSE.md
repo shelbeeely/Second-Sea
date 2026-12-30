@@ -43,7 +43,7 @@ The last two commands require a built renderer and baked caches. With the prepar
 
 The 142/56 exporter places 65 exterior components using the map transforms. It keeps the wings, halo and stair assembly and removes the solid globe by connected component. The working lens, lamp cage, submerged lock and foundation stay in the renderer. A uniform fit places the globe at the film origin and the water surface at −368. This is a film scale estimate. The assembly faces the wing span toward the opening camera. The stairs face sideways relative to the statue.
 
-The renderer supplies missing wall backing, cornices, landing and lamp bases with procedural geometry. It assigns four existing surface finishes. This is an exterior approximation with no walkable interior. The separate inspection GLB has the solid globe, available small textures and nine reconstructed objects labeled by name. It is for inspection only.
+The renderer supplies missing wall backing, cornices, landing and lamp bases with procedural geometry. The map's stairs end at the mean sea and are hollow below: the renderer continues them by twelve steps and puts the islet under them (`World::island`). `make check-blocking` looks at it from the sea. It assigns four existing surface finishes. This is an exterior approximation with no walkable interior. The separate inspection GLB has the solid globe, available small textures and nine reconstructed objects labeled by name. It is for inspection only.
 
 Compare frames 324, 420 and 456 at the same exposure in both modes. Check the optic, wing silhouette and entrance against gameplay before approving the shot.
 
@@ -82,6 +82,28 @@ The surface reach, first-person swim, underwater arms and exterior body all
 use the same weighted mesh and articulated fingers from the required Jack rig.
 The opening hand remains framed at the existing wrist anchor. There is no
 separate hand mesh, enable switch or procedural substitute.
+
+## The island
+
+Handed to Codex by the owner on 2026-12-30. Nobody else is working on it.
+
+**Wanted.** The tower itself stands on a small, rocky island ([the owner's words](RAPTURE_MAP.md#the-rock)), and the island is under the stairs too.
+
+**Built.** `World::isle` gives the height of the rock and `World::island` makes it, in `src/model.h`: basalt columns under both flights and in the gap to the wall, and twelve more steps down into the water. Only with the imported tower. Round the other sides the rock lies at the mean sea or below, so the tower still seems to rise from the water. Wide shows that best at 360 and 700.
+
+**Room for it**, in film units, 10 to the metre. The tower is at x = 0, z = 0, the door on +x, Jack's flight on +z. Mean sea -368, at the steps -388 to -359 in the storm.
+
+| What | Where |
+|---|---|
+| Foundation it can stand on | An octagon 84 from the middle, top at -404 (`shaft`, in the `tower` mesh) |
+| Head of the shaft, further out | An octagon 112 from the middle, top at -436 (`casing`, in the `rock` mesh). Open in front, x from -64 to 64 and z over 84: the bathysphere comes out below, so no rock there |
+| Jack's lane | His hip goes from (17, -376, 92) to (28, -362, 63). Keep the rock out of it, and out of the way of the second flight on -z |
+| Wide lens on the steps | At (38, -343, 147) from frame 408 on. Rock in front of the steps can hide him |
+| The berg that knocks | `KNOCKED`: it stops at x = -80, z = 34, at 38.8 s of the story, and `score.py` has the clang. If the shore lies further out it has to stop there |
+| Floes | None nearer than 182 to the middle |
+| Surf and spray | `src/sea.h` and `src/lighthouse.h` still foam along `World::reef` and the square `TERRACE` of the old tower, not along the shore |
+
+**Checks.** `stands()` in `tests/blocking.cpp`: rock under the stairs, none through a step, room for Jack. Then `make check-lighthouse check-blocking check-jack` and `director/check_world.py`. Look at Wide 255, 300, 360, 430, 700 and 1100, Follow 384 and 430, Jack 168 to 250 and 365 to 492.
 
 ## Underwater reveal and wide storm
 

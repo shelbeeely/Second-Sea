@@ -42,6 +42,7 @@ A movie of 63 or 143 seconds, or one that opens on the lighthouse, is an old ren
 - Jack's own lens is on the bone of his head, not on a stand (2026-12-29). He sees of himself what a man sees with his own eyes: all but his head. When he looks down there are his chest, legs and boots, and the shadows he throws, which every camera sees.
 - Everything to scale and in proportion: 10 units are 1 metre.
 - No bottle, no mirrors on the lighthouse, no track or bridges, no whale out of the water, no small print on the picture.
+- The lighthouse stands on a small, rocky island, tower and stairs both, and the stairs go on down into the water (2026-12-30). No land besides. So far only the stairs have their rock: [the rest](docs/LIGHTHOUSE.md#the-island) is Codex's to build.
 - It is night, moonlit, with a rough sea, burning fuel, smoke, ice, and haze round the tower.
 - The surface looks like the owner's painting 37192 in every shot of it: dark teal storm clouds, pale vapour behind a black tower,
   violet bolts, rain. The storm stays over the wide shot. The moon only comes through the cloud.
@@ -71,7 +72,7 @@ A movie of 63 or 143 seconds, or one that opens on the lighthouse, is an old ren
 | What | Where |
 |---|---|
 | Times, lens and light of each shot | `src/cut.h` |
-| Whales, city, lighthouse, title, tagline | `src/cetacean.h`, `src/rapture.h` and `src/sights.h`, `src/model.h`, `src/title.h`, `src/tagline.h` |
+| Whales, city, lighthouse with its islet (`World::isle`), title, tagline | `src/cetacean.h`, `src/rapture.h` and `src/sights.h`, `src/model.h`, `src/title.h`, `src/tagline.h` |
 | Flight DF-0301: tail, fall, tunnel, resting place; the bay it breaks, as bodies that fall and strike; its fires by the lighthouse; the opening | `src/flight.h`, `src/breach.h`, `src/wreck.h`, `src/crash.h`; times and views under `production.ride.flight` in `shots/arrival.json` |
 | Jack's swim and the steps, one path for three cameras, and what he sees of it himself (`Swim::Own`); the wide lens for it is in `src/cut.h` | `src/swim.h` |
 | Bubbles: how fast air rises, everywhere in the film | `src/bubble.h` |
@@ -80,6 +81,7 @@ A movie of 63 or 143 seconds, or one that opens on the lighthouse, is an old ren
 | The passenger's cabin with Jack in it (`Room::jack`, `Room::eyes`), shaft, projector and landing; the shaft from behind the craft (`Boarding::follow`) | `director/cabin.hpp`, `boarding.hpp`, `ascent.hpp` |
 | Camera and craft of the ride | `director/main.cpp`, `director/production.hpp`. The lens that follows: `production.ride.follow` in `shots/arrival.json` |
 | Sound | `score.py` |
+| Several agents at once: who is at work, the way to `main` | `agents.py`, `.claude/settings.json`, `.codex/config.toml`, `.githooks/pre-push`; `tests/test_agents.py` |
 | Render parts, formats, checks of a movie | `deliver.py`, `.github/workflows/render.yml` |
 | Why it is as it is | `docs/STORYBOARD.md`, `docs/VISUAL_BIBLE.md`, `docs/RAPTURE_MAP.md`, `docs/REVIEW_LOG.md` (history, not rules) |
 | What is being worked on | `docs/ACTIVE_CHECKLIST.md`, section 0 |
@@ -103,14 +105,20 @@ build/director build/trailer.json raw FIRST END WIDTH > frames.rgb
 - A changed route needs `director/check_arrival.py`: calm pace, bow along the way, clear of every tower. It needs `check_follow.py` too: the lens behind it touches nothing and never loses it.
 - Nothing in the world may ask which camera looks. `director/check_world.py` puts one free lens in all three films and compares every value.
 
-## Git
+## Git, and several agents at once
 
-- `main` is what counts. Work happens on a branch and is pushed after every change, for cloud sessions vanish.
-- Look at `main` before you begin and before you finish. Never force it.
+Codex and Claude Code work here at the same time (owner, 2026-12-30). Both read this file. `python3 agents.py` says who changes what and where it would collide; both tools run it by themselves when a session starts.
+
+- `main` is what counts. **One agent, one branch, one folder**: `claude/...` or `codex/...`. Two in one folder share `build/` and spoil each other's renders. On one computer `python3 agents.py start NAME --agent codex` makes a folder beside this one.
+- Run `python3 agents.py` before you begin and before you change a file that others may have open. Push your branch with the first change and after every one: only so do the others see it, and cloud sessions vanish.
+- **Land with `python3 agents.py land`**, small and often. It merges the newest `main` into your branch, sees that it compiles and pushes both. If somebody was quicker it does so again. Never force, and never push to `main` past work you have not merged.
+- If it collides, run `git merge origin/main` and keep what both wanted. Of two words of the owner the later counts. Do not throw out what another did to make yours fit. Look at stills afterwards: a clean merge can still be a wrong picture.
+- What a program makes cannot be merged: `assets/*.xz`, `assets/SHA256SUMS`, `shots/*.bin`. See that nobody else has it open, and after a collision take the one on `main` and make yours again.
+- Leave the branches, folders and running programs of others alone. If you can only open a pull request, merge `main` into your branch first.
 - **A push starts nothing**, neither a render nor the tests (owner, 2026-12-29). Films are drawn when a release is published (`release.yml`: all three cameras, with the full tests) or by hand (`render.yml`), when the owner wants to see one. So run the tests that a change touches here, before the push, and the whole suite before a release.
-- Update section 0 of the checklist in the same commit. `[x]` needs evidence.
-- As of 2026-12-28 only `main` and `claude/dreamy-mccarthy-1pmfss` are current. All other branches are from
-  22 to 24 December: `screens-*`, `original-cut`, `creative-direction-v2` and the rest. Do not build on them or merge them.
+- **If GitHub's billing or spending limit stops the tests, skip testing** (owner, 2026-12-30). Do not wait, try again or hold back a push for it. Say in the commit that it was not tested, and go on.
+- Update section 0 of the checklist in the same commit. `[x]` needs evidence. A merge keeps the lines of both sides there, so look for a line that stands twice.
+- Branches from 22 to 24 December are old: `screens-*`, `original-cut`, `creative-direction-v2` and the rest. Do not build on them or merge them.
 - Only prepared render assets and editable scenes are approved for publication under `assets/`. Keep raw maps, original archives, reference footage, build outputs and unpacked local-assets out of Git.
 
 ## House style
