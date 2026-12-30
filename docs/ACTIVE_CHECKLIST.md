@@ -110,8 +110,9 @@ Kept current with every push. `[x]` is done and tested, `[~]` is begun, `[ ]` is
 - [~] **Renders that do not burn the allowance** ("We burned thru my usage. Optimize to prevent that", 2026-12-30). 46,930 machine minutes in eight days, 57% of them for runs that were cancelled or failed. [What a film costs](DELIVERY.md#what-a-film-costs).
   - [x] Neither a push nor a release starts anything (owner, 2026-12-29 and 2026-12-30). `release.yml` is gone.
   - [x] `draft`, 640 × 272, is what a run draws unless told otherwise (owner, 2026-12-30). A run says what it will cost and stops before it draws if that is more than its **minutes**, while the repository is private.
-  - [~] One director for each core (`part` in `deliver.py`, `raw FIRST END WIDTH TURN TURNS`). One alone kept one core of four busy at all six places measured in the wide film. Built for AVX2 too. The same hashes as before at the frames compared so far; the sweep over all three films is not finished.
-  - [ ] The costs in `deliver.py` measured again. The full suite.
+  - [x] One director for each core (`part` in `deliver.py`, `raw FIRST END WIDTH TURN TURNS`). One alone kept one core of four busy at all six places measured in the wide film. Built for AVX2 too. 321 frames, 107 of each film, have the same hashes with AVX2 and without, and it draws them some 1.35 times as fast.
+  - [x] The costs in `deliver.py` measured again, 200 to 300 frames of each film. A `draft` comes to 160–200 machine minutes while the repository is private and a `fast` film to 580–780, so the limit of 300 lets every draft through and no `fast` one. How much slower a busy core of GitHub's is remains a guess.
+  - [ ] The full suite.
   - [ ] A run on GitHub. None can start before the allowance is renewed or the repository is public.
   - [ ] A public repository with the assets in a private one (owner's idea, 2026-12-30). The packs are in the history of this one, so it has to be a new repository, and what the jobs hand to one another has to be encrypted.
   - [ ] The owner's word on all three in motion.

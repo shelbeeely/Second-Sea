@@ -19,13 +19,19 @@ Neither a push nor a release starts anything. Start a film by hand under **Actio
 
 ### What a film costs
 
-GitHub's own machines are free for a public repository. A private one draws on a monthly allowance of the account, some 2,000 minutes with GitHub Free or 3,000 with Pro, and its machines have two cores and not four. Each run says at its start what it will cost and stops there, before anything is drawn, if that is more than its **minutes** (600 unless you change it). In a public repository there is no such limit. To ask beforehand:
+GitHub's own machines are free for a public repository. A private one draws on a monthly allowance of the account, some 2,000 minutes with GitHub Free or 3,000 with Pro, and its machines have two cores and not four. Each run says at its start what it will cost and stops there, before anything is drawn, if that is more than its **minutes** (300 unless you change it: enough for any draft, and for no `fast` film). In a public repository there is no such limit. To ask beforehand:
 
 ```sh
 SECOND_SEA_CUT=jack CORES=2 python3 deliver.py draft --minutes
 ```
 
-The estimate comes from the measured seconds a frame in `deliver.py`. It leaves out the full tests, about half an hour more. When the picture gets dearer, measure again.
+| Machine minutes, reckoned | `draft`, private | `fast`, private | `draft`, public | `fast`, public |
+|---|---|---|---|---|
+| `extended` | 200 | 780 | 110 | 400 |
+| `follow` | 200 | 760 | 110 | 390 |
+| `jack` | 160 | 580 | 80 | 300 |
+
+The estimate comes from the measured seconds a frame in `deliver.py`, and from a guess of how much slower a core of GitHub's is when all of them are busy (`SHARED`). No run has confirmed it yet. Before 2026-12-30 a `fast` film took some 1,180, 1,230 and 750, on four cores. It leaves out the full tests, about half an hour more. When the picture gets dearer, measure again.
 
 **Title** defaults to `words`: “Would you kindly” alone, from 0:06.8 to 0:08.7. `sign` raises SECOND SEA out of the sea and writes the words under it. On your own machine set `SECOND_SEA_TITLE=sign` for `film.py bake`, which makes the matching sound, and for every render after it.
 

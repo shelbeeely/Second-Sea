@@ -29,7 +29,7 @@ on:
       minutes:
         description: Machine minutes this may cost. A dearer film stops before it is drawn. Counts only while the repository is private
         type: number
-        default: 600
+        default: 300
 
 permissions:
   contents: read

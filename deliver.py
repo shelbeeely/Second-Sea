@@ -54,12 +54,18 @@ MOST = 250                              # parts. A matrix holds 256 jobs
 PART = 30                               # minutes of drawing in one part. Each part costs 1.3 more to set up and to round up
 
 
-# Seconds a frame takes at 1280 pixels on the machines of GitHub Actions, up to each of these frames.
-# From 1030 on as measured in run 52205861770. Before that timed on another machine and scaled to it.
-# The wide view opens on the split of city and storm. From 144 on it stands in the storm sea with the lighthouse, timed on another machine.
-MEASURED = ((144, 13), (252, 18), (330, 9), (620, 15), (800, 11.8), (1030, 12),
-            (1362, 12), (1863, 12.3), (2075, 12), (2440, 12.7), (2652, 8.2), (2885, 13.9), (3278, 11.7), (3439, 8.6),
-            (3899, 14.8), (4030, 16), (4156, 14), (4279, 10))
+# Core-seconds a frame takes at 640 pixels, up to each of these frames. Measured on 2026-12-30 with every core busy, 200 to 300
+# frames of each film, on a machine that is as fast as those of GitHub Actions with one core busy (runs 52438410393, 52316880219).
+MEASURED = {
+    "extended": ((144, 3.4), (420, 3.8), (504, 4.8), (620, 5.3), (800, 4.4), (1080, 3.7), (2700, 3.4), (3943, 3.2), (4279, 2.6)),
+    # Behind Jack to the door and aboard, the city from close by, and behind the craft.
+    "follow": ((144, 2.2), (252, 4), (420, 5.4), (620, 4.8), (690, 6.8), (800, 5.2), (1100, 4.6), (1500, 2.5), (2300, 2), (2700, 3.2),
+               (3200, 3.6), (3460, 4.6), (3943, 3.1), (4279, 3)),
+    # The steps, where he has his hands and the stone before his eyes, are the dearest of all. The slides cost next to nothing.
+    "jack": ((144, 2.2), (252, 4.6), (376, 6.5), (424, 18), (468, 8.5), (496, 16), (532, 12), (610, 5.8), (688, 10), (736, 1), (1080, 2.8),
+             (2208, .1), (3440, 2.4), (3943, 1.8), (4279, 3))}
+# There two cores share the works of one, so each is slower when all are busy. Reckoned, not measured: put it right after the first run.
+SHARED = 1.5
 
 
 def schedule(quality):
@@ -83,37 +89,16 @@ def minutes(quality):
 
 
 def costs():
-    """What each frame costs, in core-seconds at 960 pixels, by the measured times."""
-    at = [0, *(end for end, _ in MEASURED)]
-    assert at[-1] == FRAMES
-    seconds = [each for (end, each), first in zip(MEASURED, at) for _ in range(first, end)]
-    if CUT.name != "extended":
-        seconds[0:144] = [11]*144                        # Jack over the city itself, some .6 of a frame of the ride
-    if CUT.name == "jack":
-        # The cabin and the shaft, the slides, the city from close by, and the landing. Timed on another machine and scaled.
-        for first, end, each in ((252, CUT.opening, 15.5), (CUT.opening, 690, 6), (690, 1080, 1.6), (1080, CUT.departs, .3), (FRAMES-CUT.ascent, FRAMES, 3),
-                                 (FRAMES-209, FRAMES, 11)):                 # the tail on the tunnel, and at rest
-            seconds[first:end] = [each]*(end-first)
-        city = slice(CUT.departs, FRAMES-CUT.ascent)
-        seconds[city] = [1.3*each for each in seconds[city]]
-    if CUT.name == "follow":
-        # Behind Jack to the door and aboard, and behind the craft down the shaft.
-        for first, end, each in ((252, CUT.opening, 15.5), (CUT.opening, 594, 15), (594, CUT.joins, 22)):
-            seconds[first:end] = [each]*(end-first)
-        seconds[CUT.joins:CUT.departs] = [11]*(CUT.departs-CUT.joins)          # the city from close by, where the wide lens waits
-        # Behind the bathysphere, up to twice as dear as the wide lens. Timed in the whole render of 2026-12-28.
-        first = 2284
-        for end, each in ((2393, 13), (2536, 10), (2683, 19), (2782, 17), (2881, 23), (3116, 21), (3234, 15), (3379, 23),
-                          (3497, 26), (3590, 31), (3683, 15), (3776, 17), (4041, 9), (FRAMES, 11.5)):
-            seconds[first:end] = [each]*(end-first)
-            first = end
-    return [4*(960/1280)**2*each for each in seconds]
+    """What each frame costs, in core-seconds at 640 pixels."""
+    stretches = MEASURED[CUT.name]
+    assert stretches[-1][0] == FRAMES
+    return [each for (end, each), first in zip(stretches, [0, *(end for end, _ in stretches)]) for _ in range(first, end)]
 
 
 def seconds(quality):
     """What each frame of the film takes one machine, in seconds."""
     timing = schedule(quality)
-    scale = (PRESETS[quality][1]/960)**2/CORES * (60/film.FPS if quality == "pixel60" else 1)
+    scale = (PRESETS[quality][1]/640)**2*SHARED/CORES * (60/film.FPS if quality == "pixel60" else 1)
     return [scale*cost*(timing.index(i+1)-timing.index(i) if timing else 1) for i, cost in enumerate(costs())]
 
 
