@@ -39,6 +39,13 @@ All the choices are at the top of `src/fitting.cpp`.
 - **Pupils.** From the light that really falls on the face: 7.5 mm in the dark, 2 in the sun (Moon and Spencer 1944). They close in well under a second and take seconds to open, both alike, and the iris folds up as they do. A lamp that flares up makes them squint.
 - **Looks.** `mood` gives each of the ten brows, lids and a smile of their own. They look at you, let their eyes wander for a moment, and blink.
 
+## Their second life (unfinished)
+
+Each of them is there twice: `suit` and `suit_splicer`, and so on. The second is worked out from the first when the
+wardrobe is loaded (`src/splicer.h`), so a change of a cut changes both. Cloth is torn along a line through its triangles and
+frays into threads; dirt and blood are in bits 16 to 23 of each triangle's number; the face gets growths, veins and what has run
+down it (`Faces::spoil` in `src/fabric.h`), the hair falls out, and they stand otherwise (`WILD` in `director/fit.py`).
+
 ## What they cannot do
 
 - Cloth does not strike itself: a deep fold may go through its own back.

@@ -61,7 +61,7 @@ inline float grows(V p,bool her){
 struct Faces {
     static constexpr int N=Jack::Rig::Diffuse::N;
     V tone,palm;float light=1;                                                        // the skin of his brow and of his hands in the map, in the middle
-    vector<uint8_t> map[Closet::LOOKS];
+    vector<uint8_t> map[2*Closet::LOOKS];
     static float gone(V c){return ss(1.56f,1.38f,c.x/max(c.y,1e-4f));}  // hair in the map is as brown as it is red; skin is redder
     Faces(){
         const auto& r=Jack::rig();const auto& d=Jack::Rig::diffuse();float a=0,b=0;
@@ -71,7 +71,36 @@ struct Faces {
             if(i<4809&&p.y<-.7f&&p.y>-2&&fabsf(p.x)>3){palm+=d.sample(d.vertex(i,1),4);b++;}}
         tone=tone/a;palm=palm/b;light=.28f/luma(tone);
         #pragma omp parallel for schedule(dynamic)
-        for(int l=0;l<Closet::LOOKS;l++)bake(l);
+        for(int l=0;l<2*Closet::LOOKS;l++)bake(l);
+    }
+    // What ADAM does to it: no blood in the skin but in its veins, sores about what grows there, and what has run and dried.
+    static V spoil(const Look& l,V p,V c,float fine,float lip){
+        const int number=l.face-Closet::LOOKS;const Ruin& r=ruin(number);const float a=fabsf(p.x),up=luma(c);const V off{number*3.1f,number*1.7f,number*5.3f};
+        const float front=ss(-.1f,.2f,p.z),blotch=murk(p*2.1f+off),grain=murk(p*9.f+off);
+        c=mix(c,V{.97f,1.02f,.93f}*up,.50f*(1-lip))*(1+.10f*blotch+.05f*grain);
+        c=mix(c,c*V{1.12f,.74f,.70f},.55f*ss(.10f,.55f,blotch));                                    // red in places
+        const float ex=(a-.352f)/.26f,ey=(p.y-7.27f)/.17f;c=mix(c,c*V{.44f,.31f,.36f},.80f*ss(1.25f,.45f,sqrtf(ex*ex+ey*ey))*front);                     // sleepless
+        // Veins: where a noise goes through nothing it draws a line, and they fork as it does.
+        const auto line=[&](float f,float w,V o){return ss(w,.25f*w,fabsf(murk(p*f+V{.22f,.22f,.22f}*murk(p*(2.3f*f))+o)));};
+        const float vein=max(line(1.7f,.030f,off),.7f*line(3.3f,.034f,off+V{5,5,5}))*ss(-.15f,.35f,murk(p*1.1f+off+V{2,9,4}));c=mix(c,c*V{.52f,.42f,.66f},.62f*vein*(1-lip));
+        for(const Growth& g:r.growths){
+            const float d=far(p,g.at)/g.size,edge=d+.22f*grain+.18f*blotch;
+            c=mix(c,V{.30f,.095f,.085f}*(.55f+up*1.3f),.70f*ss(1.75f,.75f,edge));c=mix(c,V{.40f,.25f,.13f}*(.5f+up*1.2f),.55f*ss(.75f,.25f,edge));
+            c=mix(c,V{.050f,.010f,.009f},.75f*ss(.10f,.42f,grain)*ss(1.3f,.6f,edge)*ss(1.9f,.9f,d));}   // scabs
+        const auto run=[&](float x,float top,float low,float wide){                                   // something that has run down from a place
+            const float w=wide*(1+.5f*Noise::n(p.y*7+x*31,number*3.f)),at=x+.022f*Noise::n(p.y*4.5f,x*19+number);return ss(w,.35f*w,fabsf(p.x-at))*ss(top+.02f,top-.02f,p.y)*ss(low-.06f,low+.12f,p.y)*front;};
+        if(l.her){                                                      // her lashes, wept down her cheeks, and her lips, wiped with the back of a hand
+            float black=.62f*ss(2.3f,.9f,sqrtf(sq((a-.352f)/.16f)+sq((p.y-7.24f)/.085f)))*front;
+            for(int i=0;i<8;i++){const float s=i&1?1:-1,k=rnd(hash32(number*97+i)),q=rnd(hash32(number*97+i+50));black=max(black,(.95f-.35f*k)*run(s*(.25f+.20f*k),7.22f,6.95f-.45f*q*q,.016f+.012f*q));}
+            c=mix(c,V{.016f,.012f,.012f},.86f*black*(1-.25f*fine));
+            const float side=number&1?1:-1,x=p.x*side;const float smear=ss(.10f,.30f,x)*ss(.66f,.30f,x)*ss(.085f,.02f,fabsf(p.y-6.565f-.12f*(x-.25f)))*(.55f+.45f*Noise::n(p.y*46,x*5));
+            c=mix(c,l.stuff[0].b*.9f,clamp(.75f*smear*front*(1-lip)));
+        }
+        const float s=number%3==0?1:-1;float blood=0;                   // from the nose, the mouth, or a cut on the brow
+        if(number%2==0)blood=max(run(s*.075f,6.80f,6.62f,.026f),run(s*.10f,6.55f,6.12f,.024f));
+        else blood=max(run(-s*.21f,6.56f,6.05f,.022f),run(s*.60f,7.76f,6.9f,.024f));
+        c=mix(c,V{.070f,.006f,.005f},.92f*blood);
+        const float dirt=ss(.05f,.55f,murk(p*1.6f+off+V{8,3,1})+.25f*murk(p*6.f)+.25f*ss(7.0f,6.0f,p.y));return mix(c,c*V{.50f,.43f,.36f}+V{.008f,.006f,.004f},.60f*dirt*(1-.7f*blood));
     }
     V paint(const Look& l,V p,V c,float fine)const{
         const Material &face=l.stuff[0],&hair=l.stuff[2];const float a=fabsf(p.x),bright=luma(tone);
@@ -105,6 +134,7 @@ struct Faces {
         const float lip=ss(top+.010f,top-.008f,p.y)*ss(low-.010f,low+.008f,p.y)*ss(.305f,.285f,a)*ss(.2f,.3f,p.z),seam=expf(-sq((p.y-6.578f)/.010f))*ss(.30f,.25f,a);
         V o=calm(c)*face.a*light;
         if(l.her)o=mix(o,face.b*(.85f+.25f*fine)*(1-.72f*seam),look*lip);else o=mix(o,o*mix(V{1,1,1},face.b*2.2f,.5f),.6f*lip);
+        if(l.spliced)o=spoil(l,p,o,fine,lip);
         // Where the hair grows the skin is dark with it.
         const float root=ss(.0f,.20f,grows(p,l.her)+.05f*Noise::n(p.x*31+p.z*20,p.y*31))*ss(.90f,.86f,p.y>7.5f||p.z<-.72f?0:a);
         return mix(o,hair.a*.55f,.92f*root);
@@ -144,7 +174,7 @@ inline const Faces& faces(){static const Faces f;return f;}
 inline bool worn(uint32_t id){return (id>>24)==(ID>>24);}
 // Whether light that goes in at the one can come out at the other.
 inline bool kin(uint32_t a,uint32_t b){
-    if((a^b)>>8)return false;
+    a&=0xff00ffff;b&=0xff00ffff;if((a^b)>>8)return false;                // how dirty they are does not count
     if(a==b)return true;
     const auto& s=closet().looks[a>>8&255].stuff;const auto flesh=[&](uint32_t i){const int k=s[i&255].kind;return k==FACE||k==HAND||k==BARE;};return flesh(a)&&flesh(b);}
 // `d` goes from the eye to the place, and `px` is how large a pixel is there, in units.
@@ -161,7 +191,7 @@ inline Stuff made(const Mesh::Skin& k,const Mesh::Face& f,float u,float v,V d,fl
     const auto bump=[&](float x,float y){T=norm(T-s.n*dot(T,s.n));B=norm(B-s.n*dot(B,s.n));s.n=norm(s.n+T*x+B*y);if(dot(s.n,d)>-.02f)s.n=norm(s.n-d*(dot(s.n,d)+.02f));};
     // Photographed cloth. `deep`: how much of its relief; `size`: larger or smaller than it is. Each garment is cut from another part of the bolt.
     const auto cut=[&](Scan::Id id,float deep=1,float size=1){
-        const Scan::Tile& t=Scan::tile(id);const float from=.618f*float((k.id*2654435761u)>>20);const Scan::Thread h=t(P{q.x/size+from,q.y/size-from*.7f},px/size);
+        const Scan::Tile& t=Scan::tile(id);const float from=.618f*float(((k.id&0xff00ffff)*2654435761u)>>20);const Scan::Thread h=t(P{q.x/size+from,q.y/size-from*.7f},px/size);
         s.rough=clamp(sqrtf(sq(t.rough)+deep*deep*h.spread),.05f,1.f);if(deep>0)bump(-h.x*deep,-h.y*deep);return h;};
     const V a=m.a;s.ink=a;const float cloud=Noise::n(q.x*.9f+3,q.y*.9f);
     s.mirror={.025f,.025f,.025f};
@@ -201,7 +231,7 @@ inline Stuff made(const Mesh::Skin& k,const Mesh::Face& f,float u,float v,V d,fl
         if(m.kind==NYLON){const float g=1+dot(s.n,d);s.ink=mix(s.ink*V{.80f,.70f,.62f},m.b,.18f+.55f*g*g);s.rough=.40f;s.free=SKIN*.6f;s.oil=0;s.mirror={.045f,.045f,.045f};s.fuzz=.4f;}
         break;}
     case FACE:{
-        const auto at=[&](P t){return faces().sample(number,t,px);};s.ink=at(q);const float y=luma(s.ink),w=ss(.006f,.0025f,px);
+        const auto at=[&](P t){return faces().sample(l.face,t,px);};s.ink=at(q);const float y=luma(s.ink),w=ss(.006f,.0025f,px);
         if(w>0){                                                        // pores and creases, out of the light and dark of the map
             const float st=1.f/Faces::N;const float x=luma(at({q.x+st*.25f,q.y}))-luma(at({q.x-st*.25f,q.y})),z=luma(at({q.x,q.y+st}))-luma(at({q.x,q.y-st}));
             T=norm(T-s.n*dot(T,s.n));B=norm(B-s.n*dot(B,s.n));s.n=norm(s.n-(T*clamp(x/max(y,.02f),-.5f,.5f)+B*clamp(z/max(y,.02f),-.5f,.5f))*(.55f*w));}
@@ -238,8 +268,8 @@ inline Stuff made(const Mesh::Skin& k,const Mesh::Face& f,float u,float v,V d,fl
         const float collar=ss(.40f,.24f,f+.10f*Noise::n(w*9,2)),folds=.16f*back*sinf(TAU*(f*4.5f+.25f*Noise::n(w*3,5)))*ss(.35f,.6f,f)*ss(1.f,.85f,f);   // the ring round the pupil is of another colour
         V c=mix(a*(.40f+1.0f*fibre),mix(a,V{.62f,.34f,.13f}*(luma(a)*1.6f+.012f),.55f)*(.50f+.8f*fibre),collar)*(1-.45f*crypt*(1-collar))*(1+folds);
         c=c*mix(1.f,.16f,ss(.80f,1.f,r/R));c=mix(c,V{.0025f,.0025f,.003f},ss(hole+.0012f,hole-.0012f,r+.0006f*Noise::n(w*20,1)));
-        const float side=fabsf(q.x),vein=ss(.55f,.95f,1-fabsf(Noise::n(q.x*19+7*(q.x>0),q.y*42+3*Noise::n(q.x*24,q.y*24))))*ss(.075f,.15f,side)*fade(.012f);
-        const V white=mix(V{.48f,.435f,.405f},V{.46f,.27f,.23f},.55f*ss(.11f,.175f,side)+.30f*vein);
+        const float side=fabsf(q.x),vein=(l.spliced?1.9f:1.f)*ss(l.spliced?.40f:.55f,.95f,1-fabsf(Noise::n(q.x*19+7*(q.x>0),q.y*42+3*Noise::n(q.x*24,q.y*24))))*ss(.075f,.15f,side)*fade(.012f);
+        const V white=mix(l.spliced?V{.42f,.34f,.25f}:V{.48f,.435f,.405f},l.spliced?V{.40f,.10f,.075f}:V{.46f,.27f,.23f},min(1.f,.55f*ss(.11f,.175f,side)+.30f*vein+(l.spliced?.25f*ss(.05f,.16f,side):0)));
         const float out=ss(.0560f,.0650f,rim);s.ink=mix(c,white,out);
         if(out<.5f){s.flat=Z;s.lens=(X*i.x+Y*i.y)*(1/R);}else{s.flat=s.n;s.free={.034f,.026f,.022f};}
         break;}
@@ -249,6 +279,14 @@ inline Stuff made(const Mesh::Skin& k,const Mesh::Face& f,float u,float v,V d,fl
         s.ink=a*(.80f+.36f*one)*(.50f+.65f*ss(0,.45f,q.y));s.glint=m.b*((.75f+.4f*one)*ss(-.02f,.30f,q.y));s.rough=.35f;break;}
     default:break;
     }
+    if(l.spliced&&m.kind!=EYE&&m.kind!=FACE&&m.kind!=HAIR&&m.kind!=LASH&&m.kind!=SCALP){
+        // What the years below have left on it: dirt that is ground in, and lies thickest at the hems and in the hollows; blood, that soaks and dries brown.
+        const uint32_t h=k.id>>16&255;const bool flesh=m.kind==HAND||m.kind==BARE||m.kind==NYLON;const float dirt=h?(h&15)/15.f:flesh?.5f:.45f,blood=h?(h>>4)/15.f:m.kind==HAND?.46f:.1f;
+        const auto spot=[&](float size,float a){return Noise::n(q.x/size+a+.71f*number,q.y/size+a)*fade(size*1.6f);};
+        const float rough=.45f*spot(1.1f,3)+.30f*spot(.42f,7)+.18f*spot(.15f,1)+.12f*spot(.05f,5);
+        const float soil=ss(.12f,.95f,dirt+.62f*rough),wet=ss(.40f,.62f,blood+.55f*rough);
+        s.ink=mix(s.ink,s.ink*V{.38f,.32f,.245f}+V{.013f,.0095f,.0062f},soil*(flesh?.62f:.88f));s.rough=mix(s.rough,.75f,.6f*soil);s.mirror=s.mirror*(1-.6f*soil);s.oil*=1-soil;
+        s.ink=mix(s.ink,(flesh?V{.085f,.0075f,.006f}:s.ink*V{.26f,.030f,.024f}+V{.022f,.0020f,.0016f})*(1+.35f*spot(.12f,9)),.95f*wet);s.rough=mix(s.rough,.36f,.7f*wet);s.fuzz*=1-.7f*max(soil,wet);s.free=s.free*(1-.8f*wet);}
     if(s.free.x>0&&m.kind!=EYE)s.flat=smooth;                            // pores are in the shine: the light from below comes out of them all alike
     if(behind&&m.kind!=HAIR&&m.kind!=LASH)s.ink=s.ink*.8f;
     return s;

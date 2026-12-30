@@ -103,7 +103,7 @@ int main(int argc,char** argv){
         else if(k=="every")every=atoi(v.c_str());else if(k=="first")first=atoi(v.c_str());else if(k=="light"){for(size_t i=0;i<v.size();){size_t j=v.find(',',i);if(j==std::string::npos)j=v.size();P p{0,1};if(sscanf(v.substr(i,j-i).c_str(),"%f:%f",&p.x,&p.y)!=2)p={0,float(atof(v.substr(i,j-i).c_str()))};lights.push_back(p);i=j+1;}}
         else if(k=="cloth")cloth=v!="0";else{fprintf(stderr,"What is %s?\n",argv[i]);return 2;}}
     vector<const Look*> who;
-    if(names=="all")for(const auto& l:closet().looks)who.push_back(&l);
+    if(names=="all")for(int i=0;i<Closet::LOOKS;i++)who.push_back(&closet().looks[i]);
     else for(size_t i=0;i<=names.size();){size_t j=names.find(',',i);if(j==std::string::npos)j=names.size();who.push_back(&closet().find(names.substr(i,j-i)));i=j+1;}
     float turn=.0f,lift=.04f,high=8.6f,span=20.5f,aside=0;              // the lens: round him, over the level, what height it looks at, how much it sees, and how far to the right
     if(view=="back")turn=3.14159f;else if(view=="side")turn=1.5f;else if(view=="head"){high=0;span=5.2f;turn=.0f;}
@@ -140,7 +140,7 @@ int main(int argc,char** argv){
         b.O={(at-.5f*(who.size()-1))*gap,l->tall(),0};const auto& skull=p[Jack::rig().head];const V eye_=V{0,high,0}+V{0,sinf(lift),cosf(lift)}*(span*3.4f);        // they look at the lens, or as near to it as their eyes go
         const V face=skull.q.rotate({0,7.3f,.5f})+skull.t,here=b.O+(b.X*face.x+V{0,face.y,0}+b.Z*face.z)*l->scale(),w=norm(eye_-here);const V his=skull.q.conj().rotate({dot(w,b.X),w.y,dot(w,b.Z)});
         const V straight=skull.q.rotate({0,0,1});sees.push_back({here+w*.1f,norm(b.X*straight.x+V{0,straight.y,0}+b.Z*straight.z)});
-        draw(b,*l,p,strands,cloth?Moved([&](int k,int side){return worn[at]->shift(k,side);}):Moved{},glance(closet().number(*l),at0+now,toward(his),1/far(eye_,here),eye[at].glare));
+        draw(b,*l,p,strands,cloth?Moved([&](int k,int side){return worn[at]->shift(k,side);}):Moved{},glance(l->face,at0+now,toward(his),1/far(eye_,here),eye[at].glare));
         if(view=="head"){const auto& h=p[Jack::rig().head];const V q=(h.q.rotate({0,7.15f,0})+h.t)*l->scale();high_+=(l->tall()+q.y)/who.size();}
         if(high==0&&view!="head"){const auto h=own(*l,p)[view=="hand"?46:20];const V q=(h.q.rotate({(view=="hand"?-1:1)*(l->her?3.45f:3.8f),-1.25f,.70f})+h.t)*l->scale(),w=b.O+b.X*q.x+V{0,q.y,0}+b.Z*q.z;high_+=w.y/who.size();aside_+=w.x/who.size();}
         at++;

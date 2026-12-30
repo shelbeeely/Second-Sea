@@ -1,6 +1,7 @@
 #pragma once
 #include "jack.h"
 #include <functional>
+#include <deque>
 #include <map>
 #include <unordered_map>
 // Ten people of the nineteen-fifties, five men and five women, dressed and with their hair done, on the one rig the film
@@ -14,14 +15,19 @@ constexpr uint32_t ID=0x57000000;                                      // the nu
 constexpr float NARROW=.38f,HER_SCALE=.93f,NECK=.24f;                    // as in tailor.py and heads.py
 constexpr int FINE=2000,SHARE=4000;                                    // steps of a place in a decimetre, and of a weight in one: fit.py
 struct Material {int kind=0;V a,b;float scale=1;};
+struct Torn {                                                           // a piece with holes in it, one side of it: splicer.h
+    struct Cut {uint32_t a,b;float f;};
+    vector<Cut> cuts;vector<std::array<uint32_t,3>> face,edge;vector<uint8_t> harm;        // new points between two of the piece; an edge, and a point of the cloth it is the edge of; how bloody and dirty each triangle is
+};
 struct Piece {
+    vector<Torn> torn;                                                  // for each side, if it is
     bool twin=false,skin=false,fine=false,crossed=false;int stuff=0,round=0,across=0,layer=0,parent=-1;vector<int> bones;     // `round`: how many columns, where the last lies on the first
     vector<V> p;vector<P> uv;vector<std::array<uint32_t,3>> face;
     vector<float> w;                                                    // [point][bone of this piece]
     vector<float> loose;                                                // cloth in motion (cloth.h): its `layer` from within, 9 for a shoe that all of it lies on, 8 for a shirt or a belt that only a jacket does, how far it may go from its bones; or it is sewn on `parent`, `crossed` on its other side
 };
 struct Look {
-    std::string name;bool her=false;float heel=0;Pose stance[2];
+    std::string name;bool her=false,spliced=false;int face=0;float heel=0;Pose stance[2],wild[2];       // `face`: which of the faces is theirs
     vector<Material> stuff;vector<Piece> pieces;
     int locks=0,steps=0;vector<V> hair;vector<float> wide;
     float scale()const{return her?HER_SCALE:1;}
@@ -64,13 +70,15 @@ struct Hands {
 };
 inline const Hands& hands(){static const Hands h;return h;}
 
+struct Closet;
+Look spliced(const Look& clean,int number,const Piece& body);             // splicer.h
 struct Closet {
     static constexpr int LOOKS=10,JOINTS=Jack::Rig::joints;
-    vector<Look> looks;Piece body[2];                                    // and what cloth in motion lies on, his and hers
+    std::deque<Look> looks;Piece body[2];                                    // and what cloth in motion lies on, his and hers
     Closet(const char* path="local-assets/wardrobe.bin"){
         const auto stop=[]{throw std::runtime_error("Missing or invalid wardrobe: run python3 assets/unpack.py --wardrobe");};
         std::ifstream f(path,std::ios::binary);char id[4];uint32_t n=0;
-        if(!f.read(id,4)||memcmp(id,"SSW2",4)||!f.read((char*)&n,4)||n<1000||n>40000000)stop();
+        if(!f.read(id,4)||memcmp(id,"SSW3",4)||!f.read((char*)&n,4)||n<1000||n>40000000)stop();
         vector<uint8_t> low(n),high(n);
         if(!f.read((char*)low.data(),n)||!f.read((char*)high.data(),n)||f.peek()!=EOF)stop();
         size_t at=0;
@@ -106,10 +114,12 @@ struct Closet {
         for(Look& l:looks){
             for(int i=0;i<12;i++)if(const char c=char(word()))l.name+=c;
             l.her=whole(0,1);l.heel=real();
-            Jack::Rig::Key key[2*JOINTS];
-            for(auto& k:key)for(auto& q:k.q)q=int16_t(word());
-            for(auto& k:key)for(auto& t:k.t)t=int16_t(word());
-            for(int i=0;i<2*JOINTS;i++){const Quat q=Jack::Rig::quat(key[i]);if(fabsf(q.inner(q)-1)>.01f)stop();l.stance[i/JOINTS][i%JOINTS]={q.unit(),Jack::Rig::trans(key[i])};}
+            l.face=int(&l-&looks[0]);
+            for(Pose* two:{l.stance,l.wild}){
+                Jack::Rig::Key key[2*JOINTS];
+                for(auto& k:key)for(auto& q:k.q)q=int16_t(word());
+                for(auto& k:key)for(auto& t:k.t)t=int16_t(word());
+                for(int i=0;i<2*JOINTS;i++){const Quat q=Jack::Rig::quat(key[i]);if(fabsf(q.inner(q)-1)>.01f)stop();two[i/JOINTS][i%JOINTS]={q.unit(),Jack::Rig::trans(key[i])};}}
             l.stuff.resize(whole(4,255));
             for(auto& s:l.stuff){s.kind=whole(0,KINDS-1);for(V* c:{&s.a,&s.b}){c->x=real();c->y=real();c->z=real();}s.scale=real();}
             // The head, with the weights it has in the rig, and the hands.
@@ -170,9 +180,10 @@ struct Closet {
             }
         }
         if(at!=n)stop();
+        for(int i=0;i<LOOKS;i++)looks.push_back(spliced(looks[i],i,body[looks[i].her]));
     }
     const Look& find(const std::string& name)const{for(const auto& l:looks)if(l.name==name)return l;throw std::runtime_error("No "+name+" in the wardrobe");}
-    int number(const Look& l)const{return int(&l-looks.data());}
+    int number(const Look& l)const{for(size_t i=0;i<looks.size();i++)if(&looks[i]==&l)return int(i);throw std::runtime_error(l.name+" is not of this wardrobe");}
     // Which rows of a sheet have weights of their own, as knots() in fit.py: how many, and which one is `k`.
     static int knots(int n){return n<9?n:(n-1)/3+1;}
     static int knot(int k,int n){return n<9?k:int(std::nearbyint(double(k)*(n-1)/(knots(n)-1)));}
@@ -245,7 +256,8 @@ struct Pupil {
 // together; `lids`: how heavy the upper ones are; `squint`: how far the lower ones are pushed up, as in a smile that is meant;
 // `uneven`: the one brow over the other.
 struct Mood {float inner=0,outer=0,knit=0,lids=.15f,squint=.2f,smile=.5f,uneven=0;};
-inline Mood mood(int look){
+Mood wild(int look);                                                    // splicer.h
+inline Mood mood(int look){                                             // by Look::face
     static constexpr Mood ALL[]={                                       // as LOOKS in director/wardrobe.py
         {.000f,.008f,.010f,.12f,.35f,.45f,.25f},                        // suit: sure of himself
         {.002f,.026f,.004f,.21f,.40f,.70f,.9f},                         // dinner: one brow up
@@ -257,7 +269,7 @@ inline Mood mood(int look){
         {.010f,.024f,0,.19f,.35f,.80f,-.5f},                            // costume: all attention
         {.034f,.032f,0,.05f,.45f,1.25f,0},                              // bobbysoxer: wide awake
         {.004f,.036f,0,.20f,.55f,1.15f,.9f}};                           // capri: up to something
-    return ALL[look];
+    return look<Closet::LOOKS?ALL[look]:wild(look-Closet::LOOKS);
 }
 // Where somebody looks, as how far the iris goes on the eyeball (to their left, up), how far the lids are down, 1 is shut,
 // one over how far off that is, and the face that goes with it.
@@ -305,6 +317,17 @@ inline V living(V p,bool her,const Glance& eyes){
 }
 // The cloth of a piece on somebody who stands so: points and normals.
 struct Laid {vector<V> p,n;};
+// Torn edges end in threads: they come out of the cloth, bend down and are never two alike.
+inline void frayed(Builder& b,const Torn& t,const Laid& o,const vector<P>& uv,float coarse){
+    for(size_t i=0;i<t.edge.size();i++){
+        const auto [x,y,z]=t.edge[i];uint32_t s=hash32(uint32_t(i)*2713+x);const auto any=[&]{return rnd(s=hash32(s));};
+        const V along=o.p[y]-o.p[x],away=norm((o.p[x]+o.p[y])*.5f-o.p[z]+V{1e-6f,0,0});const int many=int(sqrtf(dot(along,along))*42*coarse+any());
+        for(int k=0;k<many;k++){
+            const float f=any(),long_=.03f+.20f*sq(any())*any()+(any()>.985f?.25f:0),thick=.0035f+.0025f*any();const V from=o.p[x]+along*f,n=norm(o.n[x]+o.n[y]),side=norm(cross(away,n)+V{1e-6f,0,0})*thick;
+            V way=norm(away+norm(along+V{0,1e-6f,0})*(.9f*(any()-.5f))+n*(.8f*(any()-.4f))),was=from-away*.01f;const P q=uv[x];
+            for(int j=0;j<3;j++){const V now=was+way*(long_/3);way=norm(way+V{.5f*(any()-.5f),-.45f,.5f*(any()-.5f)});const float w0=1-j/4.f,w1=1-(j+1)/4.f;
+                b.smoothTri(was-side*w0,was+side*w0,now+side*w1,n,n,n,q,q,q);b.smoothTri(was-side*w0,now+side*w1,now-side*w1,n,n,n,q,q,q);was=now;}}}
+}
 // `shift`: how far each point has gone from there as cloth, before they are drawn smaller.
 inline Laid lay(const Look& l,const Piece& c,const Pose& pose,bool mirror,const vector<V>* shift=nullptr,bool normals=true){
     const size_t B=c.bones.size(),N=c.p.size();vector<Jack::Dual> d(B);
@@ -358,7 +381,11 @@ inline void draw(Builder& b,const Look& l,const Pose& given,int strands=3,const 
     for(const Piece& c:l.pieces)for(int side=0;side<=int(c.twin);side++){
         vector<V> shift=moved&&!c.skin?moved(int(&c-l.pieces.data()),side):vector<V>{};
         if(&c==&l.pieces[0]){const Quat q=pose[Jack::rig().head].q;shift.resize(c.p.size());for(size_t i=0;i<shift.size();i++)shift[i]=q.rotate(living(c.p[i],l.her,eyes)-c.p[i]);}
-        const Laid o=lay(l,c,pose,side,&shift);b.id=id|uint32_t(c.stuff);
+        Laid o=lay(l,c,pose,side,&shift);b.id=id|uint32_t(c.stuff);
+        if(!c.torn.empty()){
+            const Torn& t=c.torn[side];vector<P> uv=c.uv;for(auto [i,j,f]:t.cuts){o.p.push_back(mix(o.p[i],o.p[j],f));o.n.push_back(norm(mix(o.n[i],o.n[j],f)));uv.push_back(c.uv[i]*(1-f)+c.uv[j]*f);}
+            for(size_t a=0;a<t.face.size();a++){auto [i,j,k]=t.face[a];if(side)std::swap(j,k);b.id=id|uint32_t(c.stuff)|uint32_t(t.harm[a])<<16;b.smoothTri(o.p[i],o.p[j],o.p[k],o.n[i],o.n[j],o.n[k],uv[i],uv[j],uv[k]);}
+            b.id=id|uint32_t(c.stuff)|0x380000;frayed(b,t,o,uv,strands>8?1.f:strands>3?.6f:.25f);continue;}
         if(c.skin&&!c.fine&&strands>3){const int fine=strands>5?4:2;for(auto [i,j,k]:c.face){if(side)std::swap(j,k);rounded(b,{o.p[i],o.p[j],o.p[k]},{o.n[i],o.n[j],o.n[k]},{c.uv[i],c.uv[j],c.uv[k]},fine);}}
         else for(auto [i,j,k]:c.face){if(side)std::swap(j,k);b.smoothTri(o.p[i],o.p[j],o.p[k],o.n[i],o.n[j],o.n[k],c.uv[i],c.uv[j],c.uv[k]);}
     }
@@ -426,3 +453,4 @@ inline void draw(Builder& b,const Look& l,const Pose& given,int strands=3,const 
     b.id=was;b.mat=mat;
 }
 }
+#include "splicer.h"

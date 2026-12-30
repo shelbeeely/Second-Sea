@@ -12,7 +12,7 @@ static float most(vector<float> v,float part){if(v.empty())return 0;const size_t
 int main(){
     setvbuf(stdout,nullptr,_IOLBF,0);const auto& c=closet();const auto& rig=Jack::rig();
     std::set<std::string> names;std::set<size_t> cuts;int women=0;
-    for(const Look& l:c.looks){
+    for(int number=0;number<Closet::LOOKS;number++){const Look& l=c.looks[number];
         names.insert(l.name);women+=l.her;size_t shape=l.hair.size();
         assert(l.locks>300&&l.pieces.size()>10&&l.stuff.size()>=8);
         for(V p:l.hair){assert(std::isfinite(dot(p,p)));shape=shape*31+size_t(int(p.x*500)&1023);}

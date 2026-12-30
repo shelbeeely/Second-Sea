@@ -640,8 +640,9 @@ def finished(name):
     k.text(name)
     k.put(sex == "f")
     k.real(.62 if name in ("shirtwaist", "gown") else .66 if name == "costume" else 0.)
-    q, t = fit.stance(Hand(rig), name, sex == "f")
-    k.put(q * 32767, t * 1000)
+    for how in (fit.STANCE, fit.WILD):
+        q, t = fit.stance(Hand(rig), name, sex == "f", how)
+        k.put(q * 32767, t * 1000)
     k.put(len(slots))
     for s in slots:
         kind, a, b, scale = material(name, s)
