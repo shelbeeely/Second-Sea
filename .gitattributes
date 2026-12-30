@@ -1,0 +1,7 @@
+# Lists that everybody adds to: keep the lines of both.
+docs/ACTIVE_CHECKLIST.md merge=union
+docs/REVIEW_LOG.md merge=union
+# Made by a program. Never merged line by line.
+assets/*.xz binary
+shots/*.bin binary
+shots/*.gif binary

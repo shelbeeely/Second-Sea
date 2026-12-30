@@ -1,0 +1,10 @@
+#!/bin/sh
+# Main only grows. Whoever has not merged the newest main cannot push over it, not even with --force.
+while read -r _ new ref old; do
+    [ "$ref" = refs/heads/main ] || continue
+    case "$old" in *[!0]*) ;; *) continue ;; esac
+    if ! git merge-base --is-ancestor "$old" "$new" 2>/dev/null; then
+        echo "Refused: main has work that this lacks. Run python3 agents.py land" >&2
+        exit 1
+    fi
+done

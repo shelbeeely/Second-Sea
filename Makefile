@@ -18,6 +18,13 @@ movie:
 preview:
 	python3 film.py movie --width 960 -o build/preview.mp4
 
+# Does it still fit together? Half a minute, and nothing is written. agents.py asks this before it lands.
+.PHONY: syntax syntax-director syntax-src
+syntax:
+	@$(MAKE) -s -j2 syntax-director syntax-src
+syntax-director syntax-src: syntax-%:
+	@$(CXX) $(CXXFLAGS) $(ARCH) -pthread -Isrc -fsyntax-only $*/main.cpp
+
 # The parts do not depend on each other: `make -j4 test` runs them side by side.
 CHECKS = mounts glow blocking lighthouse lanes sign descent storm scatter bubble breach cabin
 .PHONY: unit $(CHECKS:%=check-%)
