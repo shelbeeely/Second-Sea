@@ -99,7 +99,7 @@ inline J acoustics(const Production &prod, const J &req,const J &pose,float t) {
     else if(name=="crabs") source=Dive::CRABS+Dive::CITY;
     else if(name=="bell") source=::World::MOORED+Dive::CITY+V{0,30,0};
     else if(name=="ice") source=V{-::World::TERRACE,SEA,34}+Dive::CITY;                  // where the berg knocks against the tower
-    else if(name=="wreck") source=Wreck::at(Wreck::FIELDS[1].right,Wreck::FIELDS[1].behind)+Dive::CITY+V{0,60,0};      // the flames, not the water
+    else if(name=="wreck") source=Wreck::at(t+Wreck::BEFORE)+Dive::CITY+V{0,40,0};      // the flames, not the water
     else if(name=="mother"||name=="calf"){
         const Cut cut(onClock(int(std::round(pose.at("sourceFrame").get<double>()))),-1,t+107);
         const size_t i=name=="calf";

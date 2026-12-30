@@ -76,8 +76,8 @@ It is one night and one place, seen from several points of view:
 
 | Film time | Where | Seen from |
 |---|---|---|
-| 0:06–0:10.5 | The tail stands in the burning slick | the water |
-| 0:15–1:58 | The slick burns behind the lighthouse. The tail sinks in a gap between the fires and is under at 26 s of the ride | the second sea |
+| 0:06–0:10.5 | He comes up 73 m south of the tower. The tail stands in the burning slick between him and it, and there are two slicks farther off | the water |
+| 0:10.5–1:58 | The current takes the slick and the tail past the lighthouse on its east side, 120 m to the north-east ([slick.h](../src/slick.h)). At first they lie in front of it, at 0:28 the lens goes round them, and at the end they are to the right of it. The fuel burns down, and the tail is under at 26 s of the ride | the second sea. Until 2026-12-30 it stood behind the tower as soon as the picture cut |
 | 2:14–2:44 | It falls past the towers east of the Welcome Center | the second sea. Sometimes the bathysphere |
 | 2:48–2:53.6 | It glides in and strikes the glass tunnel at 2:50.7. The bay breaks where the hull touches it: panes, ribs, rails and slabs of the deck fall, strike one another and the rocks, and lie there ([breach.h](../src/breach.h)). Its air goes up in gulps, the lamps of the flooded end fail | outside the tunnel, and from inside it with Jack |
 | 2:53.6–2:58 | Jack has gone by. It slides off the tunnel, its torn end digs into the rocks before Adonis at 2:56.2, the fin comes down behind it and silt rises | the next tunnel, where Jack stands. The wide view is outside that tunnel, above him |

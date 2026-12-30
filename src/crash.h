@@ -1,6 +1,6 @@
 #pragma once
 #include "plate.h"
-#include "slick.h"
+#include "wreck.h"
 #include "flight.h"
 #include "bubble.h"
 #include "bolt.h"
@@ -32,34 +32,18 @@ inline void pistol(Builder& b){                                        // 22 cm 
     b.tube({{-.12f,-.18f,0},{-.20f,-.42f,0},{-.46f,-.44f,0},{-.58f,-.18f,0}},.03f,.03f,6);
     b.mat=BRASS;b.tube({{-.68f,-.02f,0},{-.86f,-.45f,0},{-1.02f,-.92f,0}},.12f,.15f,10);
 }
-constexpr float TAIL=262;                          // how far off it is, in decimetres
+constexpr float TAIL=Slick::TAIL.y;                // how far off it is, in decimetres
 template<class Sea> void surfaceDebris(Mesh& m,Sea sea,float t){          // `sea` is how high the water stands there, seen from the lens
     // The tail of a 707 to scale: flight.h. Broken end down, its fin in profile, its number still above the water.
     Builder tail(m);
-    const float a=1.14f+.035f*t+.022f*sinf(2*t),turn=.38f+.05f*sinf(1.3f*t);
-    const V along={cosf(a),sinf(a),0},fin={-sinf(a),cosf(a),0},deep={0,0,-1};
-    tail.X=along;tail.Y=norm(fin*cosf(turn)-deep*sinf(turn));tail.Z=cross(tail.X,tail.Y);
-    tail.O=V{-112,0,-TAIL}-along*(16+4.5f*t)+V{0,sea(-112,-TAIL,60),0};
+    const V right{1,0,0},ahead{0,0,-1};
+    const auto pose=Wreck::tail(t,right,ahead);tail.X=pose.x;tail.Y=pose.y;tail.Z=pose.z;
+    tail.O=V{Slick::TAIL.x,sea(Slick::TAIL.x,-TAIL,60),-TAIL}-pose.x*Slick::tail(t).under;
     Flight::tail(tail,Flight::AFLOAT);
 
     Builder wing(m);
-    wing.O={150,-2+1.2f*sinf(t*3)+sea(150,-207,50),-207};
-    wing.X=norm({-1,.46f+.04f*sinf(2*t),-.42f});
-    wing.Y=norm(cross(wing.Z,wing.X));wing.Z=cross(wing.X,wing.Y);
-    wing.mat=IRON;
-    // The outer ten metres of the port wing, by the plan of the same 707: 5.5 m deep where it broke, 2.7 m at the tip.
-    auto rib=[](float x){const float u=(x+43)/104;return P{mix(-27.f,28.f,u)-3*u,mix(28.f,55.f,u)-1*u};};
-    for(int e:{-1,1}){
-        const float h=2.1f*e;
-        wing.quad({-43,h,rib(-43).x+16},{-43,h,rib(-43).y-22},{61,h*.4f+6,rib(61).y-11},{61,h*.4f+6,rib(61).x+8});
-    }
-    wing.tube({{-43,0,rib(-43).x+16},{61,6,rib(61).x+8}},2.6f,1.f);
-    wing.tube({{-43,0,rib(-43).y-22},{61,6,rib(61).y-11}},2.2f,.7f);
-    for(int i=0;i<14;i++){
-        const float x=-42+7.8f*i,y=6*(x+43)/104;
-        wing.tube({{x,y,rib(x).x+15},{x,y-1.5f,rib(x).y}},.51f);
-    }
-    wing.mat=BEACON;wing.ball({61,6,rib(61).x+10},1);
+    const auto lies=Wreck::wing(t,right,ahead);wing.X=lies.x;wing.Y=lies.y;wing.Z=lies.z;
+    wing.O={Slick::WING.x,-2+1.2f*sinf(t*3)+sea(Slick::WING.x,-Slick::WING.y,50),-Slick::WING.y};Wreck::wing(wing);
     // Cases, linings and sheets of the hull ride the ocean displacement.
     const Afloat& all=floating();
     for(int i=0;i<Afloat::N;i++){
@@ -175,10 +159,9 @@ struct Storm {
             o+=V{.82f,.68f,1.f}*(veil*(.035f+.28f*flash));
         });
         for(const Fork& f:FORKS)night.fork(f,t,level);
-        // The pools of fuel, as they stand in slick.h: their light comes through the crests before them.
-        for(const P q:{P{-.82f,.9f},P{-.19f,.5f},P{.08f,1.f},P{.28f,.5f},P{.74f,1.2f}}){V at=night.cam.eye-night.cam.right*(q.x*385)+night.cam.fwd*385;at.y=SEA+26+night.ocean.height({at.x,at.z},30);
-            night.embers.push_back({at,V{1.f,.42f,.10f}*(9.f*q.y*(1+.2f*field.n(t*6,q.x*9)))});}
-        night.mirror();night.shaft(false);night.water();night.lighthouse();foot(t,level);night.spray();night.shaft(true);night.glare();
+        night.kindle(t);
+        night.mirror();night.shaft(false);night.water();for(size_t i=night.blazes.size();i-->1;)night.burn(night.blazes[i]);night.lighthouse();      // the near one comes last, with the wreck in it
+        foot(t,level);night.spray();night.shaft(true);night.glare();
         p.img=night.img;
     }
     // Spray and haze round its foot only: over that it stands clear and black.
@@ -249,42 +232,18 @@ inline void draw(Plate& p,bool below,float t){
         V d=norm({u,v,-1}),o={0,below?0.f:10.f,0};
         Hit h;
         bool solid=m.cast<false>(o,d,h);
-        V col,licks;
+        V col;
         if(below){
             col=solid?V{}:deep[size_t(clamp((y+p.oy)*p.s,0,p.h-1))*p.w+size_t(clamp(x*p.s,0,p.w-1))];
             float firelight=bell((u+.41f)*6)*bell((v-.31f)*8)*ss(2,0,t);
             col+=V{.042f,.017f,.006f}*firelight;
         }else{
-            // Mirror the burning slick in the moving swell. Near crests
-            // obscure the base of the tail and break up the fire trails.
-            float wave=field.f(x*.74f+t*68,y*4-t*102);
-            float horizon=(storm->height(u*385,-385,30)-10)/385+.012f*wave;
-            const bool hidden=v>horizon&&storm->night.drowned(385,x,y);              // by a nearer crest
-            bool sea=v<horizon;
-            float height=sea?fabsf((horizon-v)*.52f+.135f*wave):v-horizon;
-            const float mirrored=-u;                                  // the tail stands on the left, clear of the tower
-            float q=mirrored+(sea?.092f*wave:0);
-            float f=field.f(q*590-t*42,height*510-t*178);
-            float eddy=field.f(q*285+37,height*300-t*122);
-            float curl=field.f(q*2300-t*117,height*1720-t*612);
-            float warp=.049f*ss(0,.065f,height);
-            P gas=slick().sample(q+warp*(eddy+.17f*curl),height+warp*(f+.32f*curl),t);
-            float heat=gas.x*max(0.f,1+.51f*f+.34f*eddy+.45f*curl);
-            float smoke=1-expf(-7.5f*gas.y*max(0.f,1+.95f*eddy+.55f*f+.27f*curl));
+            const float wave=field.f(x*.74f+t*68,y*4-t*102);
             col=out;
             if(solid&&m.skin[h.tri].id==swimmerId){
                 if(o.y+d.y*h.t<waterline+.32f*wave)solid=false;
             }else if(solid&&storm->night.drowned(25-h.t*d.z,x,y))solid=false;
-            if(hidden){smoke=0;heat=0;}
             if((solid&&-h.t*d.z<Hoist::AWAY)||storm->night.drowned(Hoist::AWAY,x,y))front[size_t(clamp(y*p.s+(p.oy?p.oy*p.s:0),0,p.h-1))*p.w+size_t(clamp(x*p.s,0,p.w-1))]=1;
-            const float clear=1-ss(.13f,.24f,u)*ss(.62f,.54f,u);heat*=clear;smoke*=.35f+.65f*clear;            // none before the tower
-            const float lick=solid?heat*ss(.17f,.03f,height+.05f*f)*ss(-.1f,.35f,curl+eddy):0;                 // it burns round the foot of the tail, on both sides
-            smoke*=.62f+.38f*ss(.30f,.05f,height);
-            V flame=V{2.05f,.27f,.014f}*ss(.18f,.44f,heat)+V{4,2.6f,.42f}*ss(.44f,.92f,heat);
-            if(solid){col={};licks=(V{2.05f,.27f,.014f}*ss(.18f,.44f,lick)+V{4,2.6f,.42f}*ss(.44f,.92f,lick));heat=0;smoke=0;}
-            V soot=V{.006f,.005f,.007f}+V{.43f,.084f,.019f}*(heat*(.85f+.45f*f));
-            V lit=mix(col,soot,smoke)+flame;
-            col=sea?mix(col,lit,.36f*ss(-.23f,.53f,wave)):lit;
         }
         if(solid){
             auto& k=m.skin[h.tri];
@@ -296,7 +255,6 @@ inline void draw(Plate& p,bool below,float t){
             else if(k.id==swimmerId){
                 col=V{.018f,.034f,.042f}*((k.mat==SKIN?.28f:1.f)*(.4f+lit+storm->flash))
                     +V{1,.31f,.09f}*(rim*.68f*max(0.f,-n.x)) + V{.32f,.52f,.64f}*(rim*(.15f+storm->flash));
-                licks={};
             }
             else if(k.mat==BEACON)col+=V{9,.035f,.006f}*(.34f+.66f*sq(cosf(t*3.5f)));
             else if(k.mat==PILOT)col+=V{.04f,3,.95f};
@@ -307,13 +265,15 @@ inline void draw(Plate& p,bool below,float t){
                 V tint=ink[min(k.id/4,5u)]*(metal*(1-.42f*seam)*(.25f+.75f*ss(95,15,o.y+d.y*h.t)));
                 col=k.mat==DOOR?V{.004f,.006f,.009f}:tint*(.075f+.33f*storm->flash)+V{1.f,.30f,.055f}*((.05f*max(0.f,dot(n,{.62f,-.45f,.3f}))+.10f*rim)*(.8f+.4f*field.n(t*7,3))*ss(150,10,o.y+d.y*h.t));
             }else col+=V{.52f,.18f,.061f}*(albedo*(.09f+lit+rim*.26f)*(below?1.f:.30f));
-            if(!below)col+=licks;
         }
         if(!below){
             const float horizon_=(storm->height(-.43f*TAIL,-TAIL,60)-10)/TAIL;
             float chop=field.f(x*1.5f+t*70,y*4-t*121);
             float spray=bell((u+.43f)/.125f)*bell((v-horizon_+.020f-.024f*chop)/.022f);
             col+=V{.51f,.58f,.77f}*(spray*ss(-.31f,.45f,chop+.2f));
+            // The fuel burns before, round and behind what floats there.
+            const Plate& night=storm->night;const float level=night.deep[size_t(clamp((y+p.oy)*p.s,0,p.h-1))*p.w+size_t(clamp(x*p.s,0,p.w-1))]/-d.z;
+            if(!night.blazes.empty())night.blazes[0].over(col,night.cam.eye,night.cam.right*d.x+V{0,d.y,0}-night.cam.fwd*d.z,solid?min(h.t,level):level,.32f,p.px/1120);
         }
         out=col;
     });
@@ -321,12 +281,12 @@ inline void draw(Plate& p,bool below,float t){
     if(!below){
         // Short-lived sparks rise with the hot cores and drift downwind.
         RNG r{412};
-        for(int i=0;i<440;i++){
-            float u=r(-.87f,.87f),life=r(.36f,1.55f),age=fract(t/life+r());
-            float energy=slick().sample(u,.024f,max(0.f,t-age*life)).x;
-            float rise=r(45,315)*energy;
-            P at={960-1120*u+age*age*89+14*sinf(7*age+i),LEVEL+bob-1120*(storm->height(-u*385,-385,30)-10)/385-rise*age*(1.5f-.5f*age)};
-            float light=energy*energy*ss(0,.15f,age)*ss(1,.55f,age);
+        for(int i=0;i<440&&!storm->night.blazes.empty();i++){
+            const Blaze& b=storm->night.blazes[0];const float x=r(-28,28),z=r(12,42),life=r(.5f,1.9f),age=fract(t/life+r()),since=age*life,up=r(3.5f,8);
+            const float energy=b.fuel.at(x,z,t-since).lit;if(energy<.1f)continue;
+            V w=b.world({x-(2.2f+.35f*up)*since+.5f*sinf(7*age+i),b.wave(x,z)+up*since*(1.3f-.4f*age),z});
+            const float far=dot(w-storm->night.cam.eye,storm->night.cam.fwd);const P at=storm->night.cam.project(w);if(storm->night.drowned(far,at.x,at.y))continue;
+            const float light=energy*ss(0,.10f,age)*ss(1,.55f,age)*clamp(200/far);
             p.line(at,at+P{-1,2.5f},1.65f,V{4,1,.15f},light,true);
         }
     }

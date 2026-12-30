@@ -38,7 +38,7 @@ The shot cards below describe the wide view. Frame 144 is a hard cut from the ci
 
 ### 02 — Undertow (144–251)
 
-- **Picture:** After a painting from the owner (2026-12-28). The tail of DF-0301 stands in the swell on the left, burning fuel, smoke and floating luggage round it, the wing on the right. Behind the flames stands the lighthouse with its lamp, under the moon and a storm sky, half in sea haze. An opened gift box drifts by. The lens rides rollers of up to 5 or 6 m.
+- **Picture:** After a painting from the owner (2026-12-28). The tail of DF-0301 stands in the swell on the left, its fuel burning on the water round it ([a liquid](../src/fuel.h): it runs out in tongues, tears where a crest breaks, and lies dark and smooth where it does not burn), smoke and floating luggage, the wing on the right. Behind the flames stands the lighthouse with its lamp, under the moon and a storm sky, half in sea haze. An opened gift box drifts by. The lens rides rollers of up to 5 or 6 m.
 - **Sound:** He breaks the surface. Fuel roar, gale and rain, a low impact, one far thunder and the first distant whale call.
 - **Review frames:** 150, 192, 222, 251.
 

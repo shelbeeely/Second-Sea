@@ -26,7 +26,7 @@ syntax-director syntax-src: syntax-%:
 	@$(CXX) $(CXXFLAGS) $(ARCH) -pthread -Isrc -fsyntax-only $*/main.cpp
 
 # The parts do not depend on each other: `make -j4 test` runs them side by side.
-CHECKS = mounts glow blocking lighthouse lanes sign descent storm scatter bubble breach debris cabin
+CHECKS = mounts glow blocking lighthouse lanes sign descent storm scatter bubble breach debris fuel cabin
 .PHONY: unit $(CHECKS:%=check-%)
 test: unit $(CHECKS:%=check-%) check-jack
 
