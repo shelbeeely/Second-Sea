@@ -12,7 +12,7 @@ static float most(vector<float> v,float part){if(v.empty())return 0;const size_t
 int main(){
     setvbuf(stdout,nullptr,_IOLBF,0);const auto& c=closet();const auto& rig=Jack::rig();
     std::set<std::string> names;std::set<size_t> cuts;int women=0;
-    for(const Look& l:c.looks){
+    for(int number=0;number<Closet::LOOKS;number++){const Look& l=c.looks[number];
         names.insert(l.name);women+=l.her;size_t shape=l.hair.size();
         assert(l.locks>300&&l.pieces.size()>10&&l.stuff.size()>=8);
         for(V p:l.hair){assert(std::isfinite(dot(p,p)));shape=shape*31+size_t(int(p.x*500)&1023);}
@@ -64,7 +64,7 @@ int main(){
         const Look& l=c.looks[number];
         // Does the skin at each point have cloth over it?
         const auto covered=[&](const Pose& given,float reach,const Moved& moved){
-            Mesh m;{Builder b(m);draw(b,l,given,1,moved);}m.build();const Pose pose=l.her?hers(given):given;vector<char> out;
+            Mesh m;{Builder b(m);draw(b,l,given,1,moved);}m.build();const Pose pose=own(l,given);vector<char> out;
             for(const Wardrobe::Piece& p:l.pieces)if(!p.skin&&bare(l.stuff[p.stuff].kind))for(int side=0;side<=int(p.twin);side++){
                 const Laid o=lay(l,p,pose,side);
                 for(size_t i=0;i<o.p.size();i+=3){
@@ -78,7 +78,7 @@ int main(){
             Cloth cloth(l,pose_at(a,0));const Moved moved=[&](int k,int side){return cloth.shift(k,side);};
             for(int half=1;half<3;half++){
                 for(int k=(half-1)*a.frames/2+1;k<=half*a.frames/2;k++)cloth.to(pose_at(a,k));
-                const Pose given=pose_at(a,half*a.frames/2),pose=l.her?hers(given):given;vector<float> stretch;
+                const Pose given=pose_at(a,half*a.frames/2),pose=own(l,given);vector<float> stretch;
                 for(size_t k=0;k<l.pieces.size();k++){const Wardrobe::Piece& p=l.pieces[k];if(p.skin||bare(l.stuff[p.stuff].kind))continue;
                     for(int side=0;side<=int(p.twin);side++){
                         const auto shift=cloth.shift(int(k),side);const Laid o=lay(l,p,pose,side,&shift);

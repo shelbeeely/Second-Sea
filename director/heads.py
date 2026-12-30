@@ -1,5 +1,5 @@
-"""The heads, hands and hair of the people in wardrobe.py. His head and hands are the ones of the rig; hers are the same
-mesh, gently reshaped, on the same bones. Hair is made of locks: lines that grow out of the scalp and are combed."""
+"""The heads and hair of the people in wardrobe.py. His head is the one of the rig; hers is the same mesh, gently reshaped,
+on the same bones. Hair is made of locks: lines that grow out of the scalp and are combed."""
 
 import numpy as np
 from scipy.spatial import cKDTree
@@ -9,8 +9,6 @@ from director.jack_rig import HEAD
 from director.tailor import NARROW, Solid, V, ball, limb, normals, smin, ss, unit
 
 TAU = 2 * np.pi
-WRIST = V(3.81, -.53, .35)
-HAND = .88                                       # hers, of his
 EYE = V(.352, 7.315, .285)                       # the middle of an eyeball; src/wardrobe.h draws them, for they turn
 NECK = .24                                       # how much shorter than his her neck is
 
@@ -68,27 +66,6 @@ def head(rig, sex):
     q = hers(p) if sex == "f" else p
     out = [Solid(q, f, "face", None, p[:, :2].copy(), "head")]
     return out, q, f
-
-
-def to_her_hand(p):
-    """His left hand (or, mirrored, his right) as hers: smaller, and at the end of her arm."""
-    s = np.where(p[:, :1] > 0, 1., -1.) * V(1, 0, 0) + V(0, 1, 1)
-    q = WRIST + (p * s - WRIST) * HAND - V(NARROW, 0, 0)
-    return q * s
-
-
-def wristed(p, sex, arms):
-    """Both hands, with the first of the forearm drawn in to meet a bare arm or a cuff. `arms`: how far a point is off the arms, which the hands grow out of."""
-    s = np.where(p[:, :1] > 0, 1., -1.) * V(1, 0, 0) + V(0, 1, 1)
-    q, way = p * s, unit(V(.09, -.47, .40))
-    axis = V(3.79, -.42, .26) + way * ((q - V(3.79, -.42, .26)) @ way)[:, None]
-    q = axis + (q - axis) * (1 - .26 * ss(-.62, -.16, q[:, 1]))[:, None]
-    q = (to_her_hand(q * s) if sex == "f" else q * s) * s
-    d, h = arms(q), 1e-3
-    out = np.stack([arms(q + h * k) - arms(q - h * k) for k in np.eye(3)], 1) / (2 * h)
-    along = (q - V(3.79 - NARROW * (sex == "f"), -.42, .26)) @ way
-    first = along.min()
-    return (q - out * ((d + .004) * (1 - ss(first + .10, first + .52, along)))[:, None]) * s
 
 
 # ---- Hair ----------------------------------------------------------------------------------------------------------

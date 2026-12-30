@@ -22,6 +22,7 @@ python3 assets/unpack.py --wardrobe        # 105 MB into local-assets/
 make fitting
 build/fitting out.ppm 960 1200 gown pose=travel:7.4 view=.05,.9,8.6,20
 build/fitting out.ppm 960 700 capri view=.02,-.05,15.1,.95 light=0:1,1:.02,3:4 film=5     # her pupils as the lamps go down and up
+build/fitting out.ppm 800 800 suit view=hand      # or lefthand
 make check-wardrobe                        # a minute
 ```
 
@@ -29,7 +30,8 @@ All the choices are at the top of `src/fitting.cpp`.
 
 ## How they are made
 
-- **Cut.** `director/wardrobe.py` cuts each garment as a sheet of cloth on the body (`garments.py`, `tailor.py`), drapes it once and gives it the weights of the bones (`fit.py`). Hair is combed lock by lock in `heads.py`. A woman is the same rig at 93 % with narrower shoulders and smaller hands (`hers` in `src/wardrobe.h`).
+- **Cut.** `director/wardrobe.py` cuts each garment as a sheet of cloth on the body (`garments.py`, `tailor.py`), drapes it once and gives it the weights of the bones (`fit.py`). Hair is combed lock by lock in `heads.py`. A woman is the same rig at 93 % with narrower shoulders (`own` in `src/wardrobe.h`).
+- **Hands.** "Rigged hand" by Elena FF, CC BY-SA 4.0 (MODEL-02), 28,994 triangles, for him as for her. `director/hands.py` puts it on the bones of the rig: slim for her, for him longer, broader and with thicker fingers. The fingers bend at joints of their own. Of the skin only its light and dark, its blood and the place of the nails are kept, so each of the ten has a hand in the colour of the face; those who paint their lips do their nails to match. Jack in the film keeps his own hands.
 - **Cloth.** `src/cloth.h` lets what hangs loose fall, swing and lie on the body, twenty steps a picture. It holds on to the body where it is sewn or belted. The same motion always gives the same folds, so parts of a film can be drawn apart, if each begins early enough: a second and a half ahead is what the fitting room takes.
 - **Fabrics.** Scans of real cloth and leather from Poly Haven, CC0 (FABRIC-01 in the [register](ASSET_REGISTER.md)), dyed in our colours: `director/fabric_scans.py`, `src/scan.h`, `src/fabric.h`. Thin cloth lets light through.
 - **Skin.** Light goes in, wanders and comes out somewhere else, red farther than blue, with the distances measured by Jensen (2001).
@@ -37,8 +39,51 @@ All the choices are at the top of `src/fitting.cpp`.
 - **Pupils.** From the light that really falls on the face: 7.5 mm in the dark, 2 in the sun (Moon and Spencer 1944). They close in well under a second and take seconds to open, both alike, and the iris folds up as they do. A lamp that flares up makes them squint.
 - **Looks.** `mood` gives each of the ten brows, lids and a smile of their own. They look at you, let their eyes wander for a moment, and blink.
 
+## Their second life (unfinished)
+
+Each of them is there twice: `suit` and `suit_splicer`, and so on. The second is worked out from the first when the
+wardrobe is loaded (`src/splicer.h`), so a change of a cut changes both. Cloth is torn along a line through its triangles and
+frays into threads; dirt and blood are in bits 16 to 23 of each triangle's number; the face gets growths, veins and what has run
+down it (`Faces::spoil` in `src/fabric.h`), the hair falls out, and they stand otherwise (`WILD` in `director/fit.py`).
+
 ## What they cannot do
 
 - Cloth does not strike itself: a deep fold may go through its own back.
 - What sits tight, as a shirt or a bodice, goes with the bones and does not move by itself.
+- The licence of the hands asks that Elena FF is named wherever they are seen, and that a changed hand is passed on under the same licence.
 - Only a studio draws them so far. The film has its own way to trace, so to put them in it takes that work, and time to draw them.
+
+## Imported bodies and accessories
+
+Build the fitting room and unpack the wardrobe as above. Extract the private
+Second-Sea-Splicers.zip at the repository root. It places the fitted data under
+`local-assets/splicers/`. To regenerate it instead, install NumPy, SciPy and
+Pillow and run `python3 director/splicers.py /path/to/BioShock-Splicer-Collection.zip`.
+Keep the collection and fitted assets out of Git.
+
+```sh
+build/fitting hat.ppm 480 600 suit kit=FedoraHatMale_Brown view=head
+build/fitting ears.ppm 480 600 gown_splicer kit=RabbitMask view=0,0,8,7
+build/fitting pose.ppm 480 600 worker kit=toasty+RabbitMask pose=travel:1
+build/fitting red.ppm 480 600 costume kit=lady@Characters-LS_Red_Body_DIFF+LP_LS_Hair
+build/fitting shop.ppm 900 600 dinner kit=Mannequin
+g++ -std=c++17 -O2 -Isrc tests/collection.cpp -o build/check-kit && build/check-kit
+```
+
+The optional kit applies to each look in the row. Use the keys in
+`local-assets/splicers/catalog.json` and join them with plus signs. The catalog
+has seven bodies (jane, breadwinner, grossman, lady, rosebud, toasty, cohen)
+and 48 wearable or prop entries including color variants. The two earlier
+rabbit exports share their geometry and colors with the two catalog rabbits.
+Use @ and a map filename without .rgb to override base color. The renderer
+uses the 64 by 64 color map. It does not recreate the game's layer shaders.
+
+Accessories alone retain the selected clean or spliced outfit. A wig suppresses
+the generated hair strands. One imported body replaces the clothed mesh for
+that fitting, retaining its chosen stance, scale and the film rig's motion.
+The original game skeleton was absent. The converter rotates arms into rest
+position and interpolates the nearest eight rig vertices' weights. Rigid
+accessories use estimated head, chest or waist placement. Props stand beside
+the figure. Inspect close-ups and extreme poses for intersections before
+shooting. Imported bodies have no cloth simulation, independent eyes or
+facial animation. No shot or camera selects these items automatically.
