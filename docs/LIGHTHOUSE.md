@@ -151,7 +151,7 @@ cmp film.rgb director.rgb
 ### Wide swimmer
 
 Run `python3 assets/unpack.py` from the repository root. Film and Director
-require `local-assets/jack.bin`; missing or corrupt data stops rendering with
+require `local-assets/jack.bin` and `local-assets/jack.jtx`; missing or corrupt data stops rendering with
 an installation error, rather than dropping Jack or rendering a substitute.
 
 At the surface the wide camera sees Jack facing the tower. The foreground
@@ -176,7 +176,7 @@ water, vessel, camera blocking and the film clock remain unchanged.
 No facial animation is included.
 
 Build the editable master in a private folder using the supplied DAE and
-textures, then prepare the single runtime asset:
+textures, then prepare the rig. See [asset setup](../assets/README.md) for the companion diffuse maps and UVs.
 
 ```sh
 blender -b --python-exit-code 1 -P director/recovery_v4_build.py -- /private/JackRyan.dae /private/v4 shots/jack-recovery-v4.json

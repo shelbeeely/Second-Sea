@@ -85,7 +85,7 @@ A movie of 63 or 143 seconds, or one that opens on the lighthouse, is an old ren
 | The beginning: where he, the cabin and the lenses are, and his one pose (`src/plunge.h`); the cabin with its seats, the passengers in them and their things; how it all looks under the burning water, from inside and from the water line | `src/plunge.h`, `src/fuselage.h`, `src/passengers.h` (poses: `python3 -m director.passengers`, a second), `src/luggage.h`, `src/under.h` |
 | What goes down round Jack at the beginning and what floats round him after, as bodies that strike him, the cabin section and one another | `src/debris.h`, on the solver that the tunnel uses too, `src/bodies.h`; `tests/debris.cpp` |
 | Bubbles: how fast air rises, everywhere in the film | `src/bubble.h` |
-| What he is made of, in every shot: hair, skin, wool, trousers, boots | `Jack::Rig::paint` in `src/jack.h` |
+| What he is made of, in every shot: the owner's two maps (`Jack::Rig::Diffuse`), and how wet and how shiny (`Jack::Rig::dress`) | `src/jack.h`; packed with `director/jack_texture.py` |
 | The skin of the bathysphere, for every camera: plates, rivets, verdigris | `src/hull.h` |
 | What his body does there, in the cabin (`board`) and in the tunnel, hands and boots on the stone, and his clothes as cloth on that body; packed with `python3 -m director.dress_jack` (three minutes) | `director/act_jack.py`, `director/dress_jack.py`; sampled by `src/jack.h` |
 | Ride: the one route of the craft (`film`), its keys at the lock and the station, squid | `shots/arrival.json`, under `production.ride` |

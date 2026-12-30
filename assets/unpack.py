@@ -54,6 +54,7 @@ with tempfile.TemporaryDirectory() as tmp:
     stage = Path(tmp)
     unpack(["production.tar.xz"], stage)
     (stage / "center.rgb").write_bytes(lzma.decompress(checked("center.rgb.xz")))
+    (stage / "jack.jtx").write_bytes(lzma.decompress(checked("jack.jtx.xz")))
     (stage / "jack.bin").write_bytes(lzma.decompress(checked("jack.bin.xz")))
     (stage / "rooms.bin").write_bytes(lzma.decompress(checked("rooms.bin.xz")))
     if args.studies:

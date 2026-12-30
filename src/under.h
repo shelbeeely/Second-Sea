@@ -80,7 +80,7 @@ struct Below {
     // A place on something solid. `d` is the ray that found it.
     V shade(const Hit& h,V eye,V d)const{
         const auto& k=solid.skin[h.tri];const V p=eye+d*h.t;V n=norm(k.n[0]*(1-h.u-h.v)+k.n[1]*h.u+k.n[2]*h.v);if(dot(n,d)>0)n=n*-1;
-        V paint=k.uv[0].x>0&&k.id<BARE?Jack::rig().dress(k,h.u,h.v,h.t/1700).ink:k.mat==SKIN?V{.42f,.24f,.17f}:ink(k.id,k.mat);const bool wet=k.id==STEEL||k.id==GLASSY||k.id==PEARL||k.id==LEATHER||k.mat==IRON||k.mat==PLATE;
+        V paint=k.uv[0].x>0&&k.id<BARE?Jack::Rig::dress(k,h.u,h.v,h.t/1700).ink:k.mat==SKIN?V{.42f,.24f,.17f}:ink(k.id,k.mat);const bool wet=k.id==STEEL||k.id==GLASSY||k.id==PEARL||k.id==LEATHER||k.mat==IRON||k.mat==PLATE;
         const float rim=sq(1-fabsf(dot(n,d)));const V q=hull.in(p);const float in=ss(1,-3,q.x)*ss(-Hull::LONG-1,-Hull::LONG+3,q.x)*ss(Hull::R,Hull::R-.5f,sqrtf(q.y*q.y+q.z*q.z));
         // The sheets of the hull lap over each other every half metre along it and every metre round it.
         if(k.id==BARE){const float lap=max(ss(.44f,.49f,fabsf(fract(q.x/5.1f)-.5f)),ss(.475f,.495f,fabsf(fract(atan2f(q.z,q.y)*1.9f)-.5f)));paint=paint*((1-.55f*lap)*(.86f+.14f*field.n(q.x*.4f,atan2f(q.z,q.y)*6)))*1.5f;}

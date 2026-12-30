@@ -9,6 +9,8 @@ This is the live execution checklist. [Creative Direction V2](CREATIVE_DIRECTION
 
 ## 0. What is being worked on now
 
+- Jack uses the supplied head and body diffuse maps on the shared rig. The converter checks the 12,576 source faces. `make check-jack` checks UVs across views. The maps are averaged at a distance, and cloth, skin and leather are wet (`Jack::Rig::dress`). Looked at in the film's own light: Jack's film, 200, 410, 500 and 800, and the follow film, 30, 210, 480 and 4240.
+
 - [x] Sample shared source positions, obstruction and reflected paths from the native director. [Three-cut regression](../director/check_acoustics.py) passed at the station, including an unobstructed path and three metal intersections at comparable distance. [DSP checks](../tests/test_acoustics.py) cover propagation, motion, materials and direction.
 - [ ] Review [location-based audio](ACOUSTICS.md) in all delivery formats. Extend coverage to the opening, cabin geometry and mixed air and water paths.
 
@@ -56,7 +58,7 @@ This is the live execution checklist. [Creative Direction V2](CREATIVE_DIRECTION
   - [x] The glass tunnel: flat glowing panes on one side and none on the other, and a floor of brown noise. Glass all round now that one looks through, with algae at the frames and what it gives back, round ribs with their bolts, and a laid, wet floor (`Landmarks::gallery`, `inside`). Light goes through the panes (`Mesh::clear`). Stills of Jack's film, 4084 and 4240, and of the follow film, 4110 and 4240.
   - [x] The lens that follows stood 14 cm outside the glass at the end, for `back` left out the step aside. It is in the tunnel with him now (`shots/arrival.json`, `back` -511). Stills of the follow film, 4180 and 4240.
   - [x] The city close to the lens, in all three films: walls of one tone and windows like stickers. Blocks, run-off, moss, and rooms with a lamp and curtains (`Shader::aged`), a garden behind the windows of Arcadia (`Shader::fronds`), dressed stone on the Welcome Center, and panels, rivets and dirt on the tail. Stills of the wide film, 4100 and 4220, and of Jack's, 2900, 3300 and 3600.
-  - [x] Jack close by, where every film shows him: a glove for a hand, felt for a sweater. Nails, bent knuckles, knit, twill and laced boots now, laid on his resting body, so they go with him in every shot (`Jack::Rig::dress`). Stills of Jack's film, 200, 350, 410 and 500, and of the follow film, 210 and 480.
+  - [x] Jack close by, where every film shows him: a glove for a hand, felt for a sweater. The owner's maps now, which Codex packed, wet and filtered.
   - [x] The way up to the door: the lamps were white cut-outs, foot and all, the door one tone of ochre, the steps sand. Opal glass in bronze, gilt that has gone brown and green, wet stone, and all of it gives back the four lamps (`Shader::lamps`). Stills of Jack's film, 440, 470 and 500, and of the wide film, 380 and 480.
   - [x] The sea right before the eyes: smooth, milky blue. Dark now, with ripples, a ring for every drop of rain and the lamps in it, and the swell throws up plumes at the wall (`Plate::spray`). Stills of Jack's film, 290, 320 and 350, and of the wide film, 280 and 380.
   - [x] The 40 seconds of slides: a bright card on flat brown. A canvas now, with folds, weave and a seam, that bends and shades the picture, takes its glow, and has the beam with dust over it (`Room::cloth`). Stills of Jack's film, 1150, 1250, 1750 and 2190.

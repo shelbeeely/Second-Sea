@@ -314,7 +314,7 @@ struct Room {
     }
 
     // ---- Light --------------------------------------------------------------------------------------
-    struct Hit { bool hit = false; float t = 0; V p{}, n{}; int mat = 0; Jack::Rig::Worn worn{{}, -1}; };
+    struct Hit { bool hit = false; float t = 0; V p{}, n{}; int mat = 0; P jackUV{}; };
     template <class Map> static Hit march(const Map &map, V o, V d, float far, int steps = 110) {
         Hit h;
         for (int k = 0; k < steps && h.t < far; k++) {
@@ -388,10 +388,10 @@ struct Room {
         return norm(n - x * ((relief(mat, p + x * e, see) - o) / e) - y * ((relief(mat, p + y * e, see) - o) / e));
     }
     // Colour, and how much it shines.
-    static V skin(int mat, V p, float &shine) {
+    static V skin(int mat, V p, float &shine, P jackUV = {}) {
         const float grime = .55f * worn(p.x * 1.9f + p.z * 1.1f, p.y * 1.7f + p.z) + .5f * fbm(p.x * 9 + p.z * 5, p.y * 8 + p.z * 4);
         shine = .15f;
-        if (mat >= JACK) { shine = mat == JACK + Jack::Rig::WOOL ? .02f : .10f; return Jack::Rig::paint(mat - JACK); }
+        if (mat >= JACK) { const auto k = Jack::Rig::dress(jackUV, .008f); shine = k.shine; return k.ink; }
         switch (mat) {
         // The metals: what they throw back. They were polished once, and where nobody rubs them they have gone brown.
         case BRASS: shine = .55f; return mix(V{.21f, .115f, .055f}, V{.56f, .335f, .155f}, ss(.25f, .75f, tarnish(p)));
@@ -491,8 +491,7 @@ struct Room {
     }
     template <class Map> static V lit(const Map &map, const Hit &h, V eye, const Light *lights, int n, V fill, const ::Mesh *him = nullptr) {
         float shine;
-        V c = skin(h.mat, h.p, shine), to = norm(eye - h.p), sum = fill * hollow(map, h.p, h.n), gloss{};
-        if (h.worn.shine >= 0) c = h.worn.ink, shine = h.worn.shine;
+        V c = skin(h.mat, h.p, shine, h.jackUV), to = norm(eye - h.p), sum = fill * hollow(map, h.p, h.n), gloss{};
         if (him) sum = sum * (.25f + .75f * past(*him, h.p, h.n, h.n, .5f, 1.4f));
         // The cabin itself, not the dock before it: its metal shows the room, its varnish and its leather the lamp.
         const Make m = (h.p.z > -.35f && h.mat < JACK) || h.mat == MARBLE || h.mat == FLOOR || h.mat == BALUSTER || h.mat == HALL ? make(h.mat) : Make{};
@@ -535,7 +534,7 @@ struct Room {
             on.t = at.hit ? at.t : 6;
             V seen{.01f, .012f, .012f};
             const bool his = him && him->cast<false>(from, d, on);
-            if (his) seen = Jack::Rig::paint(int(him->skin[on.tri].uv[0].x)) * sum * .5f;
+            if (his) seen = Jack::Rig::dress(him->skin[on.tri], on.u, on.v, .03f).ink * sum * .5f;
             else if (at.hit && at.mat == LAMP) seen = lights[0].power * 1.7f;
             else if (at.hit && at.mat == BULB) seen = V{1.6f, 1.15f, .58f};
             else if (at.hit && at.mat == SLIT) seen = V{.12f, .38f, .34f};

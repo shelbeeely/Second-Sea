@@ -602,7 +602,7 @@ struct Production {
                             Builder b(m);
                             b.O = his.at; b.X = his.x; b.Y = his.y; b.Z = his.z;
                             Jack::rig().draw(b, Jack::Motion::Stand, his.t, part, his.look);
-                            for (auto &skin : m.skin) skin.id = Jack::Rig::WORN + unsigned(skin.uv[0].x) + (unsigned(skin.uv[1].x) << 16), skin.mat = IRON;
+                            for (auto &skin : m.skin) skin.id = Jack::Rig::WORN + unsigned(skin.uv[0].x), skin.mat = IRON;
                             m.build();
                             s.all.push_back(::Instance::turned(m));
                         };
