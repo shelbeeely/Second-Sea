@@ -30,7 +30,8 @@ inline void lampView(Plate &lamp, const View &v) {
 }
 inline void match(Plate &p, const View &v) {
     if(p.c.opens)lampView(p,v);
-    else Crash::draw(p,p.c.shot==4,p.c.local);
+    else if(p.c.shot==4)Crash::dive(p,p.c.local);
+    else Crash::draw(p,p.c.local);
 }
 // Shortest-arc lens orientation for the return to the original wide shot.
 inline View dock(View from, const View &to, float t) {

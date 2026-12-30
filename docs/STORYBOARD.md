@@ -9,7 +9,7 @@
 
 | Shot | Frames | Time | Name | Dramatic beat |
 |---|---:|---:|---|---|
-| 01 | 0–143 | 00:00–00:06 | City below | Jack tumbles over Rapture, a dark figure before the fire of Hephaestus and the lit streets, and rises |
+| 01 | 0–143 | 00:00–00:06 | The cabin, the city below | Jack in the flooded cabin, dark before the burning water. It slides away, he turns over, and Rapture is under him. He rises |
 | 02 | 144–251 | 00:06–00:10.5 | Undertow | He is up. Burning fuel and the broken airliner at sea level. “Would you kindly”. Cut directly to the wide storm |
 | 03 | 252–359 | 00:10.5–00:15 | The call | Three silent flashes of the lamp, three bolts. Jack swims towards it |
 | 04 | 360–3942 | 00:15–02:44.3 | The second sea | One take. A light on the winter Atlantic by night, among ice and the burning wreck, the storm moves off, the moon comes through the cloud and the lens sinks, for more than a minute. Both seas in one frame. The lock opens, and we watch the bathysphere go all the way down, over the city and in under the arches |
@@ -19,7 +19,8 @@ Each film keeps one point of view from start to finish (the owner, 2026-12-28). 
 
 | Frames | `extended`, from outside | `jack`, his eyes | `follow`, from behind |
 |---|---|---|---|
-| 0–251 | Jack over the city, then up in the burning water as the words are written | His body under him, then his hand | As the wide view |
+| 0–143 | From the water line: the fire on the sea, the cabin going down under it, Jack coming out of it over the city | Over the seats, his legs before him, the fire past the torn end; then the city between his knees | In the cabin behind him, then below him against the fire, then over the city |
+| 144–251 | Up in the burning water as the words are written | The same, with his hand | The same, from behind |
 | 252–503 | The whole tower under three bolts. Then in to the steps, where he climbs out | His arms stroke. The steps, the lamps, his hand on the door | 5 m behind him, up to the door |
 | 504–1079 | Back out into the long wait | Over the sill, the lever, on one knee at the window, the shaft; once he looks at his hands | He goes in. Then behind the craft down the shaft |
 | 1080–3942 | The split view, the ride | The slides, the city through the hatch | Behind the craft to the ring. It goes in alone |
@@ -29,12 +30,12 @@ The shot cards below describe the wide view. Frame 144 is a hard cut from the ci
 
 ## Shot cards
 
-### 01 — City below (0–143)
+### 01 — The cabin, the city below (0–143)
 
-- **Picture:** Out of black we look down past a broken fuselage, Jack and a sinking pistol at the lights of the city. Round him goes down what broke off: torn skin with its windows, a panel, four bent ribs, an engine, seats, cases and splinters, after the owner's clip of 2026-12-30. They are [bodies](../src/debris.h) and knock against him and one another. From the water line the same pieces come in through the surface. A shoal crosses the streets. Hold the city through frame 143. The whales appear later in the city.
+- **Picture:** After the trailer of the rebuilt BioShock and the owner's word, "Jack is also in the cabin of the plane. Match the trailer" (2026-12-30). Out of black we are in the cabin of DF-0301, or in the ten metres of it that are left: full of water, leaning back, its torn end up at the [fuel that burns on the sea](../src/fuel.h). Rows of seats, racks, hanging wires. What the passengers had with them drifts by: a green handbag, a blue bag, a string of pearls, a shoe, a flask, a spoon, a cap, papers. Air runs out along the roof. The cabin slides away from round Jack (0:00–0:02.3), he turns over before the fire (0:02–0:03.3), it gets dark, and the city stands under him with a shoal over its streets. Hold it through frame 143. Bent ribs, seats, an engine and torn skin go down over the city, after the owner's clip. All of it is made of [bodies](../src/debris.h) that knock against him, the seats, the walls and one another. The wide film sees the same from the water line: the fire on the sea, the cabin going down under it and Jack coming out of its end. The whales appear later in the city.
 - **Sync:** Her three notes at 36, 54 and 90: A3, D4, E4. Nobody else sings them.
-- **Sound:** A heartbeat (Jack's film only), her notes, iron and cases that knock as they meet, then the water opens into air and rain as the surface returns.
-- **Review frames:** 0, 20, 55, 90, 118, 130, 143, 144.
+- **Sound:** A heartbeat (Jack's film only), the hull that groans as it goes, air, the fire dull overhead, her notes, cases that knock as they meet, then the water opens into air and rain as the surface returns.
+- **Review frames:** 8, 20, 30, 46, 62, 70, 84, 96, 130, 143, 144.
 
 ### 02 — Undertow (144–251)
 

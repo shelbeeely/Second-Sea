@@ -8,7 +8,8 @@ struct Slick {
     static constexpr float BEGINS=4.5f,SINKS=112;                      // the current is told from the cut to the lighthouse on
     static constexpr P CAME{225.2f,736.2f};static constexpr float YAW=.62f;      // his lens, and which way it looks
     struct Place {P at;float yaw,later;bool turned;float size;};       // seen from where, and what makes one unlike another
-    static constexpr Place PLACES[]={{CAME,YAW,0,false,1},{{-802,-414},YAW,2.6f,true,.58f},{{936,-266},YAW+.25f,1.3f,true,.8f}};
+    static constexpr Place PLACES[]={{CAME,YAW,0,false,1},{{-802,-414},YAW,2.6f,true,.58f},{{936,-266},YAW+.25f,1.3f,true,.8f},{{360.2f,2616.3f},.2f,6,false,.62f}};
+    static constexpr int HIS=3;                                        // the one over the piece of the cabin he was in: src/plunge.h
     static P drift(float t){const float u=max(0.f,t-BEGINS),all=SINKS-BEGINS;return P{682.1f,-984.1f}*(u*u/(u+6)*(all+6)/(all*all));}
     // The tail, from where that lens was: how it leans, how far it has turned, and how much of it is under.
     static constexpr P TAIL{-112,262},WING{150,207};

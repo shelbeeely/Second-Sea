@@ -68,7 +68,7 @@ Three things depart from the maps. Fontaine's **Department Store** stands on the
 
 In the supplied story notes, Apollo Airways Flight DF-0301 crashes in the North Atlantic in 1960. Jack is the sole survivor among 89 passengers and six crew. The notes give the intended crash site as 63°02′ N, 29°55′ W. The suggested San Francisco to London route is unconfirmed. These coordinates describe the crash target, not the position of the lighthouse, which is [given above](#the-rock) and lies some 105 km further west.
 
-The gameplay reference shows the burning wing around 1:26 and the sinking tail near 2:03. The camera can see **DF-0301** on the taper of the rear fuselage. In the [opening](../src/crash.h), the detached cabin sinks past Jack first. The illuminated tail stays afloat longer. Luggage, papers and panels drift on the surface.
+The gameplay reference shows the burning wing around 1:26 and the sinking tail near 2:03. The camera can see **DF-0301** on the taper of the rear fuselage. In the [opening](../src/plunge.h), Jack floats in a torn-off piece of the cabin, and it sinks away from round him first. The illuminated tail stays afloat longer. Luggage, papers and panels drift on the surface.
 
 The aeroplane is a Boeing 707 to scale: the round of the hull, the swept fin with its fillet, the antenna that points forward from its top, the stabilizers, and the windows 51 cm apart follow measurements of the owner's reference model (REF-24). The livery is the blue and yellow of Apollo Airways, with its mark on the fin: an A on a pale disc and one sweeping wing (REF-25). The same mesh is used everywhere.
 

@@ -26,15 +26,21 @@ This is the live execution checklist. [Creative Direction V2](CREATIVE_DIRECTION
   - [x] The wide film shows them too, from the water line, with the cabin section. It had shown Jack alone. Stills 15 to 140 of all three.
   - [x] On the swell: 72 things that run up against one another, him, the wing and his box, 23 times in 4.5 s, and never overlap.
   - [x] What knocks is heard when it knocks (`KNOCKS` in `score.py`, compared by the test).
-  - [ ] He hangs upright over the city in his own film and lies on his side in the other two: his eyes are in one place, the rest of him is not. The pieces keep clear of both. One pose for all is still to be made.
+  - [x] One pose for him in all three films, with the new beginning below.
   - [ ] What lies on the ground and still sinks when the bathysphere comes by, a minute later.
   - [ ] The owner's word on it in motion.
-- [ ] **The beginning after the trailer of the rebuilt BioShock** ("The beginning scene", https://www.youtube.com/watch?v=pu-ofqVOFwU, 2026-12-30; the clip 5feaa0e6 is from it). At 0:06 to 0:30 there: what the passengers had with them drifts before burning wreckage, a coat, a shoe, cutlery, pearls, bottles; Jack turns over in that orange light, dark against it; then the city, a shoal, and black. Claude has this one. The whole beginning came as a clip too, 37243.mp4: there the burning fuel is seen from below, with shafts of its light in the water.
+- [~] **The beginning after the trailer of the rebuilt BioShock** ("The beginning scene", https://www.youtube.com/watch?v=pu-ofqVOFwU, its first 40 s in the owner's clip 37243, "Jack is also in the cabin of the plane. Match the trailer", 2026-12-30). [plunge.h](../src/plunge.h), [fuselage.h](../src/fuselage.h), [luggage.h](../src/luggage.h), [under.h](../src/under.h).
+  - [x] He is in the flooded cabin with its seats, the passengers' things drift by, the fuel burns on the water past the torn end; he turns over before it, it gets dark, then the city with its shoal to frame 143. The burning water is the simulated slick itself, seen from below. Stills 7 to 130 of all three films beside the trailer.
+  - [x] One place, one pose, one cabin and the same pieces for all three films. Before, he hung upright in his own and lay on his side in the other two.
+  - [x] `make check-debris`: nothing goes 3 cm into him, the walls or another piece, and one thing 3 cm into a seat; he is at most 12 cm in a seat back with his knee; the lens behind him touches nothing.
+  - [ ] The passengers themselves, who sit there in the trailer, are not in it.
+  - [ ] At 0:06 he comes up by the wreck, nearer to the lighthouse than where he went down. The cut hides it. One place for both is still to be found.
+  - [ ] The owner's word on it in motion.
 - [~] **The fires are the plane's fuel** ("it's a liquid burning on the surface / mixed into the water. Like real liquid simulation and fire", 2026-12-30). Before, a flat slice of gas over fixed pools.
   - [x] The liquid ([fuel.h](../src/fuel.h)): a film some millimetres thick that runs apart under its own weight, goes with wind, swell and eddies, is beaten into the water where a crest breaks and rises again. It burns away, and goes out under a millimetre. `make check-fuel`: 100 litres run from 13 to 62 m² in ten seconds, half of them in the water, and 3% are lost.
   - [x] The fire, in three dimensions, comes off the film where it burns, with its smoke, and leans with the wind. The same test: it stands on the fuel or down wind of it.
-  - [x] On the water: it calms the small waves, shows bands of colour where it is thinnest, and the flames are mirrored in the swell.
-  - [x] One slick and one tail for all cameras. In the wide film they stood 120 m from where Jack had seen them four seconds before. Now they drift there. Its lens goes round them on the west, 11 m from the fire at the nearest (`check-fuel`). Stills 146 to 2000 before and after.
+  - [x] On the water: it calms the small waves, shows bands of colour where it is thinnest, and the flames are mirrored in the swell. Not where a crest stands between.
+  - [x] One slick and one tail for all cameras. In the wide film they stood 120 m from where Jack had seen them four seconds before. Now they drift there. Its lens goes round them on the west, 10 m from the fire at the nearest (`check-fuel`). For some hours on 2026-12-30 it turned four times faster than `check-blocking` allows; it starts farther west now and turns slowly. Stills 146 to 2000 before and after.
   - [ ] The light of the fires on the stone of the tower and on Jack in the swim.
   - [ ] The owner's word on it in motion.
 - [x] **Codex and Claude Code side by side** (owner, 2026-12-30). `agents.py` and the rules in [AGENTS.md](../AGENTS.md). `tests/test_agents.py`, in a repository of its own: two change one file and both stay, two land at the same moment, 25 times out of 25, and nothing is lost, a collision is announced beforehand and pushes nothing, halves that do not compile stay out, and `main` cannot be forced. Codex 0.180.0 was seen to run the hook and to take its report into the session.

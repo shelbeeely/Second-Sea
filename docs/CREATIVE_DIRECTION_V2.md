@@ -85,7 +85,7 @@ Retain the story and shot grammar while raising the authored quality:
 ## 6. Story and runtime
 
 Since 2026-12-24 the film begins with the whale, in an order the owner asked for:
-1. City below (0–143), rising from the illuminated streets
+1. City below (0–143), out of the sinking cabin of DF-0301 and over the illuminated streets
 2. Undertow (144–251): he comes up by the wreck
 3. The call (252–359)
 4. The second sea (360–1187), one take from the storm sea, formerly the opening shot Open water, to the bathysphere's whole way from the dock in the lighthouse to the arches of the station, and the whales on it

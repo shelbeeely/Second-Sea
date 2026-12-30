@@ -141,7 +141,7 @@ def describe(n):
         "Open water": ["buoy.py", *tower, "src/sea.h", "src/weather.h"],
         "The call": [*tower, "src/weather.h"],
         "Undertow": ["src/crash.h", "src/jack.h", "src/slick.h", "src/bubble.h"],
-        "City below": ["src/crash.h", "src/jack.h", "src/pipeline.h", "src/split_swimmer.h", "src/descent.h", *tower, *city],
+        "City below": ["src/under.h", "src/plunge.h", "src/fuselage.h", "src/luggage.h", "src/debris.h", "src/jack.h", "src/pipeline.h", "src/descent.h", *tower, *city],
         "The second sea": [*tower, *city, *whale, "src/dive.h", "src/sights.h", "src/sea.h", "src/descent.h", "src/title.h", "src/sign.h"]
     }
     state["sources"] = ["src/cut.h", "src/main.cpp", "src/sky.h", "src/volume.h",

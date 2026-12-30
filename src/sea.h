@@ -113,7 +113,11 @@ void Plate::water(){
             sky=air.at(clamp(sx,-200,WIDTH+200),clamp(sy<6?12-sy:sy,6,level-8),blur);
             sky=mix(sky,top,ss(20,-900,sy));
         }else sky=top;
-        for(const Blaze& b:blazes)b.over(sky,p+V{0,1.5f,0},mirrorRay,6000,1.1f,.004f);
+        if(!blazes.empty()){
+            V fires=sky;for(const Blaze& b:blazes)b.over(fires,p+V{0,1.5f,0},mirrorRay,6000,1.1f,.004f);
+            // A crest between hides them from the water before it, as it does from the eye.
+            if(luma(fires-sky)>.002f){float hidden=0;const float here=ocean.height(at,20);for(float s=45;s<420&&hidden<1;s*=1.6f)hidden=max(hidden,ss(1,8,ocean.height({p.x+mirrorRay.x*s,p.z+mirrorRay.z*s},max(20.f,.3f*s))-here-1.5f-mirrorRay.y*s));sky=mix(fires,sky,hidden);}
+        }
         if(oil.thick>.004f&&oil.thick<.6f){const float bands=26*sqrtf(oil.thick)+2*swirl[0];sky=sky*mix(V{1,1,1},V{1+.6f*sinf(bands),1+.6f*sinf(bands+2.1f),1+.6f*sinf(bands+4.2f)},ss(.004f,.03f,oil.thick)*ss(.6f,.1f,oil.thick));}
         // The tower itself, traced from the wave facet.
         if(v>7&&depth<4200){

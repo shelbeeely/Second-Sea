@@ -89,7 +89,7 @@ The [renderer](src/main.cpp) accepts 24 fps and one shutter sample. Higher rates
 
 | Frames | Shot | Start here |
 |---|---|---|
-| 0–143 | City below | [Jack over Rapture](src/crash.h), [three notes off screen](score.py) |
+| 0–143 | City below | [Jack in the sinking cabin, then over Rapture](src/under.h), [three notes off screen](score.py) |
 | 144–251 | Undertow | [Broken tail and burning fuel](src/crash.h), [the words](src/title.h), [cut to the wide storm](src/pipeline.h) |
 | 252–359 | The call | [Full tower and guardian](src/model.h), [ray tracer](src/trace.h), [rain](src/weather.h), [thunder](score.py) |
 | 360–3942 | The second sea | [The storm sea](src/sea.h), [the bolts](src/bolt.h) and [when they strike](src/storm.h), [buoy and clapper](buoy.py), [Camera and staging](src/cut.h), [split water line](src/abyss.h) and [what is under it](src/descent.h), [the wait and the ride](director/main.cpp), [the bathysphere and its searchlight](src/dive.h), [what it passes on the way down](src/sights.h), [the plan of the city](src/rapture.h), [its landmarks](src/landmarks.h), [the arches and the station](src/entrance.h), [what must hold on that way](tests/descent.cpp), [the sign](src/sign.h), [its rise and the water coming off it](src/title.h) |

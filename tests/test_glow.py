@@ -48,18 +48,22 @@ class Glow(unittest.TestCase):
         # Body visibility and identical geometry between view masks are tested
         # by check-jack; this render always uses the required asset.
 
-    def test_jack_over_the_city(self):
-        early, broadside = render_raw([8, 47], 2, pov="follow").astype(float)
-        # He is dark before the fire of Hephaestus on one side and the green water of the streets on the other.
-        # The city must still resolve as pools of light beyond the right shoulder.
-        chest = broadside[80:100, 241:274, 1]
-        fire, water = broadside[40:70, 180:210], broadside[100:140, 330:420]
-        for light, main, other in ((fire, 0, 1), (water, 1, 0)):
-            self.assertGreater(light[..., main].mean(), light[..., other].mean() + 20)
-            self.assertGreater(light[..., 1].mean(), chest.mean() + 15)
-        self.assertGreater(broadside[:, 370:450, 1].std(), 12)
-        self.assertGreater(np.abs(early - broadside).mean(), 10)
-
+    def test_the_cabin_the_fire_and_the_city(self):
+        """The beginning after the trailer: he is dark before the burning water, in the cabin and out of it, then over the city."""
+        cabin, fire, city = render_raw([30, 66, 130], 2, pov="follow").astype(float)
+        burning = lambda f: (f[..., 0] > 150) & (f[..., 0] > 1.25 * f[..., 1]) & (f[..., 1] > 1.2 * f[..., 2])
+        self.assertGreater(burning(cabin).mean(), .06)
+        self.assertGreater(burning(fire).mean(), .10)
+        self.assertLess(burning(city).mean(), .02)
+        # In the cabin it burns in the open end and is dark round it, with the seats to either side of him.
+        self.assertLess(cabin[:, :40].mean(), 25)
+        back, sky = cabin[140:155, 215:260].mean(), cabin[70:120, 150:330].mean()
+        self.assertGreater(sky, 3 * back)
+        self.assertGreater(cabin[165:200, 60:180, 1].std(), 5)
+        # Over the city the light is green and comes in points.
+        streets = city[70:190, 120:400]
+        self.assertGreater(streets[..., 1].mean(), 1.15 * streets[..., 0].mean())
+        self.assertGreater(streets[..., 1].std(), 12)
 
 if __name__ == "__main__":
     unittest.main()

@@ -38,7 +38,7 @@ void Plate::kindle(float t){
         const V o=Blaze::middle(q,t)-cam.eye;if(dot(o,cam.fwd)<-300)continue;                                   // behind the lens
         blazes.emplace_back(fuel(cache),q,t,SEA,[&](P p){return ocean.height(p,60);});
         const auto& all=blazes.back().embers;if(all.empty())continue;
-        if(&q==Slick::PLACES)embers.insert(embers.end(),all.begin(),all.end());
+        if(&q==Slick::PLACES||dot(o,o)<700*700)embers.insert(embers.end(),all.begin(),all.end());
         else{Blaze::Ember one=all[0];for(size_t i=1;i<all.size();i++)one.light+=all[i].light;embers.push_back(one);}      // so far off it is one light
     }
 }

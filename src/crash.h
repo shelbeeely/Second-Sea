@@ -8,11 +8,9 @@
 #include "title.h"
 #include "debris.h"
 
-// The first two clock pieces share a cut at 4.5 s. Camera space is in
-// decimetres, looking down -Z. The city below Jack has a lens of its own: see city().
 namespace Crash {
-inline void passenger(Builder& b,float t){adrift(b,t);Jack::rig().draw(b,Jack::Motion::Recovery,t,Jack::View::Body,BELOW);}
-// The tail stays at the surface while the open cabin section falls past Jack.
+// Up in the storm: 0:06 to 0:10.5. Camera space is in decimetres, looking down -Z. What was under water before is in under.h.
+// The tail stays at the surface while the piece of the cabin goes down.
 // At 02:03 in the gameplay the lettering reads from the tip towards the water.
 // What Jack was given to carry, with a note: the box, its ribbon undone, and what was in it. Nobody says so here.
 inline void gift(Builder& b){
@@ -68,10 +66,6 @@ template<class Sea> void surfaceDebris(Mesh& m,Sea sea,float t){          // `se
     }
 }
 // With his own eyes: the lens is on his head, and all of him but his head is there to be seen.
-inline void own(Builder& b,float t){
-    Jack::behind(b,sees(t));
-    Jack::rig().draw(b,Jack::Motion::Recovery,t,Jack::View::Own,BELOW);
-}
 // In the swell he treads water half turned from the tower, looks over his left shoulder at it and lifts that hand to it.
 // It is the same pose for every camera. His own lens is where his eyes are, so his hand hangs on his arm.
 inline Jack::Look afloat(Builder& b,float t){
@@ -83,56 +77,8 @@ inline void hand(Builder& b,float t){
     b.O=b.dir(Jack::gaze(rig,Jack::Motion::Surface,t,look,.8f).at)*-1+V{0,10,0};
     rig.draw(b,Jack::Motion::Surface,t,Jack::View::Own,look);
 }
-inline void fuselage(Builder& b,float t){
-    const Section s=section(t);b.O=s.at;b.X=s.x;b.Y=s.y;
-    b.mat=STONE;
-    b.tube({{-86,0,0},{12,0,0}},18.9f,18.9f,40);b.tube({{-86,3,0},{12,3,0}},18.8f,18.8f,40);     // the two arcs of a 707's cabin
-    b.mat=IRON;
-    for(float x:{-84.f,10.f}){
-        vector<V> rim;
-        for(int i=0;i<=32;i++)rim.push_back({x,1.5f+19.4f*cosf(i*TAU/32),17.9f*sinf(i*TAU/32)});
-        b.tube(rim,1.15f);
-    }
-    for(int i=0;i<18;i++){                                               // windows 51 cm apart
-        b.mat=IRON;b.ball({-80+5.1f*i,6,17.6f},1.5f,10);
-    }
-    b.mat=IRON;
-    for(int j=0;j<32;j++){
-        float u=TAU*j/32;
-        b.tube({{-85,1.5f+19*cosf(u),18*sinf(u)},{-87-8*rnd(j),1.5f+18*cosf(u),17*sinf(u)}},.6f,.24f);
-    }
-}
+// What sinks round him before: see under.h for how that is drawn.
 inline const Debris& sinking(){static const Debris d{[](Builder& b){pistol(b);}};return d;}
-// What he looks down on is the city itself, with its own lamps, windows and water, as every other shot has it. Light
-// stands in the streets, so the roofs are black before it.
-inline vector<V> city(Plate& p,float t){
-    Plate deep(39.65f*FPS,p.w,p.cache,p.oy!=0,-1,true,60+t);
-    if(p.bindSplit)p.bindSplit(deep);
-    deep.citySamples=p.citySamples;deep.c.whales.clear();deep.c.line=-100;
-    auto& v=deep.c.town;
-    // The small houses stand up in the light of the streets, the fire of Hephaestus among them.
-    const V eye=OVER-V{7,0,9}*t,aim=AIM;
-    v.eye=eye;v.fwd=norm(aim-eye);v.right=norm(cross(v.fwd,V{0,1,0}));v.up=cross(v.right,v.fwd);v.F=1500;v.center={960,394};
-    deep.skyline();
-    return deep.img;
-}
-// A loose school between the falling debris and the distant roofs.
-inline void school(Mesh& mesh,float t){
-    Builder b(mesh);b.mat=IRON;
-    RNG r{904};
-    for(int i=0;i<48;i++){
-        float z=r(125,280),phase=r(0,TAU),beat=phase+7*t;
-        b.O={z*(r(-.66f,.56f)+.13f*(t-3)),z*(r(-.23f,.22f)+.04f*sinf(t+phase)),-z};
-        b.k=r(.82f,2.15f);                                            // behind all that sinks
-        b.yaw(.4f*sinf(phase+t));
-        float wag=.95f*sinf(beat);
-        b.tube({{-3,0,0},{0,0,0}},.20f,.88f,6);
-        b.tube({{0,0,0},{2,0,0}},.88f,.18f,6);
-        b.tri({-2.7f,0,0},{-4,1,wag},{-4,-1,wag});
-        b.tri({-1.6f,.38f,0},{-.9f,1.35f,0},{.38f,.60f,0});
-        b.tri({-.85f,0,.58f},{-1.4f,-.94f,1.35f},{.35f,0,.7f});
-    }
-}
 // The night round it, after the owner's painting (37192): low in a high sea, the black tower over us on the right with its
 // entrance alight, pale violet haze and bolts behind it, rain on the slant, and the tail burning on the left.
 constexpr float LEVEL=596;                         // the row of the horizon: one looks up out of the trough
@@ -195,66 +141,48 @@ inline void words(Plate& p,float bob,float t){
     if(!O::sign()){p.tagline(line,(t-O::BEGINS)*O::PACE,1,{O::TOWER.x+(O::PAGE.x/2-O::GAP.x)*O::SIZE,O::TOWER.y+bob},O::PAGE.x*O::SIZE);return;}
     p.tagline(line,(G::OPENS+t-G::STILL)*G::BRUSH,1,{G::X,G::WORDS+bob},G::WIDE);
 }
-inline void draw(Plate& p,bool below,float t){
+inline void draw(Plate& p,float t){
     Mesh m;
-    const float bob=below?0:7*sinf(2.2f*t)+3*sinf(4.7f*t);
-    std::optional<Storm> storm;
-    if(!below){storm.emplace(p,t,LEVEL+bob);surfaceDebris(m,[&](float x,float z,float foot){return storm->height(x,z,foot);},t);}
-    if(!below){                                                          // adrift between the tail and the tower
+    const float bob=7*sinf(2.2f*t)+3*sinf(4.7f*t);
+    const Storm storm(p,t,LEVEL+bob);surfaceDebris(m,[&](float x,float z,float foot){return storm.height(x,z,foot);},t);
+    {                                                          // adrift between the tail and the tower
         Builder b(m);const float a=.5f+.10f*t+.08f*sinf(1.7f*t),x=Afloat::box(t).x,z=Afloat::box(t).y;
-        b.X={cosf(a),.10f*sinf(2.1f*t),-sinf(a)};b.X=norm(b.X);b.Z=norm(cross(b.X,{0,1,0}));b.Y=cross(b.Z,b.X);b.O={x,storm->height(x,z,5)+.2f,z};b.X=b.X*.6f;b.Y=b.Y*.6f;b.Z=b.Z*.6f;gift(b);
+        b.X={cosf(a),.10f*sinf(2.1f*t),-sinf(a)};b.X=norm(b.X);b.Z=norm(cross(b.X,{0,1,0}));b.Y=cross(b.Z,b.X);b.O={x,storm.height(x,z,5)+.2f,z};b.X=b.X*.6f;b.Y=b.Y*.6f;b.Z=b.Z*.6f;gift(b);
     }
     constexpr uint32_t swimmerId=30001;
     float waterline=0;
-    if(!below&&p.pov!=Plate::JACK){
+    if(p.pov!=Plate::JACK){
         Builder jack(m);
         jack.id=swimmerId;
         const auto look=afloat(jack,t);
         const float x=Afloat::him(t).x,z=Afloat::him(t).y;
         // Follow a foreground crest with a limited heave relative to the bobbing lens.
-        waterline=6.9f+1.18f*tanhf(storm->height(x,z,5)*.24f);
+        waterline=6.9f+1.18f*tanhf(storm.height(x,z,5)*.24f);
         jack.O={x,waterline-4.4f+.6f*sinf(4*t),z};
         Jack::rig().draw(jack,Jack::Motion::Surface,t,Jack::View::Body,look);
     }
-    if(below){
-        school(m,t);
-        // One wreck round one man: his own lens is where his eyes are, and what sinks there is in the same place for all.
-        Builder cabin(m);fuselage(cabin,t);
-        sinking().draw(m,t);
-        if(p.pov==Plate::JACK){const V at=eyes(t);for(auto& f:m.face)f.a=f.a-at;}
-        Builder jack(m);if(p.pov==Plate::JACK)own(jack,t);else passenger(jack,t);
-    }
     m.build();
-    const vector<V> deep=below?city(p,t):vector<V>{};
-    vector<unsigned char> front(below?0:p.img.size());    // what stands before the sign
+    vector<unsigned char> front(p.img.size());    // what stands before the sign
     p.box(0,0,WIDTH,HEIGHT,[&](V& out,float x,float y){
-        float u=(x-960)/1120,v=((below?394:LEVEL)+bob-y)/1120;
-        V d=norm({u,v,-1}),o={0,below?0.f:10.f,0};
+        float u=(x-960)/1120,v=(LEVEL+bob-y)/1120;
+        V d=norm({u,v,-1}),o={0,10,0};
         Hit h;
         bool solid=m.cast<false>(o,d,h);
         V col;
-        if(below){
-            col=solid?V{}:deep[size_t(clamp((y+p.oy)*p.s,0,p.h-1))*p.w+size_t(clamp(x*p.s,0,p.w-1))];
-            float firelight=bell((u+.41f)*6)*bell((v-.31f)*8)*ss(2,0,t);
-            col+=V{.042f,.017f,.006f}*firelight;
-        }else{
-            const float wave=field.f(x*.74f+t*68,y*4-t*102);
-            col=out;
-            if(solid&&m.skin[h.tri].id==swimmerId){
-                if(o.y+d.y*h.t<waterline+.32f*wave)solid=false;
-            }else if(solid&&storm->night.drowned(25-h.t*d.z,x,y))solid=false;
-            if((solid&&-h.t*d.z<Hoist::AWAY)||storm->night.drowned(Hoist::AWAY,x,y))front[size_t(clamp(y*p.s+(p.oy?p.oy*p.s:0),0,p.h-1))*p.w+size_t(clamp(x*p.s,0,p.w-1))]=1;
-        }
+        const float wave=field.f(x*.74f+t*68,y*4-t*102);
+        col=out;
+        if(solid&&m.skin[h.tri].id==swimmerId){
+            if(o.y+d.y*h.t<waterline+.32f*wave)solid=false;
+        }else if(solid&&storm.night.drowned(25-h.t*d.z,x,y))solid=false;
+        if((solid&&-h.t*d.z<Hoist::AWAY)||storm.night.drowned(Hoist::AWAY,x,y))front[size_t(clamp(y*p.s+(p.oy?p.oy*p.s:0),0,p.h-1))*p.w+size_t(clamp(x*p.s,0,p.w-1))]=1;
         if(solid){
             auto& k=m.skin[h.tri];
             V n=norm(k.n[0]*(1-h.u-h.v)+k.n[1]*h.u+k.n[2]*h.v);
             float rim=sq(1-fabsf(dot(n,d))),lit=max(0.f,dot(n,{-.7f,.55f,.4f}));
             float albedo=k.mat==STONE?1.f:k.mat==IRON?.22f:.55f;
-            if(below)col+=V{.014f,.028f,.025f}*(albedo*(.11f+.49f*lit+rim*3))
-                     +V{.16f,.65f,.52f}*(rim*sq(max(0.f,-n.y+.18f*n.x))*(.06f+.23f*ss(0,2,t)));
-            else if(k.id==swimmerId){
-                col=V{.018f,.034f,.042f}*((k.mat==SKIN?.28f:1.f)*(.4f+lit+storm->flash))
-                    +V{1,.31f,.09f}*(rim*.68f*max(0.f,-n.x)) + V{.32f,.52f,.64f}*(rim*(.15f+storm->flash));
+            if(k.id==swimmerId){
+                col=V{.018f,.034f,.042f}*((k.mat==SKIN?.28f:1.f)*(.4f+lit+storm.flash))
+                    +V{1,.31f,.09f}*(rim*.68f*max(0.f,-n.x)) + V{.32f,.52f,.64f}*(rim*(.15f+storm.flash));
             }
             else if(k.mat==BEACON)col+=V{9,.035f,.006f}*(.34f+.66f*sq(cosf(t*3.5f)));
             else if(k.mat==PILOT)col+=V{.04f,3,.95f};
@@ -263,36 +191,36 @@ inline void draw(Plate& p,bool below,float t){
                 float seam=ss(.46f,.497f,fabsf(fract((o.y+d.y*h.t)*.115f)-.5f));
                 static const V ink[]={{.19f,.23f,.32f},{.020f,.065f,.25f},{.40f,.25f,.035f},{.004f,.008f,.03f},{.10f,.20f,.38f},{.10f,.13f,.21f}};
                 V tint=ink[min(k.id/4,5u)]*(metal*(1-.42f*seam)*(.25f+.75f*ss(95,15,o.y+d.y*h.t)));
-                col=k.mat==DOOR?V{.004f,.006f,.009f}:tint*(.075f+.33f*storm->flash)+V{1.f,.30f,.055f}*((.05f*max(0.f,dot(n,{.62f,-.45f,.3f}))+.10f*rim)*(.8f+.4f*field.n(t*7,3))*ss(150,10,o.y+d.y*h.t));
-            }else col+=V{.52f,.18f,.061f}*(albedo*(.09f+lit+rim*.26f)*(below?1.f:.30f));
+                col=k.mat==DOOR?V{.004f,.006f,.009f}:tint*(.075f+.33f*storm.flash)+V{1.f,.30f,.055f}*((.05f*max(0.f,dot(n,{.62f,-.45f,.3f}))+.10f*rim)*(.8f+.4f*field.n(t*7,3))*ss(150,10,o.y+d.y*h.t));
+            }else col+=V{.52f,.18f,.061f}*(albedo*(.09f+lit+rim*.26f)*.30f);
         }
-        if(!below){
-            const float horizon_=(storm->height(-.43f*TAIL,-TAIL,60)-10)/TAIL;
+        {
+            const float horizon_=(storm.height(-.43f*TAIL,-TAIL,60)-10)/TAIL;
             float chop=field.f(x*1.5f+t*70,y*4-t*121);
             float spray=bell((u+.43f)/.125f)*bell((v-horizon_+.020f-.024f*chop)/.022f);
             col+=V{.51f,.58f,.77f}*(spray*ss(-.31f,.45f,chop+.2f));
             // The fuel burns before, round and behind what floats there.
-            const Plate& night=storm->night;const float level=night.deep[size_t(clamp((y+p.oy)*p.s,0,p.h-1))*p.w+size_t(clamp(x*p.s,0,p.w-1))]/-d.z;
+            const Plate& night=storm.night;const float level=night.deep[size_t(clamp((y+p.oy)*p.s,0,p.h-1))*p.w+size_t(clamp(x*p.s,0,p.w-1))]/-d.z;
             if(!night.blazes.empty())night.blazes[0].over(col,night.cam.eye,night.cam.right*d.x+V{0,d.y,0}-night.cam.fwd*d.z,solid?min(h.t,level):level,.32f,p.px/1120);
         }
         out=col;
     });
-    if(!below&&Opening::sign())title(p,*storm,front,bob,t);
-    if(!below){
+    if(Opening::sign())title(p,storm,front,bob,t);
+    {
         // Short-lived sparks rise with the hot cores and drift downwind.
         RNG r{412};
-        for(int i=0;i<440&&!storm->night.blazes.empty();i++){
-            const Blaze& b=storm->night.blazes[0];const float x=r(-28,28),z=r(12,42),life=r(.5f,1.9f),age=fract(t/life+r()),since=age*life,up=r(3.5f,8);
+        for(int i=0;i<440&&!storm.night.blazes.empty();i++){
+            const Blaze& b=storm.night.blazes[0];const float x=r(-28,28),z=r(12,42),life=r(.5f,1.9f),age=fract(t/life+r()),since=age*life,up=r(3.5f,8);
             const float energy=b.fuel.at(x,z,t-since).lit;if(energy<.1f)continue;
             V w=b.world({x-(2.2f+.35f*up)*since+.5f*sinf(7*age+i),b.wave(x,z)+up*since*(1.3f-.4f*age),z});
-            const float far=dot(w-storm->night.cam.eye,storm->night.cam.fwd);const P at=storm->night.cam.project(w);if(storm->night.drowned(far,at.x,at.y))continue;
+            const float far=dot(w-storm.night.cam.eye,storm.night.cam.fwd);const P at=storm.night.cam.project(w);if(storm.night.drowned(far,at.x,at.y))continue;
             const float light=energy*ss(0,.10f,age)*ss(1,.55f,age)*clamp(200/far);
             p.line(at,at+P{-1,2.5f},1.65f,V{4,1,.15f},light,true);
         }
     }
-    if(!below&&p.pov==Plate::JACK){                                                   // close to the eye and out of focus
+    if(p.pov==Plate::JACK){                                                   // close to the eye and out of focus
         Mesh mine;{Builder b(mine);hand(b,t);}mine.build();
-        const float flash=storm->flash;constexpr int N=28;
+        const float flash=storm.flash;constexpr int N=28;
         p.box(0,0,WIDTH,HEIGHT,[&](V& out,float x,float y){              // all of it: he lifts that hand as high as he likes
             V sum;float cover=0;const float turn=TAU*rnd(hash32(int(x*7)+int(y*7)*7919));
             const V far=V{(x-960)/1120,(LEVEL+bob-y)/1120,-1}*400;
@@ -315,34 +243,13 @@ inline void draw(Plate& p,bool below,float t){
         const float up=ss(.25f,1.25f,t);
         for(int i=0;i<70;i++){const float life=r(.35f,.8f),k=fract(t/life+r()),x=r(330,800)+k*r(-60,60),y=LEVEL+bob+r(-150,170)+230*k*k;const float w=r(1.2f,4.2f);p.disc({x,y},w,w*1.15f,r()>.6f?V{.55f,.30f,.18f}:V{.26f,.27f,.32f},.50f*up*ss(0,.15f,k)*ss(1,.6f,k),true);}
     }
-    if(!below){
+    {
         p.box(0,0,WIDTH,HEIGHT,[&](V& c,float,float){
             float cold=(1-ss(.02f,.42f,luma(c)))*(1-ss(.01f,.12f,c.x-c.z));
             c=c*mix(V{1,1,1},V{.58f,1.16f,1.21f},cold);
         });
-        p.driven(t,storm->flash,storm->night.c.lamp,HEIGHT);
+        p.driven(t,storm.flash,storm.night.c.lamp,HEIGHT);
         words(p,bob,t);
-    }
-    if(below){
-        // The light of the streets hangs in the water round them. What stands before it stays black, and the picture
-        // falls off into the dark on every side.
-        Pyramid scatter;
-        scatter.build(p.img,p.w,p.h,p.s,6);
-        p.box(0,0,WIDTH,HEIGHT,[&](V& col,float x,float y){
-            float reveal=.05f+ss(.12f,3.15f,t);
-            float edge=mix(1.f,.10f,ss(.10f,1.05f,sq((x-1010)/960)+sq((y-440)/470)));
-            V c=col*.74f+scatter.at(x,y+p.oy,9)*.15f+scatter.at(x,y+p.oy,37)*.11f;
-            c=c*powf(luma(c)/(luma(c)+.16f),.75f)*1.85f;
-            col=V{.002f,.005f,.006f}+c*V{.82f,1,1.02f}*(reveal*edge);
-        });
-        p.snow(1450,1);
-        RNG air{116};
-        for(int i=0;i<210;i++){
-            float z=air(.45f,2),wide=air(.02f,.10f),r=50*wide/z;                 // two to ten millimetres, a hundred pixels to the unit at a metre
-            P at={960+air(-860,860)/z+18*sinf(i+t),fract(air()-t*.1f*Bubble::speed(wide)/z)*1000-90};
-            p.disc(at,r,r,{.02f,.08f,.07f},.43f);
-            p.disc(at+P{-.28f*r,.52f*r},r*.48f,r*.21f,{.31f,.64f,.55f},.36f,true);
-        }
     }
 }
 }

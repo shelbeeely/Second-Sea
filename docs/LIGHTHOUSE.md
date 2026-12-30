@@ -111,7 +111,7 @@ The December 28 edit uses the supplied 3840 × 2160 underwater clip for the appe
 
 | Frames at 24 fps | Action | Check |
 |---|---|---|
-| 0–143 | City below | Extended shows the lighthouse, waterline and Rapture together as Jack rises. Follow stays behind him underwater. Jack sees his own arms. |
+| 0–143 | City below | Extended shows the lighthouse, waterline and Rapture together, the cabin of DF-0301 going down and Jack coming out of it. Follow stays behind him, first in the cabin. Jack sees his own legs and arms. |
 | 144–251 | Burning wreck and lighthouse at water level | Check Jack from behind in wide and his reaching hand in first person. |
 | 252–359 | The call | Cut straight to the storm at 10.5 seconds. Keep the entire tower in view until the third bolt. Check lightning at 270, 288 and 324. Jack is on his way to the steps. |
 | 360–503 | At the steps | He climbs out, goes up the western flight past the lamps and stands at the door on the east landing. |
@@ -127,9 +127,9 @@ The exterior camera uses the split in `src/descent.h` for frames 0–143.
 The camera holds at story clock 39.65 s. The wave and weather simulation
 samples seconds 60–66 so the lens stays clear of the later stair approach.
 This is an independent storm phase. It is not a continuous water simulation
-across the cuts. The swimmer uses local clip seconds 0–6. The start and end
-of his lens-space path in `src/split_swimmer.h` are staged by eye. His head
-reaches the moving wave before the cut to the existing swim. He is absent
+across the cuts. The swimmer uses local clip seconds 0–6. His
+path in `src/plunge.h` is the one all three films use. His head is just
+under the surface at the cut to the existing swim. He is absent
 from the later split because he has entered the tower by then.
 
 For a matched pair, use the same production environment and cache.

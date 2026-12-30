@@ -99,8 +99,8 @@ KNOCK = 38.8                        # ice against the lighthouse
 # What falls from the bay the tail breaks and strikes something hard: seconds after the strike, of what it is, how hard, and
 # how far to the side. The pieces themselves say so (src/breach.h), and tests/breach.cpp compares.
 # In the same way what knocks as it goes down round Jack: src/debris.h, tests/debris.cpp.
-KNOCKS = [(0.18, "box", 1.00, -48), (0.45, "box", 1.03, -58), (0.68, "iron", 1.40, -52), (1.11, "iron", 0.57, 14), (1.45, "box", 0.31, -72), (1.70, "box", 0.31, -79), (1.98, "iron", 0.75, 30),
-          (2.55, "box", 0.35, 2), (2.95, "box", 0.31, -114), (3.20, "box", 0.31, -121), (3.42, "iron", 0.54, 11), (3.80, "iron", 0.61, 3), (4.28, "box", 0.49, 18), (4.53, "iron", 0.97, 19)]
+KNOCKS = [(0.70, "box", 0.92, 6), (1.22, "box", 0.99, 3), (1.85, "box", 1.28, 5), (2.45, "box", 0.60, -5), (3.25, "box", 0.36, -11), (3.79, "box", 0.49, 2),
+          (4.49, "box", 0.38, -41), (4.99, "box", 0.40, -47), (5.49, "box", 0.40, -53)]
 CLANKS = [(0.37, "iron", 2.7, -6), (0.66, "iron", 2.3, 40), (1.13, "iron", 2.5, 22), (1.48, "iron", 3.3, -32), (1.60, "stone", 1.7, 21),
           (1.78, "iron", 2.7, 23), (2.88, "iron", 3.0, 50)]
 STRIKES = [(33.65, .62, 34.62), (6.75, .45, 7.35), (7.5, .70, 7.80), (9, 1.15, 9.04), (37.5, .30, 38.40),
@@ -753,7 +753,19 @@ def render(cache, output, welcome=WELCOME):
     place("Tail at rest", aboard(lands - 2.4), moan * smooth(t / .9) * smooth((2.7 - t) / .3), .016, .20, .5, None, .6)
     thump("Tail at rest", aboard(lands), 60, 25, .10, 1.6, 1.8, .22, .5, dice=crash)
     thump("Tail at rest", aboard(lands + 1.0), 52, 22, .12, 1.0, 1.4, .18, .5, dice=crash)
-    # And what goes down round him at the beginning, in the same water: iron rings, a case or a seat only thuds.
+    # He is in the flooded cabin at the beginning. The hull groans as it slides away from under him, the air in it goes
+    # up past him, and the fuel burns on the water overhead. It gets duller as he goes down.
+    dive = np.random.default_rng(301960)
+    t = clock(4.2)
+    moan = np.sin(TAU * np.cumsum(92 - 34 * smooth(t / 3.4) + 6 * np.sin(TAU * 2.7 * t)) / SR) * (.55 + .45 * np.sin(TAU * 13 * t) ** 2)
+    place("Cabin", 22.5, moan * smooth(t / .5) * np.exp(-.5 * t) * smooth((4.2 - t) / .8), .034, .10, .3, None, .6)
+    place("Cabin", 22.5, noise(len(t), 38, 240, dive) * (.8 + .2 * np.sin(7.3 * t) * np.sin(2.9 * t)) * smooth(t / .3) * smooth((4.0 - t) / 2.6), .060, .15, .15, None, .5)
+    for at in np.sort(dive.uniform(.1, 3.6, 46)):
+        r = clock(.16)
+        tone = dive.uniform(260, 900)
+        place("Cabin", 22.5 + at, np.sin(TAU * tone * (r + 1.6 * r * r)) * np.exp(-r * 30) * smooth(r / .004) * smooth((.16 - r) / .04),
+              .012 * dive.uniform(.3, 1), dive.uniform(-.6, .6), .15, None, .3, near=.5)
+    # And what drifts and goes down round him: iron rings, a case or a seat only thuds.
     sinks = np.random.default_rng(385)
     for at, what, force, side in KNOCKS:
         pan, level = float(np.clip(side / 60, -.7, .7)), min(1., force / 1.6) ** .7

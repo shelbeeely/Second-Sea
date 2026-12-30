@@ -24,7 +24,7 @@ There is **one film with one length: 4,279 frames, 178.29 s, 24 fps.** Three cam
 
 | Frames | Time | What |
 |---|---|---|
-| 0–143 | 0:00 | Out of the dark: Jack under water above the city. He rises |
+| 0–143 | 0:00 | Out of the dark: Jack in the flooded, torn cabin of DF-0301 before the burning water, after the trailer of the rebuilt BioShock (owner, 2026-12-30). It slides away from round him, he turns over, and by 0:04 the city is under him. He rises |
 | 144–251 | 0:06 | He is up, his hand out of the water: the burning wreck in the storm, the lighthouse behind it. "Would you kindly" is written over it at once, the same in all three films. With `SECOND_SEA_TITLE=sign` SECOND SEA rises out of the swell first |
 | 252–503 | 0:10.5 | Three lightning strikes over the lighthouse. Jack swims to it, climbs the steps and stands at the door |
 | 504–2207 | 0:21 | 71 seconds: the wait at the lighthouse, or the cabin and the shaft with those who go along |
@@ -56,6 +56,7 @@ A movie of 63 or 143 seconds, or one that opens on the lighthouse, is an old ren
 - The squid is a whole giant squid that swirls away. It does not pop in or out.
 - The bathysphere and its light point where it is going. Whatever swims, swims in real time.
 - The slides of the projector are the owner's: the private stills where they are at hand, the skyline graphics where not. Do not draw others.
+- The film begins in the cabin of the plane, as that trailer does ("Jack is also in the cabin of the plane. Match the trailer", 2026-12-30): seats, what the passengers had with them, the burning surface past the torn end, Jack dark before it, then the city. He, the cabin and the pieces are in one place for all three films.
 - Jack is under water first and then comes up, never the other way round (2026-12-29: "His hand is above the water after he's under it. It's when he has surfaced").
 - The title comes as soon as he is up, at 0:06.8, in all three films, and nowhere else. By default it is "Would you kindly" alone. SECOND SEA over it is a choice, `SECOND_SEA_TITLE=sign` or `title` in the render workflow (2026-12-29).
 - The words are the owner's own animation, `shots/stacked.gif`: “Would” over “you”, then “kindly”, and the lighthouse stands in the gap (2026-12-29). Under the sign it is `shots/tagline.gif`, side by side. That starts when the sign is out of the water and still, and is itself clear of the waves.
@@ -80,6 +81,7 @@ A movie of 63 or 143 seconds, or one that opens on the lighthouse, is an old ren
 | Jack's swim and the steps, one path for three cameras, and what he sees of it himself (`Swim::Own`); the wide lens for it is in `src/cut.h` | `src/swim.h` |
 | The fuel on the water as a liquid, and its flames and smoke in three dimensions, worked out once into `build/cache/fuel.bin` | `src/fuel.h`; `tests/fuel.cpp` |
 | Where the slick and the tail lie and how they drift (`Slick::PLACES`, `drift`), and how they are drawn for every camera (`Plate::burn`, `Plate::wreck`) | `src/slick.h`, `src/wreck.h` |
+| The beginning: where he, the cabin and the lenses are, and his one pose (`src/plunge.h`); the cabin with its seats, and the passengers' things; how it all looks under the burning water, from inside and from the water line | `src/plunge.h`, `src/fuselage.h`, `src/luggage.h`, `src/under.h` |
 | What goes down round Jack at the beginning and what floats round him after, as bodies that strike him, the cabin section and one another | `src/debris.h`, on the solver that the tunnel uses too, `src/bodies.h`; `tests/debris.cpp` |
 | Bubbles: how fast air rises, everywhere in the film | `src/bubble.h` |
 | What his body does there, in the cabin (`board`) and in the tunnel, hands and boots on the stone, and his clothes as cloth on that body; packed with `python3 -m director.dress_jack` (three minutes) | `director/act_jack.py`, `director/dress_jack.py`; sampled by `src/jack.h` |

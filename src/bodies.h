@@ -195,7 +195,7 @@ struct Bodies {
                 for(const Knock& c:hits){                               // what is heard of it
                     const float hard=c.speed*(bodies[c.a].kind==GLASS?.35f:1.f);if(hard<loud)continue;
                     if(t-lately[c.a]<.25f)continue;
-                    lately[c.a]=t;clanks.push_back({t,bodies[c.a].kind,hard/20,bodies[c.a].at,max(bodies[c.a].size,c.b<0?0:bodies[c.b].size)});
+                    lately[c.a]=t;clanks.push_back({t,bodies[c.a].kind,hard/20,bodies[c.a].at,max(bodies[c.a].size,c.b<0||bodies[c.b].led?0:bodies[c.b].size)});
                 }
                 // The hull moves on: what lies asleep in its way wakes.
                 if(s==0)for(Body& b:bodies)if(b.rest>.6f)for(V p:b.points){const Touch c=around(b.out(p),b.r);if(c.what==4&&dot(c.move,c.move)>1){b.rest=0;break;}}
