@@ -13,6 +13,7 @@ own place in the room, and the sea is all around.
 """
 from pathlib import Path
 import acoustics
+from director.delivery import Cut
 import argparse
 import os
 import subprocess
@@ -97,6 +98,9 @@ RETURN = [(37.5, 69), (38.25, 74), (39.75, 76)]
 KNOCK = 38.8                        # ice against the lighthouse
 # What falls from the bay the tail breaks and strikes something hard: seconds after the strike, of what it is, how hard, and
 # how far to the side. The pieces themselves say so (src/breach.h), and tests/breach.cpp compares.
+# In the same way what knocks as it goes down round Jack: src/debris.h, tests/debris.cpp.
+KNOCKS = [(0.18, "box", 1.00, -48), (0.45, "box", 1.03, -58), (0.68, "iron", 1.40, -52), (1.11, "iron", 0.57, 14), (1.45, "box", 0.31, -72), (1.70, "box", 0.31, -79), (1.98, "iron", 0.75, 30),
+          (2.55, "box", 0.35, 2), (2.95, "box", 0.31, -114), (3.20, "box", 0.31, -121), (3.42, "iron", 0.54, 11), (3.80, "iron", 0.61, 3), (4.28, "box", 0.49, 18), (4.53, "iron", 0.97, 19)]
 CLANKS = [(0.37, "iron", 2.7, -6), (0.66, "iron", 2.3, 40), (1.13, "iron", 2.5, 22), (1.48, "iron", 3.3, -32), (1.60, "stone", 1.7, 21),
           (1.78, "iron", 2.7, 23), (2.88, "iron", 3.0, 50)]
 STRIKES = [(33.65, .62, 34.62), (6.75, .45, 7.35), (7.5, .70, 7.80), (9, 1.15, 9.04), (37.5, .30, 38.40),
@@ -202,6 +206,42 @@ SOAR = [
 # line divides the frame it rests at .72, more below than above. The lift is seen from
 # under water. As Jack comes up, water becomes air. By `story`.
 UNDER = [(0, 0), (22.49, 0), (22.5, 1), (27.6, 1), (28.5, 0), (36.9, 0), (39.4, .72), (43.49 + RIDE, .72), (43.5 + RIDE, .9), (90, .9)]
+
+# How much tower, cabin or tunnel shut out where the lens of a film is, by the seconds of the film: 0 in the open, 1 in the
+# craft. The tower lets the storm in through its door. The lens that follows goes down the shaft in the open water. By then
+# it is in the water with the craft; the wide one keeps to `UNDER`.
+SHUT = {"extended": [(0, 0)],
+        "jack": [(20.8, 0), (21.2, .6), (22.5, .7), (24, 1), (168.3, 1), (168.5, .9)],
+        "follow": [(20.8, 0), (21.2, .6), (26, .6), (27.7, .35), (40, .35), (46, 0), (168.3, 0), (168.5, .9)]}
+SINKS = [(21, 0), (26, 0), (27.7, 1)]
+
+
+class Ear:
+    """Where a film is heard from: how much of its lens is in the water, how much is shut out there, and how deep it is."""
+    def __init__(self, cut):
+        self.cut = cut
+        self.times = np.arange(BOARDS - 71, DURATION - .1, .5)
+        self.deep = acoustics.depths(self.times, BOARDS)
+
+    def __call__(self, film):
+        film = np.asarray(film, float)
+        wet = curve(UNDER, story(film))
+        if self.cut == "extended":                             # at the water line from the start, and by it again at the end
+            wet = np.where(film < 6, .72, wet)
+        else:
+            wet = np.where(film < SINKS[0][0], wet, curve(SINKS, film))
+        return wet, curve(SHUT[self.cut], film), np.interp(film, self.times, self.deep, left=3)
+
+    def storm(self, film):
+        """The storm is over the sea from the first frame to the last. This much of it gets here as it is, and this much
+        of its deepest part alone, through walls or down through the water."""
+        wet, shut, deep = self(film)
+        return (1 - wet) * (1 - shut) ** 2, (1 - .5 * shut) * ((1 - wet) * shut + .6 * wet * np.exp(-deep / 18))
+
+    def outside(self, sound, film):
+        clear, dull = self.storm(film)
+        return sound * clear + low(sound, 260) * dull
+
 
 def hz(midi):
     return 440 * 2 ** ((midi - 69) / 12)
@@ -351,9 +391,7 @@ def thunder(storm, at, length, far):
             sound[k:] += share * low(once, dark)[:-k]
         sound += low(sound, 90) * 2 / (1 + 2 * far)               # close by, the ground takes the blow as well
         sound *= smooth(t / (.002 + .08 * far)) * smooth((length - t) / (.5 * length))
-        # Water lets nothing but the deepest of it through.
-        wet = curve(UNDER, story(film_time(at) + t))
-        both.append(sound * (1 - wet) + .6 * low(sound, 260) * wet)
+        both.append(sound)
     return 4 * np.tanh(np.array(both) / np.std(both) / 4)
 
 
@@ -382,6 +420,10 @@ def render(cache, output, welcome=WELCOME):
     beneath = lambda at: float(curve(UNDER, story(film_time(at) + .1)))
     events = []
     stems = []
+    cut = Cut().name
+    ear = Ear(cut)
+    water_, shut, deep_ = ear(film)
+    clear, dull = ear.storm(film)
     route = json.loads(Path("shots/arrival.json").read_text())["production"]["ride"]
 
     def place(name, start, signal, gain, pan=0, room=.23, pitch=None, sea=0, near=0.):
@@ -396,9 +438,19 @@ def render(cache, output, welcome=WELCOME):
             return
         clip = signal[begin:end] * gain
         dest = slice(k + begin, k + end)
+        if name == "Heartbeat" and cut != "jack":
+            return                                     # nobody else hears his heart
+        if name == "He comes up" and cut != "jack":
+            clip = clip * .6                           # some metres off
+        if name == "Thunder":
+            clip = ear.outside(clip, film[dest])
         anchor = acoustics.SOURCES.get(name)
-        if name == "Bubbles" and start >= BOARDS:
+        if name == "Bubbles" and start >= BOARDS - 71:
             anchor = "motor"
+        if name == "Mother" and start >= BOARDS - 71:
+            anchor = "mother"
+        if name == "Burning fuel" and start > 10:
+            anchor = "wreck"
         if anchor or name in ("Arches", "Neon"):
             if name == "Arches":
                 sound = dict(anchor="arch", index=arch_index)
@@ -406,7 +458,9 @@ def render(cache, output, welcome=WELCOME):
                 sound = dict(anchor="point", position=route["signs"][sign_index])
             else:
                 sound = dict(anchor=anchor)
-            stems.append((dest.start, clip, sound))
+            stems.append((dest.start, clip, sound, FLOOR.get(name, 0)))
+            for ch, side in enumerate((-1, 1)):        # the open water goes on ringing for everyone who is in it
+                deep[ch, dest] += clip * np.sqrt(.5 + side * pan * .5) * sea * (water_ * (1 - .5 * shut))[dest]
             events.append(dict(source=name, start=start, end=(k+end)/SR, midi=pitch, sound=sound))
             return
         behind, middle = ROOM.get(name, (.08, .35))
@@ -680,6 +734,11 @@ def render(cache, output, welcome=WELCOME):
     glass_ = noise(len(t), 2100, 7600, crash) * (np.exp(-16 * t) + .5 * np.exp(-9 * np.maximum(0, t - .16)) * (t > .16) + .3 * np.exp(-7 * np.maximum(0, t - .42)) * (t > .42))
     place("Tail on the tunnel", aboard(strikes + .02), glass_ * smooth(t / .002), .040, .15, .45, None, .5)
     place("Tail on the tunnel", aboard(strikes + .05), noise(len(t), 60, 760, crash) * smooth(t / .3) * np.exp(-.7 * t) * smooth((3.7 - t) / 1.2), .055, .10, .3, None, .7)
+    def iron(tone, dice):
+        t = clock(1.9)
+        bar = sum(a * np.sin(TAU * tone * k * t + dice.uniform(0, TAU)) * np.exp(-t * d) for k, a, d in ((1, 1, 3.2), (2.76, .6, 4.6), (5.40, .30, 7), (8.93, .12, 11)))
+        return (bar + .7 * noise(len(t), 160, 1500, dice) * np.exp(-t * 34)) * smooth(t / .003) * smooth((1.9 - t) / .3)
+
     # Ribs, rails and pieces of the deck strike the hull, one another and the rocks. Iron rings, but not for long under water.
     bay = np.random.default_rng(301)
     for after, what, force, side in CLANKS:
@@ -687,16 +746,21 @@ def render(cache, output, welcome=WELCOME):
         if what == "stone":
             thump("Tail on the tunnel", aboard(strikes + after), 88, 34, .085 * level, 1.4, 3.4, pan, .5, near=.4, dice=bay)
             continue
-        t, tone = clock(1.9), bay.uniform(150, 260) / level ** .4
-        iron = sum(a * np.sin(TAU * tone * k * t + bay.uniform(0, TAU)) * np.exp(-t * d) for k, a, d in ((1, 1, 3.2), (2.76, .6, 4.6), (5.40, .30, 7), (8.93, .12, 11)))
-        place("Tail on the tunnel", aboard(strikes + after), (iron + .7 * noise(len(t), 160, 1500, bay) * np.exp(-t * 34)) * smooth(t / .003) * smooth((1.9 - t) / .3),
-              .030 * level, pan, .5, None, .4, near=.35)
+        place("Tail on the tunnel", aboard(strikes + after), iron(bay.uniform(150, 260) / level ** .4, bay), .030 * level, pan, .5, None, .4, near=.35)
     # Then it slides off and comes to rest: the torn end in the rocks, a second later all the rest of it. Muffled, through the glass.
     t = clock(2.7)
     moan = np.sin(TAU * np.cumsum(84 - 22 * smooth(t / 2.6) + 5 * np.sin(TAU * 3.3 * t)) / SR) * (.6 + .4 * np.sin(TAU * 17 * t) ** 2)
     place("Tail at rest", aboard(lands - 2.4), moan * smooth(t / .9) * smooth((2.7 - t) / .3), .016, .20, .5, None, .6)
     thump("Tail at rest", aboard(lands), 60, 25, .10, 1.6, 1.8, .22, .5, dice=crash)
     thump("Tail at rest", aboard(lands + 1.0), 52, 22, .12, 1.0, 1.4, .18, .5, dice=crash)
+    # And what goes down round him at the beginning, in the same water: iron rings, a case or a seat only thuds.
+    sinks = np.random.default_rng(385)
+    for at, what, force, side in KNOCKS:
+        pan, level = float(np.clip(side / 60, -.7, .7)), min(1., force / 1.6) ** .7
+        if what == "iron":
+            place("Debris", 22.5 + at, iron(sinks.uniform(120, 230) / level ** .3, sinks), .026 * level, pan, .4, None, .45, near=.4)
+        else:
+            thump("Debris", 22.5 + at, sinks.uniform(90, 130), 48, .050 * level, .5, 5, pan, .4, near=.4, dice=sinks)
     thump("Fuselage", 10.98, 148, 31, .14, pan=.32, dice=crash)
     thump("Submersion", 22.5, 82, 28, .16, decay=1.45, dice=crash)
     t = clock(3.2)
@@ -717,37 +781,31 @@ def render(cache, output, welcome=WELCOME):
     whale("Mother outside", 51.6 + RIDE, [(0, 98), (.55, 146), (1.1, 147), (1.35, 164), (1.9, 165), (2.5, 112)], .034, .30, 190, .02, .95)
 
     # ---- The sea, from both sides ----------------------------------------
-    calm = 1 - .80 * smooth((T - 31.5) / 5.5)                         # the storm goes off as the lens drifts
-    rain = (1 - .97 * smooth((T - 32.2) / 4.8)) ** 2 * (1 - wet)
-    glassy = smooth((T - 6) / .3) * smooth((10.5 - T) / .04)       # inside the lantern
     def water(out, ch, dice):
         """Both sides of the sea, and the city's own voice, into one speaker."""
         swell = .62 + .26 * np.sin(1.11 * run + ch * .7) + .16 * np.sin(.59 * run + ch)
-        out += noise(N, 1500, 7600, dice) * rain * .0135
-        out += noise(N, 260, 1700, dice) * rain * (.012 - .007 * glassy)
-        out += noise(N, 70, 520, dice) * swell * (1 - wet) * calm * (.034 - .020 * glassy)
-        out += noise(N, 28, 90, dice) * (1 - wet) * calm * .012
         gust = np.clip(.5 + drift(N, .7, .34, dice), 0, 1.4)
-        out += noise(N, 340, 880, dice) * gust * (1 - wet) * calm * .012       # wind
-        # The farewell is calm but wide awake: surf at the tower, air over it.
-        last = smooth((T - 31.5) / 5.5) * (1 - wet) ** 1.4
-        out += noise(N, 900, 9500, dice) * last * (.0068 + .0042 * np.sin(.92 * run + 1.1 * ch))
-        out += noise(N, 240, 1300, dice) * last * (.55 + .45 * np.sin(.92 * run - .5 + ch)) * .0085
-        # Drops: on water, and close and bright on the panes.
-        for gate, count, f0, sweep, decay, gain in ((rain * (1 - glassy), int(108 * DURATION), 2630, 89000, 255, .060),
-                                                    (rain * glassy, int(146 * DURATION), 4100, -52000, 420, .085)):
-            hits = np.zeros(N)
-            hits[dice.integers(0, N, count)] = dice.uniform(.06, .8, count) ** 2
-            t = clock(.035)
-            drop = (np.sin(TAU * (f0 * t + sweep * t * t)) + .71 * noise(len(t), 1000, 5430, dice)) * np.exp(-decay * t)
-            out += fftconvolve(hits, drop)[:N] * gate * gain
-        # Below: pressure, a filtered memory of the surface, and slow creaks.
+        # The storm blows as hard at the end as at the beginning. Where the lens is decides what is heard of it.
+        storm = noise(N, 1500, 7600, dice) * .0135 + noise(N, 260, 1700, dice) * .012                # rain
+        storm += noise(N, 70, 520, dice) * swell * .034 + noise(N, 28, 90, dice) * .012              # the sea
+        storm += noise(N, 340, 880, dice) * gust * .012                                              # wind
+        hits = np.zeros(N)
+        count = int(108 * DURATION)
+        hits[dice.integers(0, N, count)] = dice.uniform(.06, .8, count) ** 2
+        t = clock(.035)
+        drop = (np.sin(TAU * (2630 * t + 89000 * t * t)) + .71 * noise(len(t), 1000, 5430, dice)) * np.exp(-255 * t)
+        storm += fftconvolve(hits, drop)[:N] * .060
+        out += storm * clear + low(storm, 260) * dull
+        # Below: pressure, a filtered memory of the surface, and slow creaks. Steel and glass keep half of it out.
         near = 1 - .5 * smooth((T - 22.5) / 1) * smooth((29 - T) / 1.5)
-        out += noise(N, 30, 105, dice) * wet * .030
-        out += noise(N, 110, 420, dice) * wet * near * (.75 + .25 * np.sin(.83 * run + ch)) * .013
-        out += noise(N, 700, 1500, dice) * wet * near * .0016
+        sea = water_ * (1 - .5 * shut)
+        out += noise(N, 30, 105, dice) * sea * .030
+        out += noise(N, 110, 420, dice) * sea * near * (.75 + .25 * np.sin(.83 * run + ch)) * .013
+        out += noise(N, 700, 1500, dice) * sea * near * .0016 * (1 - shut)
+        # Within walls there is air, and it is never quite still.
+        out += (noise(N, 90, 380, dice) * .0045 + noise(N, 900, 2600, dice) * .0011) * shut * (.85 + .15 * np.sin(.37 * run + ch))
         # The city has a voice: transformers, pumps, ventilation.
-        power = .8 * smooth((T - 52.4) / 5.6)
+        power = .8 * smooth((T - 52.4) / 5.6) * (.3 + .7 * np.clip(deep_ / 40, 0, 1))          # louder down among the houses
         hum = sum(a * np.sin(TAU * f * run * (1 + .0006 * ch) + ch) for f, a in
                   ((36.7, .6), (73.4, 1), (110.1, .5), (146.9, .32), (220.2, .13)))
         out += power * hum * .0072 * (.86 + .14 * np.sin(TAU * .31 * run + ch))
@@ -969,9 +1027,7 @@ def render(cache, output, welcome=WELCOME):
             last = idx
 
     # These paths already include filtering, reflections and propagation delay.
-    acoustics.mix_world(stems, over, beside, sub,
-                        {anchor: FLOOR[name] for name, anchor in acoustics.SOURCES.items() if name in FLOOR},
-                        BOARDS)
+    acoustics.mix_world(stems, over, beside, sub, ear, BOARDS)
     stems.clear()
 
     # ---- Space ----------------------------------------------------------------

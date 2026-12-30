@@ -95,10 +95,22 @@ inline J acoustics(const Production &prod, const J &req,const J &pose,float t) {
         int i=sound.at("index");
         require(i>=0 && i<Entrance::ARCHES,"invalid arch");
         source=Entrance::place(0,Entrance::ROUND[i]-4,Entrance::AHEAD[i])+Dive::CITY;
+    }
+    else if(name=="crabs") source=Dive::CRABS+Dive::CITY;
+    else if(name=="bell") source=::World::MOORED+Dive::CITY+V{0,30,0};
+    else if(name=="ice") source=V{-::World::TERRACE,SEA,34}+Dive::CITY;                  // where the berg knocks against the tower
+    else if(name=="wreck") source=Wreck::at(Wreck::FIELDS[1].right,Wreck::FIELDS[1].behind)+Dive::CITY+V{0,60,0};      // the flames, not the water
+    else if(name=="mother"||name=="calf"){
+        const Cut cut(onClock(int(std::round(pose.at("sourceFrame").get<double>()))),-1,t+107);
+        const size_t i=name=="calf";
+        require(i<cut.whales.size(),"she is not here yet");
+        source=Swimmer::anchor(cut.whales[i]);
     } else {
         require(name=="point","unknown sound anchor");
         source=vec(sound.at("position"));
     }
-    return paths(scene,vec(pose.at("position")),source);
+    J heard=paths(scene,vec(pose.at("position")),source);
+    heard["dry"]=source.y>SEA+Dive::CITY.y-1;                                              // it sounds in the air, not in the water
+    return heard;
 }
 }

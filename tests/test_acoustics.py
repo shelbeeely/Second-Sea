@@ -1,5 +1,7 @@
 import unittest
+from unittest.mock import patch
 import numpy as np
+import score
 from acoustics import response, spatialize, RATE, HZ
 
 
@@ -39,6 +41,39 @@ class Acoustics(unittest.TestCase):
         wet = spatialize(impulse, [sample]*2)
         self.assertTrue(np.any(wet[:,2000:]))
         self.assertTrue(np.array_equal(wet, spatialize(impulse, [sample]*2)))
+
+    def test_surface_and_walls(self):
+        def heard(ear, dry=True, **sound):
+            p = pose()
+            p["sound"].update(dry=dry, **sound)
+            return response(dict(p, ear=ear))[0][0]
+        deck, tower, under, deep = (heard(e) for e in ((0,0,0), (0,1,0), (1,0,2), (1,0,60)))
+        self.assertAlmostEqual(deck[0], 10/343)                      # through the air, so it is late
+        self.assertAlmostEqual(under[0], 10/1480)
+        self.assertLess(tower[2]/tower[1], .3*deck[2]/deck[1])       # dull through stone
+        self.assertLess(under[2], .05*deck[2])                       # and hardly at all through the surface
+        self.assertLess(deep[1], .1*under[1])
+        self.assertLess(heard((0,0,0), dry=False)[2], .1*heard((1,0,2), dry=False)[2])
+        self.assertGreater(heard((1,0,9), dry=False, walls=["stone"]*6, bends=True)[1],
+                           10*heard((1,0,9), dry=False, walls=["stone"]*6)[1])
+
+    def test_one_storm_three_places(self):
+        # The storm does not end. What is heard of it depends on where the lens of the film is.
+        ears = {}
+        for cut, floor in (("extended", 0), ("jack", 45), ("follow", 45)):
+            with patch("acoustics.depths", lambda times, origin: np.interp(times, [26, 60, 160], [0, 15, floor])):
+                ears[cut] = score.Ear(cut)
+        storm = lambda cut, at: [float(x) for x in ears[cut].storm(at)]
+        for cut in ears:
+            self.assertEqual(storm(cut, 3)[0] > .2, cut == "extended")  # under water with him at first, or at the water line
+            self.assertEqual(storm(cut, 8), storm("extended", 8), cut)
+            self.assertAlmostEqual(storm(cut, 15)[0], 1, msg=cut)    # and out in it on the swim
+        for at in (24.5, 40, 80, 120, 160):
+            self.assertLess(storm("jack", at)[0], .001, at)          # no rain in the cabin
+            self.assertGreater(storm("extended", at)[0], .09, at)    # and always some on the open sea
+            self.assertGreater(sum(storm("extended", at)), 1.4*sum(storm("jack", at)), at)
+        self.assertGreater(storm("jack", 24.5)[1], 3*storm("jack", 80)[1])
+        self.assertLess(sum(storm("jack", 160)), .06)
 
     def test_moving_source(self):
         tone = np.sin(np.arange(RATE)*2*np.pi*1000/RATE)

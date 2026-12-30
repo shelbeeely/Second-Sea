@@ -412,8 +412,25 @@ struct Shot {
         }
         return false;
     }
+    // Before the bathysphere the lens is that of the opening. By the wreck all three float with Jack.
+    J opening(const J &req) {
+        const double t=req.value("time",0.);
+        const int first=cabin.cues.at("wideStart"), frame=first+int(std::round((t+lead)*FPS));
+        require(frame>=0,"before the film");
+        Plate p(onClock(std::max(frame,EDIT[0].count+EDIT[1].count)),160,"build/cache");
+        p.pov=production.chase() ? Plate::FOLLOW : production.filmRide() && frame>=EDIT[0].count+EDIT[1].count ? Plate::WIDE : Plate::JACK;
+        const float s=p.c.t-Swim::FROM;
+        auto lens=p.cam;
+        if(p.pov!=Plate::WIDE){const auto e=Swim::eyes(p,s);lens.eye=e.eye-e.fwd*(p.pov==Plate::FOLLOW ? 60.f : 0.f);lens.fwd=e.fwd;}      // some six metres behind him
+        Camera cam=craft(-lead);
+        J info={{"position",xyz(lens.eye+Dive::CITY)},{"target",xyz(lens.eye+Dive::CITY+lens.fwd*100)},{"roll",0},{"view","opening"},
+                {"exterior",true},{"vehicle",cam.json()}};
+        if(req.contains("sound")) info["sound"]=acoustics(production,req,info,t);
+        return info;
+    }
     J execute(const J &req, bool live = false) {
         string op = req.at("op");
+        if(op=="sample" && production.riding() && lead && !req.contains("camera") && req.value("time",0.)<-lead) return opening(req);
         Camera cam = req.contains("camera") ? Camera(req.at("camera")) : sample(req.value("time", 0.));
         // One craft for every camera. The passenger is in the one that the others see, and looks out over its bow.
         const Camera vehicle = !production.riding() ? cam : production.ride.contains("film") ? craft(req.value("time", 0.)) : sample(req.value("time", 0.));
@@ -482,8 +499,8 @@ struct Shot {
             info["exterior"] = outside;
             info["vehicle"] = vehicle.json();
             info["world"] = production.state(t);
-            if(req.contains("sound")) info["sound"]=acoustics(production,req,info,t);
             info["sourceFrame"] = curve(t, "sourceFrame", 0);
+            if(req.contains("sound")) info["sound"]=acoustics(production,req,info,t);
             info["exposure"] = curve(t, "exposure", 1);
             info["shutter"] = curve(t, "shutter", 1);
             return info;

@@ -47,6 +47,8 @@ A movie of 63 or 143 seconds, or one that opens on the lighthouse, is an old ren
 - The surface looks like the owner's painting 37192 in every shot of it: dark teal storm clouds, pale vapour behind a black tower,
   violet bolts, rain. The storm stays over the wide shot. The moon only comes through the cloud.
 - The lamp throws two broad fans, by night too, and its entrance is the one of the owner’s pictures.
+- What is heard is heard from where the POV is (2026-12-30). The storm goes on in the world from the first frame to the last; how much of it is heard depends on the place: all of it in the open, little in the tower, next to nothing in the cabin.
+- Debris is made of bodies. It strikes Jack, the wreck and other debris and goes through nothing, and it is under water too, as in the owner's clip 5feaa0e6 (2026-12-30): torn sheets of the hull, a panel, ribs, an engine, seats, cases. All three films show the same pieces.
 - One night and one world: each cut is another point of view in it. The wreck of DF-0301 burns by the lighthouse, and its tail goes from the surface past the city to the tunnel and to the rocks. Every camera shows it.
 - DF-0301 is a Boeing 707 to scale, in the blue and yellow of Apollo Airways.
 - Hold Rapture through frame 143, the wreck through 251. Cut to the wide storm at 252. No whale or beacon close-up in the opening. Keep the mother and calf in the city.
@@ -75,12 +77,13 @@ A movie of 63 or 143 seconds, or one that opens on the lighthouse, is an old ren
 | Whales, city, lighthouse with its islet (`World::isle`), title, tagline | `src/cetacean.h`, `src/rapture.h` and `src/sights.h`, `src/model.h`, `src/title.h`, `src/tagline.h` |
 | Flight DF-0301: tail, fall, tunnel, resting place; the bay it breaks, as bodies that fall and strike; its fires by the lighthouse; the opening | `src/flight.h`, `src/breach.h`, `src/wreck.h`, `src/crash.h`; times and views under `production.ride.flight` in `shots/arrival.json` |
 | Jack's swim and the steps, one path for three cameras, and what he sees of it himself (`Swim::Own`); the wide lens for it is in `src/cut.h` | `src/swim.h` |
+| What goes down round Jack at the beginning and what floats round him after, as bodies that strike him, the cabin section and one another | `src/debris.h`, on the solver that the tunnel uses too, `src/bodies.h`; `tests/debris.cpp` |
 | Bubbles: how fast air rises, everywhere in the film | `src/bubble.h` |
 | What his body does there, in the cabin (`board`) and in the tunnel, hands and boots on the stone, and his clothes as cloth on that body; packed with `python3 -m director.dress_jack` (three minutes) | `director/act_jack.py`, `director/dress_jack.py`; sampled by `src/jack.h` |
 | Ride: the one route of the craft (`film`), its keys at the lock and the station, squid | `shots/arrival.json`, under `production.ride` |
 | The passenger's cabin with Jack in it (`Room::jack`, `Room::eyes`), shaft, projector and landing; the shaft from behind the craft (`Boarding::follow`) | `director/cabin.hpp`, `boarding.hpp`, `ascent.hpp` |
 | Camera and craft of the ride | `director/main.cpp`, `director/production.hpp`. The lens that follows: `production.ride.follow` in `shots/arrival.json` |
-| Sound | `score.py` |
+| Sound, and from where each film hears it (`Ear`) | `score.py`, `acoustics.py`, `director/acoustics.hpp`; [how](docs/ACOUSTICS.md) |
 | Several agents at once: who is at work, the way to `main` | `agents.py`, `.claude/settings.json`, `.codex/config.toml`, `.githooks/pre-push`; `tests/test_agents.py` |
 | Render parts, formats, checks of a movie | `deliver.py`, `.github/workflows/render.yml` |
 | Why it is as it is | `docs/STORYBOARD.md`, `docs/VISUAL_BIBLE.md`, `docs/RAPTURE_MAP.md`, `docs/REVIEW_LOG.md` (history, not rules) |

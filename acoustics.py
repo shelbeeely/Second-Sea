@@ -8,13 +8,20 @@ from scipy.signal import butter, sosfilt, fftconvolve
 RATE = 48000
 HZ = 12
 STEP = RATE // HZ
+SURFACE = 800                    # the mean sea, as the director counts
 # Estimated amplitude transmission (bass, treble), diffuse reflection.
 SURFACES = {"metal": (.73, .27, .86), "stone": (.49, .13, .78),
             "rock": (.45, .10, .57), "soft": (.82, .32, .22), "glass": (.84, .52, .72)}
 SOURCES = {"Bathysphere pressure motor": "motor", "Lift": "motor",
+           "Hydraulics": "motor", "Pressure lock and cradle": "motor", "Off the sill": "motor",
+           "Depth plate": "motor", "Depth plate bell": "motor",
+           "Crabs": "crabs", "Buoy bell": "bell", "Ice": "ice", "Calf": "calf",
            "Station": "station", "Second bathysphere": "passing",
            "Arm on the window": "window", "Tail on the tunnel": "impact",
            "Tail at rest": "rest"}
+# These were written as the wide lens hears them from far off. This much louder they are where they sound.
+CLOSE = {"crabs": 2, "bell": 6, "ice": 2.5, "wreck": 6, "mother": 9, "calf": 12}
+BENDS = ("mother", "calf")       # a song whose waves are as long as a house is wide goes round the houses
 
 
 def unit(v):
@@ -41,14 +48,25 @@ def response(pose, medium="water"):
     sound = pose["sound"]
     delta = np.subtract(sound["source"], pose["position"])/10
     distance = np.linalg.norm(delta)
+    wet, shut, deep = pose.get("ear", (1, 0, 0))
+    dry = sound.get("dry", False)
+    if dry and medium == "water" and wet < .5:
+        medium = "air"
     speed = {"water": 1480., "air": 343., "structure": 4800.}[medium]
     gain = 16 / np.hypot(16, distance)
     bands = np.array([1., np.exp(-distance*.003)])
-    for mat in sound["walls"]:
+    for mat in [] if dry else sound["walls"]:            # in the open air it goes over whatever floats between
         bands *= SURFACES[mat][:2]
+    if sound.get("bends"):
+        bands[0] = max(bands[0], .3)
     # The listener inside the pressure hull hears a low structural component.
-    if pose["view"] == "passenger" and medium == "water":
+    if pose["view"] == "passenger" and medium == "water" and not dry:
         bands *= [.86, .48]
+    # Little gets through the surface, and what tower, hull or tunnel let in of the open air is dull.
+    if dry:
+        bands *= [(1-wet)*(1-.65*shut) + .25*wet*np.exp(-deep/18), (1-wet)*(1-.94*shut) + .02*wet]
+    elif medium == "water":
+        bands *= [wet + .25*(1-wet), wet + .05*(1-wet)]
     direct = [distance/speed, *(gain*bands), *direction(pose, unit(delta))]
     groups = [[], []]
     reflect = []
@@ -129,12 +147,20 @@ def probe(shot, requests):
     return rows
 
 
-def mix_world(stems, stereo, surround, sub, floor, origin):
+def depths(times, origin):
+    """How many metres of water are over the lens of the chosen cut at these seconds of the film."""
+    from director.delivery import Cut
+    data = "".join(json.dumps(dict(op="sample", time=float(t)-origin))+"\n" for t in times)
+    lines = subprocess.check_output(["build/director", Cut().shot, "session"], text=True, input=data).splitlines()
+    return np.maximum(0, [(SURFACE-json.loads(line)["position"][1])/10 for line in lines])
+
+
+def mix_world(stems, stereo, surround, sub, ear, origin):
     from director.delivery import Cut
     shot = Cut().shot
     # One batch per cut. Overlapping effects on the same object share ray queries.
     requests, jobs = {}, []
-    for start, clip, sound in stems:
+    for start, clip, sound, floor in stems:
         first = start//STEP
         keys = []
         for tick in range(first, (start+len(clip))//STEP+2):
@@ -142,10 +168,13 @@ def mix_world(stems, stereo, surround, sub, floor, origin):
             t = min(tick/HZ, (stereo.shape[1]-1)/RATE)-origin
             requests[key] = dict(op="sample", time=t, sound=sound)
             keys.append(key)
-        jobs.append((first*STEP, np.pad(clip, (start-first*STEP, 0)), keys))
+        jobs.append((first*STEP, np.pad(clip*CLOSE.get(sound["anchor"], 1), (start-first*STEP, 0)), keys, floor))
     print(f"Tracing {len(requests)} acoustic samples for {shot}", flush=True)
     rows = dict(zip(requests, probe(shot, list(requests.values()))))
-    for start, clip, keys in jobs:
+    for (tick, key), row in rows.items():
+        row["ear"] = ear(tick/HZ)
+        row["sound"]["bends"] = json.loads(key)["anchor"] in BENDS
+    for start, clip, keys, floor in jobs:
         name = requests[keys[0]]["sound"]["anchor"]
         medium = "contact" if name in ("motor", "window") else "water"
         processed = spatialize(clip, [rows[k] for k in keys], medium)
@@ -153,5 +182,5 @@ def mix_world(stems, stereo, surround, sub, floor, origin):
         dest = slice(start, start+count)
         stereo[:,dest] += processed[:2,:count]
         surround[:,dest] += processed[2:,:count]
-        if name in floor:
-            sub[dest] += sosfilt(butter(4,90,fs=RATE,output="sos"),processed[:2,:count].mean(0))*floor[name]
+        if floor:
+            sub[dest] += sosfilt(butter(4,90,fs=RATE,output="sos"),processed[:2,:count].mean(0))*floor

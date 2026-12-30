@@ -16,11 +16,11 @@ int main(){
     assert(early==0);
     // Nothing goes through anything. A splinter may stick in the silt; the hull, the deck and the arches are hard.
     vector<float> deep[5];float fast=0;int awake=0,late=0;
-    for(int f=0;f<pictures;f++){const float t=s.BEGINS+f*s.FRAME;const auto hull=s.hull(t,s.FRAME/s.STEPS);
+    for(int f=0;f<pictures;f++){const float t=s.BEGINS+f*s.FRAME;s.h=s.hull(t,s.FRAME/s.STEPS);
         for(int i=0;i<n;i++){
             auto& b=s.bodies[i];b.at=pose(f,i).at;b.turn=pose(f,i).turn;assert(std::isfinite(b.at.x+b.at.y+b.at.z+b.turn.w)&&fabsf(b.turn.inner(b.turn)-1)<1e-3f);
             if(f){const V d=b.at-pose(f-1,i).at;const float v=sqrtf(dot(d,d))/s.FRAME;fast=max(fast,v);if(t>16){late++;awake+=v>1;}}
-            if(t>s.freed[i]+.1f)for(V p:b.points){const auto c=s.around(b.out(p),0,hull);deep[c.what].push_back(c.deep);}
+            if(t>s.freed[i]+.1f)for(V p:b.points){const auto c=s.around(b.out(p),0);deep[c.what].push_back(c.deep);}
         }}
     const char* what[]={"","ground","deck","arches","hull"};const float most[]={0,1.6f,1.f,1.f,.5f};
     const size_t all=deep[0].size();

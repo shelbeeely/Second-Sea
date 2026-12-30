@@ -31,9 +31,9 @@ The shot cards below describe the wide view. Frame 144 is a hard cut from the ci
 
 ### 01 — City below (0–143)
 
-- **Picture:** Out of black we look down past a broken fuselage, Jack and a sinking pistol at the lights of the city. A shoal crosses the streets. Hold the city through frame 143. The whales appear later in the city.
+- **Picture:** Out of black we look down past a broken fuselage, Jack and a sinking pistol at the lights of the city. Round him goes down what broke off: torn skin with its windows, a panel, four bent ribs, an engine, seats, cases and splinters, after the owner's clip of 2026-12-30. They are [bodies](../src/debris.h) and knock against him and one another. From the water line the same pieces come in through the surface. A shoal crosses the streets. Hold the city through frame 143. The whales appear later in the city.
 - **Sync:** Her three notes at 36, 54 and 90: A3, D4, E4. Nobody else sings them.
-- **Sound:** A heartbeat, her notes, then the water opens into air and rain as the surface returns.
+- **Sound:** A heartbeat (Jack's film only), her notes, iron and cases that knock as they meet, then the water opens into air and rain as the surface returns.
 - **Review frames:** 0, 20, 55, 90, 118, 130, 143, 144.
 
 ### 02 — Undertow (144–251)

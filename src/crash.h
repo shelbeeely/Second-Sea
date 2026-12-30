@@ -6,24 +6,12 @@
 #include "bolt.h"
 #include "jack.h"
 #include "title.h"
+#include "debris.h"
 
 // The first two clock pieces share a cut at 4.5 s. Camera space is in
 // decimetres, looking down -Z. The city below Jack has a lens of its own: see city().
 namespace Crash {
-// Under water he bends his neck to see what is below him.
-constexpr Jack::Look BELOW{{0,-.9925f,.122f},.85f};
-inline void passenger(Builder& b,float t){
-    // Keep the swimmer inside the wide crop until he clears the view of the city.
-    const float exit=ss(3.25f,5.35f,t);
-    const float seconds=t;
-    t*=.78f;
-    float a=.67f+.67f*ss(0,2.3f,t)-.56f*ss(2.3f,4,t), roll=.26f+.91f*sinf(t*1.44f);
-    b.Y={sinf(a),cosf(a),0};
-    b.X={cosf(a)*cosf(roll),-sinf(a)*cosf(roll),sinf(roll)};
-    b.Z=cross(b.X,b.Y);
-    b.O={-4+1.55f*t+28*exit,-.85f+.48f*sinf(t*1.7f)-5*exit,-27+7*ss(0,2,t)-4*exit};
-    Jack::rig().draw(b,Jack::Motion::Recovery,seconds,Jack::View::Body,BELOW);
-}
+inline void passenger(Builder& b,float t){adrift(b,t);Jack::rig().draw(b,Jack::Motion::Recovery,t,Jack::View::Body,BELOW);}
 // The tail stays at the surface while the open cabin section falls past Jack.
 // At 02:03 in the gameplay the lettering reads from the tip towards the water.
 // What Jack was given to carry, with a note: the box, its ribbon undone, and what was in it. Nobody says so here.
@@ -72,20 +60,23 @@ template<class Sea> void surfaceDebris(Mesh& m,Sea sea,float t){          // `se
         wing.tube({{x,y,rib(x).x+15},{x,y-1.5f,rib(x).y}},.51f);
     }
     wing.mat=BEACON;wing.ball({61,6,rib(61).x+10},1);
-    // A few cases, broken panels and papers ride the ocean displacement.
-    RNG r{301};
-    for(int i=0;i<40;i++){
-        Builder b(m);
-        float z=r(41,165),x=z*r(-.85f,.85f)+t*r(-1,1);
-        b.O={x,sea(x,-z,3)+.6f,-z};
-        b.yaw(r(-PI,PI)+.11f*t);
-        float tilt=.22f*sinf(t*3+i);
-        b.X=norm(b.X+b.Y*tilt);b.Y=cross(b.Z,b.X);
-        if(i%9==0){
+    // Cases, linings and sheets of the hull ride the ocean displacement.
+    const Afloat& all=floating();
+    for(int i=0;i<Afloat::N;i++){
+        Builder b(m);const auto q=all.at(i,t);const int kind=all.things[i].kind;
+        b.O={q.at.x,sea(q.at.x,q.at.y,3)+(kind?.35f:.6f),q.at.y};
+        b.yaw(q.yaw);
+        const float tilt=.22f*sinf(t*3+i),roll=.10f*sinf(t*2.3f+2*i);
+        b.X=norm(b.X+b.Y*tilt);b.Y=norm(cross(b.Z,b.X));b.Z=norm(b.Z+b.Y*roll);b.Y=cross(b.Z,b.X);
+        if(kind==0){
             b.mat=BRONZE;b.box(-3,3,-1,1,-2,2,.32f);
             b.mat=IRON;
             for(float k:{-2.f,2.f})b.box(k-.16f,k+.16f,.98f,1.06f,-2,2,.02f);
             b.tube({{-.65f,1,0},{-.65f,1.6f,0},{.65f,1.6f,0},{.65f,1,0}},.12f);
+        }else if(kind==2){                                               // bent as the cabin was, with its frames on it
+            const float w=2.6f,l=4.4f;auto arch=[&](float z){return .5f-.5f*sq(z/w);};b.mat=STONE;
+            for(int k=0;k<4;k++){const float z0=mix(-w,w,k/4.f),z1=mix(-w,w,(k+1)/4.f),e=.7f*rnd(hash32(i*9+k)),f=.7f*rnd(hash32(i*9+k+5));b.quad({-l+e,arch(z0),z0},{-l+e,arch(z1),z1},{l-f,arch(z1),z1},{l-f,arch(z0),z0});}
+            b.mat=IRON;for(float x:{-3.f,-.4f,2.3f})b.tube({{x,arch(-w)-.1f,-w-.3f},{x,arch(0)-.1f,0},{x,arch(w)-.1f,w+.4f}},.16f);
         }else{
             b.mat=i%3?IRON:STONE;
             b.box(-1.4f,1.4f,-.09f,.09f,-.95f,.95f,.04f);
@@ -94,9 +85,8 @@ template<class Sea> void surfaceDebris(Mesh& m,Sea sea,float t){          // `se
 }
 // With his own eyes: the lens is on his head, and all of him but his head is there to be seen.
 inline void own(Builder& b,float t){
-    const auto& rig=Jack::rig();
-    Jack::behind(b,Jack::gaze(rig,Jack::Motion::Recovery,t,BELOW,.80f));
-    rig.draw(b,Jack::Motion::Recovery,t,Jack::View::Own,BELOW);
+    Jack::behind(b,sees(t));
+    Jack::rig().draw(b,Jack::Motion::Recovery,t,Jack::View::Own,BELOW);
 }
 // In the swell he treads water half turned from the tower, looks over his left shoulder at it and lifts that hand to it.
 // It is the same pose for every camera. His own lens is where his eyes are, so his hand hangs on his arm.
@@ -110,9 +100,7 @@ inline void hand(Builder& b,float t){
     rig.draw(b,Jack::Motion::Surface,t,Jack::View::Own,look);
 }
 inline void fuselage(Builder& b,float t){
-    b.O={-25-27*t,13-23*t,-66-7*t};
-    float a=-.45f-.18f*t;
-    b.X={cosf(a),sinf(a),0};b.Y={-sinf(a),cosf(a),0};
+    const Section s=section(t);b.O=s.at;b.X=s.x;b.Y=s.y;
     b.mat=STONE;
     b.tube({{-86,0,0},{12,0,0}},18.9f,18.9f,40);b.tube({{-86,3,0},{12,3,0}},18.8f,18.8f,40);     // the two arcs of a 707's cabin
     b.mat=IRON;
@@ -130,6 +118,7 @@ inline void fuselage(Builder& b,float t){
         b.tube({{-85,1.5f+19*cosf(u),18*sinf(u)},{-87-8*rnd(j),1.5f+18*cosf(u),17*sinf(u)}},.6f,.24f);
     }
 }
+inline const Debris& sinking(){static const Debris d{[](Builder& b){pistol(b);}};return d;}
 // What he looks down on is the city itself, with its own lamps, windows and water, as every other shot has it. Light
 // stands in the streets, so the roofs are black before it.
 inline vector<V> city(Plate& p,float t){
@@ -137,9 +126,8 @@ inline vector<V> city(Plate& p,float t){
     if(p.bindSplit)p.bindSplit(deep);
     deep.citySamples=p.citySamples;deep.c.whales.clear();deep.c.line=-100;
     auto& v=deep.c.town;
-    // From just under the surface and near where he floats in the wide view, at a slant: the small houses stand up in the
-    // light of the streets, the fire of Hephaestus among them.
-    const V eye{-130-7*t,790,1290-9*t},aim{-320,0,-30};
+    // The small houses stand up in the light of the streets, the fire of Hephaestus among them.
+    const V eye=OVER-V{7,0,9}*t,aim=AIM;
     v.eye=eye;v.fwd=norm(aim-eye);v.right=norm(cross(v.fwd,V{0,1,0}));v.up=cross(v.right,v.fwd);v.F=1500;v.center={960,394};
     deep.skyline();
     return deep.img;
@@ -149,9 +137,9 @@ inline void school(Mesh& mesh,float t){
     Builder b(mesh);b.mat=IRON;
     RNG r{904};
     for(int i=0;i<48;i++){
-        float z=r(90,215),phase=r(0,TAU),beat=phase+7*t;
+        float z=r(125,280),phase=r(0,TAU),beat=phase+7*t;
         b.O={z*(r(-.66f,.56f)+.13f*(t-3)),z*(r(-.23f,.22f)+.04f*sinf(t+phase)),-z};
-        b.k=r(.61f,1.64f);
+        b.k=r(.82f,2.15f);                                            // behind all that sinks
         b.yaw(.4f*sinf(phase+t));
         float wag=.95f*sinf(beat);
         b.tube({{-3,0,0},{0,0,0}},.20f,.88f,6);
@@ -230,7 +218,7 @@ inline void draw(Plate& p,bool below,float t){
     std::optional<Storm> storm;
     if(!below){storm.emplace(p,t,LEVEL+bob);surfaceDebris(m,[&](float x,float z,float foot){return storm->height(x,z,foot);},t);}
     if(!below){                                                          // adrift between the tail and the tower
-        Builder b(m);const float a=.5f+.10f*t+.08f*sinf(1.7f*t),x=6+1.f*t,z=-36+1.2f*t;
+        Builder b(m);const float a=.5f+.10f*t+.08f*sinf(1.7f*t),x=Afloat::box(t).x,z=Afloat::box(t).y;
         b.X={cosf(a),.10f*sinf(2.1f*t),-sinf(a)};b.X=norm(b.X);b.Z=norm(cross(b.X,{0,1,0}));b.Y=cross(b.Z,b.X);b.O={x,storm->height(x,z,5)+.2f,z};b.X=b.X*.6f;b.Y=b.Y*.6f;b.Z=b.Z*.6f;gift(b);
     }
     constexpr uint32_t swimmerId=30001;
@@ -239,7 +227,7 @@ inline void draw(Plate& p,bool below,float t){
         Builder jack(m);
         jack.id=swimmerId;
         const auto look=afloat(jack,t);
-        const float x=-3+.87f*t,z=-29-1.4f*t;
+        const float x=Afloat::him(t).x,z=Afloat::him(t).y;
         // Follow a foreground crest with a limited heave relative to the bobbing lens.
         waterline=6.9f+1.18f*tanhf(storm->height(x,z,5)*.24f);
         jack.O={x,waterline-4.4f+.6f*sinf(4*t),z};
@@ -247,20 +235,11 @@ inline void draw(Plate& p,bool below,float t){
     }
     if(below){
         school(m,t);
+        // One wreck round one man: his own lens is where his eyes are, and what sinks there is in the same place for all.
         Builder cabin(m);fuselage(cabin,t);
+        sinking().draw(m,t);
+        if(p.pov==Plate::JACK){const V at=eyes(t);for(auto& f:m.face)f.a=f.a-at;}
         Builder jack(m);if(p.pov==Plate::JACK)own(jack,t);else passenger(jack,t);
-        Builder gun(m);const float roll=.7f+1.1f*t;gun.X=norm({cosf(roll),sinf(roll),.35f});gun.Z=norm(cross(gun.X,{.2f,-.3f,1}));gun.Y=cross(gun.Z,gun.X);
-        gun.O={4.1f-.25f*t,2.6f-1.35f*t,-9.5f};pistol(gun);
-        RNG r{385};
-        for(int j=0;j<85;j++){
-            Builder chip(m);
-            float z=12+65*r(),a=t*(r()-.5f)*3+j;
-            chip.O={(r()-.5f)*z*1.9f,(r()-.5f)*z+12-t*(3+5*r()),-z};
-            chip.X={cosf(a),sinf(a),0};chip.Y={-sinf(a),cosf(a),0};
-            chip.mat=j%3?IRON:BRASS;
-            float w=.12f+.98f*sq(r());
-            chip.box(-w,w,-w*.45f,w*.45f,-.08f,.08f,.03f);
-        }
     }
     m.build();
     const vector<V> deep=below?city(p,t):vector<V>{};

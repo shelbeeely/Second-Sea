@@ -14,11 +14,28 @@ python3 film.py bake
 
 Choose `extended`, `jack` or `follow`. The bake writes 48 kHz stereo and 5.1 to `build/score.wav` and `build/surround.wav`. Existing delivery tools consume these files. Each spatial event in `build/score.json` has a `sound` field. Event times mark emission. The listener receives the sound later.
 
+## Where the lens is
+
+"The sound should come to wherever the POV is" and "the storm sounds should be heard within the world, you just would only hear them depending on location" (owner, 2026-12-30). `Ear` in `score.py` says for every second of a film how much of its lens is in the water, how much is shut out by the tower, the cabin or the tunnel, and how deep it is.
+
+| Film | Under water | Shut in |
+|---|---|---|
+| `extended` | the line divides the picture to 0:06 and again from 1:03 on, and it hears both sides, at last mostly the lower | never |
+| `jack` | to 0:06, and with the craft from 0:27 | the tower from 0:21, the cabin from 0:24, the glass tunnel from 2:48 |
+| `follow` | to 0:06, and behind the craft from 0:27 | the tower from 0:21, half of it in the shaft, the tunnel from 2:48 |
+
+Rain, wind, surf and thunder never stop. They are the same storm from the first frame to the last, and the lens decides what is left of them: all of it on the swim, its dull part through the door of the tower, hardly anything 45 metres down. In exchange there is the water, and within walls some air. Only Jack hears his own heart. The composed score is the same in all three films.
+
 ## Which sounds move
 
 | Sound | Anchor |
 |---|---|
-| Pressure motor, lift and ride bubbles | 2.2 m behind the craft centre |
+| Pressure motor, lift, ride bubbles, hydraulics, lock and cradle, sill, depth plates | 2.2 m behind the craft centre |
+| Fires of the wreck, from 0:15 | The second field of fuel, 6 m up |
+| Bell of the buoy | On the buoy at its mooring |
+| Ice | Where the berg knocks against the terrace |
+| Crabs | Their place on the lighthouse rock |
+| Mother and calf | The animal itself, from 0:21 |
 | Arm on glass | 2.4 m forward along the bow |
 | Second bathysphere | The position of the vehicle drawn by Sights |
 | Neon | Four sign positions from the ride configuration |
@@ -26,7 +43,7 @@ Choose `extended`, `jack` or `follow`. The bake writes 48 kHz stereo and 5.1 to 
 | Station machinery | Centre of the entrance rim |
 | Wreck impact and landing | Flight impact and resting landmarks |
 
-The score creates each dry effect once. During a bake, `acoustics.py` batches and shares repeated requests for the same anchor and time. The native director samples the actual camera and vehicle at 12 Hz. A Free camera can submit its own pose. For example, after building the director, send this line to `build/director shots/arrival.json session`.
+The score creates each dry effect once. During a bake, `acoustics.py` batches and shares repeated requests for the same anchor and time. The native director samples the actual camera and vehicle at 12 Hz, from the first frame on: before the bathysphere it gives the lens of the opening and the swim. A Free camera can submit its own pose. For example, after building the director, send this line to `build/director shots/arrival.json session`.
 
 ```json
 {"op":"sample","time":63,"camera":{"position":[-98,287,-615],"target":[-178,287,-643],"fov":55},"sound":{"anchor":"station"}}
@@ -40,8 +57,10 @@ Time is in seconds from the city reveal. Use `{"anchor":"point","position":[-178
 - The direct path tests up to eight intersections. Each material has estimated low and high amplitude transmission and diffuse reflectivity. The split is 850 Hz. A clear path around an obstruction adds a quieter, bass-heavy delayed component. This is an approximation of diffraction.
 - Thirty-two fixed rays sample the surrounding geometry. Visible single bounces form two groups of early reflections. The density, distance and reflectivity of nearby surfaces drive a deterministic late reverb. This is a sparse acoustic model with estimated coefficients, without measured room responses or full wave propagation.
 - The distance gain is 16 divided by the square root of 256 plus distance squared, in metres. Changing arrival delay produces Doppler shift. Interpolation bounds abrupt changes across cuts. The water preset uses 1,480 m/s. Passenger motor and contact cues use a structural approximation of 4,800 m/s. The 343 m/s air preset is available for explicit dry-room renders. Mixed air, glass and water paths still need individual travel times.
-- Distributed ambience, the opening storm, some Foley and cinematic music retain their authored mixes. Free-camera probes work offline. Live playback and head tracking are outside this bake.
+- What sounds in the air crosses the surface badly: a quarter of its low part and a fiftieth of the rest just under it, less with every metre. In the air it goes over what floats between and takes 343 m/s. A whale's song has waves as long as a house is wide, so three tenths of its low part come round the houses.
+- `CLOSE` in `acoustics.py` says how much louder a sound is at its source than its author wrote it, for the distance of the wide lens.
+- By the wreck (0:00 to 0:10.5) all three lenses are within metres of Jack, so fuel, hull and water keep their authored mix there. Distributed ambience and cinematic music have no place either. Free-camera probes work offline. Live playback and head tracking are outside this bake.
 
 ## Checks
 
-Run `python3 -m unittest discover -s tests -p test_acoustics.py` for propagation, direction, transmission, delay, echoes and motion. Run `python3 director/check_acoustics.py` after unpacking assets and building the director. It compares two listeners about 8.5 m from the rim, one behind metal. It also checks that all three cuts return identical paths for an identical Free camera and agree on the passing craft's location.
+Run `python3 -m unittest discover -s tests -p test_acoustics.py` for propagation, direction, transmission, the surface, walls, delay, echoes and motion, and for what each film hears of the storm. Run `python3 director/check_acoustics.py` after unpacking assets and building the director. It compares two listeners about 8.5 m from the rim, one behind metal. It also checks that all three cuts return identical paths for an identical Free camera and agree on where the passing craft, the bell, the fires, the ice, the crabs and the whales are.
