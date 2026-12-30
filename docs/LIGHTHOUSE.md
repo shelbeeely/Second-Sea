@@ -154,7 +154,8 @@ Run `python3 assets/unpack.py` from the repository root. Film and Director
 require `local-assets/jack.bin` and `local-assets/jack.jtx`; missing or corrupt data stops rendering with
 an installation error, rather than dropping Jack or rendering a substitute.
 
-At the surface the wide camera sees Jack facing the tower. The foreground
+At the surface the wide camera sees Jack facing the tower, from 5 m behind the
+lens of the other two films (`Storm::BACK`, the owner's choice). The foreground
 waterline follows a limited range of wave heights to retain his shoulders in
 the crop. This is a staged waterline, without buoyancy simulation. The first
 person view retains the hand. Compare with `build/renderer build/cache 480

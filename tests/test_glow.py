@@ -12,15 +12,18 @@ from film import RENDERER
 
 class Glow(unittest.TestCase):
     def test_fuel_and_reflections(self):
-        surface, later = render_raw([204, 247], 2).astype(float)
-        for frame in (surface, later):
-            red, green, blue = frame.transpose(2, 0, 1)
-            # The horizon is 50 rows lower since the shot follows the owner's painting.
-            # The line of fire and the broken reflections below it.
-            self.assertGreater((red[110:150] > 215).mean(), .05)
-            self.assertGreater((red[168:200] - blue[168:200] > 60).mean(), .035)
-            self.assertGreater(green[110:150].mean(), green[:25].mean() + 25)
-        self.assertGreater(np.abs(surface - later).mean(), 10)
+        # The limits are for the lens that is with him. The outside film looks from farther back, 78 m from the tower
+        # and not 73 (`Storm::BACK`), and there the same fire is as much smaller.
+        for pov, fire in (("follow", .05), ("wide", .05 * (730 / 782) ** 2)):
+            surface, later = render_raw([204, 247], 2, pov=pov).astype(float)
+            for frame in (surface, later):
+                red, green, blue = frame.transpose(2, 0, 1)
+                # The horizon is 50 rows lower since the shot follows the owner's painting.
+                # The line of fire and the broken reflections below it.
+                self.assertGreater((red[110:150] > 215).mean(), fire)
+                self.assertGreater((red[168:200] - blue[168:200] > 60).mean(), .035)
+                self.assertGreater(green[110:150].mean(), green[:25].mean() + 25)
+            self.assertGreater(np.abs(surface - later).mean(), 10)
 
     def test_slick_can_be_rendered_in_parts(self):
         ids = [144, 175, 204, 205, 206, 207, 251]

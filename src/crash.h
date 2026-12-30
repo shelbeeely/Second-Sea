@@ -86,7 +86,9 @@ constexpr float LEVEL=596;                         // the row of the horizon: on
 constexpr Fork FORKS[]={{.80f,.55f,{1690,500},{1545,185},3.4f,6,.05f,31},{1.85f,1.f,{1190,330},{1085,20},4.2f,8,-.05f,23},{1.85f,.8f,{1265,410},{1205,60},2.4f,6,.06f,41},{3.05f,.85f,{1745,560},{1590,120},4.4f,7,-.05f,17}};
 struct Storm {
     static constexpr float CLOCK=31.8f,FAR=730,SIZE=1120/FAR;
+    static constexpr float BACK=52,UP=5;           // from outside: 5 m behind the lens that is with him, and half a metre higher (owner, 2026-12-30)
     Plate night;float ride=0,flash=0;              // the lens rides the swell: how high just now
+    View home;V o{0,10,0};                         // the lens of the two that are with him; and this one, from there
     Storm(Plate& p,float t,float level):night((CLOCK+t)*FPS,p.w,p.cache,p.oy!=0){
         Cut& c=night.c;
         c.lens=1120;c.size=SIZE;c.horizon=level;c.line=1500;c.yaw=.62f;c.lamp={1335,level};
@@ -97,6 +99,11 @@ struct Storm {
         night.moon=night.cam=c.view();night.toss(2.f);night.ocean.calm=1;
         ride=night.ocean.height({night.cam.eye.x,night.cam.eye.z},30);
         c.lamp.y=level-(368-10-ride)*SIZE;
+        home=c.view();
+        if(p.pov==Plate::WIDE&&!Opening::sign()){              // straight back from the tower, so that it stays in the gap of the words
+            c.size=1120/(FAR+BACK);c.lamp.y=level-(368-10-UP-ride)*c.size;
+            const V d=c.view().eye-home.eye;o={dot(d,home.right),10+d.y,-dot(d,home.fwd)};
+        }
         night.moon=night.cam=c.view();night.set=Scene{};night.rig=Rig{};night.stage();
         night.sky();
         // Backlight the spray behind the tower before tracing the coast.
@@ -118,7 +125,7 @@ struct Storm {
         });
     }
     // The sea at a place given from the lens, as high as it looks from there.
-    float height(float x,float z,float foot)const{const V w=night.cam.eye+night.cam.right*x-night.cam.fwd*z;return night.ocean.height({w.x,w.z},foot)-ride;}
+    float height(float x,float z,float foot)const{const V w=home.eye+home.right*x-home.fwd*z;return night.ocean.height({w.x,w.z},foot)-ride;}
 };
 // SECOND SEA comes up out of the same swell, behind Jack and the tail and before the fires.
 inline void title(Plate& p,const Storm& storm,const vector<unsigned char>& front,float bob,float t){
@@ -165,7 +172,7 @@ inline void draw(Plate& p,float t){
     vector<unsigned char> front(p.img.size());    // what stands before the sign
     p.box(0,0,WIDTH,HEIGHT,[&](V& out,float x,float y){
         float u=(x-960)/1120,v=(LEVEL+bob-y)/1120;
-        V d=norm({u,v,-1}),o={0,10,0};
+        V d=norm({u,v,-1}),o=storm.o;
         Hit h;
         bool solid=m.cast<false>(o,d,h);
         V col;
@@ -200,7 +207,7 @@ inline void draw(Plate& p,float t){
             const float horizon_=(storm.height(-.43f*TAIL,-TAIL,60)-10)/TAIL;
             float chop=field.f(x*1.5f+t*70,y*4-t*121);
             float spray=bell((u+.43f)/.125f)*bell((v-horizon_+.020f-.024f*chop)/.022f);
-            col+=V{.51f,.58f,.77f}*(spray*ss(-.31f,.45f,chop+.2f));
+            if(storm.o.z<1)col+=V{.51f,.58f,.77f}*(spray*ss(-.31f,.45f,chop+.2f));
             // The fuel burns before, round and behind what floats there.
             const Plate& night=storm.night;const float level=night.deep[size_t(clamp((y+p.oy)*p.s,0,p.h-1))*p.w+size_t(clamp(x*p.s,0,p.w-1))]/-d.z;
             if(!night.blazes.empty())night.blazes[0].over(col,night.cam.eye,night.cam.right*d.x+V{0,d.y,0}-night.cam.fwd*d.z,solid?min(h.t,level):level,.13f,p.px/1120);
