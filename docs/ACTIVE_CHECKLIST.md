@@ -9,6 +9,9 @@ This is the live execution checklist. [Creative Direction V2](CREATIVE_DIRECTION
 
 ## 0. What is being worked on now
 
+- [x] Sample shared source positions, obstruction and reflected paths from the native director. [Three-cut regression](../director/check_acoustics.py) passed at the station, including an unobstructed path and three metal intersections at comparable distance. [DSP checks](../tests/test_acoustics.py) cover propagation, motion, materials and direction.
+- [ ] Review [location-based audio](ACOUSTICS.md) in all delivery formats. Extend coverage to the opening, cabin geometry and mixed air and water paths.
+
 **[One Rapture](ONE_RAPTURE.md) applies to all work below.** The split-level city, the bathysphere route and the districts entered on foot occupy the same world.
 
 - [x] **Jack is under water before he is up** ("His hand is above the water after he's under it. It's when he has surfaced", 2026-12-29). The first two shots have changed places: 0–143 over the city, 144–251 up by the wreck, hand out of the water, where the words are written. `EDIT` in `src/core.h`, `film.py` and `score.py`. The sound was under water at the wreck and is above it now, and he is heard coming up. Stills of all three cameras looked at. This moves the title from 0:00.7 to 0:06.7.

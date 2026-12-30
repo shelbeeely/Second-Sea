@@ -81,8 +81,8 @@ jobs:
         run: |
           grep "  assets/welcome.opus$" assets/SHA256SUMS | sha256sum -c -
           python3 assets/unpack.py
-          python3 film.py bake
           make director ARCH=
+          python3 film.py bake
           python3 director/trailer.py
           echo "parts=$(python3 deliver.py "$QUALITY" --plan)" >> "$GITHUB_OUTPUT"
           echo "limit=$(python3 deliver.py "$QUALITY" --limit 2>/dev/null || echo 60)" >> "$GITHUB_OUTPUT"

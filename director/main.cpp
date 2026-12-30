@@ -1,6 +1,7 @@
 #include "production.hpp"
 #include "boarding.hpp"
 #include "ascent.hpp"
+#include "acoustics.hpp"
 namespace city {
 struct Shot {
     J scene;
@@ -481,6 +482,7 @@ struct Shot {
             info["exterior"] = outside;
             info["vehicle"] = vehicle.json();
             info["world"] = production.state(t);
+            if(req.contains("sound")) info["sound"]=acoustics(production,req,info,t);
             info["sourceFrame"] = curve(t, "sourceFrame", 0);
             info["exposure"] = curve(t, "exposure", 1);
             info["shutter"] = curve(t, "shutter", 1);

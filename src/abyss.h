@@ -174,11 +174,15 @@ struct Murk {
     }
 };
 
-void Plate::addSkyline(Scene& streets)const{
+inline void addBuildings(Scene& streets,float ride,float now){
     const World& built=town();
     streets.all.push_back(Instance::turned(built.city));
     streets.all.push_back(Instance::turned(built.spire,World::SPIRE));
-    sights().far(streets.all,built);sights().put(streets.all,c.ride,c.now);
+    sights().far(streets.all,built);sights().put(streets.all,ride,now);
+}
+
+void Plate::addSkyline(Scene& streets)const{
+    addBuildings(streets,c.ride,c.now);
     if(dressCity)dressCity(streets);
 }
 

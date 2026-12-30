@@ -35,6 +35,7 @@ jobs:
           name: work-film
       - run: tar -xf film.tar && rm film.tar
       - run: python3 -m director.check_delivery
+      - run: python3 director/check_acoustics.py
       - run: make -j4 --output-sync=target -o bake test
       - name: Verify native 60 fps motion and edit boundaries
         run: python3 director/check_native.py

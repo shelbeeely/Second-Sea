@@ -7,7 +7,7 @@ from director.trailer import trailer
 
 
 class Cut:
-    """Every camera has the same story, edit boundaries and soundtrack."""
+    """Every camera shares the edit and sources. The listener follows the chosen cut."""
     VIEWS = {"extended": "film", "jack": "passenger", "follow": "follow"}     # and what the director calls them
     def __init__(self, name=None):
         self.name = os.environ.get("SECOND_SEA_CUT", "extended") if name is None else name

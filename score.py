@@ -12,6 +12,7 @@ a subwoofer (`SEATS`). The second is no stereo spread out. Every sound is given 
 own place in the room, and the sea is all around.
 """
 from pathlib import Path
+import acoustics
 import argparse
 import os
 import subprocess
@@ -380,6 +381,8 @@ def render(cache, output, welcome=WELCOME):
     wet = curve(UNDER, T)
     beneath = lambda at: float(curve(UNDER, story(film_time(at) + .1)))
     events = []
+    stems = []
+    route = json.loads(Path("shots/arrival.json").read_text())["production"]["ride"]
 
     def place(name, start, signal, gain, pan=0, room=.23, pitch=None, sea=0, near=0.):
         """`room` feeds the hall, `sea` the long dark reverb of open water. What
@@ -393,6 +396,19 @@ def render(cache, output, welcome=WELCOME):
             return
         clip = signal[begin:end] * gain
         dest = slice(k + begin, k + end)
+        anchor = acoustics.SOURCES.get(name)
+        if name == "Bubbles" and start >= BOARDS:
+            anchor = "motor"
+        if anchor or name in ("Arches", "Neon"):
+            if name == "Arches":
+                sound = dict(anchor="arch", index=arch_index)
+            elif name == "Neon":
+                sound = dict(anchor="point", position=route["signs"][sign_index])
+            else:
+                sound = dict(anchor=anchor)
+            stems.append((dest.start, clip, sound))
+            events.append(dict(source=name, start=start, end=(k+end)/SR, midi=pitch, sound=sound))
+            return
         behind, middle = ROOM.get(name, (.08, .35))
         sides = np.sqrt(.5 - pan * .5), np.sqrt(.5 + pan * .5)
         centre = middle * np.sqrt(2) * min(sides)
@@ -849,10 +865,7 @@ def render(cache, output, welcome=WELCOME):
     glide = 56 + curve([(0, 0), (58, 0), (63.5, 9), (66, 6), (69.5, -12), (length, -12)], t) + 1.5 * np.sin(.23 * t)
     phase = TAU * np.cumsum(glide) / SR
     motor = .72 * np.sin(phase) + .30 * np.sin(phase * 2.013 + .4) + .15 * np.sin(phase * 3.97) + .10 * rush(length, 90, 460)
-    near = curve([(0, .50), (13, .72), (27, .50), (45, .32), (60, .20), (69, .05), (length, .03)], t)       # it comes toward the lens, and turns away
-    over_city = curve([(0, .45), (12, .95), (25, .75), (45, .25), (60, .15), (length, .15)], t)
-    for side, share in ((-.38, 1 - over_city), (.30, over_city)):
-        place("Bathysphere pressure motor", 40.5, motor * near * share * smooth(t / 3) * smooth((length - t) / 1.6), .040, side, .15, None, .5)
+    place("Bathysphere pressure motor", 40.5, motor * smooth(t / 3) * smooth((length - t) / 1.6), .025)
     # On its way down the shaft, before the lens is low enough to see it.
     # Then it is on its way over the roofs, and comes nearer.
     t = clock(64)
@@ -877,7 +890,7 @@ def render(cache, output, welcome=WELCOME):
         place("Crabs", 45.4 + (0, .6, 1.1)[part] + .45 * ride.random(), click * smooth(t / .0008), .017 * (.3 + ride.random()), ride.uniform(-.45, -.2), .2)
     # The names catch and go on buzzing, very faintly: FINLEY as it runs by, the
     # others a beat apart when it has turned at the statue.
-    for at, side in ((47.9, -.70), (52.5, .45), (53.25, .55), (54, .70)):
+    for sign_index, (at, side) in enumerate(((47.9, -.70), (52.5, .45), (53.25, .55), (54, .70))):
         for late in (0, .07, .16, .22):
             t = clock(.12)
             zap = np.sign(np.sin(TAU * 120 * t)) * .35 + rush(.12, 2500, 9000) * .6
@@ -890,11 +903,10 @@ def render(cache, output, welcome=WELCOME):
     t = clock(length)
     screw = (.6 * np.sin(TAU * 58 * t) + .35 * np.sin(TAU * 117 * t) + .5 * rush(length, 150, 700)) * (.6 + .4 * np.sin(TAU * 5.4 * t))
     env = smooth(t / 3) * smooth((length - t) / 3.5)
-    place("Second bathysphere", aboard(52), screw * env * (1 - t / length), .012, -.20, .2, None, .6)
-    place("Second bathysphere", aboard(52), screw * env * (t / length), .012, .50, .2, None, .6)
+    place("Second bathysphere", aboard(52), screw * env, .012)
     # The four arches light as it goes in under them, a beat apart: the signal's
     # three notes, high up, and the first of them again an octave over it.
-    for at, key in ((55.5, 81), (56.25, 86), (57, 88), (57.75, 93)):
+    for arch_index, (at, key) in enumerate(((55.5, 81), (56.25, 86), (57, 88), (57.75, 93))):
         t = clock(.16)
         place("Arches", at, rush(.16, 700, 3600) * np.exp(-t * 60) * smooth(t / .001), .012, -.12, .2)
         glass(at + .02, key, .036, -.12, "Arches", .6)
@@ -955,6 +967,12 @@ def render(cache, output, welcome=WELCOME):
                     [(428, 2.1, .77), (703, 2.2, .59), (1070, 3.8, .28), (1872, 5.7, .16)])
             place("Buoy bell", 30 + idx / 24, s * smooth(t / .001), .034, -.62, .55)
             last = idx
+
+    # These paths already include filtering, reflections and propagation delay.
+    acoustics.mix_world(stems, over, beside, sub,
+                        {anchor: FLOOR[name] for name, anchor in acoustics.SOURCES.items() if name in FLOOR},
+                        BOARDS)
+    stems.clear()
 
     # ---- Space ----------------------------------------------------------------
     for bus, length, tail, lo, hi, back, taps in (

@@ -4,6 +4,10 @@
 
 There is one Rapture. The city seen beneath the lighthouse is the city the bathysphere travels through. The entrance seen from the water leads into the room Jack arrives in. A camera going back outside should find the same windows, doors and tunnels in the same places.
 
+## Listen from the camera
+
+Environmental emitters belong to the same scene as the picture. Preserve their positions and emission times across cuts. The camera changes where the listener hears them. See [location-based sound](ACOUSTICS.md) for coverage and remaining work.
+
 ## Follow the geography
 
 From the ocean surface, follow the lighthouse into its shaft, descend along the bathysphere route, enter the Welcome Center through the port and continue through the transfer room to Medical Pavilion. All of this occupies one world coordinate system. Air and water change how light travels. Crossing the waterline or a doorway preserves the position of the observer and the surrounding architecture.

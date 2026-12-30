@@ -85,14 +85,23 @@ def bake():
 
     def score(buoy):
         buoy.result()
+        from director.delivery import Cut
+        cut = Cut()
+        run("make", "-s", "director")
         audio = BUILD / "score.wav"
         made = audio, audio.with_name("surround.wav"), audio.with_suffix(".json")
         welcome = Path(os.environ.get("SECOND_SEA_WELCOME") or ROOT / "assets/welcome.opus")
         source = hashlib.sha256(welcome.read_bytes()).hexdigest()
         source += " " + (os.environ.get("SECOND_SEA_TITLE") or "words")
+        source += " " + cut.name
+        for key in ("SECOND_SEA_NEON", "SECOND_SEA_HIDE_SIGNS", "SECOND_SEA_LIGHTHOUSE"):
+            source += " " + os.environ.get(key, "")
+        for asset in ("rooms.bin", "into_the_cit.obj", "neon.bin"):
+            path = ROOT / "local-assets" / asset
+            source += " " + (hashlib.sha256(path.read_bytes()).hexdigest() if path.exists() else "-")
         marker = BUILD / "score-source.txt"
         if (not marker.exists() or marker.read_text() != source or not all(p.exists() for p in made)
-                or newer(audio, "score.py", "shots/arrival.json", CACHE/"buoy.bin")):
+                or newer(audio, "score.py", "acoustics.py", BUILD/"director", cut.shot, "shots/arrival.json", CACHE/"buoy.bin")):
             marker.unlink(missing_ok=True)
             run(sys.executable, "score.py", "--welcome", welcome)
             marker.write_text(source)

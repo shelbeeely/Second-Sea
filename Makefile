@@ -9,7 +9,7 @@ build/renderer: src/main.cpp src/*.h
 	$(CXX) $(CXXFLAGS) $(ARCH) $< -o $@
 
 .PHONY: bake movie preview test verify sheet
-bake:
+bake: director
 	python3 film.py bake
 
 movie:
