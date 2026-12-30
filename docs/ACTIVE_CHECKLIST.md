@@ -9,7 +9,7 @@ This is the live execution checklist. [Creative Direction V2](CREATIVE_DIRECTION
 
 ## 0. What is being worked on now
 
-- [x] Fit seven imported bodies and 48 accessory and prop entries on the shared rig in the fitting room. [Setup](WARDROBE.md#imported-bodies-and-accessories) and [pose checks](../tests/collection.cpp). Private data stays local.
+- [x] Fit seven imported bodies and 48 accessory and prop entries on the shared rig in the fitting room. [Setup](WARDROBE.md#imported-bodies-and-accessories) and [pose checks](../tests/collection.cpp). The public [prepared collection](../assets/splicers.tar.xz) installs with `--wardrobe`.
 
 - Jack uses the supplied head and body diffuse maps on the shared rig. The converter checks the 12,576 source faces. `make check-jack` checks UVs across views. The maps are averaged at a distance, and cloth, skin and leather are wet (`Jack::Rig::dress`). Looked at in the film's own light: Jack's film, 200, 410, 500 and 800, and the follow film, 30, 210, 480 and 4240.
 
@@ -23,7 +23,7 @@ This is the live execution checklist. [Creative Direction V2](CREATIVE_DIRECTION
   - [x] `make check-wardrobe`: in a kick, a stride and up a step cloth is pulled to 2.4 of its length at the most (bones alone: 5.4), what is sewn on stays within 1 cm, and nothing pokes through but where a skirt rides up. Pupils close and open in the time that people's do.
   - [x] Hands of their own, his and hers, equally fine ("Can the men have a hand with just as many?", 2026-12-30), from the model the owner supplied: `director/hands.py`, MODEL-02. Looked at close up on all ten.
   - [~] Each a second time as a splicer ("2 variants of every outfit, the clean version and the splicer version", 2026-12-30): `src/splicer.h`, `build/fitting OUT W H suit_splicer`. **Unfinished**, on `main` at the owner's word ("Even unfinished and half completed work"). All ten looked at once, from the front, in rough stills; close-ups and the cloth in motion not yet, and no test covers them. The clean ten still pass `make check-wardrobe`.
-  - [ ] Masks, hats, glasses and props after the owner's archive of splicer accessories ("I want to adapt all these accessories too", 2026-12-30): made anew by our own code, fitted to both heads. Nothing of the archive goes into Git. Not begun.
+  - [ ] Masks, hats, glasses and props after the owner's archive of splicer accessories ("I want to adapt all these accessories too", 2026-12-30): made anew by our own code, fitted to both heads. The separate procedural version remains open. The owner approved publishing the fitted assets on 2026-12-30.
   - [ ] The owner's word on them, and on whether they come into the film, and where.
 
 - [x] **Jack is under water before he is up** ("His hand is above the water after he's under it. It's when he has surfaced", 2026-12-29). The first two shots have changed places: 0–143 over the city, 144–251 up by the wreck, hand out of the water, where the words are written. `EDIT` in `src/core.h`, `film.py` and `score.py`. The sound was under water at the wreck and is above it now, and he is heard coming up. Stills of all three cameras looked at. This moves the title from 0:00.7 to 0:06.7.
