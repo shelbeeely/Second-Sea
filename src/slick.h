@@ -72,9 +72,9 @@ struct Blaze {
     bool holds(float x,float z)const{return x>-HALF&&x<HALF&&z>0&&z<DEEP;}
     Fuel::Film film(P w)const{const V p=local({w.x,level,w.y});return holds(p.x,p.z)?fuel.at(p.x,p.z,t):Fuel::Film{};}
     // Soot glows as anything does that is so hot: at 1200 degrees fifty times brighter than at 900, and less red.
-    static constexpr float THICK=1.6f,LENS=44;                          // how much a metre of it hides, and how the lens is set
+    static constexpr float THICK=2.2f,LENS=260;                         // how much a metre of it hides, and how the lens is set
     static V glows(float heat){
-        static const auto table=[]{std::array<V,256> a;for(int i=0;i<256;i++){const float T=300+1000*(i/255.f*1.8f);const auto at=[&](float um){return expf(-14388/um*(1/T-1/1500.f));};a[i]=V{at(.610f),.30f*at(.550f),.030f*at(.465f)}*LENS;}return a;}();
+        static const auto table=[]{std::array<V,256> a;for(int i=0;i<256;i++){const float T=300+1000*(i/255.f*1.8f);const auto at=[&](float um){return expf(-14388/um*(1/T-1/1500.f));};a[i]=V{at(.610f),.21f*at(.550f),.022f*at(.465f)}*LENS;}return a;}();
         const float x=clamp(heat*(255/1.8f),0,254.99f);const int i=int(x);return mix(table[i],table[i+1],x-i);
     }
     V shines(V p)const{
@@ -93,13 +93,16 @@ struct Blaze {
         const auto look=[&](float s,V& shine,float& soot){
             const V p=o+d*s;const float top=tops[min(GZ-1,max(0,int(p.z/G)))*GX+min(GX-1,max(0,int((p.x+HALF)/G)))];if(top<=0||p.y>top+6||p.y<-6)return;
             const float y=p.y-wave(p.x,p.z);if(y>top||y<-.5f)return;
-            // What is finer than a cell are folds that run up with the flame and lean with the wind, as fine as a pixel shows them.
-            const float u=1.5f*(.76f*p.x+.65f*y),v=.50f*(.76f*y-.65f*p.x)-4.4f*t,w=1.5f*p.z,fine=ss(.30f,.10f,s*wide),finer=ss(.12f,.035f,s*wide);
-            const float n1=field.n(u+.35f*w,v),n2=field.n(w-.3f*u+17,1.1f*v+5);float n3=0,n4=0,n5=0;if(fine>0)n3=fine*field.n(2.7f*u+w+3,2.0f*v+1.1f*n1);if(finer>0){n4=finer*field.n(6.1f*u-2*w+n3,3.6f*v+9);n5=finer*field.n(5.7f*w+2*u+31,3.9f*v+n3);}
-            const float bend=.85f*cell*ss(0,1.2f,y);
-            const P g=fuel.gas(p.x+bend*(n1+.5f*n3+.2f*n4),max(0.f,y+.9f*bend*(n2+.4f*n5)),p.z+bend*(n2+.5f*n3+.2f*n5),t);if(g.x<.05f&&g.y<.004f)return;
-            const float ends=ss(HIGH,HIGH-8,y),heat=g.x*(.25f+.75f*ends)*(1+.04f*n1+.065f*n3+.035f*n4+.03f*n5),thick=g.y*ends*max(.05f,1+.45f*n2+.4f*n3+.25f*n5);
-            soot=thick;shine=glows(heat)+shines(p)*.07f+sky;
+            // What is finer than a cell are billows and torn edges that go up with the flame, as fine as a pixel shows them.
+            const float u=p.x+.35f*y,v=.8f*y-3.6f*t,w=p.z+.5f*t,fine=ss(.30f,.10f,s*wide),finer=ss(.12f,.035f,s*wide);
+            const float n0=field.n(.42f*u+.3f*w,.42f*v+.2f*w),n1=field.n(1.15f*u+.5f*w+n0,1.05f*v),n2=field.n(1.15f*w-.4f*u+17,1.05f*v+5-n0);
+            float n3=0,n4=0,n5=0;if(fine>0){n3=fine*field.n(2.7f*u+1.3f*w+n1,2.4f*v+1.2f*n2);n5=fine*field.n(2.7f*w-1.1f*u+31,2.4f*v+n1);}if(finer>0)n4=finer*field.n(6.3f*u+2.9f*w+n3,5.6f*v+1.4f*n5);
+            const float bend=ss(0,1.5f,y)*(.55f*cell+.35f);
+            const P g=fuel.gas(p.x+bend*(n1+.45f*n3+.2f*n4),max(0.f,y+.9f*bend*(n0+.5f*n5)),p.z+bend*(n2+.45f*n5+.2f*n4),t);if(g.x<.05f&&g.y<.004f)return;
+            // Where there is little of it the billows eat into the edge, so that it is torn and not faded out.
+            const float curl=.55f*n0+.45f*n1+.38f*n3+.26f*n4,ends=ss(HIGH,HIGH-8,y),torn=ss(-.02f,.26f,g.y-.20f*(.36f-curl));
+            const float heat=g.x*(.25f+.75f*ends)*(1+.07f*n1+.075f*n3+.05f*n4+.04f*n5),thick=g.y*ends*torn*max(.15f,1+.8f*curl);
+            soot=thick;shine=glows(heat)+shines(p)*(.036f*clamp(1+1.6f*curl,.10f,2.5f))+sky;
         };
         // From one look to the next all of it changes evenly. Through empty air it goes in longer strides, and back when it meets something.
         const float stride=max(step,.36f);V was;float had=0,go=step;
