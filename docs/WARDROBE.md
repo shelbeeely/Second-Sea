@@ -53,37 +53,72 @@ down it (`Faces::spoil` in `src/fabric.h`), the hair falls out, and they stand o
 - The licence of the hands asks that Elena FF is named wherever they are seen, and that a changed hand is passed on under the same licence.
 - Only a studio draws them so far. The film has its own way to trace, so to put them in it takes that work, and time to draw them.
 
-## Imported bodies and accessories
+## Outfits and handheld items
 
-Run `python3 assets/unpack.py --wardrobe` and `make fitting` from the repository root.
-The installer checks `assets/splicers.tar.xz` and installs 55 fitted entries,
-218 texture maps and the catalog under `local-assets/splicers/`. Existing files
-are preserved. The prepared assets derive from the owner's BioShock collection.
-Keep the original maps and source archive outside Git.
+Run `python3 assets/unpack.py --wardrobe`, then `make fitting`. The first name
+selects the wearer. Add `_splicer` to use that person's spliced face and stance.
+The outfit changes clothes and shoes while retaining the native head, hands,
+exposed skin, and hair. Choosing a wig hides the original hair.
+
+| Group | Wearers | Outfits |
+|---|---|---|
+| Men | suit, dinner, rocker, sport, worker | breadwinner, grossman, toasty, cohen |
+| Women | shirtwaist, gown, costume, bobbysoxer, capri | jane, lady, rosebud |
 
 ```sh
-build/fitting hat.ppm 480 600 suit kit=FedoraHatMale_Brown view=head
-build/fitting ears.ppm 480 600 gown_splicer kit=RabbitMask view=0,0,8,7
-build/fitting pose.ppm 480 600 worker kit=toasty+RabbitMask pose=travel:1
-build/fitting red.ppm 480 600 costume kit=lady@Characters-LS_Red_Body_DIFF+LP_LS_Hair
-build/fitting shop.ppm 900 600 dinner kit=Mannequin
+build/fitting --outfits
+build/fitting hooks.ppm 720 1080 suit_splicer kit=outfit:toasty+RabbitMask+left:hook+right:hook
+build/fitting nurse.ppm 720 1080 costume kit=outfit:lady+LS_NurseHat+right:scalpel
+build/fitting red.ppm 720 1080 gown kit=outfit:lady@Characters-LS_Red_Body_DIFF
+build/fitting lamp.ppm 720 1080 worker kit=left:flashlight
 g++ -std=c++17 -O2 -Isrc tests/collection.cpp -o build/check-kit && build/check-kit
 ```
 
-The optional kit applies to each look in the row. Use the keys in
-`local-assets/splicers/catalog.json` and join them with plus signs. The catalog
-has seven bodies (jane, breadwinner, grossman, lady, rosebud, toasty, cohen)
-and 48 wearable or prop entries including color variants. The two earlier
-rabbit exports share their geometry and colors with the two catalog rabbits.
-Use @ and a map filename without .rgb to override base color. The renderer
-uses the 64 by 64 color map. It does not recreate the game's layer shaders.
+Use `local-assets/splicers/wardrobe.json` for outfit and accessory keys.
+A kit applies to every wearer in a row. Each hand accepts one of hook,
+machete, pipe, wrench, pistol, smg, scalpel, bottle or flashlight.
+The hook is an original curved replacement. The maps only reference the
+external WP_AI_CChook mesh. Pistol, SMG and wrench use a generated metal
+finish. Props follow the palm with a fixed finger curl. They have no gameplay
+or animated effects.
 
-Accessories alone retain the selected clean or spliced outfit. A wig suppresses
-the generated hair strands. One imported body replaces the clothed mesh for
-that fitting, retaining its chosen stance, scale and the film rig's motion.
-The original game skeleton was absent. The converter rotates arms into rest
-position and interpolates the nearest eight rig vertices' weights. Rigid
-accessories use estimated head, chest or waist placement. Props stand beside
-the figure. Inspect close-ups and extreme poses for intersections before
-shooting. Imported bodies have no cloth simulation, independent eyes or
-facial animation. No shot or camera selects these items automatically.
+The wardrobe installer verifies both archives and preserves existing files.
+Older installations may still have the old catalog and body files on disk.
+The loader rejects full-body replacements. The importer strips head, hand
+and bare leg islands from the source collection before packing the clothes.
+The handheld archive is installed separately. Keep raw maps outside Git.
+
+### Fitted cloth and surface detail
+
+The fitting room runs cloth by default. Use `cloth=0` for a skinning-only comparison.
+For example, these commands show a turning dress and a close view of a jacket.
+
+```sh
+build/fitting turn- 360 640 gown kit=outfit:lady pose=twirl film=4 every=6 rays=8
+build/fitting jacket.ppm 720 720 suit kit=outfit:breadwinner view=0,0,12,6
+```
+
+Each fitted outfit replaces the stock sheets for that wearer. The same
+`Cloth` solver advances twenty substeps per frame. It welds coincident UV
+seams for motion, constrains triangle edges and resists bending across shared
+edges. The render mesh retains its UVs and recomputes normals after motion.
+Height-based pins hold shoulders, waist and shoes. Dresses and the doctor's
+apron have more freedom below the waist. Accessories and hand props stay rigid.
+
+The supplied dye maps are 64 × 64. Bounded cubic interpolation preserves color
+edges up close. Normal and specular maps add relief and vary the finish.
+Grossman uses the Doc02 normal map. Alternate colors keep the base outfit's
+surface maps. The same filtered Poly Haven scans used by the native wardrobe
+add small-scale detail. Material choices are artistic approximations.
+
+| Outfit | Fabric scan |
+|---|---|
+| Breadwinner | Herringbone |
+| Cohen and Toasty | Gabardine |
+| Grossman | Poplin |
+| Jane and Lady Smith | Crepe |
+| Rosebud | Denim |
+
+The imported mesh is a single layer per outfit, including footwear.
+Check cuffs, collars, hems and intersections in extreme poses before close
+shots. The fitting room does not add characters to the film.
