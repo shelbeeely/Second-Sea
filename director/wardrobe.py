@@ -180,7 +180,7 @@ def straps(coat):
 
 
 def sport(f):
-    """Off duty: a two-tone gaucho shirt with an open collar and short sleeves, worn out over pleated slacks, and loafers."""
+    """Off duty, in corduroy: slacks, and a gaucho shirt with short sleeves whose collar and fronts are of the same brown cord, worn out; loafers."""
     shoes = G.shoe(f, "loafers", laces=0, cap=False, heel=.22, keys=[(0, .10, .30), (.02, .30, .66), (.08, .38, .80), (.2, .40, .80), (.33, .41, .82), (.45, .43, .78), (.58, .50, .66), (.7, .53, .55), (.82, .49, .47), (.92, .37, .40), (.98, .19, .29), (1.0, .04, .16)])
     legs = G.trousers(f, "slacks", shoes=[shoes[0]], pleat=.07, foot=.78, knee=.96)
     coat = G.jacket(f, "shirt", hem=-1.15, button_y=4.3, vee=.52, ease=(.16, .24, .20), pad=(0., -.03), lap=.055, cutaway=-.055, round_=.05, longer=1.03, stiff=.06, waist_y=1.4, solid_=legs)
@@ -336,8 +336,7 @@ def shirtwaist(f):
     top = G.jacket(f, "dress", hem=1.45, button_y=4.35, vee=.50, ease=(.055, .05, .05), pad=(-.02, .0), lap=.06, cutaway=-.06, round_=0., rows=(24, 30), waist_y=1.6, longer=1.0, drape_=False)
     arm = G.sleeve(f, "dress", upto=.40, wrist=.52, elbow=.52, wide=(.60, .68), start=(1.34, 4.42, -.98), cap=.12, wear=.3, hold=1.01, n=26, longer=1.0)
     skirt = G.swing(f, "dress", 1.52, -5.95, 4.2, 13, .52)
-    lace = G.swing(f, "petticoat", 1.3, -6.10, 3.05, 17, .12, m=200, n=30, seed=8, gather=0., under=.94, settle=.3)
-    lace.p, lace.uv = lace.p[:18], lace.uv[:18]
+    lace = G.underskirt(f, 1.3, -6.00, 3.55)
     out = [*pair(*shoes), *stockings(f, .62, shoes[0]), top, *edges(top, "start", "end"), *pair(arm, G.cuff(arm, "collar", .26, 1.05)), skirt, turned(skirt, "hem", .25, .03), lace]
     out += G.lapels(top, "collar", G.row_at(top, 4.15), .985, ((0, 0), (.25, .24), (.6, .46), (.85, .64)), .22, off=.04, roll=.05) + G.coat_collar(top, "collar", (.44, .72), .16, start=.04, slant=.36)
     for y in (3.85, 3.25, 2.65, 2.05):
@@ -347,8 +346,8 @@ def shirtwaist(f):
     return out + [chest(f, top)] + bare_arms(f, "skin", -9, 3.9, arm) + earrings("pearl")
 
 
-def stockings(f, heel, shoe, top=-4.6):
-    """Her legs in nylons, with a seam behind, in that shoe. No higher than they are seen, or her knees come through a narrow skirt."""
+def stockings(f, heel, shoe, top=-2.0):
+    """Her legs in nylons, with a seam behind, in that shoe, as far up as a skirt may fly."""
     a, b, *seams = G.bare_legs(f, "nylon", heel, top=top, seam="seam")
     return [tuck(a, shoe, d=.02), tuck(b, mirrored(shoe), d=.02), *seams]
 
@@ -372,7 +371,8 @@ def gown(f):
     ring = lambda a: np.stack([1.62 * np.sin(a), 4.16 + .20 * abs(np.sin(a)) - .10 * np.maximum(0, np.cos(a)), -.62 + 1.25 * np.cos(a)], -1)
     top = G.closed_top(f, "satin", 1.40, ring, .035, sdf=f.block(-.02, -.05), rows=(26, 14))
     skirt = G.swing(f, "satin", 1.52, -9.05, 4.4, 11, .62, m=240, n=60, seed=11, gather=.06, shape=.66, under=.84, settle=1.6)
-    out = [*pair(*G.pump(f, "shoes", .62)), top, skirt, turned(skirt, "hem", .3, .03)]
+    net = tuck(G.underskirt(f, 1.3, -8.7, 3.6), skirt, d=.05)
+    out = [*pair(*G.pump(f, "shoes", .62)), top, skirt, turned(skirt, "hem", .3, .03), net]
     # The fold of cloth round her shoulders.
     a = np.arange(120) / 120 * TAU
     arms = lambda p: np.minimum(f.block(-.02, 0.)(p), f.arms(p))
@@ -419,7 +419,7 @@ def costume(f):
     coat = G.jacket(f, "tweed", hem=-.25, button_y=3.55, vee=.55, ease=(.10, .075, .16), pad=(.02, .03), lap=.06, cutaway=.12, round_=.18, rows=(38, 30), flare=.034, waist_y=1.62, longer=1.0, drape_=False)
     arm = G.sleeve(f, "tweed", upto=.86, wrist=.40, elbow=.44, wide=(.63, .70), start=(1.34, 4.44, -1.0), cap=.16, wear=.35, hold=.95)
     shoes = G.pump(f, "shoes", .66)
-    out = [*pair(*shoes), *(tuck(q, skirt, d=.07) if len(q.p) > 1000 else q for q in stockings(f, .66, shoes[0], -5.15)), skirt, turned(skirt, "hem"), coat, *edges(coat, "hem", "start", "end"), *pair(arm, G.cuff(arm, "collar", .40, 1.12))]
+    out = [*pair(*shoes), *(tuck(q, skirt, d=.07) if len(q.p) > 1000 else q for q in stockings(f, .66, shoes[0])), skirt, turned(skirt, "hem"), coat, *edges(coat, "hem", "start", "end"), *pair(arm, G.cuff(arm, "collar", .40, 1.12))]
     out += G.lapels(coat, "tweed", G.row_at(coat, 3.55), .985, ((0, 0), (.2, .32), (.5, .56), (.8, .74)), .25, off=.05, roll=.06) + G.coat_collar(coat, "collar", (.46, .82), .16, start=.04, slant=.40)
     for y in (3.35, 2.7, 2.05, 1.4):
         out += G.button(*front(coat, y, .11), .085, "button", coat, holes=False)
@@ -449,7 +449,7 @@ def bobbysoxer(f):
     top = G.closed_top(f, "knit", 1.15, scoop(f, (.56, .56), 5.24, 5.44), lambda a, y: .07 + .05 * ss(2.6, 1.9, y) * ss(1.1, 1.6, y), sdf=f.block(), drape_=.03, longer=1.01)
     arm = G.sleeve(f, "knit", upto=.36, wrist=.47, elbow=.47, wide=(.60, .68), start=(1.34, 4.42, -.98), cap=.06, wear=.25, hold=1.01, n=26, longer=1.0)
     skirt = G.swing(f, "felt", 1.55, -5.7, 4.35, 10, .55, seed=21, gather=0.)
-    out = [*pair(*shoes), *G.bare_legs(f, "skin", None, top=-4.6), *pair(*sock(f)), top, skirt, turned(skirt, "hem", .2, .04), *pair(arm, G.cuff(arm, "rib", .22, 1.0))]
+    out = [*pair(*shoes), *G.bare_legs(f, "skin", None, top=-2.0), *pair(*sock(f)), top, skirt, turned(skirt, "hem", .2, .04), tuck(G.underskirt(f, 1.3, -5.3, 3.7), skirt, d=.05), *pair(arm, G.cuff(arm, "rib", .22, 1.0))]
     rib = top.p[-1]
     d, n = unit(top.p[-1] - top.p[-4]), top.normals()[-1]
     g = Sheet(np.stack([rib - d * .10, rib - d * .09 + n * .03, rib + d * .02 + n * .04, rib + d * .08 + n * .01, rib - d * .02 - n * .02]), "rib", True, skin=top)
@@ -548,7 +548,7 @@ def cut(name):
 # ---- What it is all made of ----------------------------------------------------------------------------------------
 
 KINDS = ("wool", "leather", "polish", "satin", "denim", "knit", "felt", "gingham", "dots", "tweed", "cotton", "metal", "pearl", "skin", "nylon",
-         "rubber", "jewel", "terry", "lace", "eye", "scalp", "hair", "dial", "face", "hand", "lash")           # as Wardrobe::Kind in src/wardrobe.h
+         "rubber", "jewel", "terry", "lace", "eye", "scalp", "hair", "dial", "face", "hand", "lash", "cord")           # as Wardrobe::Kind in src/wardrobe.h
 BLACK, WHITE = "17181a", "efebe2"
 # Of each material its kind, its colour, a second one, and how large its pattern is.
 STUFF = dict(
@@ -559,18 +559,18 @@ STUFF = dict(
 # Then of each of them: skin, lips and how much beard or paint; eyes; hair and where the light catches it; and their clothes.
 WORN = dict(
     suit=dict(face=("ffffff", "b0706a", .25), eye="5a7486", hair=("3b271b", "7d5a3f"), suit=("wool", "55565c", "6c6d73"), tie=("satin", "6b1f2a", "d9c7a0", 1.), shoes=("polish", "35190f")),
-    dinner=dict(face=("f3dcc8", "a5665c", .35), eye="4a3020", hair=("120f0e", "4a4440"), coat=("wool", "ece3cd", "f6efdf"), trousers=("wool", "1a1b1f", "24252a"), silk=("satin", "131317", "131317"),
+    dinner=dict(face=("f3dcc8", "a5665c", .35), eye="4a3020", hair=("120f0e", "4a4440"), coat=("wool", "ece3cd", "ece3cd", 2.), trousers=("wool", "1a1b1f", "1a1b1f", 2.), silk=("satin", "131317", "131317"),
                 patent=("polish", "0d0d0f"), flower=("felt", "a3182a")),
-    rocker=dict(face=("fff4ec", "ab6d66", .55), eye="3c5a78", hair=("1b1310", "5a4436"), leather=("leather", "17171a"), denim=("denim", "2c4468", "8ea3bd"), denim_back=("denim", "8fa2b8", "b9c5d2"), boots=("leather", "211c19")),
-    sport=dict(face=("f7d9bd", "a8685a", .15), eye="6b8a99", hair=("9a7440", "d9b878"), shirt=("cotton", "f3efe4"), panel=("cotton", "a27c4c"), piping=("cotton", "5b3a22"), slacks=("wool", "8d7a5c", "a18e6e"),
+    rocker=dict(face=("fff4ec", "ab6d66", .55), eye="42546a", hair=("1b1310", "5a4436"), leather=("leather", "17171a"), denim=("denim", "2c4468", "8ea3bd"), denim_back=("denim", "8fa2b8", "b9c5d2"), boots=("leather", "211c19")),
+    sport=dict(face=("f7d9bd", "a8685a", .15), eye="6b8a99", hair=("9a7440", "d9b878"), shirt=("cotton", "f3efe4"), panel=("cord", "6a432a"), piping=("cotton", "2e1c12"), slacks=("cord", "5e3b26"),
                loafers=("polish", "6a2d18"), tee=("knit", WHITE, WHITE, .5)),
-    worker=dict(face=("ffe6d8", "ab6a60", .75), eye="5f7f5c", hair=("6b2f17", "c0713c"), overall=("denim", "4a5d74", "7f93a8"), overall_back=("denim", "8496a8", "a7b5c2"), scarf=("cotton", "9c2a22"), boots=("leather", "38271b")),
+    worker=dict(face=("ffe6d8", "ab6a60", .75), eye="5f7f5c", hair=("6b2f17", "c0713c"), overall=("denim", "3c5068", "93a6b8", 2.), overall_back=("denim", "8496a8", "a7b5c2", 2.), scarf=("cotton", "9c2a22"), boots=("leather", "38271b")),
     shirtwaist=dict(face=("fff1ea", "b3212c", 1.), eye="4d6a4a", hair=("40210f", "96603a"), dress=("dots", "a81722", "f6efe6", .34), shoes=("polish", "8e1520"), belt=("leather", "f0ebe0")),
     gown=dict(face=("8c7264", "8f1d2c", 1.), eye="2c1a11", hair=("110d0c", "4e3d36"), satin=("satin", "0f5c3d", "0f5c3d"), shoes=("satin", "0f5c3d", "0f5c3d"), glove=("satin", "f2eee4", "f2eee4"), glovehand=("satin", "f2eee4", "f2eee4")),
-    costume=dict(face=("f1d3bb", "a92836", 1.), eye="3a2416", hair=("1a1210", "5d463a"), tweed=("tweed", "7f98b5", "c9d5e2", .10), shoes=("polish", "1d2433"), button=("pearl", "e9e4da")),
-    bobbysoxer=dict(face=("fff0e8", "bf4a50", .7), eye="4f7ea0", hair=("a8743a", "e8c48a"), knit=("knit", "efcf72", "efcf72", 1.), rib=("knit", "efcf72", "efcf72", 2.), felt=("felt", "146a70"), badge=("felt", "f1ece0"),
+    costume=dict(face=("f1d3bb", "a92836", 1.), eye="3a2416", hair=("1a1210", "5d463a"), tweed=("tweed", "6f8cae", "c4d2e2"), shoes=("polish", "1d2433"), button=("pearl", "e9e4da")),
+    bobbysoxer=dict(face=("fff0e8", "bf4a50", .7), eye="566f84", hair=("a8743a", "e8c48a"), knit=("knit", "efcf72", "efcf72", 1.), rib=("knit", "efcf72", "efcf72", 2.), felt=("felt", "146a70"), badge=("felt", "f1ece0"),
                     scarf=("satin", "b3232c", "b3232c"), ribbon=("satin", "146a70", "146a70"), saddle=("polish", "23201f"), shoes=("polish", "efe9dc"), lace=("cotton", "efe9dc"), belt=("leather", "2a1c15")),
-    capri=dict(face=("ffece2", "bb2a30", 1.), eye="3f6b78", hair=("7e2c14", "d07a42"), gingham=("gingham", "b8202e", "f6f1e8", .16), bandana=("dots", "b8202e", "f6f1e8", .30), capri=("cotton", "1b1b1f"), shoes=("polish", "1a1a1d")))
+    capri=dict(face=("ffece2", "bb2a30", 1.), eye="4c626c", hair=("7e2c14", "d07a42"), gingham=("gingham", "b8202e", "f6f1e8", .16), bandana=("dots", "b8202e", "f6f1e8", .30), capri=("cotton", "1b1b1f"), shoes=("polish", "1a1a1d")))
 
 
 def number(c):
@@ -619,19 +619,22 @@ def finished(name):
     sex = LOOKS[name][0]
     dressed, locks, wide = heads.dress_hair(rig, name)
     pieces = gather(cut(name) + [p for p in dressed if p.slot != "face"])
+    for p in pieces:                                                       # the seam goes where a tailor has it: behind, or on the inside of a sleeve and a leg
+        if isinstance(p, Sheet) and p.closed and p.shape[1] >= 60 and p.skin in ("trunk", "skirt", "arm", "leg"):
+            p.p = np.roll(p.p, -(p.shape[1] * (2 if p.skin in ("trunk", "skirt") else 3) // 4), 1)
     if sex == "f":                                                         # her neck is shorter than his
         for p in pieces:
             if isinstance(p.skin, str) and p.skin == "head":
                 p.p = p.p - [0, heads.NECK, 0]
         locks = locks - [0, heads.NECK, 0]
-    slots = ["face", "hand", "hair", "lash"]
+    slots = ["face", "hand", "hair", "lash", "eye"]                          # src/wardrobe.h counts on these
     if name in ("gown", "costume"):
         slots[1] = "glovehand"
     twins, seen = [], []
     for p in pieces:
-        if any(fit.alike(q, p) for q in seen):
+        if any(fit.pair(q, p) for q in seen):
             continue
-        twins.append(any(fit.alike(p, q) for q in pieces if q is not p))
+        twins.append(any(fit.pair(p, q) for q in pieces if q is not p))
         seen.append(p)
         if p.slot not in slots:
             slots.append(p.slot)
@@ -649,7 +652,7 @@ def finished(name):
     weigher = fit.Weigher(fit.Skin(rig, sex == "f"))
     k.put(len(seen))
     for p, twin in zip(seen, twins):
-        fit.put_piece(k, p, slots.index(p.slot), weigher, twin)
+        fit.put_piece(k, p, slots.index(p.slot), weigher, twin, *fit.parent(p, seen))
     fit.put_hair(k, locks, wide)
     return k.out
 
@@ -673,6 +676,8 @@ def bodies():
         at = np.unique(rig.faces[hand])
         p[at] = heads.wristed(rig.p[at], sex)
         k.line(p * fit.FINE)
+    for sex in "mf":
+        fit.put_body(k, Form(sex), fit.Skin(rig, sex == "f"))
     return k.out
 
 

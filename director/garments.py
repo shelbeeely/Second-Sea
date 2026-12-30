@@ -15,7 +15,7 @@ def mirrored(piece):
     if isinstance(piece, list):
         return [mirrored(p) for p in piece]
     if isinstance(piece, Sheet):
-        return Sheet(piece.p * MIRROR, piece.slot, piece.closed, piece.uv, piece.skin, not piece.flip)
+        return Sheet(piece.p * MIRROR, piece.slot, piece.closed, piece.uv, piece.skin, not piece.flip, piece.play)
     return Solid(piece.p * MIRROR, piece.f[:, ::-1], piece.slot, piece.n * MIRROR, piece.uv, piece.skin)
 
 
@@ -85,7 +85,7 @@ def turned(sheet, edge, deep=.30, thick=.030, slot=None):
     rows = [p[0], p[0] - n[0] * thick * .5 - way * .012, p[0] - n[0] * thick, at(deep * .5) - n[0] * thick * 1.1, at(deep) - n[0] * thick * 1.2]
     closed = sheet.closed and edge in ("hem", "top")
     flip = (edge in ("hem", "end")) != sheet.flip
-    return Sheet(np.stack(rows), slot or sheet.slot, closed, skin=sheet.skin, flip=not flip)
+    return Sheet(np.stack(rows), slot or sheet.slot, closed, skin=sheet if sheet.play else sheet.skin, flip=not flip)
 
 
 def patch(sheet, outline, slot=None, off=.045, n=(14, 10), puff=0.):
@@ -178,6 +178,8 @@ def trousers(form, slot, waist=1.55, hem=-9.02, knee=.92, foot=.76, ease=.10, se
             q = np.angle(np.exp(1j * (b - c)))
             fold = np.where((q > -.02) & (q < .22), np.exp(-(q + .02) / .07), 0) - .35 * np.exp(-((q + .06) / .05) ** 2)
             leg.p += out * (pleat * k * fold * ss(-1.6, .9, leg.p[..., 1]))[..., None]
+    tight = .22 if knee < .6 else .75 if knee < .8 else 1.
+    leg.play = 1, lambda q: tight * (.05 + .36 * ss(-.6, -4.2, q[..., 1])) * ss(waist - .15, waist - .9, q[..., 1]) * np.where((abs(q[..., 0]) < .14) & (q[..., 1] > -1.6), .1, 1)
     return [leg, mirrored(leg)]
 
 
@@ -200,7 +202,7 @@ def waistband(form, slot, y=1.55, high=.34, off=.085, n=96, skin="trunk", dip=.0
         c = np.stack([0 * a, h, np.full(n, -.42)], -1)
         d = np.stack([np.sin(a), 0 * a, np.cos(a)], -1)
         rows.append(c + d * cast(form.trunk, c, d, off + o)[:, None])
-    return Sheet(np.stack(rows), slot, True, skin=skin)
+    return Sheet(np.stack(rows), slot, True, skin=skin, play=(8, None))
 
 
 def belt(form, slot, y=1.55, high=.26, off=.13, metal="metal", buckle=(.24, .19), loops=None):
@@ -247,7 +249,7 @@ def shoe(form, upper, sole="sole", heel_slot="sole", keys=None, heel=.26, thick=
     sq = lambda v, e: np.sign(v) * abs(v) ** e
     p = c[:, None] + side * (w[:, None] * sq(x, .72))[..., None] + V(0, 1, 0) * (h[:, None] * sq(y, .80))[..., None]
     p = np.concatenate([p[:1] * 0 + c[0], p, p[-1:] * 0 + c[-1]])      # closed down to the sole
-    up = Sheet(p, upper, skin="foot")
+    up = Sheet(p, upper, skin="foot", play=(9, None))                       # trousers lie on it
     up.flip = (up.normals() * (p - p.mean(1, keepdims=True))).sum() < 0
     out = [up]
     # The sole, a welt wider, and the heel under it.
@@ -382,6 +384,8 @@ def sleeve(form, slot, start=(1.56, 4.46, -1.0), wide=(.76, .72), wrist=.44, elb
     held = np.broadcast_to((ss(.16, .08, k) + ss(hold, 1., k))[:, None], (n, m)).clip(0, 1) if pins is None else pins
     give = np.broadcast_to((.03 + .26 * wear * ss(.12, .35, k))[:, None], (n, m))
     drape(g, solid((form.p, form.n), *under), ease, .8, (1.0, longer), stiff, pins=held, soft=give)
+    loose = lambda q: np.broadcast_to(((.05 + .24 * min(1, wear + .3) * ss(.16, .40, np.linspace(0, 1, len(q)))) * ss(.07, .16, np.linspace(0, 1, len(q))) * (1 if upto < .8 else 1 - .6 * ss(.9, 1, np.linspace(0, 1, len(q)))))[:, None], q.shape[:2])
+    g.play = 4, loose
     return g.finer(fuller) if fuller > 1 else g
 
 
@@ -436,7 +440,7 @@ def jacket(form, slot, hem=-2.05, button_y=1.75, vee=.62, ease=(.20, .26, .30), 
     u = np.linspace(0, 1, m)
     corner = round_ * np.exp(-(np.minimum(u, 1 - u) * 6 / .42) ** 2)       # the fronts are cut away round
     p[..., 1] += corner[None] * ss(hem + 1.2, hem, p[..., 1])
-    g = Sheet(p, slot, skin="trunk")
+    g = Sheet(p, slot, skin="trunk", play=(8, None))                       # a jacket lies on it
     g.flip = (g.normals() * (p - V(0, 2, -.42)) * [1, 0, 1]).sum() < 0
     if drape_:
         y = p[..., 1]
@@ -445,6 +449,15 @@ def jacket(form, slot, hem=-2.05, button_y=1.75, vee=.62, ease=(.20, .26, .30), 
         give = give * (.35 + .65 * ss(0, .12, np.minimum(u, 1 - u)))[None]
         drape(g, solid((form.p, form.n), *solid_), .06, .8, (1.0, longer), stiff, pins=held, soft=give)
     g.edge = edge
+
+    def loose(q):
+        """Sewn on at the shoulders, buttoned in front, free below."""
+        x, y, z = q[..., 0], q[..., 1], q[..., 2]
+        r = np.interp(y, [min(hem, waist_y - 1.2), waist_y - .4, waist_y + .5, 3.2, 4.1], [1.6, .30, .16, .10, 0]) * (1 - ss(1.1, 1.6, abs(x)) * ss(2.9, 3.5, y))
+        shut = (abs(x) < .6) & (z > 0) & (y < button_y + .2) & (y > waist_y - .9 if hem < .9 else True) if open_ is None else False
+        belted = ss(hem, hem + .35, y) if .9 < hem else 1.                 # what ends under a belt stays there
+        return r * np.where(shut, .15 + .85 * ss(.15, .6, abs(x)), 1) * belted
+    g.play = 3, loose
     return g.finer(2)
 
 
@@ -522,7 +535,7 @@ def shirt(form, slot, off=.05, low=.9, m=33, rows=(20, 22), span=1.35, ring=None
     ring = ring or (lambda a: neck_ring(form, a))
     t = lambda s: np.broadcast_to(np.linspace(-span, span, m)[None], (len(s), m))
     p = bodice(form, t, np.full(m, low), ring, lambda a, y: np.full(np.broadcast(a, y).shape, off), rows)
-    g = Sheet(p, slot, skin="trunk")
+    g = Sheet(p, slot, skin="trunk", play=(8, None))                       # a jacket lies on it
     g.flip = g.normals()[..., 2].sum() < 0
     return g
 
@@ -539,6 +552,7 @@ def closed_top(form, slot, hem, ring, ease=.05, m=96, rows=(24, 24), sdf=None, d
     if drape_:
         y = p[..., 1]
         drape(g, solid((form.p, form.n)), .035, .7, (1.0, longer), stiff, pins=ss(3.6, 4.2, y), soft=.01 + drape_ * ss(4.1, 2.8, y))
+        g.play = 2, lambda q: (.02 + 1.2 * drape_) * ss(4.1, 2.6, q[..., 1]) * ss(hem, hem + .3, q[..., 1])
     return g.finer(finer) if finer > 1 else g
 
 
@@ -568,6 +582,7 @@ def pencil(form, slot, waist=1.6, hem=-5.5, ease=.07, narrow=.92, m=96, n=56, ki
     g.flip = (g.normals() * d).sum() < 0
     held = np.broadcast_to(ss(waist - .7, waist - .3, y)[:, None], (n, m))
     drape(g, solid((form.p, form.n)), .04, .6, (1.0, 1.0), .35, pins=held, soft=np.broadcast_to(.09 * ss(waist - .4, -2, y)[:, None], (n, m)))
+    g.play = 2, lambda q: 3.2 * ss(waist - .15, -1.6, q[..., 1]) ** 1.5
     return calm(g, 4).finer(2)
 
 
@@ -592,7 +607,15 @@ def swing(form, slot, waist=1.6, hem=-5.9, wide=4.3, folds=12, deep=.52, m=240, 
     petticoat.flip = g.flip
     held = np.broadcast_to(ss(.035, .0, t)[:, None], (n, m))
     drape(g, solid((form.p, form.n), petticoat), .03, settle, (1.0, longer), .10, pins=held, rounds=8)
+    g.play = 2, lambda q: np.where(q[..., 1] > waist - .12, 0, np.where(q[..., 1] < .2, 4.5, .15 + 3 * (waist - q[..., 1])))
     return calm(g, 12, 1).finer(2)
+
+
+def underskirt(form, waist, hem, wide, folds=17, m=200, n=30, seed=8):
+    """Stiff net, layer on layer, that holds a full skirt out: nobody sees more of it than its frill."""
+    g = swing(form, "petticoat", waist, hem, wide, folds, .12, m=m, n=n, seed=seed, gather=0., under=.94, settle=.3)
+    g.play = 1, lambda q: 1.5 * ss(waist - .1, waist - 1.6, q[..., 1])
+    return g
 
 
 def foot(form, heel):
@@ -641,7 +664,7 @@ def pump(form, slot, heel=.62, sole="sole", throat=.66, side_=(66, 50, 22, 24), 
     floor = np.stack([c(k, -.02) for k in np.clip(((rows[0] - at_heel(form)) @ d) / long, 0, 1.0)])
     base[:, 1] = floor[:, 1]
     p = np.stack([base, *rows])
-    g = Sheet(p, slot, True, skin="foot")
+    g = Sheet(p, slot, True, skin="foot", play=(9, None))
     g.flip = (g.normals()[2:6] * (p[2:6] - mid)).sum() < 0
     cc = base * .5 + np.roll(base[::-1], 1, 0) * .5                        # the middle of the sole, column by column
     out_ = unit((base - cc) + 1e-9)

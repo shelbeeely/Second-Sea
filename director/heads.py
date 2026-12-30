@@ -11,8 +11,7 @@ from director.tailor import NARROW, Solid, V, ball, limb, normals, smin, ss, uni
 TAU = 2 * np.pi
 WRIST = V(3.81, -.53, .35)
 HAND = .88                                       # hers, of his
-EYE = V(.352, 7.315, .285)                       # the middle of an eyeball, and how big it is
-EYEBALL = .205
+EYE = V(.352, 7.315, .285)                       # the middle of an eyeball; src/wardrobe.h draws them, for they turn
 NECK = .24                                       # how much shorter than his her neck is
 
 
@@ -68,25 +67,7 @@ def head(rig, sex):
     f = f[(f[:, 0] != f[:, 1]) & (f[:, 1] != f[:, 2]) & (f[:, 0] != f[:, 2])]
     q = hers(p) if sex == "f" else p
     out = [Solid(q, f, "face", None, p[:, :2].copy(), "head")]
-    a = EYE.copy()
-    if sex == "f":
-        a = a + V(.0, .004, 0)
-    for e in (1, -1):
-        out.append(eyeball(a * V(e, 1, 1), EYEBALL))
     return out, q, f
-
-
-def eyeball(at, r, m=28, n=14):
-    """The front of an eye. Its paint goes by how far a place is from where it looks, in dm."""
-    t = np.linspace(0, 1.45, n)
-    b = np.arange(m) / m * TAU
-    p = np.stack([np.sin(t)[:, None] * np.cos(b), np.sin(t)[:, None] * np.sin(b), np.cos(t)[:, None] + 0 * b], -1) * r
-    p[..., 2] += .016 * np.exp(-(t / .30) ** 2)[:, None]                      # the cornea stands out
-    i = np.arange(n * m).reshape(n, m)
-    i = np.c_[i, i[:, :1]]
-    f = np.concatenate([np.stack([i[:-1, :-1], i[1:, :-1], i[1:, 1:]], -1).reshape(-1, 3), np.stack([i[:-1, :-1], i[1:, 1:], i[:-1, 1:]], -1).reshape(-1, 3)])
-    q = p.reshape(-1, 3)
-    return Solid(q + at, f, "eye", None, q[:, :2].copy(), "head")
 
 
 def to_her_hand(p):

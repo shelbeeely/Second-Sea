@@ -1,35 +1,52 @@
 #pragma once
+#include "scan.h"
 #include "wardrobe.h"
 // What the people of wardrobe.h are made of: wool and satin, leather, skin with its paint, hair. A light asks `made` what
-// it falls on, and `Stuff::back` how much of it goes to the eye.
+// it falls on, and `Stuff` how much of it goes to the eye, by the shine or from under the surface.
 namespace Wardrobe {
 struct Stuff {
     V ink,mirror{.04f,.04f,.04f},n,along;                               // colour, how much shines back straight on, the normal, and the way of a thread or a hair
-    float rough=.6f,fuzz=0,flesh=0,stretch=0;bool hair=false;V glint;   // the bloom of wool; light that wanders under a skin; satin; and a hair's own colour where it catches the light
+    float rough=.6f,fuzz=0,stretch=0,oil=0,gloss=.3f,through=0;         // the bloom of wool; satin; a share of a smoother shine over the rough one; how much light a thin cloth lets past
+    V free;                                                             // how far light goes under the surface before it comes out, dm, by colour: Stuff::spread
+    V flat,lens;                                                        // the normal of what lies below the shine, and where on an iris this is
+    bool hair=false;V glint;                                            // a hair's own colour where it catches the light
     static float ggx(float c,float r){const float a=r*r,d=c*c*(a*a-1)+1;return a*a/(3.14159f*d*d);}
-    // For light from `l` to the eye at `v`, with the cosine in it. A wall in full light gives 1.
-    V back(V l,V v)const{
+    float width(float share)const{return share<oil?gloss:rough;}
+    V under()const{return dot(flat,flat)>0?flat:n;}
+    float facets(V h)const{                                             // how many of its small mirrors lie so
+        const float c=max(0.f,dot(n,h));
+        if(stretch>0){const float t=dot(along,h),b=dot(cross(n,along),h),x=rough*(1+stretch),y=rough*(1-.6f*stretch),q=sq(t/(x*x))+sq(b/(y*y))+c*c;return 1/(3.14159f*sq(x*y)*q*q);}
+        return mix(ggx(c,rough),oil>0?ggx(c,gloss):0,oil);}
+    V fresnel(float c)const{return mirror+(V{1,1,1}-mirror)*(powf(1-clamp(c),5)*(1-.8f*rough));}
+    // For light from `l` to the eye at `v`, with the cosine in it, so that a wall in full light gives 1: what comes out of it, and what shines off it.
+    V soft(V l,V v)const{
         if(hair){                                                       // Kajiya and Kay, with the second glint in the hair's own colour
             const float sl=sqrtf(max(0.f,1-sq(dot(along,l)))),facing=ss(-.35f,.55f,dot(n,l));const V h=norm(l+v);
             const auto lobe=[&](float shift,float p){const V t=norm(along+n*shift);const float c=dot(t,h);return powf(sqrtf(max(0.f,1-c*c)),p);};
             return (ink*(sl*.75f)+V{1,1,1}*(.09f*lobe(-.10f,160))+glint*(.42f*lobe(.09f,42)))*facing;
         }
-        const float c=dot(n,l),e=max(.02f,dot(n,v));V o;
-        if(flesh>0){                                                    // red goes farthest under the skin, so the edge of a shadow is red
-            const auto wrap=[&](float w){return max(0.f,(c+w)/((1+w)*(1+w)));};
-            const V soft{wrap(.42f*flesh),wrap(.16f*flesh),wrap(.09f*flesh)};o=ink*soft;
-        }else o=ink*max(0.f,c);
-        if(c<=0)return o;
-        const V h=norm(l+v);const float ch=max(0.f,dot(n,h)),f=powf(1-max(0.f,dot(h,v)),5);
-        const V F=mirror+(V{1,1,1}-mirror)*(f*(1-.8f*rough));
-        float d=ggx(ch,rough);
-        if(stretch>0){const float t=dot(along,h),b=dot(cross(n,along),h),x=rough*(1+stretch),y=rough*(1-.6f*stretch);const float q=sq(t/(x*x))+sq(b/(y*y))+ch*ch;d=1/(3.14159f*sq(x*y)*q*q);}
-        const float k=sq(rough+1)/8,g=1/((c*(1-k)+k)*(e*(1-k)+k));
-        o+=F*(min(d*g*.25f*3.14159f,60.f)*c);
-        if(fuzz>0)o+=(ink*.6f+V{.02f,.02f,.02f})*(fuzz*powf(1-e,3)*c);
+        const float c=dot(under(),l);if(c<=0)return ink*(through*-c);
+        V o=ink*(c*max(.2f,1-1.35f*dot(lens,l)));                       // the cornea is a lens: it gathers the light on the far side of the iris
+        if(fuzz>0)o+=(ink*.6f+V{.02f,.02f,.02f})*(fuzz*powf(1-max(.02f,dot(n,v)),3)*c);
         return o;
     }
+    V shine(V l,V v)const{
+        const float c=dot(n,l),e=max(.02f,dot(n,v));if(hair||c<=0)return {};
+        const V h=norm(l+v);const float k=sq(rough+1)/8,g=1/((c*(1-k)+k)*(e*(1-k)+k));
+        return fresnel(dot(h,v))*(facets(h)*g*.25f*3.14159f*c);
+    }
+    // A way for the light to have come, as often as it shines from there, and how often that is.
+    V pick(V v,float a,float b,float c)const{
+        const float r=width(c),w=TAU*b,x=stretch>0?sq(rough*(1+stretch)):r*r,y=stretch>0?sq(rough*(1-.6f*stretch)):r*r,z=sqrtf(a/max(1e-6f,1-a));
+        V t,u;if(stretch>0){t=along;u=cross(n,along);}else basis(n,t,u);
+        const V h=norm(t*(x*z*cosf(w))+u*(y*z*sinf(w))+n);return h*(2*dot(h,v))-v;
+    }
+    float chance(V l,V v)const{const V h=norm(l+v);return facets(h)*max(0.f,dot(n,h))/max(1e-4f,4*dot(h,v));}
+    // Light that has gone under a surface comes out again so far off (Christensen and Burley 2015). `d` is of one colour.
+    static float spread(float r,float d){r=max(r,1e-4f);return (expf(-r/d)+expf(-r/(3*d)))/(25.1327f*d*r);}
+    V reach()const{const auto one=[](float f,float a){return f/(3.5f+100*sq(sq(min(a,.9f)-.33f)));};return {one(free.x,ink.x),one(free.y,ink.y),one(free.z,ink.z)};}
 };
+constexpr V SKIN{.0367f,.0137f,.0068f};                                 // measured: Jensen et al. 2001. Red goes five times as far as blue, so the edge of a shadow is red
 
 // ---- Faces ---------------------------------------------------------------------------------------------------------
 
@@ -52,16 +69,20 @@ struct Faces {
             const auto& v=r.vertices[i];const V p{v.p[0]*.001f,v.p[1]*.001f,v.p[2]*.001f};
             if(i>=4809&&p.z>.25f&&p.y>6.8f&&p.y<7.95f&&fabsf(p.x)<.7f){const V c=d.sample(d.vertex(i,1),4);if(gone(c)<.05f){tone+=c;a++;}}
             if(i<4809&&p.y<-.7f&&p.y>-2&&fabsf(p.x)>3){palm+=d.sample(d.vertex(i,1),4);b++;}}
-        tone=tone/a;palm=palm/b;light=.32f/luma(tone);
+        tone=tone/a;palm=palm/b;light=.28f/luma(tone);
         #pragma omp parallel for schedule(dynamic)
         for(int l=0;l<Closet::LOOKS;l++)bake(l);
     }
     V paint(const Look& l,V p,V c,float fine)const{
         const Material &face=l.stuff[0],&hair=l.stuff[2];const float a=fabsf(p.x),bright=luma(tone);
-        const float brow=ss(.02f,.07f,a-.06f)*ss(.86f,.80f,a)*ss(7.36f,7.42f,p.y)*ss(7.84f,7.76f,p.y)*ss(.1f,.2f,p.z),old=gone(c),bald=max(old,ss(-.36f,-.14f,grows(p,l.her))*ss(.38f,.62f,a));  // and what is left of its edge in the map
+        const float brow=ss(.02f,.07f,a-.06f)*ss(.86f,.80f,a)*ss(7.36f,7.42f,p.y)*ss(7.70f,7.60f,p.y)*ss(.1f,.2f,p.z),old=gone(c);float bald=max(old,ss(-.36f,-.14f,grows(p,l.her))*ss(.38f,.62f,a));  // and what is left of its edge in the map
+        const float t=clamp((a-.12f)/.60f),arch=7.500f+.040f*ss(0,.62f,t)-.060f*ss(.60f,1.f,t),thick=.034f*(1-.62f*ss(.35f,1.f,t));  // hers are plucked to an arch
+        const float kept=ss(thick+.014f,thick-.006f,fabsf(p.y-arch)+.007f*Noise::n(a*60-p.y*80,p.y*40))*brow;
         const float grain=.5f*Noise::n(p.x*60,p.y*60+17*p.z)+.5f*Noise::n(p.x*23+9,p.y*23-7*p.z);
         const V skin=tone*(1+.07f*grain);
-        c=mix(c,skin,bald*(1-(l.her?0:brow)));                          // his own hair goes
+        c=mix(c,V{1.25f,.95f,.78f}*luma(c),ss(.42f,.16f,luma(c)/bright));     // the darkest hairs in it are green
+        c=mix(c,skin,(l.her?max(bald,.95f*brow*(1-kept)):bald)*(1-(l.her?kept:brow)));                          // his own hair goes
+        c=mix(c,tone*(luma(c)/bright*.92f+.08f),.62f*ss(2.4f,1.5f,sqrtf(sq((a-.352f)/.17f)+sq((p.y-7.32f)/.10f)))*ss(.05f,.2f,p.z)*(1-old));   // his lids are inflamed in the map
         // The skin itself: an even light in place of the shadows that are painted into the map; hers is smoother.
         const float y=max(luma(c)/bright,.02f),even=l.her?.50f:.28f;c=c*powf(y,-even);c=mix(c,tone*(luma(c)/bright),l.her?.45f:.12f);
         c=mix(c,tone,.85f*ss(6.0f,5.55f,p.y));
@@ -72,13 +93,11 @@ struct Faces {
         }
         const float look=l.her?face.scale:0;
         if(look>0){
-            // Brows drawn in an arch, a line along the lashes that runs out in a wing, a little rouge, and red lips with a full bow.
-            const float t=clamp((a-.13f)/.62f),arch=7.570f+.080f*ss(0,.62f,t)-.095f*ss(.58f,1.f,t),thick=.034f*(1-.75f*t)*ss(0,.07f,t);
-            const float drawn=ss(thick+.014f,thick-.008f,fabsf(p.y-arch))*ss(1.02f,.96f,t)*ss(.095f,.14f,a)*ss(.1f,.2f,p.z);
-            c=mix(c,(hair.a*.5f+V{.012f,.007f,.005f})/light,drawn*(.74f+.20f*fine));
-            const float ex=(a-.352f)/.235f,ey=(p.y-7.315f)/.115f,ring=sqrtf(ex*ex+ey*ey),up=ss(-.25f,.25f,ey);
-            const float shade=ss(2.3f,1.0f,ring)*up*ss(.1f,.2f,p.z);c=mix(c,c*V{.66f,.58f,.60f},.40f*look*shade);
-            c=mix(c,V{.012f,.009f,.008f},look*(ss(1.30f,1.05f,ring)*up*.92f+ss(1.12f,1.0f,ring)*(1-up)*.35f)*ss(.1f,.2f,p.z));
+            // A pencil over her own brows, a line along the lashes that runs out in a wing, a little rouge, and red lips with a full bow.
+            c=mix(c,(hair.a*.7f+V{.016f,.010f,.007f})/light,kept*(.55f+.42f*old));
+            const float ex=(a-.352f)/.160f,ey=(p.y-7.297f)/.074f,ring=sqrtf(ex*ex+ey*ey),up=ss(-.15f,.25f,ey);
+            const float shade=ss(2.6f,1.0f,ring)*up*ss(.1f,.2f,p.z);c=mix(c,c*V{.62f,.52f,.52f},.50f*look*shade);
+            const float liner=ss(1.22f+.10f*ss(.2f,1.f,ex),1.06f,ring)*up;c=mix(c,V{.014f,.010f,.009f},look*.88f*liner*ss(.1f,.2f,p.z));
             const float cheek=expf(-sq((a-.60f)/.20f)-sq((p.y-6.99f-.18f*(a-.6f))/.15f))*ss(-.1f,.15f,p.z);c=mix(c,c*V{1.05f,.70f,.70f},.45f*look*cheek);
         }
         const float m=clamp(1-sq(a/.300f)),bow=.018f*expf(-sq(a/.045f))-.010f*expf(-sq((a-.085f)/.05f));
@@ -123,78 +142,103 @@ inline const Faces& faces(){static const Faces f;return f;}
 // ---- Everything ----------------------------------------------------------------------------------------------------
 
 inline bool worn(uint32_t id){return (id>>24)==(ID>>24);}
+// Whether light that goes in at the one can come out at the other.
+inline bool kin(uint32_t a,uint32_t b){
+    if((a^b)>>8)return false;
+    if(a==b)return true;
+    const auto& s=closet().looks[a>>8&255].stuff;const auto flesh=[&](uint32_t i){const int k=s[i&255].kind;return k==FACE||k==HAND||k==BARE;};return flesh(a)&&flesh(b);}
 // `d` goes from the eye to the place, and `px` is how large a pixel is there, in units.
 inline Stuff made(const Mesh::Skin& k,const Mesh::Face& f,float u,float v,V d,float px){
     const int number=k.id>>8&255;const Look& l=closet().looks[number];const Material& m=l.stuff[k.id&255];
     Stuff s;s.n=norm(k.n[0]*(1-u-v)+k.n[1]*u+k.n[2]*v);const bool behind=dot(cross(f.e,f.f),d)>0;if(behind)s.n=s.n*-1;
     if(dot(s.n,d)>-.02f)s.n=norm(s.n-d*(dot(s.n,d)+.02f));
+    const V smooth=s.n;
     const P q=k.uv[0]*(1-u-v)+k.uv[1]*u+k.uv[2]*v,e=k.uv[1]-k.uv[0],g=k.uv[2]-k.uv[0];
     const float det=e.x*g.y-e.y*g.x;V T=fabsf(det)>1e-12f?(f.e*g.y-f.f*e.y)*(1/det):f.e,B=fabsf(det)>1e-12f?(f.f*e.x-f.e*g.x)*(1/det):f.f;
     px/=max(.25f,fabsf(dot(s.n,d)));
     const auto fade=[&](float size){return ss(size*.9f,size*.35f,px);}; // a pattern goes before it is finer than the picture
     const auto nap=[&](float size){return Noise::n(q.x/size+.37f*number,q.y/size)*fade(size*2);};
     const auto bump=[&](float x,float y){T=norm(T-s.n*dot(T,s.n));B=norm(B-s.n*dot(B,s.n));s.n=norm(s.n+T*x+B*y);if(dot(s.n,d)>-.02f)s.n=norm(s.n-d*(dot(s.n,d)+.02f));};
-    // The threads of a plain weave, over and under.
-    const auto weave=[&](float size,float deep){const float w=fade(size);if(w<=0)return 0.f;const float a=TAU*q.x/size,b=TAU*q.y/size;bump(deep*w*cosf(a)*(sinf(b)>0),deep*w*cosf(b)*(sinf(a)>0));return w*(.5f*sinf(a)*sinf(b));};
-    const V a=m.a;s.ink=a;const float slub=.5f*nap(.050f)+.5f*nap(.013f),cloud=Noise::n(q.x*.9f+3,q.y*.9f);
+    // Photographed cloth. `deep`: how much of its relief; `size`: larger or smaller than it is. Each garment is cut from another part of the bolt.
+    const auto cut=[&](Scan::Id id,float deep=1,float size=1){
+        const Scan::Tile& t=Scan::tile(id);const float from=.618f*float((k.id*2654435761u)>>20);const Scan::Thread h=t(P{q.x/size+from,q.y/size-from*.7f},px/size);
+        s.rough=clamp(sqrtf(sq(t.rough)+deep*deep*h.spread),.05f,1.f);if(deep>0)bump(-h.x*deep,-h.y*deep);return h;};
+    const V a=m.a;s.ink=a;const float cloud=Noise::n(q.x*.9f+3,q.y*.9f);
+    s.mirror={.025f,.025f,.025f};
     switch(m.kind){
-    case WOOL:{                                                         // flannel: a melange of threads under a nap
-        s.ink=mix(a,m.b,clamp(.35f+.40f*nap(.012f)+.22f*nap(.028f)));s.ink=s.ink*(1+.035f*cloud);weave(.012f,.20f);bump(.05f*nap(.03f),.05f*nap(.024f));s.rough=.85f;s.mirror={.02f,.02f,.02f};s.fuzz=1.1f;break;}
-    case TWEED:{                                                        // herringbone
-        const float w=m.scale,c=q.x/w,side=(int(floorf(c))&1)?1.f:-1.f,t=q.y/(w*.42f)+side*(c-floorf(c))*1.2f,z=.5f+.5f*sinf(TAU*t),on=fade(w*.42f);
-        s.ink=mix(a,m.b,mix(.42f,ss(.30f,.70f,z+.25f*nap(.018f)),on*.75f));s.ink=s.ink*(1+.10f*slub);bump(.10f*on*side*cosf(TAU*t),.10f*on*cosf(TAU*t));s.rough=.9f;s.mirror={.02f,.02f,.02f};s.fuzz=1.0f;break;}
-    case COTTON:s.ink=a*(1+.05f*slub+.03f*weave(.0085f,.18f));s.rough=.72f;s.mirror={.03f,.03f,.03f};s.fuzz=.35f;break;
-    case GINGHAM:{
-        const auto half=[&](float x){x=x/m.scale;const float t=fabsf(x-2*floorf(x/2)-1),w=max(px/m.scale,.03f);return mix(.5f,ss(.5f-w,.5f+w,t),fade(m.scale*3));};
-        const float x=half(q.x),y=half(q.y);s.ink=mix(m.b,a,.5f*(x+y))*(1+.05f*slub);weave(.0085f,.18f);s.rough=.74f;s.mirror={.03f,.03f,.03f};s.fuzz=.35f;break;}
-    case DOTS:{                                                         // spots in quincunx
-        const float w=m.scale;const P c=q/w;const int row=int(roundf(c.y*1.1547f));const P o{c.x+(row&1?.5f:0),c.y-row/1.1547f};const float r=sqrtf(sq(far(T*(o.x-roundf(o.x))+B*o.y,{}))),e=max(px/w,.02f);   // round on her, however the cloth is drawn
-        
-        s.ink=mix(a,m.b,mix(.13f,ss(.205f+e,.205f-e,r),fade(w*1.6f)))*(1+.05f*slub);weave(.0085f,.15f);s.rough=.62f;s.mirror={.035f,.035f,.035f};s.fuzz=.3f;break;}
+    case WOOL:{const auto h=cut(m.scale>1.5f?Scan::GABARDINE:Scan::HERRINGBONE);s.ink=a*(m.scale>1.5f?h.light:powf(h.light,.8f))*(1+.03f*cloud);s.fuzz=.7f;break;}
+    case TWEED:{const auto h=cut(Scan::HERRINGBONE);s.ink=mix(a,m.b,ss(.05f,.85f,h.tone));s.fuzz=.7f;break;}
+    case CORD:{                                                         // the pile stands up in wales, and drinks the light between them
+        const auto h=cut(Scan::CORDUROY,1.3f);s.ink=a*h.light*(1+.06f*cloud);s.fuzz=1.8f;s.mirror={.02f,.02f,.02f};break;}
+    case COTTON:{const auto h=cut(Scan::POPLIN,1.2f);s.ink=a*h.light;s.fuzz=.3f;s.through=.16f;break;}
+    case GINGHAM:{const auto h=cut(Scan::CHECKS,.9f,m.scale/.16f);s.ink=mix(a,m.b,h.tone);s.fuzz=.3f;s.through=.16f;break;}
+    case DOTS:{                                                         // spots in quincunx, printed on poplin
+        const float w=m.scale;const P c=q/w;const int row=int(roundf(c.y*1.1547f));const P o{c.x+(row&1?.5f:0),c.y-row/1.1547f};const float r=sqrtf(sq(far(T*(o.x-roundf(o.x))+B*o.y,{}))),e=max(px/w,.012f);   // round on her, however the cloth is drawn
+        const float ragged=.012f*Noise::n(q.x*70,q.y*70)*fade(.03f);const auto h=cut(Scan::POPLIN,1.2f);
+        s.ink=mix(a,m.b,mix(.13f,ss(.205f+e,.205f-e,r+ragged),fade(w*1.6f)))*h.light;s.fuzz=.3f;s.through=.16f;break;}
     case DENIM:{                                                        // white under blue in a slant, worn where it is rubbed
-        const float t=sinf(TAU*(q.x+q.y)/.017f),w=fade(.017f),old=clamp(.24f+.09f*cloud+.07f*nap(.30f)+.07f*Noise::n(q.x*34,q.y*2.2f)*fade(.06f)+.10f*nap(.03f));
-        s.ink=mix(a,m.b,clamp(old+w*.28f*max(0.f,t)));bump(.16f*w*cosf(TAU*(q.x+q.y)/.017f),.16f*w*cosf(TAU*(q.x+q.y)/.017f));s.rough=.82f;s.mirror={.025f,.025f,.025f};s.fuzz=.4f;break;}
-    case KNIT:{                                                         // stitches lie in columns like plaits
-        const float w=.034f*m.scale,c=q.x/w,x=(c-floorf(c))*2-1,y=q.y/(w*.72f)+.45f*fabsf(x),z=sinf(TAU*y),on=fade(w);
-        s.ink=a*(1-on*.30f*(1-ss(0,.5f,1-fabsf(x)))-on*.14f*(z<0?-z:0)+.05f*slub);bump(on*.45f*x,on*.30f*cosf(TAU*y));s.rough=.88f;s.mirror={.02f,.02f,.02f};s.fuzz=.9f;break;}
-    case FELT:s.ink=a*(1+.12f*nap(.02f)+.10f*nap(.06f)+.05f*cloud);bump(.10f*nap(.012f),.10f*nap(.015f));s.rough=.95f;s.mirror={.015f,.015f,.015f};s.fuzz=1.3f;break;
-    case TERRY:s.ink=a*(1+.10f*nap(.02f));{const float on=fade(.05f);bump(.30f*on*sinf(TAU*q.x/.045f),.12f*nap(.02f));}s.rough=.9f;s.mirror={.02f,.02f,.02f};s.fuzz=.8f;break;
-    case LACE:{const float on=fade(.10f),r=len(q);bump(.20f*on*sinf(TAU*atan2f(q.x,q.y)*30),.10f*on*sinf(TAU*r/.10f));s.ink=a*(1-.10f*on*(sinf(TAU*r/.10f)>.5f));s.rough=.7f;s.fuzz=.5f;break;}
+        const auto h=cut(m.scale>1.5f?Scan::CHAMBRAY:Scan::DENIMS,1.1f);const float worn=.10f*cloud+.07f*Noise::n(q.x*3.1f,q.y*2.3f)+.05f*nap(.11f);
+        s.ink=mix(a,m.b,clamp(h.tone*.95f+worn-.02f));s.fuzz=.35f;break;}
+    case KNIT:{const auto h=m.scale<.8f?cut(Scan::JERSEY,1.2f):cut(Scan::KNITTED,.9f,.8f);s.ink=a*(m.scale<.8f?h.light:powf(h.light,.45f));s.fuzz=.9f;break;}
+    case FELT:{const auto h=cut(Scan::FELTED,1.3f);s.ink=a*h.light*(1+.04f*cloud);s.fuzz=1.2f;s.mirror={.015f,.015f,.015f};break;}
+    case TERRY:{const auto h=cut(Scan::TERRYCLOTH,1);s.ink=a*powf(h.light,.6f);s.fuzz=.8f;break;}
+    case LACE:{const auto h=cut(Scan::POPLIN,1);const float on=fade(.10f),r=len(q);bump(.20f*on*sinf(TAU*atan2f(q.x,q.y)*30),.10f*on*sinf(TAU*r/.10f));s.ink=a*h.light;s.fuzz=.4f;s.through=.32f;break;}
     case SATIN:{                                                        // floats of silk: a broad shine across them, and a tie's stripes if it has a second colour
         const float stripe=(q.x+q.y)/(.17f*m.scale);if(far(a,m.b)>.01f){const float t=stripe-floorf(stripe);s.ink=mix(a,m.b,ss(.72f,.75f,t)*ss(.95f,.92f,t));}
-        s.along=norm(B-s.n*dot(B,s.n));s.stretch=.45f;s.rough=.42f;const float rich=max({s.ink.x,s.ink.y,s.ink.z,.02f});s.mirror=V{.022f,.022f,.022f}+s.ink/rich*(.10f+.12f*rich);bump(.03f*nap(.012f),.02f*nap(.3f));s.ink=s.ink*.85f;s.fuzz=.35f;break;}
-    case LEATHER:{const float big=Noise::n(q.x*9,q.y*9);s.ink=a*(1+.16f*big+.10f*nap(.03f));bump(.10f*nap(.020f)+.05f*big,.10f*nap(.017f)+.05f*Noise::n(q.y*11,q.x*8));s.rough=.40f+.08f*big;s.mirror={.05f,.05f,.05f};break;}
-    case POLISH:s.ink=a*(1+.10f*nap(.2f));bump(.015f*nap(.05f),.015f*nap(.06f));s.rough=.17f;s.mirror={.05f,.05f,.05f};break;
+        const auto h=cut(Scan::CREPE,1.1f);s.along=norm(B-s.n*dot(B,s.n));s.stretch=.45f;s.rough=clamp(s.rough*.84f,.34f,.6f);const float rich=max({s.ink.x,s.ink.y,s.ink.z,.02f});
+        s.mirror=V{.022f,.022f,.022f}+s.ink/rich*(.09f+.12f*rich);s.ink=s.ink*(.85f*h.light);s.fuzz=.3f;break;}
+    case LEATHER:{const auto h=cut(Scan::HIDE,.8f,.8f);s.ink=a*powf(h.light,.8f);s.rough=clamp(s.rough*.62f+.10f*(h.tone-.4f),.28f,.7f);s.mirror={.045f,.045f,.045f};break;}
+    case POLISH:{const auto h=cut(Scan::CALF,.55f,.6f);s.ink=a*h.light*(1+.10f*nap(.4f));s.rough=.21f+.05f*Noise::n(q.x*5,q.y*4);s.mirror={.05f,.05f,.05f};break;}
     case RUBBER:s.ink=a;s.rough=.38f;s.mirror={.045f,.045f,.045f};break;
     case METAL:s.ink=a*.12f;s.mirror=a;s.rough=.24f+.05f*nap(.03f);break;
-    case PEARL:{const float g=1+dot(s.n,d);s.ink=a*.86f;s.rough=.20f;s.mirror=V{.10f,.095f,.10f}+V{.05f,-.01f,.04f}*sinf(6*g);s.flesh=.5f;break;}
+    case PEARL:{const float g=1+dot(s.n,d);s.ink=a*.86f;s.rough=.20f;s.mirror=V{.10f,.095f,.10f}+V{.05f,-.01f,.04f}*sinf(6*g);break;}
     case JEWEL:s.ink=a*.6f;s.rough=.09f;s.mirror={.12f,.12f,.12f};break;
     case DIAL:s.rough=.12f;break;
     case BARE:case NYLON:{
-        const V tone=Faces::calm(faces().tone)*l.stuff[0].a*faces().light;s.ink=tone*(1+.05f*nap(.03f)+.05f*cloud);if(l.her)s.ink=mix(s.ink,V{1,1,1}*luma(s.ink)*1.1f,.10f);s.flesh=1;s.rough=.55f;s.mirror={.026f,.026f,.026f};
-        if(m.kind==NYLON){const float g=1+dot(s.n,d);s.ink=mix(s.ink*V{.80f,.70f,.62f},m.b,.18f+.55f*g*g);s.rough=.40f;s.flesh=.5f;s.mirror={.045f,.045f,.045f};s.fuzz=.4f;}
+        const V tone=Faces::calm(faces().tone)*l.stuff[0].a*faces().light;const auto h=cut(Scan::CALF,.7f,.32f);   // skin is a hide too, of a finer grain
+        s.ink=tone*(1+.4f*(h.light-1))*(1+.05f*nap(.11f)+.05f*cloud);if(l.her)s.ink=mix(s.ink,V{1,1,1}*luma(s.ink)*1.1f,.10f);s.free=SKIN;s.oil=.12f;s.gloss=.34f;s.rough=.52f;s.mirror={.028f,.028f,.028f};
+        if(m.kind==NYLON){const float g=1+dot(s.n,d);s.ink=mix(s.ink*V{.80f,.70f,.62f},m.b,.18f+.55f*g*g);s.rough=.40f;s.free=SKIN*.6f;s.oil=0;s.mirror={.045f,.045f,.045f};s.fuzz=.4f;}
         break;}
     case FACE:{
         const auto at=[&](P t){return faces().sample(number,t,px);};s.ink=at(q);const float y=luma(s.ink),w=ss(.006f,.0025f,px);
         if(w>0){                                                        // pores and creases, out of the light and dark of the map
             const float st=1.f/Faces::N;const float x=luma(at({q.x+st*.25f,q.y}))-luma(at({q.x-st*.25f,q.y})),z=luma(at({q.x,q.y+st}))-luma(at({q.x,q.y-st}));
             T=norm(T-s.n*dot(T,s.n));B=norm(B-s.n*dot(B,s.n));s.n=norm(s.n-(T*clamp(x/max(y,.02f),-.5f,.5f)+B*clamp(z/max(y,.02f),-.5f,.5f))*(.55f*w));}
-        s.flesh=1;s.rough=.52f;s.mirror={.026f,.026f,.026f};
-        if(l.her&&m.scale>.5f&&far(s.ink/luma(s.ink),m.b/luma(m.b))<.55f){s.rough=.26f;s.mirror={.045f,.045f,.045f};}         // lipstick
+        {const auto h=cut(Scan::CALF,.55f,.30f);s.ink=s.ink*(1+.35f*(h.light-1));}
+        s.free=SKIN;s.oil=.15f;s.gloss=.30f;s.rough=.50f;s.mirror={.028f,.028f,.028f};
+        if(l.her&&m.scale>.5f&&far(s.ink/luma(s.ink),m.b/luma(m.b))<.55f){s.rough=.27f;s.oil=0;s.mirror={.045f,.045f,.045f};}         // lipstick
         break;}
     case HAND:{
         const V c=Jack::Rig::diffuse().sample(q,px);const V even=faces().tone*(luma(c)/luma(faces().palm));const float y=max(luma(c)/luma(faces().palm),.05f);
-        s.ink=Faces::calm(mix(c*(luma(faces().tone)/luma(faces().palm)),even,l.her?.85f:.65f))*powf(y,l.her?-.55f:-.30f)*m.a*faces().light;s.flesh=1;s.rough=.55f;s.mirror={.026f,.026f,.026f};break;}
-    case EYE:{                                                          // iris, pupil, the dark rim and the wet of it
-        const float r=len(q)*.74f,w=atan2f(q.y,q.x),ray=.5f+.5f*Noise::n(w*14+40,r*60);const V white=V{.62f,.57f,.54f}*(1-.45f*ss(.09f,.21f,r));
-        V c=mix(a*(.55f+1.1f*ray)*(1.f+.9f*ss(.062f,.030f,r)),a*.14f,ss(.050f,.064f,r));c=mix(c,V{.004f,.004f,.004f},ss(.027f,.023f,r));s.ink=mix(c,white,ss(.062f,.070f,r))*(1-.70f*ss(.02f,.115f,q.y));
-        s.rough=.05f;s.mirror={.035f,.035f,.035f};s.flesh=.4f;break;}
+        s.ink=Faces::calm(mix(c*(luma(faces().tone)/luma(faces().palm)),even,l.her?.85f:.65f))*powf(y,l.her?-.55f:-.30f)*m.a*faces().light;s.free=SKIN;s.oil=.10f;s.gloss=.34f;s.rough=.55f;s.mirror={.028f,.028f,.028f};break;}
+    case EYE:{                                                          // white, wet, and an iris that lies deep behind clear water
+        s.rough=.05f;s.mirror={.025f,.025f,.025f};                      // the film of tears: water, n = 1.376 on the cornea
+        const float rim=len(q);const P mid=(k.uv[0]+k.uv[1]+k.uv[2])/3.f;const float far_=len(mid);
+        if(far_>.24f){s.ink={.40f,.17f,.14f};s.free=SKIN;s.rough=.17f;break;}                    // the wet edge of the lid
+        // The frame of the eye, out of the slope that its surface has there: ahead is where it looks.
+        const float slope=(Eye::high(far_+.001f)-Eye::high(max(0.f,far_-.001f)))/(far_>.001f?.002f:.001f+far_),sx=slope*mid.x/max(far_,1e-5f),sy=slope*mid.y/max(far_,1e-5f);
+        const float size=sqrtf(dot(T,T)/(1+sx*sx));T=T/size;B=B/size;V Z=cross(T,B);if(dot(Z,s.n)<0)Z=Z*-1.f;Z=norm(Z+T*sx+B*sy);const V X=T-Z*sx,Y=B-Z*sy;
+        // Snell: light bends on its way in, and the iris is three millimetres behind the top of the cornea.
+        const float c0=-dot(d,s.n),inner=1/1.336f,root=sqrtf(max(0.f,1-inner*inner*(1-c0*c0)));const V in=d*inner+s.n*(inner*c0-root);
+        const float dome=max(0.f,.031f-Eye::CORNEA+sqrtf(max(0.f,sq(Eye::CORNEA)-rim*rim))),away=max(.25f,-dot(in,Z));const P i{q.x+dot(in,X)*dome/away,q.y+dot(in,Y)*dome/away};
+        // The iris is a muscle: its fibres run from the pupil to the rim, however wide that is, and when it is drawn back it lies in folds.
+        constexpr float R=Eye::IRIS;const float hole=pupil(k.id),r=len(i),w=atan2f(i.y,i.x),f=clamp((r-hole)/(R-hole)),back=ss(.018f,.036f,hole);
+        const float wave=w+.10f*Noise::n(w*4,f*3),fibre=.5f+.5f*Noise::n(wave*11+40,f*1.3f)+.40f*Noise::n(wave*31+7,f*2.2f),crypt=ss(.25f,.7f,Noise::n(w*5+3,f*3.2f))*ss(.95f,.7f,f);
+        const float collar=ss(.40f,.24f,f+.10f*Noise::n(w*9,2)),folds=.16f*back*sinf(TAU*(f*4.5f+.25f*Noise::n(w*3,5)))*ss(.35f,.6f,f)*ss(1.f,.85f,f);   // the ring round the pupil is of another colour
+        V c=mix(a*(.40f+1.0f*fibre),mix(a,V{.62f,.34f,.13f}*(luma(a)*1.6f+.012f),.55f)*(.50f+.8f*fibre),collar)*(1-.45f*crypt*(1-collar))*(1+folds);
+        c=c*mix(1.f,.16f,ss(.80f,1.f,r/R));c=mix(c,V{.0025f,.0025f,.003f},ss(hole+.0012f,hole-.0012f,r+.0006f*Noise::n(w*20,1)));
+        const float side=fabsf(q.x),vein=ss(.55f,.95f,1-fabsf(Noise::n(q.x*19+7*(q.x>0),q.y*42+3*Noise::n(q.x*24,q.y*24))))*ss(.075f,.15f,side)*fade(.012f);
+        const V white=mix(V{.48f,.435f,.405f},V{.46f,.27f,.23f},.55f*ss(.11f,.175f,side)+.30f*vein);
+        const float out=ss(.0560f,.0650f,rim);s.ink=mix(c,white,out);
+        if(out<.5f){s.flat=Z;s.lens=(X*i.x+Y*i.y)*(1/R);}else{s.flat=s.n;s.free={.034f,.026f,.022f};}
+        break;}
     case SCALP:s.ink=a*.55f;s.rough=.7f;break;
     case HAIR:case LASH:{
         const float one=rnd(uint32_t(q.x)*7919+11);s.hair=true;s.along=norm(B);
         s.ink=a*(.80f+.36f*one)*(.50f+.65f*ss(0,.45f,q.y));s.glint=m.b*((.75f+.4f*one)*ss(-.02f,.30f,q.y));s.rough=.35f;break;}
     default:break;
     }
+    if(s.free.x>0&&m.kind!=EYE)s.flat=smooth;                            // pores are in the shine: the light from below comes out of them all alike
     if(behind&&m.kind!=HAIR&&m.kind!=LASH)s.ink=s.ink*.8f;
     return s;
 }

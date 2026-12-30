@@ -1,22 +1,25 @@
 #pragma once
 #include "jack.h"
+#include <functional>
 #include <map>
+#include <unordered_map>
 // Ten people of the nineteen-fifties, five men and five women, dressed and with their hair done, on the one rig the film
 // has: director/wardrobe.py cuts them, director/fit.py hangs them on the bones and packs them. Any pose of Jack's rig is a
 // pose of theirs. She stands on the same bones a little nearer together and is drawn smaller.
 namespace Wardrobe {
 using Pose=Jack::Rig::Pose;
 // The order is that of KINDS in director/wardrobe.py.
-enum Kind {WOOL,LEATHER,POLISH,SATIN,DENIM,KNIT,FELT,GINGHAM,DOTS,TWEED,COTTON,METAL,PEARL,BARE,NYLON,RUBBER,JEWEL,TERRY,LACE,EYE,SCALP,HAIR,DIAL,FACE,HAND,LASH,KINDS};
+enum Kind {WOOL,LEATHER,POLISH,SATIN,DENIM,KNIT,FELT,GINGHAM,DOTS,TWEED,COTTON,METAL,PEARL,BARE,NYLON,RUBBER,JEWEL,TERRY,LACE,EYE,SCALP,HAIR,DIAL,FACE,HAND,LASH,CORD,KINDS};
 constexpr uint32_t ID=0x57000000;                                      // the number of a triangle: this, the look, the material
 constexpr float NARROW=.38f,HAND_SCALE=.88f,HER_SCALE=.93f,NECK=.24f;    // as in tailor.py and heads.py
 constexpr V WRIST{3.81f,-.53f,.35f};
 constexpr int FINE=2000,SHARE=4000;                                    // steps of a place in a decimetre, and of a weight in one: fit.py
 struct Material {int kind=0;V a,b;float scale=1;};
 struct Piece {
-    bool twin=false,skin=false;int stuff=0,round=0;vector<int> bones;     // `round`: how many columns, where the last lies on the first
+    bool twin=false,skin=false,crossed=false;int stuff=0,round=0,across=0,layer=0,parent=-1;vector<int> bones;     // `round`: how many columns, where the last lies on the first
     vector<V> p;vector<P> uv;vector<std::array<uint32_t,3>> face;
     vector<float> w;                                                    // [point][bone of this piece]
+    vector<float> loose;                                                // cloth in motion (cloth.h): its `layer` from within, 9 for a shoe that all of it lies on, 8 for a shirt or a belt that only a jacket does, how far it may go from its bones; or it is sewn on `parent`, `crossed` on its other side
 };
 struct Look {
     std::string name;bool her=false;float heel=0;Pose stance[2];
@@ -31,9 +34,9 @@ inline int swap(int j){return j>=3&&j<7?j+4:j>=7&&j<11?j-4:j>=15&&j<41?j+26:j>=4
 
 struct Closet {
     static constexpr int LOOKS=10,JOINTS=Jack::Rig::joints;
-    vector<Look> looks;
+    vector<Look> looks;Piece body[2];                                    // and what cloth in motion lies on, his and hers
     Closet(const char* path="local-assets/wardrobe.bin"){
-        const auto stop=[]{throw std::runtime_error("Missing or invalid wardrobe: run python3 assets/unpack.py");};
+        const auto stop=[]{throw std::runtime_error("Missing or invalid wardrobe: run python3 assets/unpack.py --wardrobe");};
         std::ifstream f(path,std::ios::binary);char id[4];uint32_t n=0;
         if(!f.read(id,4)||memcmp(id,"SSW1",4)||!f.read((char*)&n,4)||n<1000||n>40000000)stop();
         vector<uint8_t> low(n),high(n);
@@ -55,7 +58,17 @@ struct Closet {
         const auto& rig=Jack::rig();
         const int heads=whole(1000,20000),hands=whole(1000,20000);
         const auto head=line(heads,1),hand=line(hands,1);
-        vector<int> body[2]={line(rig.count,3),line(rig.count,3)};
+        const vector<int> places[2]={line(rig.count,3),line(rig.count,3)};
+        const auto solid=[&](Piece& p){
+            const int points=word(),low_=word(),faces=low_|word()<<16;if(points<3||faces<1||faces>400000)stop();
+            p.p.resize(points);p.face.resize(faces);p.uv.resize(points);
+            const auto v=line(points,3),t=line(faces,3);
+            for(int i=0;i<points;i++){p.p[i]=V{float(v[3*i]),float(v[3*i+1]),float(v[3*i+2])}/FINE;p.uv[i]={p.p[i].x+.7f*p.p[i].z,p.p[i].y};}
+            for(int i=0;i<faces;i++)for(int k=0;k<3;k++){p.face[i][k]=uint16_t(t[3*i+k]);if(int(p.face[i][k])>=points)stop();}
+            const int own=whole(1,points);if(own!=1&&own!=points)stop();
+            p.bones.resize(whole(1,JOINTS));for(int& j:p.bones)j=whole(0,JOINTS-1);const size_t B=p.bones.size();p.w.resize(size_t(points)*B);
+            for(size_t b=0;b<B;b++){const auto g=line(own,1);for(int i=0;i<points;i++)p.w[size_t(i)*B+b]=float(g[own>1?i:0])/SHARE;}};
+        for(Piece& p:body)solid(p);
         if(whole(LOOKS,LOOKS)!=LOOKS)stop();
         looks.resize(LOOKS);
         for(Look& l:looks){
@@ -75,7 +88,7 @@ struct Closet {
                     std::array<uint32_t,3> c;
                     for(int i=0;i<3;i++){
                         const int v=rig.faces[t][i];auto it=named.find(v);
-                        if(it==named.end()){it=named.emplace(v,uint32_t(p.p.size())).first;const int* o=&body[l.her][3*v];p.p.push_back(V{float(o[0]),float(o[1]),float(o[2])}/FINE);p.uv.push_back(Jack::Rig::diffuse().vertex(v,Jack::Rig::FLESH));}
+                        if(it==named.end()){it=named.emplace(v,uint32_t(p.p.size())).first;const int* o=&places[l.her][3*v];p.p.push_back(V{float(o[0]),float(o[1]),float(o[2])}/FINE);p.uv.push_back(Jack::Rig::diffuse().vertex(v,Jack::Rig::FLESH));}
                         c[i]=it->second;}
                     p.face.push_back(c);}
                 p.bones.resize(JOINTS);for(int j=0;j<JOINTS;j++)p.bones[j]=j;
@@ -84,16 +97,17 @@ struct Closet {
                 l.pieces.push_back(std::move(p));
             }
             for(int c=whole(1,4000);c--;){
-                Piece p;const bool sheet=whole(0,1);p.stuff=whole(0,int(l.stuff.size())-1);const int flags=whole(0,15);p.twin=flags&4;
-                p.bones.resize(whole(1,JOINTS));for(int& j:p.bones)j=whole(0,JOINTS-1);const size_t B=p.bones.size();
+                Piece p;const bool sheet=whole(0,1);p.stuff=whole(0,int(l.stuff.size())-1);const int flags=whole(0,31);p.twin=flags&4;p.crossed=flags&16;p.parent=whole(0,4000);p.parent+=p.parent?1:-1;                 // his head and hands come first
+                p.layer=whole(0,9);
                 if(sheet){
+                    p.bones.resize(whole(1,JOINTS));for(int& j:p.bones)j=whole(0,JOINTS-1);const size_t B=p.bones.size();
                     // Cloth that goes round has its seam twice, for the pattern does not meet there.
-                    const bool closed=flags&1;const int rows=whole(2,4000),columns=whole(2,4000),wide=columns+closed;p.p.resize(size_t(rows)*wide);p.round=closed?wide:0;
+                    const bool closed=flags&1;const int rows=whole(2,4000),columns=whole(2,4000),wide=columns+closed;p.p.resize(size_t(rows)*wide);p.round=closed?wide:0;p.across=wide;
                     for(float V::*a:{&V::x,&V::y,&V::z}){const auto g=grid(rows,columns);for(int i=0;i<rows;i++)for(int j=0;j<wide;j++)p.p[size_t(i)*wide+j].*a=float(g[size_t(i)*columns+j%columns])/FINE;}
                     mesh(p,rows,wide,flags&2);lengths(p,rows,wide,flags&8);
                     const int kr=whole(1,rows),kc=whole(1,columns);p.w.resize(p.p.size()*B);
                     if(kr*kc>1&&(kr!=knots(rows)||kc!=knots(columns)))stop();
-                    for(size_t b=0;b<B;b++){
+                    const auto each=[&](auto&& put){                    // from the knots to every point
                         const auto g=grid(kr,kc);
                         for(int i=0;i<rows;i++)for(int k=0;k<wide;k++){
                             const int j=k%columns;float v=float(g[0]);
@@ -101,16 +115,12 @@ struct Closet {
                                 const auto [i0,i1,fi]=between(i,rows,false);const auto [j0,j1,fj]=between(j,columns,closed);
                                 const auto o=[&](int a,int q){return float(g[size_t(a)*kc+q]);};
                                 v=mix(mix(o(i0,j0),o(i0,j1),fj),mix(o(i1,j0),o(i1,j1),fj),fi);}
-                            p.w[(size_t(i)*wide+k)*B+b]=v/SHARE;}}
+                            put(size_t(i)*wide+k,v);}};
+                    for(size_t b=0;b<B;b++)each([&](size_t i,float v){p.w[i*B+b]=v/SHARE;});
+                    if(p.layer&&p.layer<8){p.loose.resize(p.p.size());each([&](size_t i,float v){p.loose[i]=v<1?0:v/100;});}
                 }else{
-                    const int points=word(),low_=word(),faces=low_|word()<<16;if(points<3||faces<1||faces>400000)stop();
-                    p.p.resize(points);p.face.resize(faces);p.uv.resize(points);
-                    const auto v=line(points,3),t=line(faces,3);
-                    for(int i=0;i<points;i++){p.p[i]=V{float(v[3*i]),float(v[3*i+1]),float(v[3*i+2])}/FINE;p.uv[i]={p.p[i].x+.7f*p.p[i].z,p.p[i].y};}
-                    for(int i=0;i<faces;i++)for(int k=0;k<3;k++){p.face[i][k]=uint16_t(t[3*i+k]);if(int(p.face[i][k])>=points)stop();}
-                    const int own=whole(1,points);if(own!=1&&own!=points)stop();p.w.resize(size_t(points)*B);
-                    for(size_t b=0;b<B;b++){const auto g=line(own,1);for(int i=0;i<points;i++)p.w[size_t(i)*B+b]=float(g[own>1?i:0])/SHARE;}
-                    if(l.stuff[p.stuff].kind==EYE)for(int i=0;i<points;i++)p.uv[i]={p.p[i].x-copysignf(.352f,p.p[i].x),p.p[i].y-(l.her?7.319f-NECK:7.315f)};
+                    solid(p);
+                    if(l.stuff[p.stuff].kind==EYE)for(size_t i=0;i<p.p.size();i++)p.uv[i]={p.p[i].x-copysignf(.352f,p.p[i].x),p.p[i].y-(l.her?7.319f-NECK:7.315f)};
                 }
                 l.pieces.push_back(std::move(p));
             }
@@ -183,9 +193,93 @@ inline Pose hers(const Pose& p){
     const V low{0,-NECK,0};o[68].t=p[68].t+p[67].q.rotate(low)-p[68].q.rotate(low);
     return o;
 }
+// ---- Eyes that see ----
+
+constexpr V EYE_AT{.352f,7.315f,.285f};constexpr float EYE_R=.208f;       // his left one, before her neck is made shorter
+// An eyeball by how far a place is from where it looks: a ball with a steeper dome, the cornea, before it. In life it is
+// smaller; the head was made with this one, and all that is seen of it is its true size.
+struct Eye {
+    static constexpr float BALL=.205f,IRIS=.060f,CORNEA=.078f;
+    static float high(float r){return sqrtf(max(0.f,sq(BALL)-r*r))+.012f*expf(-sq(r/.05f));}
+    static float lean(float r){return mix(min(.95f,r/CORNEA),r/BALL,ss(.054f,.070f,r));}        // the sine of how far its surface leans there
+};
+// How wide a pupil is, half of it in dm, for the light that comes to the eye, in cd/m2 (Moon and Spencer 1944); and how it
+// gets there: a fifth of a second late, quick to close, slow to open, and both eyes as one. A lamp that flares up makes one squint.
+struct Pupil {
+    static constexpr float LEAST=.008f,MOST=.040f;
+    float half=.016f,seen=-1,used=-1,glare=0;
+    static float rest(float light){return .005f*(4.9f-3*tanhf(.4f*log10f(max(light,1e-5f))));}
+    void to(float light,float seconds){
+        light=max(light,1e-5f);if(seen<0){seen=used=log2f(light);half=rest(light);return;}
+        seen+=(log2f(light)-seen)*(1-expf(-seconds/.13f));used+=(seen-used)*(1-expf(-seconds/2.5f));
+        const float goal=rest(exp2f(seen));half+=(goal-half)*(1-expf(-seconds/(goal<half?.21f:1.1f)));glare=clamp((seen-used)*.10f,0,.38f);}
+};
+// The face about the eyes. `inner` and `outer`: how far the ends of the brows are up, dm; `knit`: how far they are drawn
+// together; `lids`: how heavy the upper ones are; `squint`: how far the lower ones are pushed up, as in a smile that is meant;
+// `uneven`: the one brow over the other.
+struct Mood {float inner=0,outer=0,knit=0,lids=.15f,squint=.2f,smile=.5f,uneven=0;};
+inline Mood mood(int look){
+    static constexpr Mood ALL[]={                                       // as LOOKS in director/wardrobe.py
+        {.000f,.008f,.010f,.12f,.35f,.45f,.25f},                        // suit: sure of himself
+        {.002f,.026f,.004f,.21f,.40f,.70f,.9f},                         // dinner: one brow up
+        {-.012f,-.002f,.014f,.20f,.40f,.35f,.4f},                       // rocker: from under his brows
+        {.014f,.016f,0,.10f,.50f,1.05f,0},                              // sport: glad to see you
+        {.004f,.010f,0,.13f,.65f,1.05f,.2f},                            // worker: the sun in his eyes
+        {.014f,.020f,0,.15f,.50f,1.15f,.1f},                            // shirtwaist: warm
+        {.002f,.032f,0,.26f,.30f,.75f,.3f},                             // gown: looks down on you a little
+        {.010f,.024f,0,.19f,.35f,.80f,-.5f},                            // costume: all attention
+        {.034f,.032f,0,.05f,.45f,1.25f,0},                              // bobbysoxer: wide awake
+        {.004f,.036f,0,.20f,.55f,1.15f,.9f}};                           // capri: up to something
+    return ALL[look];
+}
+// Where somebody looks, as how far the iris goes on the eyeball (to their left, up), how far the lids are down, 1 is shut,
+// one over how far off that is, and the face that goes with it.
+struct Glance {P look;float shut=.15f,near=0;Mood face;};
+// The eye never rests: it goes from place to place in jumps, some three in two seconds, and blinks every few. Now and then
+// the face answers: the brows go up, the smile deepens. `t` in seconds, `at` is where the one they look at is.
+inline Glance glance(int look,float t,P at={},float near=0,float glare=0){
+    const auto one=[&](int k,int what){return rnd(hash32(uint32_t(k*7919+what*131+look*104729+17)));};
+    Glance g;g.near=near;const float s=t/.68f+one(0,9);const int k=int(floorf(s));const float into=(s-k)*.68f,go=ss(0,.045f,into);
+    const auto spot=[&](int k){const float wide=one(k,1)<.25f?1.f:.35f;return P{(one(k,2)-.5f)*.036f*wide,(one(k,3)-.5f)*.014f*wide};};
+    const P a=spot(k-1),b=spot(k);g.look={clamp(at.x+mix(a.x,b.x,go),-.058f,.058f),clamp(at.y+mix(a.y,b.y,go),-.026f,.026f)};
+    const float c=t/3.3f+one(0,5);const int n=int(floorf(c));const float since=(c-n-.2f-.5f*one(n,6))*3.3f;
+    const float blink=since>0&&since<.30f&&t>0?(since<.09f?ss(0,.09f,since):ss(.30f,.12f,since)):0;
+    const float answer=t>0?ss(-.10f,.18f,since-.15f)*ss(1.5f,.7f,since-.15f):0;                 // after the blink
+    Mood& m=g.face;m=mood(look);m.inner+=.012f*answer;m.outer+=.016f*answer;m.squint+=.18f*answer+glare;m.smile+=.22f*answer-.5f*glare;m.knit+=.030f*glare;m.inner-=.05f*glare;m.outer-=.05f*glare;
+    g.shut=mix(clamp(m.lids-(g.look.y>0?7.f:2.f)*g.look.y-.05f*answer+.8f*glare,-.16f,.8f),1.f,blink);return g;     // the lid goes along when the eye looks up or down
+}
+// What the way from somebody's head to `d`, as that head has it, is for their eyes.
+inline P toward(V d){d=norm(d);return d.z>.2f?P{d.x*EYE_R,d.y*EYE_R}:P{};}
+// The edge of the upper lid and of the lower one, over the middle of the eyeball, `e` out from it.
+inline P lids(float e,bool her){                                         // measured on the two heads, from the nose outwards
+    static constexpr float UP[2][10]={{-.001f,.027f,.039f,.047f,.047f,.043f,.035f,.027f,.011f,-.009f},{.015f,.039f,.047f,.055f,.055f,.051f,.047f,.035f,.019f,-.005f}},
+        LOW[2][10]={{-.065f,-.081f,-.085f,-.089f,-.089f,-.089f,-.085f,-.077f,-.069f,-.057f},{-.081f,-.093f,-.097f,-.101f,-.101f,-.097f,-.089f,-.081f,-.073f,-.057f}};
+    const float k=clamp((e+.132f)/.03f,0.f,8.999f);const int i=int(k);return {mix(UP[her][i],UP[her][i+1],k-i),mix(LOW[her][i],LOW[her][i+1],k-i)};
+}
+// A place of a face at rest when its lids are so: they slide over the ball. With them goes a little life about the mouth.
+inline V living(V p,bool her,const Glance& eyes){
+    const float shut=eyes.shut;
+    const float low=her?NECK:0,s=p.x<0?-1.f:1.f,a=fabsf(p.x),y=p.y+low;if(p.z<.02f||y<6.2f||y>7.8f)return p;
+    const float e=a-EYE_AT.x,h=y-EYE_AT.y;const P lid=lids(e,her);const float across=ss(.185f,.135f,fabsf(e));
+    if(across>0){
+        const float up=ss(-.03f,.0f,h-(lid.x+lid.y)*.5f)*ss(lid.x+.105f,lid.x+.012f,h)*across,down=ss(.03f,.0f,h-(lid.x+lid.y)*.5f)*ss(lid.y-.10f,lid.y-.01f,h)*across;
+        const float move=-up*shut*(lid.x-lid.y)*.96f+down*(lid.x-lid.y)*(.02f+.05f*shut+.24f*min(1.f,eyes.face.squint)*(1-.5f*sq(e/.13f)));
+        if(up+down>0){const float g=h+move,ball=sq(EYE_R+.006f)-e*e-g*g;p.y+=move;
+            const float dome=.012f*expf(-(sq(s*e-eyes.look.x)+sq(g-eyes.look.y))/sq(.05f));                       // and over the cornea
+            if(ball>0&&up>0&&h<lid.x+.07f)p.z=mix(p.z,max(p.z,EYE_AT.z+sqrtf(ball)+dome),up*ss(0,.12f,shut)*ss(lid.x-.022f,lid.x-.006f,h));}
+    }
+    // The brows, and the skin that goes with them; the cheeks, that push the lower lids up; the corners of the mouth.
+    const Mood& m=eyes.face;const auto hill=[](float x,float at,float wide){return expf(-sq((x-at)/wide));};const float front=ss(.0f,.2f,p.z),odd=1+.8f*m.uneven*s;
+    const float brow=(y<7.52f?hill(y,7.52f,.105f):hill(y,7.52f,.26f))*front,in=hill(a,.17f,.15f)*brow,out=hill(a,.52f,.20f)*brow;
+    p.y+=m.inner*in*(1+.35f*m.uneven*s)+m.outer*out*odd;p.x-=s*m.knit*in;p.z+=.5f*m.knit*in;
+    const float smile=m.smile*(1+.12f*m.uneven*s),corner=hill(a,.27f,.105f)*hill(y,6.57f,.12f)*ss(.1f,.25f,p.z),cheek=hill(a,.50f,.17f)*hill(y,6.93f,.19f)*front,bag=hill(a,.36f,.15f)*hill(y,7.165f,.035f)*front;
+    p.y+=smile*(.036f*corner+.018f*cheek);p.x+=s*smile*.012f*corner;p.z+=smile*(.018f*cheek-.006f*corner)+.016f*min(1.f,m.squint)*bag;
+    return p;
+}
 // The cloth of a piece on somebody who stands so: points and normals.
 struct Laid {vector<V> p,n;};
-inline Laid lay(const Look& l,const Piece& c,const Pose& pose,bool mirror){
+// `shift`: how far each point has gone from there as cloth, before they are drawn smaller.
+inline Laid lay(const Look& l,const Piece& c,const Pose& pose,bool mirror,const vector<V>* shift=nullptr,bool normals=true){
     const size_t B=c.bones.size(),N=c.p.size();vector<Jack::Dual> d(B);
     for(size_t b=0;b<B;b++){const auto& t=pose[mirror?swap(c.bones[b]):c.bones[b]];d[b]={t.q,(Quat{0,t.t}*t.q)*.5f};}
     Laid o;o.p.resize(N);o.n.assign(N,{});
@@ -196,8 +290,10 @@ inline Laid lay(const Look& l,const Piece& c,const Pose& pose,bool mirror){
         for(size_t b=0;b<B;b++)if(w[b]>0){const float s=d[first].q.inner(d[b].q)<0?-w[b]:w[b];real=real+d[b].q*s;dual=dual+d[b].d*s;}
         const float k=1/sqrtf(real.inner(real));real=real*k;dual=dual*k;
         V p=c.p[i];if(mirror)p.x=-p.x;
-        o.p[i]=(real.rotate(p)+(dual*real.conj()).v*2)*l.scale();
+        p=real.rotate(p)+(dual*real.conj()).v*2;if(shift&&!shift->empty())p+=(*shift)[i];
+        o.p[i]=p*l.scale();
     }
+    if(!normals)return o;
     for(auto [i,j,k]:c.face){const V e=cross(o.p[j]-o.p[i],o.p[k]-o.p[i])*(mirror?-1.f:1.f);for(auto a:{i,j,k})o.n[a]+=e;}
     if(c.round)for(size_t i=0;i<N;i+=c.round){V &a=o.n[i],&b=o.n[i+c.round-1];a=b=a+b;}
     for(V& v:o.n)v=dot(v,v)>1e-18f?norm(v):V{0,1,0};
@@ -208,16 +304,73 @@ inline Laid lay(const Look& l,const Piece& c,const Pose& pose,bool mirror){
     }
     return o;
 }
+// A triangle of skin as the round surface that its normals tell of (Vlachos et al. 2001), so that a cheek has no corners.
+inline void rounded(Builder& b,const std::array<V,3>& p,const std::array<V,3>& n,const std::array<P,3>& uv,int fine){
+    V edge[3][2],middle;
+    for(int a=0;a<3;a++){const int c=(a+1)%3;const V e=p[c]-p[a];edge[a][0]=(p[a]*2+p[c]-n[a]*dot(e,n[a]))/3.f;edge[a][1]=(p[c]*2+p[a]+n[c]*dot(e,n[c]))/3.f;middle+=edge[a][0]+edge[a][1];}
+    middle=middle*(1/4.f)-(p[0]+p[1]+p[2])*(1/6.f);
+    const auto at=[&](int i,int j,V& q,V& m,P& t){
+        const float v=float(i)/fine,w=float(j)/fine,u=1-v-w;
+        q=p[0]*(u*u*u)+p[1]*(v*v*v)+p[2]*(w*w*w)+(edge[0][0]*(u*u*v)+edge[0][1]*(u*v*v)+edge[1][0]*(v*v*w)+edge[1][1]*(v*w*w)+edge[2][0]*(w*w*u)+edge[2][1]*(w*u*u))*3.f+middle*(6*u*v*w);
+        m=norm(n[0]*u+n[1]*v+n[2]*w);t=uv[0]*u+uv[1]*v+uv[2]*w;};
+    for(int i=0;i<fine;i++)for(int j=0;i+j<fine;j++){
+        V q[4],m[4];P t[4];at(i,j,q[0],m[0],t[0]);at(i+1,j,q[1],m[1],t[1]);at(i,j+1,q[2],m[2],t[2]);b.smoothTri(q[0],q[1],q[2],m[0],m[1],m[2],t[0],t[1],t[2]);
+        if(i+j+2<=fine){at(i+1,j+1,q[3],m[3],t[3]);b.smoothTri(q[1],q[3],q[2],m[1],m[3],m[2],t[1],t[3],t[2]);}}
+}
 // `b` is his pelvis: X his left, Y up, Z ahead. `strands` is into how many hairs each lock is drawn: 1 far off, 5 in a portrait.
-inline void draw(Builder& b,const Look& l,const Pose& given,int strands=3){
+// `moved`: the clothes as cloth, for a piece and a side (Cloth::shift), or as they were cut.
+using Moved=std::function<vector<V>(int piece,int side)>;
+// How wide the pupils of somebody who is drawn already are: it goes in bits 16 to 23 of the number of each triangle of the eyes.
+inline void pupils(Mesh& m,const Look& l,float half){
+    const uint32_t id=ID|uint32_t(closet().number(l))<<8|4,w=uint32_t(1+254*clamp((half-Pupil::LEAST)/(Pupil::MOST-Pupil::LEAST)));
+    for(auto& k:m.skin)if((k.id&0xff00ffff)==id)k.id=id|w<<16;}
+inline float pupil(uint32_t id){const int w=id>>16&255;return w?mix(Pupil::LEAST,Pupil::MOST,(w-1)/254.f):.016f;}
+inline void draw(Builder& b,const Look& l,const Pose& given,int strands=3,const Moved& moved={},Glance eyes={}){
     const Pose pose=l.her?hers(given):given;const uint32_t id=ID|uint32_t(closet().number(l))<<8;
     const auto was=b.id;const Mat mat=b.mat;b.mat=STONE;
     for(const Piece& c:l.pieces)for(int side=0;side<=int(c.twin);side++){
-        const Laid o=lay(l,c,pose,side);b.id=id|uint32_t(c.stuff);
-        for(auto [i,j,k]:c.face){if(side)std::swap(j,k);b.smoothTri(o.p[i],o.p[j],o.p[k],o.n[i],o.n[j],o.n[k],c.uv[i],c.uv[j],c.uv[k]);}
+        vector<V> shift=moved&&!c.skin?moved(int(&c-l.pieces.data()),side):vector<V>{};
+        if(&c==&l.pieces[0]){const Quat q=pose[Jack::rig().head].q;shift.resize(c.p.size());for(size_t i=0;i<shift.size();i++)shift[i]=q.rotate(living(c.p[i],l.her,eyes)-c.p[i]);}
+        const Laid o=lay(l,c,pose,side,&shift);b.id=id|uint32_t(c.stuff);
+        if(c.skin&&strands>3){const int fine=strands>5?4:2;for(auto [i,j,k]:c.face){if(side)std::swap(j,k);rounded(b,{o.p[i],o.p[j],o.p[k]},{o.n[i],o.n[j],o.n[k]},{c.uv[i],c.uv[j],c.uv[k]},fine);}}
+        else for(auto [i,j,k]:c.face){if(side)std::swap(j,k);b.smoothTri(o.p[i],o.p[j],o.p[k],o.n[i],o.n[j],o.n[k],c.uv[i],c.uv[j],c.uv[k]);}
+    }
+    const auto& h=pose[Jack::rig().head];const float s=l.scale();const auto to=[&](V p){return (h.q.rotate(p)+h.t)*s;};
+    // The eyes turn in the head, and a line of tears lies along the lower lids.
+    const float low=l.her?NECK:0;
+    for(int side=-1;side<2;side+=2){
+        b.id=id|4;const V C{side*EYE_AT.x,EYE_AT.y-low,EYE_AT.z};const P a{clamp(eyes.look.x-side*EYE_AT.x*eyes.near*Eye::BALL,-.062f,.062f),eyes.look.y};   // each to its own side of what is near
+        const V Z=norm(V{a.x,a.y,sqrtf(sq(Eye::BALL)-dot(a,a))}),X=norm(cross(V{0,1,0},Z)),Y=cross(Z,X);
+        static constexpr float RING[]={0,.008f,.016f,.024f,.032f,.040f,.047f,.053f,.058f,.063f,.069f,.080f,.095f,.112f,.130f,.148f,.165f,.180f,.192f,.200f};constexpr int M=48;
+        const auto on=[&](int i,int j,V& p,V& n,P& q){const float r=RING[i],w=TAU*j/M;q=P{cosf(w),sinf(w)}*r;const float s=Eye::lean(r);p=to(C+X*q.x+Y*q.y+Z*Eye::high(r));n=h.q.rotate((X*cosf(w)+Y*sinf(w))*s+Z*sqrtf(1-s*s));};
+        const auto patch=[&](auto on,int i,int j){V p[4],n[4];P q[4];on(i,j,p[0],n[0],q[0]);on(i+1,j,p[1],n[1],q[1]);on(i+1,j+1,p[2],n[2],q[2]);on(i,j+1,p[3],n[3],q[3]);
+            b.smoothTri(p[0],p[1],p[2],n[0],n[1],n[2],q[0],q[1],q[2]);if(dot(p[0]-p[3],p[0]-p[3])>1e-12f)b.smoothTri(p[0],p[2],p[3],n[0],n[2],n[3],q[0],q[2],q[3]);};
+        for(int i=0;i+1<int(std::size(RING));i++)for(int j=0;j<M;j++)patch(on,i,j);
+        const auto tear=[&](int i,int j,V& p,V& n,P& q){
+            const auto at=[&](float e){const P lid=lids(e,l.her);V r{side*(EYE_AT.x+e),EYE_AT.y-low+lid.y,0};const auto ball=[&]{return EYE_AT.z+sqrtf(max(.001f,sq(Eye::BALL)-e*e-sq(r.y+low-EYE_AT.y)));};r.z=ball();r=living(r,l.her,eyes);r.z=ball();return r;};
+            const float e=-.128f+.262f*i/40;const V r=at(e),o=norm(r-C),along=norm(at(e+.004f)-at(e-.004f)),up=cross(along,o)*float(side);const float w=TAU*j/8;
+            n=h.q.rotate(o*cosf(w)+up*sinf(w));p=to(r+(o*cosf(w)*.0045f+up*sinf(w)*.0065f)*ss(0,.12f,i/40.f)*ss(1,.88f,i/40.f));q={.4f+e,.02f*j};};
+        for(int i=0;i<40;i++)for(int j=0;j<8;j++)patch(tear,i,j);
+    }
+    // Lashes: fine curved hairs on the edges of the lids, that go with them. Those that lie together lean together.
+    b.id=id|3;
+    for(int side=-1;side<2;side+=2)for(int row=0;row<2;row++){
+        const int N=row?(l.her?52:40):(l.her?150:104);const float full=(row?.036f:.082f)*(l.her?1.f:.74f),thick=(l.her?.0030f:.0020f)*(row?.7f:1.f);
+        for(int i=0;i<N;i++){
+            const auto any=[&](int k,int of){return rnd(hash32(uint32_t(of*31+row*977+k*7+(side>0)*5003+l.her*77)))-.5f;};
+            const int tuft=(i+int(3*any(5,i/3)))/4;
+            const float e=-.122f+.258f*(i+.5f+.9f*any(1,i))/N;const P lid=lids(e,l.her);V r{side*(EYE_AT.x+e),EYE_AT.y-low+(row?lid.y-.003f:lid.x+.001f+.005f*(any(6,i)+.5f)),0};
+            const auto ball=[&](float out){const float dy=r.y+low-EYE_AT.y,ex=side*r.x-EYE_AT.x;return EYE_AT.z+sqrtf(max(.001f,sq(EYE_R+out)-ex*ex-dy*dy));};
+            r.z=ball(.004f);r=living(r,l.her,eyes);r.z=ball(row?.006f:.011f);
+            const float fan=e*4.2f+.10f+.55f*any(2,tuft)+.16f*any(2,i);
+            const V out=norm(V{side*fan,row?-.55f:-.05f+(r.y+low-EYE_AT.y)*2.f+.25f*any(4,tuft),1.f}),up{0,row?-1.f:1.f,0},x=norm(cross(out,up));
+            const float len_=full*(.62f+.5f*(any(3,i)+.5f)+.3f*(any(3,tuft)+.5f))*(1+(row?0:1.2f)*max(0.f,e))*ss(-.17f,-.07f,e);
+            V was=r;for(int k=0;k<5;k++){const float f=(k+1)/5.f,g=k/5.f;const V now=r+out*(len_*f*(1-.30f*f))+up*(len_*(row?.35f:.72f)*f*f);
+                const V n=h.q.rotate(norm(out+up*.4f)),x0=x*(thick*.5f*(1-.8f*g)),x1=x*(thick*.5f*(1-.8f*f));
+                b.smoothTri(to(was-x0),to(was+x0),to(now+x1),n,n,n,{float(i),g},{float(i)+.9f,g},{float(i)+.9f,f});b.smoothTri(to(was-x0),to(now+x1),to(now-x1),n,n,n,{float(i),g},{float(i)+.9f,f},{float(i),f});was=now;}
+        }
     }
     // Hair: each lock is some hairs side by side, flat to the head.
-    const auto& h=pose[Jack::rig().head];const float s=l.scale();const auto to=[&](V p){return (h.q.rotate(p)+h.t)*s;};
     b.id=id|2;constexpr V SKULL{0,7.5f,-.46f};
     const int S=l.steps;vector<V> at(S),along(S),side(S);
     for(int i=0;i<l.locks;i++){
@@ -233,8 +386,9 @@ inline void draw(Builder& b,const Look& l,const Pose& given,int strands=3){
             for(int k=0;k<S;k++){
                 const float f=float(k)/(S-1);const V up=cross(side[k],along[k]);
                 at[k]=g[k]+side[k]*(l.wide[i]*(off*(1-.55f*f)*1.3f+wander*.5f*f))+up*(l.wide[i]*(strands>1?.55f:0)*rise);}
+            if(strands>3)at[0]=mix(at[0],at[1],.9f*(any()+.5f));             // no two begin in one line, and each is thin where it leaves the skin
             for(int k=0;k+1<S;k++){
-                const float f=float(k)/(S-1),e=float(k+1)/(S-1);const V x0=side[k]*(wide*.5f*(1-.7f*f*f)),x1=side[k+1]*(wide*.5f*(1-.7f*e*e));
+                const float f=float(k)/(S-1),e=float(k+1)/(S-1);const V x0=side[k]*(wide*(k||strands<4?.5f:.15f)*(1-.7f*f*f)),x1=side[k+1]*(wide*.5f*(1-.7f*e*e));
                 const V n0=cross(side[k],along[k]),n1=cross(side[k+1],along[k+1]);const float w0=dot(n0,g[k]-SKULL)<0?-1.f:1.f,w1=dot(n1,g[k+1]-SKULL)<0?-1.f:1.f;
                 const auto turn=[&](V n){return h.q.rotate(norm(n));};
                 const V a=turn(n0*w0-side[k]*.6f),c=turn(n0*w0+side[k]*.6f),d=turn(n1*w1-side[k+1]*.6f),m=turn(n1*w1+side[k+1]*.6f);

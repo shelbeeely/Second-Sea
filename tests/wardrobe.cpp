@@ -1,5 +1,7 @@
 // The ten people of src/wardrobe.h: five men and five women, each with an outfit and a head of hair of their own, on the rig
-// of the film. In every motion the rig has, the cloth keeps its size and what it covers stays covered.
+// of the film. In the wildest of its motions the cloth keeps its size, what it covers stays covered, and what is sewn on
+// stays on. Their eyes move and their pupils close as those of people do.
+#include "cloth.h"
 #include "fabric.h"
 #include <algorithm>
 #include <cassert>
@@ -26,37 +28,64 @@ int main(){
     {const Look& l=c.find("suit");const auto pose=rig.transforms(Jack::Motion::Travel,7);const auto body=rig.positions(Jack::Motion::Travel,7);const Laid o=lay(l,l.pieces[0],pose,false);
      float off=0;for(size_t i=0;i<o.p.size();i+=37){float near=1e9f;for(unsigned k=0;k<rig.count;k++)near=min(near,far(o.p[i],body[k]));off=max(off,near);}
      printf("a face is %.4f dm from Jack's at the most\n",off);assert(off<.02f);}
+    // Scans: threads are lighter and darker about one, whatever the distance.
+    for(int i=0;i<Scan::COUNT;i++){const auto& t=Scan::tile(i);for(float px:{.002f,.05f,1.f}){float sum=0;for(int k=0;k<400;k++)sum+=t({k*.371f,k*.217f},px).light/400;assert(fabsf(sum-1)<.12f);}}
+    // Pupils: 7 mm in the dark, 2 in the sun; they close in well under a second and take seconds to open.
+    assert(fabsf(Pupil::rest(.001f)*200-7.5f)<.5f&&fabsf(Pupil::rest(5000)*200-2.2f)<.3f);
+    {Pupil p;p.to(1,0);const float wide=p.half,small=Pupil::rest(300);const auto way=[&](float from,float to){return (p.half-from)/(to-from);};
+     p.to(300,1/24.f);assert(way(wide,small)<.1f&&p.half<=wide);
+     for(int i=0;i<16;i++)p.to(300,1/24.f);
+     assert(way(wide,small)>.75f&&p.glare>.1f);
+     for(int i=0;i<480;i++)p.to(300,1/24.f);
+     assert(way(wide,small)>.99f&&p.glare<.02f);const float shut=p.half;
+     for(int i=0;i<16;i++)p.to(1,1/24.f);
+     assert(way(shut,wide)<.6f);}
+    // They blink, a few times in half a minute, and look at whoever they look at in between.
+    for(int l=0;l<Closet::LOOKS;l++){int blinks=0;bool was=false;P mean;for(int i=1;i<=720;i++){const Glance g=glance(l,i/24.f,{.02f,0});assert(fabsf(g.look.x)<=.058f&&g.shut>=-.2f&&g.shut<=1);mean=mean+g.look*(1/720.f);const bool shut=g.shut>.7f;blinks+=shut&&!was;was=shut;}
+        assert(blinks>=6&&blinks<=12&&len(mean-P{.02f,0})<.006f);}
     // How far cloth is pulled, and how much of the skin under it comes out, as a share of what was covered at rest.
-    struct Moment {const char* name;Jack::Motion m;float from,to;};
-    const Moment all[]={{"recovery",Jack::Motion::Recovery,0,6},{"surface",Jack::Motion::Surface,0,4},{"travel",Jack::Motion::Travel,0,10.7f},{"stand",Jack::Motion::Stand,0,8},{"board",Jack::Motion::Board,0,9}};
-    constexpr int EACH=5;Pose still;for(auto& j:still)j={Quat{1,{}},{}};
-    float worst=0,longest=0;
-    #pragma omp parallel for schedule(dynamic) reduction(max:worst,longest)
+    struct Moment {const char* name;Jack::Motion m;float from;int frames;};
+    const Moment all[]={{"a kick",Jack::Motion::Travel,6.6f,20},{"a stride",Jack::Motion::Travel,9,18},{"up a step",Jack::Motion::Board,2.4f,18}};
+    Pose still;for(auto& j:still)j={Quat{1,{}},{}};
+    const auto pose_at=[&](const Moment& a,int k){Pose p=rig.transforms(a.m,a.from+k/24.f);const V away=p[0].t;for(auto& j:p)j.t=j.t-away;return p;};
+    {const Look& l=c.find("bobbysoxer");vector<V> end[2];                // the same beginning gives the same folds
+     for(auto& e:end){Cloth cloth(l,pose_at(all[0],0));for(int k=1;k<6;k++)cloth.to(pose_at(all[0],k));for(size_t k=0;k<l.pieces.size();k++){const auto d=cloth.shift(int(k),0);e.insert(e.end(),d.begin(),d.end());}}
+     assert(end[0].size()>10000&&end[0].size()==end[1].size());for(size_t i=0;i<end[0].size();i++)assert(end[0][i].x==end[1][i].x&&end[0][i].y==end[1][i].y&&end[0][i].z==end[1][i].z);}
+    float worst=0,longest=0,loose=0;
+    #pragma omp parallel for schedule(dynamic) reduction(max:worst,longest,loose)
     for(int number=0;number<Closet::LOOKS;number++){
         const Look& l=c.looks[number];
         // Does the skin at each point have cloth over it?
-        const auto covered=[&](const Pose& given,float reach){
-            Mesh m;{Builder b(m);draw(b,l,given,1);}m.build();const Pose pose=l.her?hers(given):given;vector<char> out;
+        const auto covered=[&](const Pose& given,float reach,const Moved& moved){
+            Mesh m;{Builder b(m);draw(b,l,given,1,moved);}m.build();const Pose pose=l.her?hers(given):given;vector<char> out;
             for(const Wardrobe::Piece& p:l.pieces)if(!p.skin&&bare(l.stuff[p.stuff].kind))for(int side=0;side<=int(p.twin);side++){
                 const Laid o=lay(l,p,pose,side);
                 for(size_t i=0;i<o.p.size();i+=3){
                     V at=o.p[i]+o.n[i]*.004f;bool under=false;float left=reach;
-                    for(int k=0;k<4&&!under&&left>0;k++){Hit h;h.t=left;if(!m.cast<false>(at,o.n[i],h))break;under=!bare(l.stuff[m.skin[h.tri].id&255].kind)&&(m.skin[h.tri].id&255)>3;at=at+o.n[i]*(h.t+.004f);left-=h.t;}
+                    for(int k=0;k<4&&!under&&left>0;k++){Hit h;h.t=left;if(!m.cast<false>(at,o.n[i],h))break;under=!bare(l.stuff[m.skin[h.tri].id&255].kind)&&(m.skin[h.tri].id&255)>4;at=at+o.n[i]*(h.t+.004f);left-=h.t;}
                     out.push_back(under);}}
             return out;};
-        const auto rest=covered(still,.9f);const int total=std::count(rest.begin(),rest.end(),1);
-        float bad=0,pull=0;const char *where="",*when="";float at1=0,at2=0;
-        for(const auto& a:all)for(int k=0;k<EACH;k++){
-            const float t=mix(a.from,a.to,(k+.5f)/EACH);const Pose given=rig.transforms(a.m,t),pose=l.her?hers(given):given;
-            vector<float> stretch;
-            for(const Wardrobe::Piece& p:l.pieces)if(!p.skin&&!bare(l.stuff[p.stuff].kind)){
-                const Laid o=lay(l,p,pose,false);
-                for(V q:o.p)assert(std::isfinite(dot(q,q))&&dot(q,q)<900);
-                for(auto& f:p.face){const float d=far(p.p[f[0]],p.p[f[1]]);if(d>.02f)stretch.push_back(far(o.p[f[0]],o.p[f[1]])/(d*l.scale()));}}
-            const float s=most(stretch,.99f);if(s>pull)pull=s,when=a.name,at1=t;
-            if(total){const auto now=covered(given,3);int lost=0;for(size_t i=0;i<now.size();i++)lost+=rest[i]&&!now[i];const float share=float(lost)/total;if(share>bad)bad=share,where=a.name,at2=t;}}
+        const auto rest=covered(still,.9f,{});const int total=std::count(rest.begin(),rest.end(),1);
+        float bad=0,pull=0,off=0;const char *where="",*when="";
+        for(const auto& a:all){
+            Cloth cloth(l,pose_at(a,0));const Moved moved=[&](int k,int side){return cloth.shift(k,side);};
+            for(int half=1;half<3;half++){
+                for(int k=(half-1)*a.frames/2+1;k<=half*a.frames/2;k++)cloth.to(pose_at(a,k));
+                const Pose given=pose_at(a,half*a.frames/2),pose=l.her?hers(given):given;vector<float> stretch;
+                for(size_t k=0;k<l.pieces.size();k++){const Wardrobe::Piece& p=l.pieces[k];if(p.skin||bare(l.stuff[p.stuff].kind))continue;
+                    for(int side=0;side<=int(p.twin);side++){
+                        const auto shift=cloth.shift(int(k),side);const Laid o=lay(l,p,pose,side,&shift);
+                        for(V q:o.p)assert(std::isfinite(dot(q,q))&&dot(q,q)<900);
+                        if(p.layer&&p.layer<8)for(auto& f:p.face){const float d=far(p.p[f[0]],p.p[f[1]]);if(d>.02f)stretch.push_back(far(o.p[f[0]],o.p[f[1]])/(d*l.scale()));}
+                        if(p.parent>=0&&!shift.empty()){                // from what is sewn on to its cloth, now and as it was cut
+                            const Wardrobe::Piece& on=l.pieces[p.parent];const int own=on.twin?side^int(p.crossed):0;const auto d=cloth.shift(p.parent,own);const Laid w=lay(l,on,pose,own,&d);
+                            for(size_t i=0;i<o.p.size();i+=23){float now=1e9f,was=1e9f;V q=p.p[i];if(side!=own)q.x=-q.x;for(size_t j=0;j<w.p.size();j+=3){now=min(now,far(o.p[i],w.p[j]));was=min(was,far(q,on.p[j])*l.scale());}off=max(off,now-was);}}}}
+                const float s=most(stretch,.99f);if(s>pull)pull=s,when=a.name;
+                if(total){const auto now=covered(given,3,moved);int lost=0;for(size_t i=0;i<now.size();i++)lost+=rest[i]&&!now[i];const float share=float(lost)/total;if(share>bad)bad=share,where=a.name;}}}
         #pragma omp critical
-        printf("%-11s cloth pulled to %.2f (%s %.1f); of %d places under it %.1f%% come out (%s %.1f)\n",l.name.c_str(),pull,when,at1,total,100*bad,where,at2);
-        worst=max(worst,bad);longest=max(longest,pull);}
-    printf("worst: %.2f long, %.1f%% out\n",longest,100*worst);
+        printf("%-11s cloth pulled to %.2f (%s); of %d places under it %.1f%% come out (%s); what is sewn on is %.2f dm off\n",l.name.c_str(),pull,when,total,100*bad,where,off);
+        worst=max(worst,bad);longest=max(longest,pull);loose=max(loose,off);}
+    printf("worst: %.2f long, %.1f%% out, %.2f dm off\n",longest,100*worst,loose);
+    // Measured on 2026-12-30: 2.39, 16.8 % (a narrow skirt rides up over her calves in a stride) and .13. Bones alone pull the same cloth to 5.4.
+    assert(longest<2.7f&&worst<.20f&&loose<.18f);
 }

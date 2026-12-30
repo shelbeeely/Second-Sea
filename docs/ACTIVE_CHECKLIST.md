@@ -16,6 +16,11 @@ This is the live execution checklist. [Creative Direction V2](CREATIVE_DIRECTION
 
 **[One Rapture](ONE_RAPTURE.md) applies to all work below.** The split-level city, the bathysphere route and the districts entered on foot occupy the same world.
 
+- [~] **Ten people of the fifties with clothes and hair** (owner, 2026-12-30: "10 1950's outfits, 5 of each gender", "cloth sim and photo real textures", "one outfit corduroy", "light reactive pupils and more expressive eyes"). [The wardrobe](WARDROBE.md). Not in the film.
+  - [x] Five men and five women on Jack's rig, each with an outfit and a head of hair. Looked at in stills from all sides and in the clips `travel` and `board`.
+  - [x] `make check-wardrobe`: in a kick, a stride and up a step cloth is pulled to 2.4 of its length at the most (bones alone: 5.4), what is sewn on stays within 1.3 cm, and nothing pokes through but where a skirt rides up. Pupils close and open in the time that people's do.
+  - [ ] The owner's word on them, and on whether they come into the film, and where.
+
 - [x] **Jack is under water before he is up** ("His hand is above the water after he's under it. It's when he has surfaced", 2026-12-29). The first two shots have changed places: 0–143 over the city, 144–251 up by the wreck, hand out of the water, where the words are written. `EDIT` in `src/core.h`, `film.py` and `score.py`. The sound was under water at the wreck and is above it now, and he is heard coming up. Stills of all three cameras looked at. This moves the title from 0:00.7 to 0:06.7.
   - [x] A bolt was remembered by its seed, and two in the film have the same one: which shape it had depended on what had been drawn before, so on how the film was cut into parts. It is remembered by itself now. `test_out_of_order_and_thread_count` found it.
 - [~] **The sound is heard from where the POV is, in every film** ("The sound should come to wherever the POV is", "the storm sounds should be heard within the world you just would only hear them depending on location", 2026-12-30). On top of Codex's [location-based sound](ACOUSTICS.md): `score.py`, `acoustics.py`.

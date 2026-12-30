@@ -8,7 +8,7 @@ from scipy.spatial import cKDTree
 
 from director.dress_jack import parts
 from director.jack_rig import JOINTS
-from director.tailor import NARROW, Sheet, ss
+from director.tailor import NARROW, Sheet, grid_net, ss
 
 SWAP = np.arange(JOINTS)                                                 # the same bone on his other side
 SWAP[3:7], SWAP[7:11], SWAP[15:41], SWAP[41:67] = np.arange(7, 11), np.arange(3, 7), np.arange(41, 67), np.arange(15, 41)
@@ -43,6 +43,10 @@ class Skin:
             return out
         if label == "skirt":
             return self.skirt(p)
+        if label == "foot" and p[:, 1].max() > -5.2:                       # a bare leg goes on up from the foot, over the knee
+            f = ss(-5.6, -4.8, p[:, 1])[:, None]
+            low = np.minimum(p, [np.inf, -5.2, np.inf])
+            return self.at(low, "foot") * (1 - f) + self.at(p, "leg") * f
         q = p.copy()
         if self.w:
             q[:, 0] += np.sign(q[:, 0]) * NARROW * (1 if label == "arm" else ss(.7, 1.5, abs(q[:, 0])) * ss(2.8, 4., q[:, 1]))
@@ -188,16 +192,60 @@ def alike(a, b):
     return type(a) is type(b) and a.slot == b.slot and a.p.shape == b.p.shape and np.abs(a.p * FLIP - b.p).max() < 1e-6
 
 
-def put_piece(k, piece, slot, weigher, twin):
+def cloth_of(piece):
+    """The cloth in motion that a piece is sewn on: of a pocket, the coat."""
+    on = piece.skin
+    while isinstance(on, Sheet) and not (on.play and on.play[1]):
+        on = on.skin
+    return on if isinstance(on, Sheet) else None
+
+
+def pair(a, b):
+    """Whether one of the two can be kept for both: they are alike, and what they are sewn on is one cloth or alike too."""
+    on, other = cloth_of(a), cloth_of(b)
+    return alike(a, b) and (on is other or on is not None and other is not None and alike(on, other))
+
+
+def parent(piece, seen):
+    """That cloth as its number, and whether the piece is on the other side of it. -1 for none."""
+    on = cloth_of(piece)
+    for i, q in enumerate(seen if on is not None else ()):
+        if q is on or isinstance(q, Sheet) and q.play and alike(q, on):
+            return i, q is not on and q.p[..., 0].mean() * on.p[..., 0].mean() < 0
+    return -1, False
+
+
+def put_body(k, form, skin):
+    """What cloth in motion lies on: the form it was cut on, with the weights of all that is near."""
+    p, _, f = grid_net(form.whole, (-4.4, -9.2, -2.4), (4.4, 6.3, 1.7), .17)
+    share = np.exp(-np.stack([form.trunk(p), form.arms(p), form.leg(p)], 1) / .12)
+    share /= share.sum(1, keepdims=True)
+    put_solid(k, p, f, np.rint(tidy(sum(skin.at(p, name) * share[:, i:i + 1] for i, name in enumerate(("trunk", "arm", "leg")))) * SHARE) / SHARE)
+
+
+def put_solid(k, p, f, w):
+    k.put(len(p) & 0xffff, len(f) & 0xffff, len(f) >> 16)
+    k.line(p * FINE)
+    k.line(f)
+    k.put(len(w))
+    bones = np.flatnonzero(w.max(0) > 0)
+    k.put(len(bones), *([v] for v in bones))
+    for j in bones:
+        k.line(w[:, j] * SHARE)
+
+
+def put_piece(k, piece, slot, weigher, twin, on=-1, crossed=False):
     """One piece: kind, material, what it is like, the bones it goes by, its places, its weights."""
     sheet = isinstance(piece, Sheet)
     w = weigher.of(piece)
     w = w.reshape(-1, JOINTS) if not sheet or w.ndim == 2 else w
     bones = np.flatnonzero(w.reshape(-1, JOINTS).max(0) > 0)
     round_ = sheet and piece.skin == "skirt" and piece.shape[1] > 300
-    flags = (sheet and piece.closed) | (sheet and bool(piece.flip)) << 1 | twin << 2 | round_ << 3
-    k.put(int(sheet), slot, flags, len(bones), *([v] for v in bones))
+    flags = (sheet and piece.closed) | (sheet and bool(piece.flip)) << 1 | twin << 2 | round_ << 3 | bool(crossed) << 4
+    layer, loose = sheet and piece.play and (w.ndim == 3 or not piece.play[1]) and piece.play or (0, None)
+    k.put(int(sheet), slot, flags, on + 1, layer)
     if sheet:
+        k.put(len(bones), *([v] for v in bones))
         n, m = piece.shape
         k.put(n, m)
         for a in range(3):
@@ -206,13 +254,11 @@ def put_piece(k, piece, slot, weigher, twin):
         w = w if w.ndim == 3 else w[:, None]
         for j in bones:
             k.grid(w[..., j] * SHARE)
+        if loose:
+            c = knots(m)
+            k.grid(np.clip(np.broadcast_to(loose(piece.p), (n, m)), 0, 99)[np.ix_(knots(n), c[c < m])] * 100)
     else:
-        k.put(len(piece.p) & 0xffff, len(piece.f) & 0xffff, len(piece.f) >> 16)
-        k.line(piece.p * FINE)
-        k.line(piece.f)
-        k.put(len(w))
-        for j in bones:
-            k.line(w[:, j] * SHARE)
+        put_solid(k, piece.p, piece.f, w)
 
 
 def put_hair(k, locks, wide):

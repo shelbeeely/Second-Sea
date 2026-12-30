@@ -1,0 +1,44 @@
+# The wardrobe
+
+Ten people of the nineteen-fifties on the one rig the film has (owner, 2026-12-30): "10 1950's outfits, 5 of each gender that fit our human character model" with hairstyles, "cloth sim and photo real textures", one of them in corduroy, "subsurface scattering", "light reactive pupils and more expressive eyes". **They are not in the film yet.**
+
+| Name | Wears | Hair |
+|---|---|---|
+| `suit` | Grey herringbone suit, two buttons, white shirt, striped tie, brown shoes | Side part with cream |
+| `dinner` | Ivory dinner jacket with a black shawl collar, bow tie, cummerbund | Slicked back |
+| `rocker` | Black leather jacket, white tee, turned-up jeans, boots | Pompadour with a duck tail |
+| `sport` | Two-tone panel shirt and pleated slacks in brown **corduroy** | Crew cut |
+| `worker` | Denim overalls with rolled sleeves, neckerchief, work boots | Red curls |
+| `shirtwaist` | Red dress with white dots, full skirt over a petticoat | Page boy |
+| `gown` | Green satin evening gown, off the shoulder, long gloves, pearls | French twist |
+| `costume` | Pale blue tweed costume with a pencil skirt, gloves, brooch | Italian cut |
+| `bobbysoxer` | Yellow sweater, teal circle skirt with a whale on it, saddle shoes | Ponytail with a fringe |
+| `capri` | Red gingham shirt tied at the waist, black capri trousers, flats | Bumper roll under a scarf |
+
+## See them
+
+```sh
+python3 assets/unpack.py --wardrobe        # 105 MB into local-assets/
+make fitting
+build/fitting out.ppm 960 1200 gown pose=travel:7.4 view=.05,.9,8.6,20
+build/fitting out.ppm 960 700 capri view=.02,-.05,15.1,.95 light=0:1,1:.02,3:4 film=5     # her pupils as the lamps go down and up
+make check-wardrobe                        # a minute
+```
+
+All the choices are at the top of `src/fitting.cpp`.
+
+## How they are made
+
+- **Cut.** `director/wardrobe.py` cuts each garment as a sheet of cloth on the body (`garments.py`, `tailor.py`), drapes it once and gives it the weights of the bones (`fit.py`). Hair is combed lock by lock in `heads.py`. A woman is the same rig at 93 % with narrower shoulders and smaller hands (`hers` in `src/wardrobe.h`).
+- **Cloth.** `src/cloth.h` lets what hangs loose fall, swing and lie on the body, twenty steps a picture. It holds on to the body where it is sewn or belted. The same motion always gives the same folds, so parts of a film can be drawn apart, if each begins early enough: a second and a half ahead is what the fitting room takes.
+- **Fabrics.** Scans of real cloth and leather from Poly Haven, CC0 (FABRIC-01 in the [register](ASSET_REGISTER.md)), dyed in our colours: `director/fabric_scans.py`, `src/scan.h`, `src/fabric.h`. Thin cloth lets light through.
+- **Skin.** Light goes in, wanders and comes out somewhere else, red farther than blue, with the distances measured by Jensen (2001).
+- **Eyes.** A white with veins, an iris three millimetres behind a cornea that bends the light, a film of tears, a wet edge to the lid, and lashes. What they mirror is the room itself.
+- **Pupils.** From the light that really falls on the face: 7.5 mm in the dark, 2 in the sun (Moon and Spencer 1944). They close in well under a second and take seconds to open, both alike, and the iris folds up as they do. A lamp that flares up makes them squint.
+- **Looks.** `mood` gives each of the ten brows, lids and a smile of their own. They look at you, let their eyes wander for a moment, and blink.
+
+## What they cannot do
+
+- Cloth does not strike itself: a deep fold may go through its own back.
+- What sits tight, as a shirt or a bodice, goes with the bones and does not move by itself.
+- Only a studio draws them so far. The film has its own way to trace, so to put them in it takes that work, and time to draw them.

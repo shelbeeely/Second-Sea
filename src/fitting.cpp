@@ -1,13 +1,31 @@
+#include "cloth.h"
 #include "fabric.h"
 #include <cstring>
+#include <memory>
 // The fitting room: the people of wardrobe.h before a roll of grey paper, in the light of a portrait studio.
-//   build/fitting OUT.ppm WIDTH HEIGHT NAMES|all [view=front|back|side|head|LIFT,TURN,HIGH,SPAN] [pose=own|CLIP:SECONDS] [rays=48] [gap=6.2]
-// Several names, with commas between them, stand in a row.
+//   build/fitting OUT.ppm WIDTH HEIGHT NAMES|all [view=front|back|side|head|LIFT,TURN,HIGH,SPAN] [pose=own|rest|twirl|CLIP:SECONDS] [rays=48] [fine=.022] [gap=7.4]
+//                 [light=LEVEL|SECOND:LEVEL,...]            the lamps turned down or up, and the pupils go with them
+//                 [film=SECONDS [first=FRAME] [every=N]]    pictures from there on, 24 a second, as OUT0000.ppm and so on
+// Several names, with commas between them, stand in a row. CLIP is a motion of the film's rig: recovery, surface, travel, stand or board.
 using namespace Wardrobe;
+struct Lamp {V at,x,y,n,ink;float area;};
 struct Studio {
-    Mesh m;float floor=0;
-    V key{-26,34,40},kx{9,0,5.8f},ky{-3,9,-6},rim{30,30,-34},rx{6,0,5},ry{0,9,0};
-    static V sky(V d){return mix(V{.22f,.225f,.24f},V{.62f,.64f,.68f},ss(-.3f,.9f,d.y))+V{.35f,.36f,.38f}*ss(.55f,.95f,-d.x*.35f+d.y*.35f+d.z*.85f);}
+    Mesh m;float floor=0;vector<Lamp> lamps;
+    // A soft box to the left of the lens, and a strip behind them on the right. `wide`: how much farther off, and larger, for a row of people.
+    explicit Studio(float wide=1){
+        const V aim{0,10,0};
+        const auto lamp=[&](V from,float x,float y,V ink){
+            Lamp a;a.at=aim+from*wide;a.n=norm(from)*-1.f;a.x=norm(cross({0,1,0},a.n))*(x*wide);a.y=cross(a.n,norm(a.x))*(y*wide);a.area=4*x*y*wide*wide;a.ink=ink*(3.14159f*dot(from,from)*wide*wide/a.area);lamps.push_back(a);};   // `ink` is what a wall that faces it at `aim` gives
+        lamp({-22,16,43},9.5f,9.5f,V{1.18f,1.11f,1.03f});lamp({30,20,-34},5,9,V{1.15f,1.22f,1.35f});}
+    float level=1;                                                      // how far the lights are up, all of them
+    void dim(float to){for(Lamp& a:lamps)a.ink=a.ink*(to/level);level=to;}
+    V sky(V d)const{return (mix(V{.22f,.225f,.24f},V{.62f,.64f,.68f},ss(-.3f,.9f,d.y))+V{.35f,.36f,.38f}*ss(.55f,.95f,-d.x*.35f+d.y*.35f+d.z*.85f))*level;}
+    // How much light comes to an eye, in cd/m2 of what it looks at. The lamps of a portrait at full make a white wall one of 60.
+    float dazzle(V p,V ahead)const{
+        Stuff white;white.n=ahead;white.ink={1,1,1};uint32_t r=77;float sum=0;constexpr int N=256;
+        for(int i=0;i<N;i++){sum+=luma(light(p,ahead,ahead,white,false,r));const float a=rnd(++r);const V l=hemisphere(ahead,a,rnd(++r));sum+=luma(trace(p,l,.01f,0,r,1));}
+        return 60*sum/N;}
+
     static V paper(V p){return V{.285f,.275f,.262f}*(1+.02f*Noise::n(p.x*.3f,p.z*.3f+p.y*.2f));}
     // The sweep: a floor that runs up into a wall.
     float backdrop(V o,V d,V& n)const{
@@ -18,28 +36,58 @@ struct Studio {
         if(h>0){const float s=(-b+sqrtf(h))/a;if(s>1e-3f&&s<t){const float y=oy+d.y*s,z=oz+d.z*s;if(y<=0&&z<=0){t=s;n=V{0,-y,-z}/R;}}}
         return t;
     }
-    V light(V p,V v,const Stuff& s,uint32_t& r)const{
-        const auto any=[&]{return rnd(++r)-.5f;};V o;
-        const auto lamp=[&](V at,V x,V y,V ink){
-            const V q=at+x*(2*any())+y*(2*any())-p;const float far=sqrtf(dot(q,q));const V l=q/far;const V c=s.back(l,v);if(max({c.x,c.y,c.z})<=0)return;
-            Hit h;h.t=far;if(m.cast<true>(p+s.n*.004f+l*.006f,l,h))return;o+=c*ink;};
-        lamp(key,kx,ky,V{1.36f,1.29f,1.20f});lamp(rim,rx,ry,V{1.15f,1.22f,1.35f});return o;
+    // Light from the lamps on a place whose normal is `n`: `shiny`, off it, or else out of it.
+    V light(V p,V v,V n,const Stuff& s,bool shiny,uint32_t& r)const{
+        V o;if(shiny&&s.rough<.12f)return o;                            // in what is so smooth, the ray that is sent on finds the lamp itself
+        for(const Lamp& a:lamps){
+            const float u=2*rnd(++r)-1;const V q=a.at+a.x*u+a.y*(2*rnd(++r)-1)-p;const float far=sqrtf(dot(q,q));const V l=q/far;const float c=-dot(l,a.n);if(c<=0)continue;
+            const float often=far*far/(c*a.area);V f=shiny?s.shine(l,v)*(1/(1+sq(s.chance(l,v)/often))):s.soft(l,v);if(max({f.x,f.y,f.z})<=0)continue;
+            Hit h;h.t=far;if(m.cast<true>(p+n*(dot(n,l)>0?.004f:-.004f)+l*.006f,l,h))continue;o+=f*a.ink*(1/(3.14159f*often));}
+        return o;
     }
-    V trace(V o,V d,float cone,uint32_t& r)const{
-        V sum,gain{1,1,1};float way=0;
-        for(int bounce=0;bounce<3;bounce++){
-            Hit h;V n;const float wall=backdrop(o,d,n);h.t=wall;Stuff s;V p;
-            if(m.cast<false>(o,d,h)){way+=h.t;p=o+d*h.t;s=made(m.skin[h.tri],m.face[h.tri],h.u,h.v,d,cone*way*(bounce?6:1));}
-            else if(wall<1e29f){way+=wall;p=o+d*wall;s.n=n;s.ink=paper(p);s.rough=.9f;s.mirror={.01f,.01f,.01f};}
-            else{sum+=gain*sky(d);break;}
-            sum+=gain*light(p,d*-1,s,r);
-            const auto one=[&]{return rnd(++r);};
-            // On to the room: by the shine or by the colour.
-            const float e=max(.03f,-dot(s.n,d)),f=powf(1-e,5);const V F=s.hair?V{.02f,.02f,.02f}:s.mirror+(V{1,1,1}-s.mirror)*(f*(1-s.rough)*(1-s.rough));const float shine=clamp(luma(F)/(luma(F)+luma(s.ink)+.02f),.06f,.94f);
-            if(one()<shine){const float a=s.rough*s.rough,u=one(),c=sqrtf((1-u)/(1+(a*a-1)*u)),z=sqrtf(max(0.f,1-c*c)),w=TAU*one();V x,y;basis(s.n,x,y);const V hn=norm(x*(z*cosf(w))+y*(z*sinf(w))+s.n*c);d=d-hn*(2*dot(d,hn));if(dot(d,s.n)<=0)break;gain=gain*F/shine;}
-            else{d=hemisphere(s.n,one(),one());gain=gain*s.ink/(1-shine);if(s.hair)gain=gain*.8f;}
-            o=p+s.n*.004f+d*.006f;if(bounce&&luma(gain)<.02f)break;
-        }
+    // Where light that went in at `p` comes out: a place near it on the same skin, and how much of each colour (King et al. 2013).
+    V wander(V p,const Stuff& s,uint32_t id,V& q,V& n,uint32_t& r)const{
+        const V d=s.reach();const float D[3]={d.x,d.y,d.z},most=12*max({d.x,d.y,d.z});V x,y;basis(s.flat,x,y);const V way[3]={s.flat,x,y};constexpr float OFTEN[3]={.5f,.25f,.25f};
+        const float a=rnd(++r),near=rnd(++r)<.25f?1:3;const int axis=a<.5f?0:a<.75f?1:2,color=min(2,int(3*rnd(++r)));const float out=-logf(max(1e-6f,1-rnd(++r)))*D[color]*near,w=TAU*rnd(++r);
+        if(out>=most)return {};
+        const float half=sqrtf(most*most-out*out);const V &z=way[axis],from=p+way[(axis+1)%3]*(out*cosf(w))+way[(axis+2)%3]*(out*sinf(w))+z*half;
+        // All the places on that line; where one skin lies on another, as a neck in a body, the outer one counts.
+        struct Place {Hit h;V p;bool in;};Place all[8];int found=0;float t=0;
+        for(int i=0;i<8;i++){
+            Hit h;h.t=2*half-t;if(h.t<=0||!m.cast<false>(from-z*t,z*-1.f,h))break;t+=h.t;
+            if(kin(m.skin[h.tri].id,id)){const auto& k=m.skin[h.tri];const bool in=dot(k.n[0]+k.n[1]+k.n[2],z)>0;
+                if(found&&all[found-1].in==in){if(!in)all[found-1]={h,from-z*t,in};}else all[found++]={h,from-z*t,in};}
+            t+=2e-4f;}
+        if(!found)return {};
+        const Place& one=all[min(found-1,int(found*rnd(++r)))];const Hit best=one.h;q=one.p;
+        const auto& f=m.face[best.tri];const auto& k=m.skin[best.tri];const V flat=norm(cross(f.e,f.f));n=norm(k.n[0]*(1-best.u-best.v)+k.n[1]*best.u+k.n[2]*best.v);
+        const V e=q-p;const float far=sqrtf(dot(e,e));float often=0;
+        for(int i=0;i<3;i++){const float g=sqrtf(max(0.f,far*far-sq(dot(e,way[i]))));for(float c:D)often+=OFTEN[i]/3*fabsf(dot(flat,way[i]))*Stuff::spread(g,c);}
+        const float g=found/max(often,1e-9f);return {min(8.f,Stuff::spread(far,d.x)*g),min(8.f,Stuff::spread(far,d.y)*g),min(8.f,Stuff::spread(far,d.z)*g)};
+    }
+    // What comes along a ray. `often`: how likely the shine that sent it was to send it here; 0 where the lamps have been counted.
+    V trace(V o,V d,float cone,float way,uint32_t& r,int depth=0,float often=0)const{
+        Hit h;V n;const float wall=backdrop(o,d,n);h.t=wall;Stuff s;uint32_t id=0;const bool hit=m.cast<false>(o,d,h);
+        if(often>0)for(const Lamp& a:lamps){
+            const float c=-dot(d,a.n);if(c<=0)continue;const float t=-dot(a.at-o,a.n)/c;if(t<=0||t>=h.t)continue;
+            const V q=o+d*t-a.at;if(fabsf(dot(q,a.x))>dot(a.x,a.x)||fabsf(dot(q,a.y))>dot(a.y,a.y))continue;
+            return a.ink*(1/(1+sq(t*t/(c*a.area*often))));}
+        if(!hit&&wall>=1e29f)return sky(d);
+        const V p=o+d*h.t,v=d*-1.f;way+=h.t;
+        if(hit){id=m.skin[h.tri].id;s=made(m.skin[h.tri],m.face[h.tri],h.u,h.v,d,cone*way*(depth?6:1));}
+        else{s.n=n;s.ink=paper(p);s.rough=.9f;s.mirror={.01f,.01f,.01f};}
+        // The first time both: what shines off it and what comes out of it. After that one of the two, as often as it matters.
+        const V F=s.fresnel(dot(s.n,v));const float share=s.hair?0:clamp(luma(F)/(luma(F)+luma(s.ink)+.02f),.06f,.94f);const bool both=!depth,shiny=!s.hair&&(both||rnd(++r)<share);V sum;
+        if(shiny){
+            V o_=light(p,v,s.n,s,true,r);
+            if(depth<2){const float a=rnd(++r),b=rnd(++r);const V l=s.pick(v,a,b,rnd(++r));const float c=s.chance(l,v);
+                if(dot(l,s.n)>0&&c>0)o_+=s.shine(l,v)*(1/(3.14159f*c))*trace(p+s.n*.004f+l*.006f,l,cone,way,r,depth+1,s.rough<.12f?1e9f:c);}
+            sum+=o_*(both?1:1/share);}
+        if(both||!shiny){
+            V q=p,at=s.under(),w{1,1,1};if(both&&s.free.x>0&&dot(s.flat,s.flat)>0){w=wander(p,s,id,q,at,r);s.flat=at;}
+            if(luma(w)>0){V o_=light(q,v,at,s,false,r);
+                if(depth<2){const float a=rnd(++r);const V l=hemisphere(at,a,rnd(++r));o_+=s.ink*trace(q+at*.004f+l*.006f,l,cone,way,r,depth+1)*(s.hair?.8f:1.f);}
+                sum+=w*o_*(both?1:1/(1-share));}}
         return sum;
     }
 };
@@ -48,41 +96,72 @@ static V film(V c){                                                    // the sh
     return {f(c.x),f(c.y),f(c.z)};
 }
 int main(int argc,char** argv){
-    if(argc<5){fprintf(stderr,"fitting OUT.ppm WIDTH HEIGHT NAMES|all [view=] [pose=] [rays=] [gap=]\n");return 2;}
-    const int W=atoi(argv[2]),H=atoi(argv[3]);std::string names=argv[4],view="front",pose="own";int rays=48,strands=0;float gap=7.4f;
+    if(argc<5){fprintf(stderr,"fitting OUT.ppm WIDTH HEIGHT NAMES|all [view=] [pose=] [rays=] [gap=] [film=]\n");return 2;}
+    const int W=atoi(argv[2]),H=atoi(argv[3]);std::string names=argv[4],view="front",pose="own";int rays=48,strands=0,every=1,first=0;float gap=7.4f,film_=0,fine=.022f;vector<P> lights;bool cloth=true;
     for(int i=5;i<argc;i++){const std::string a=argv[i];const auto e=a.find('=');const std::string k=a.substr(0,e),v=a.substr(e+1);
-        if(k=="view")view=v;else if(k=="pose")pose=v;else if(k=="rays")rays=atoi(v.c_str());else if(k=="gap")gap=atof(v.c_str());else if(k=="strands")strands=atoi(v.c_str());else{fprintf(stderr,"What is %s?\n",argv[i]);return 2;}}
+        if(k=="view")view=v;else if(k=="pose")pose=v;else if(k=="rays")rays=atoi(v.c_str());else if(k=="gap")gap=atof(v.c_str());else if(k=="fine")fine=atof(v.c_str());else if(k=="strands")strands=atoi(v.c_str());else if(k=="film")film_=atof(v.c_str());
+        else if(k=="every")every=atoi(v.c_str());else if(k=="first")first=atoi(v.c_str());else if(k=="light"){for(size_t i=0;i<v.size();){size_t j=v.find(',',i);if(j==std::string::npos)j=v.size();P p{0,1};if(sscanf(v.substr(i,j-i).c_str(),"%f:%f",&p.x,&p.y)!=2)p={0,float(atof(v.substr(i,j-i).c_str()))};lights.push_back(p);i=j+1;}}
+        else if(k=="cloth")cloth=v!="0";else{fprintf(stderr,"What is %s?\n",argv[i]);return 2;}}
     vector<const Look*> who;
     if(names=="all")for(const auto& l:closet().looks)who.push_back(&l);
     else for(size_t i=0;i<=names.size();){size_t j=names.find(',',i);if(j==std::string::npos)j=names.size();who.push_back(&closet().find(names.substr(i,j-i)));i=j+1;}
     float turn=.0f,lift=.04f,high=8.6f,span=20.5f;                      // the lens: round him, over the level, what height it looks at, how much it sees
     if(view=="back")turn=3.14159f;else if(view=="side")turn=1.5f;else if(view=="head"){high=0;span=5.2f;turn=.0f;}
     else if(view!="front"&&sscanf(view.c_str(),"%f,%f,%f,%f",&lift,&turn,&high,&span)!=4)return 2;
-    if(!strands)strands=span<8?6:span<14?4:3;
-    Studio s;int at=0;
+    if(!strands)strands=span<5?16:span<8?10:span<14?6:4;
+    // How they stand at a time: as in their picture, breathing; turning on the spot and stopping; or in a motion of the film.
+    const auto colon=pose.find(':');const std::string clip=pose.substr(0,colon);const float at0=colon==std::string::npos?0:atof(pose.c_str()+colon+1);
+    static const std::map<std::string,Jack::Motion> CLIP{{"recovery",Jack::Motion::Recovery},{"surface",Jack::Motion::Surface},{"travel",Jack::Motion::Travel},{"stand",Jack::Motion::Stand},{"board",Jack::Motion::Board}};
+    if(!CLIP.count(clip)&&clip!="own"&&clip!="rest"&&clip!="twirl")return 2;
+    const auto stand=[&](const Look& l,float t){
+        Pose p;
+        if(clip=="rest"){for(auto& j:p)j={Quat{1,{}},{}};return p;}
+        if(const auto c=CLIP.find(clip);c!=CLIP.end()){p=Jack::rig().transforms(c->second,max(0.f,t));const V away=p[0].t;for(auto& j:p)j.t=j.t-away;return p;}   // he stays before the lens, wherever the clip takes him
+        const float s=.5f-.5f*cosf(TAU*t/4);for(int j=0;j<Closet::JOINTS;j++){Quat q=l.stance[1][j].q;if(q.inner(l.stance[0][j].q)<0)q=q*-1.f;p[j]={(l.stance[0][j].q*(1-s)+q*s).unit(),mix(l.stance[0][j].t,l.stance[1][j].t,s)};}
+        if(clip=="twirl"){const float k=clamp(t/4),a=TAU*4*k*k*(3-2*k);const Quat y{cosf(a/2),{0,sinf(a/2),0}};for(auto& j:p)j={(y*j.q).unit(),y.rotate(j.t)};}
+        return p;};
+    const float lead=CLIP.count(clip)?min(1.5f,at0):0;
+    const auto lit=[&](float t){float x=lights.empty()?1:lights[0].y;for(const P& p:lights)if(t>=p.x)x=mix(x,p.y,ss(0,.08f,t-p.x));return max(x,.002f);};
+    vector<Pupil> eye(who.size());vector<float> lamps_(who.size(),0.f);vector<std::unique_ptr<Cloth>> worn(who.size());
+    if(cloth)for(size_t i=0;i<who.size();i++){
+        const Look& l=*who[i];worn[i]=std::make_unique<Cloth>(l,stand(l,at0-lead));worn[i]->floor=CLIP.count(clip)?-1e9f:-9.33f;
+        for(int k=1;k<=int(lead*24+.5f);k++)worn[i]->to(stand(l,at0-lead+k/24.f));}
+    faces();
+    for(int frame=0;frame<=int(film_*24+.5f);frame++){
+    if(frame&&cloth)for(size_t i=0;i<who.size();i++)worn[i]->to(stand(*who[i],at0+frame/24.f));
+    const bool shown=frame>=first&&(frame-first)%every==0;if(!shown&&film_<=0)continue;
+    const float now=frame/24.f;
+    if(!shown&&frame){for(size_t i=0;i<who.size();i++)eye[i].to(lamps_[i]*lit(now),1/24.f);continue;}   // nobody sees this one: only their pupils go on
+    Studio s(max(1.f,(who.size()-1)*gap/26));s.dim(lit(now));int at=0;float high_=high;vector<std::pair<V,V>> sees;
     for(const Look* l:who){
-        Pose p=l->stance[0];
-        if(pose!="own"){
-            static const std::pair<const char*,Jack::Motion> CLIP[]={{"recovery",Jack::Motion::Recovery},{"surface",Jack::Motion::Surface},{"travel",Jack::Motion::Travel},{"stand",Jack::Motion::Stand},{"board",Jack::Motion::Board}};
-            const auto c=pose.find(':');bool ok=pose=="rest";for(auto& j:p)if(ok)j={Quat{1,{}},{}};
-            for(auto [n,m]:CLIP)if(pose.substr(0,c)==n){p=Jack::rig().transforms(m,c==std::string::npos?0:atof(pose.c_str()+c+1));ok=true;}
-            if(!ok)return 2;
-            const V away=p[0].t;for(auto& j:p)j.t=j.t-away;}                  // he stays before the lens, wherever the clip takes him
+        const Pose p=stand(*l,at0+frame/24.f);
         Builder b(s.m);const float a=turn+(who.size()>1&&view=="front"?.10f*((at*7)%5-2):0);b.X={cosf(a),0,-sinf(a)};b.Z={sinf(a),0,cosf(a)};
-        b.O={(at-.5f*(who.size()-1))*gap,l->tall(),0};draw(b,*l,p,strands);
-        if(view=="head"){const auto& h=p[Jack::rig().head];const V q=(h.q.rotate({0,7.15f,0})+h.t)*l->scale();high+=(l->tall()+q.y)/who.size();}
+        b.O={(at-.5f*(who.size()-1))*gap,l->tall(),0};const auto& skull=p[Jack::rig().head];const V eye_=V{0,high,0}+V{0,sinf(lift),cosf(lift)}*(span*3.4f);        // they look at the lens, or as near to it as their eyes go
+        const V face=skull.q.rotate({0,7.3f,.5f})+skull.t,here=b.O+(b.X*face.x+V{0,face.y,0}+b.Z*face.z)*l->scale(),w=norm(eye_-here);const V his=skull.q.conj().rotate({dot(w,b.X),w.y,dot(w,b.Z)});
+        const V straight=skull.q.rotate({0,0,1});sees.push_back({here+w*.1f,norm(b.X*straight.x+V{0,straight.y,0}+b.Z*straight.z)});
+        draw(b,*l,p,strands,cloth?Moved([&](int k,int side){return worn[at]->shift(k,side);}):Moved{},glance(closet().number(*l),at0+now,toward(his),1/far(eye_,here),eye[at].glare));
+        if(view=="head"){const auto& h=p[Jack::rig().head];const V q=(h.q.rotate({0,7.15f,0})+h.t)*l->scale();high_+=(l->tall()+q.y)/who.size();}
         at++;
     }
-    s.m.build();faces();
-    const float D=span*3.4f;const V aim{0,high,0},ahead=norm(V{0,-sinf(lift),-cosf(lift)}),right{1,0,0},up=cross(right,ahead),eye=aim-ahead*D;const float cone=span/H/D;
+    s.m.build();
+    // What light there is at their eyes makes their pupils.
+    for(size_t i=0;i<who.size();i++){lamps_[i]=s.dazzle(sees[i].first,sees[i].second)/s.level;eye[i].to(lamps_[i]*s.level,1/24.f);pupils(s.m,*who[i],eye[i].half*(1+.03f*sinf(1.9f*now+i)*sinf(3.1f*now+2*i)));}
+    if(!shown)continue;
+    const float stop=powf(max(s.level,.02f),-.45f);                      // the lens opens with the pupils, but not as far as the dark goes
+    const float D=span*3.4f;const V aim{0,high_,0},ahead=norm(V{0,-sinf(lift),-cosf(lift)}),right{1,0,0},up=cross(right,ahead),eye=aim-ahead*D;const float cone=span/H/D;
     vector<uint8_t> out(size_t(W)*H*3);
     #pragma omp parallel for schedule(dynamic,2)
     for(int y=0;y<H;y++)for(int x=0;x<W;x++){
-        V c;uint32_t r=hash32(uint32_t(y)*W+x);const float shift=rnd(r+7),shift2=rnd(r+9);
-        for(int k=0;k<rays;k++){
-            const float u=(k+shift)/rays,v=fmodf(k*.6180340f+shift2,1);const float px=(x+u-.5f*W)/H*span,py=(.5f*H-y-v)/H*span;
-            V q=s.trace(eye,norm(ahead*D+right*px+up*py),cone,r);const float b=luma(q);c+=q*(b>6?6/b:1);}
-        c=film(c/float(rays));const float g[3]={c.x,c.y,c.z};for(int k=0;k<3;k++)out[(size_t(y)*W+x)*3+k]=uint8_t(clamp(255*sqrtf(clamp(g[k]))+rnd(r+=3)-.5f+.5f,0,255));
+        V c;uint32_t r=hash32(uint32_t(y)*W+x+frame*7919);const float shift=rnd(r+7),shift2=rnd(r+9);
+        // Where it is still grainy, as on skin, whose light takes many ways, up to six times as many.
+        int n=0;float one=0,two=0;const auto done=[&]{const float mean=one/n;return sqrtf(max(0.f,two/n-mean*mean)/n)<fine*(mean+.03f);};
+        for(;n<rays*6&&(n<rays||n%8||!done());n++){
+            const float u=fmodf(n*.7548777f+shift,1),v=fmodf(n*.5698403f+shift2,1);const float px=(x+u-.5f*W)/H*span,py=(.5f*H-y-v)/H*span;
+            V q=s.trace(eye,norm(ahead*D+right*px+up*py),cone,0,r);const float b=luma(q);if(b>5)q=q*(5/b);c+=q;const float e=min(b,5.f);one+=e;two+=e*e;}
+        c=film(c*(stop/n));const float g[3]={c.x,c.y,c.z};for(int k=0;k<3;k++)out[(size_t(y)*W+x)*3+k]=uint8_t(clamp(255*sqrtf(clamp(g[k]))+rnd(r+=3)-.5f+.5f,0,255));
     }
-    FILE* f=fopen(argv[1],"wb");if(!f)return 1;fprintf(f,"P6 %d %d 255\n",W,H);const bool ok=fwrite(out.data(),1,out.size(),f)==out.size();fclose(f);return ok?0:1;
+    std::string name=argv[1];if(film_>0){char n[16];snprintf(n,sizeof n,"%04d.ppm",frame);name+=n;}
+    FILE* f=fopen(name.c_str(),"wb");if(!f)return 1;fprintf(f,"P6 %d %d 255\n",W,H);const bool ok=fwrite(out.data(),1,out.size(),f)==out.size();fclose(f);if(!ok)return 1;
+    }
+    return 0;
 }

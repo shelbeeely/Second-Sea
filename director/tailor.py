@@ -193,6 +193,7 @@ class Sheet:
     uv: np.ndarray = None
     skin: object = "trunk"                       # what it moves with: "trunk", "arm", "leg", "foot", "skirt", "head", or another piece
     flip: bool = False
+    play: tuple = None                           # as cloth in motion: which layer it is, from within, and `loose(p)`, how far it may go from where the bones have it
 
     def __post_init__(self):
         if self.uv is None:

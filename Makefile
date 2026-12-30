@@ -75,3 +75,15 @@ check-jack:
 	mkdir -p build
 	$(CXX) $(CXXFLAGS) $(ARCH) -Isrc tests/jack.cpp -o build/jack
 	build/jack
+
+# The ten people of src/wardrobe.h, after `python3 assets/unpack.py --wardrobe`. The film does not draw them yet, so `test` leaves them out.
+.PHONY: check-wardrobe fitting
+check-wardrobe:
+	mkdir -p build
+	$(CXX) $(CXXFLAGS) $(ARCH) -Isrc tests/wardrobe.cpp -o build/wardrobe
+	build/wardrobe
+# In a studio, to look at. How to ask for a picture: src/fitting.cpp.
+fitting: build/fitting
+build/fitting: src/fitting.cpp src/*.h
+	mkdir -p build
+	$(CXX) $(CXXFLAGS) $(ARCH) -Isrc $< -o $@
