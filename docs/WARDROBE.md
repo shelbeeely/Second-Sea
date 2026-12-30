@@ -55,11 +55,11 @@ down it (`Faces::spoil` in `src/fabric.h`), the hair falls out, and they stand o
 
 ## Imported bodies and accessories
 
-Build the fitting room and unpack the wardrobe as above. Extract the private
-Second-Sea-Splicers.zip at the repository root. It places the fitted data under
-`local-assets/splicers/`. To regenerate it instead, install NumPy, SciPy and
-Pillow and run `python3 director/splicers.py /path/to/BioShock-Splicer-Collection.zip`.
-Keep the collection and fitted assets out of Git.
+Run `python3 assets/unpack.py --wardrobe` and `make fitting` from the repository root.
+The installer checks `assets/splicers.tar.xz` and installs 55 fitted entries,
+218 texture maps and the catalog under `local-assets/splicers/`. Existing files
+are preserved. The prepared assets derive from the owner's BioShock collection.
+Keep the original maps and source archive outside Git.
 
 ```sh
 build/fitting hat.ppm 480 600 suit kit=FedoraHatMale_Brown view=head
