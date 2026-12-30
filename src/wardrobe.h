@@ -463,12 +463,16 @@ inline void tresses(Builder& b,const Look& l,const Pose::value_type& h,int stran
     // Hair: each lock is some hairs side by side, flat to the head.
     b.id=ID|uint32_t(number(l))<<8|uint32_t(l.tress);constexpr V SKULL{0,7.5f,-.46f};
     const int S=l.steps;vector<V> at(S),along(S),side(S),pressed(S);
+    vector<std::pair<V,float>> skin;                                    // the scalp from within: which way, and how far
+    if(!gone.press.empty())for(const Piece& c:l.pieces)if(l.stuff[c.stuff].kind==SCALP)for(V p:c.p){p=p+V{0,low,0}-SKULL;const float d=sqrtf(dot(p,p));skin.push_back({p/d,d});}
     for(int i=0;i<l.locks;i++){
         const V* g=&l.hair[size_t(i)*S];uint32_t r=hash32(uint32_t(i)*977+13);
         // Under a hat or a mask it lies flat on the skull.
         if(!gone.press.empty()){for(int k=0;k<S;k++){
-            V p=g[k];const V q{p.x,p.y+low,p.z};float in=0;for(auto [o,n]:gone.press)in=max(in,ss(-.10f,.06f,dot(q-o,n)));
-            if(in>0){const V o=q-SKULL,round{o.x/.93f,o.y/1.19f,o.z/1.12f};const float d=sqrtf(dot(round,round));if(d>1){p=SKULL+o*mix(1.f,(1+.02f*min(1.f,d-1))/d,in);p.y-=low;}}
+            V p=g[k];const V q{p.x,p.y+low,p.z};float in=0;for(auto [o,n]:gone.press)in=max(in,ss(-.42f,.06f,dot(q-o,n)));
+            if(in>0){const V o=q-SKULL;const float d=sqrtf(dot(o,o)),round=1/sqrtf(sq(o.x/.93f)+sq(o.y/1.19f)+sq(o.z/1.12f));float sum=0,all=0;
+                for(auto [way,r]:skin)if(const float c=dot(o,way)/d;c>.93f){const float w=expf(160*(c-1));sum+=w*r;all+=w;}
+                const float bone=all>.01f?max(round*d,sum/all+.012f):round*d;if(d>bone){p=SKULL+o*mix(1.f,(bone+.02f*min(1.f,d-bone))/d,in);p.y-=low;}}
             pressed[k]=p;}
             g=pressed.data();}const auto any=[&]{return rnd(r=hash32(r))-.5f;};
         for(int k=0;k<S;k++){const V d=g[min(k+1,S-1)]-g[max(k-1,0)];along[k]=dot(d,d)>1e-12f?norm(d):k?along[k-1]:V{0,1,0};}

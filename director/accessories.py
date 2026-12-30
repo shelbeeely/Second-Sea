@@ -43,7 +43,7 @@ THINGS = dict(
     cat=(masks.cat, HEAD, NEAT, MASK, dict(
         white=dict(lacquer=OLD("ddd6c4"), gilt=OLD("cfc6b0"), wire=("steel", "a9a69c", "4a3020"), lining=LINING, stone=("pearl", "d8cdb8")),
         black=dict(lacquer=("lacquer", "1d1613", "0c0908"), gilt=GOLD, wire=BRASS, lining=LINING, stone=("jewel", "0f5c3d")))),
-    butterfly=(masks.butterfly, HEAD, NEAT, MASK, dict(
+    butterfly=(masks.butterfly, HEAD, NEAT, [((0, 7.6, .42), (0, .10, 1))], dict(
         white=dict(wing=OLD("ddd6c6", "a59a86"), edge=OLD("bcb29c"), gilt=OLD("cfc6b0"), spot=OLD("9a968c", "6b6860"), ring=OLD("c9c3b4"), pupil=OLD("5e5c58", "3a3836"), lining=LINING),
         orange=dict(wing=("lacquer", "6e2a10", "1e0c07"), edge=("lacquer", "1c0d08", "0c0604"), gilt=GOLD, spot=("lacquer", "a8742c", "6a4414"), ring=("lacquer", "14484c", "0c3034"), pupil=("jewel", "4aa8a2"), lining=LINING))),
     spider=(masks.spider, HEAD, NEAT, MASK, dict(
