@@ -676,6 +676,7 @@ int main(int argc, char **argv) {
             const int turn = argc>share ? std::stoi(arg(share)) : 0, turns = argc>share ? std::stoi(arg(share+1)) : 1;
             require(turn >= 0 && turn < turns, "invalid share of the frames");
             for (int f=first, i=0; f<end; ++i, f=variable ? ticks[i] : f+1) {
+                std::cout.flush();                           // or the end of a frame waits here for the next one
                 if (i % turns != turn)
                     continue;
                 const float shutterScale = variable ? (ticks[i+1]-f)*FPS/120.f : 1.f;
