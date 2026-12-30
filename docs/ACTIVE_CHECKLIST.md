@@ -36,6 +36,11 @@ This is the live execution checklist. [Creative Direction V2](CREATIVE_DIRECTION
   - [x] The storm goes on in the world to the end. It had faded out at 0:37 for everybody; now only the place decides what is left of it.
   - [x] Craft, whales, bell, ice, crabs and fires are heard from where they are: `director/check_acoustics.py`, one place each in all three films. Only Jack hears his heart.
   - [ ] The owner's word on it.
+- [~] **The sea after a real one** ("Now can we do the same for the water?", 2026-12-30). Held beside films of a storm at night under one searchlight and of a heavy sea by day (REF-29).
+  - [x] A wind sea of its own over the swell, for every camera: waves from 10 m to 3 cm, each at its own pace, with sharp crests ([chop.h](../src/chop.h)). The baked sea had a slope of 0.1 where a gale has 0.2 to 0.3, and its small waves were large ones made smaller, so they moved too slowly.
+  - [x] The path of the lamp and of the moon is made of glints, one for each small wave that faces the light. It had been a soft band with blotches. In motion they go with the waves: from one picture to the next the path is alike by 0.80 to 0.88.
+  - [x] Foam is lace with holes and streaks along the wind, and comes where the waves fold. The water between is nearly black; the turquoise veil is only where air has been beaten into it, by the rock and the breakers. Spray flies with the wind, as the flames do.
+  - [ ] The owner's word on it.
 - [~] **Debris with real collision, under water too** (owner's clip 5feaa0e6, "We need to make sure debris actually has collision. We need all this debris underwater too", 2026-12-30). [debris.h](../src/debris.h), on the solver of the tunnel, now shared ([bodies.h](../src/bodies.h); the tunnel moves bit for bit as before).
   - [x] Over the city: 130 pieces that sink, turn and strike. Before, 85 chips followed a formula and went through him and the cabin. `make check-debris`: nothing goes into him in any of the three films, at most 9 cm into another piece; 13 meet the cabin section, 15 meet him.
   - [x] The wide film shows them too, from the water line, with the cabin section. It had shown Jack alone. Stills 15 to 140 of all three.

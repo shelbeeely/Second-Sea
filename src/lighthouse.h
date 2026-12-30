@@ -139,14 +139,16 @@ void Plate::spray(){
         const P q=cam.project(p),e=cam.project(p-go);float w=r*c.lens/far;w=min(w,1.6f+.30f*w);
         if(q.x<-90||q.x>WIDTH+90||q.y>c.line+20||w<.12f)return;
         const V white=V{.62f,.69f,.71f}*(a*expf(-far*rig.thin*.6f));
-        for(int k=0;k<3;k++){const P m=mix(e,q,k/2.f);glow(m,max(1.2f,3.2f*w),max(1.2f,2.6f*w),white*(.55f*min(1.f,w)));}
+        const float wide=max(1.2f,3.2f*w);const int n=std::clamp(int(len(q-e)/wide)+2,3,24);              // one smear, however far it flies
+        for(int k=0;k<n;k++){const P m=mix(e,q,k/(n-1.f));glow(m,wide,max(1.2f,2.6f*w),white*(1.65f/n*min(1.f,w)));}
     };
     for(int i=0;i<1700;i++){
         const float life=.9f+.7f*rnd(hash32(i*7+1)),u=c.now/life+rnd(hash32(i*7+2));const uint32_t q=hash32(uint32_t(int(floorf(u)))*7919u+i*31u);const float k=fract(u);
         const float far=300+3600*sq(rnd(q)),across=(rnd(q+1)*2-1)*far*.66f;const V at=cam.eye+cam.fwd*far+cam.right*across;
         const float crest=ocean.height({at.x,at.z},8);if(crest-ocean.rolling({at.x,at.z}).z<7.5f-3*blow)continue;
-        const V p={at.x+k*life*(70+50*rnd(q+2)),SEA+crest+3+17*k*(1-k)*(.5f+rnd(q+3)),at.z+k*life*18};
-        puff(p,V{9+8*rnd(q+4),1.2f*(1-2*k),2},.7f+2.2f*k,.34f*blow*sinf(PI*k));
+        const float gone=k*life*(70+50*rnd(q+2)),blown=9+8*rnd(q+4);
+        const V p={at.x+gone*Chop::WIND.x,SEA+crest+3+17*k*(1-k)*(.5f+rnd(q+3)),at.z+gone*Chop::WIND.y};
+        puff(p,V{blown*Chop::WIND.x,1.2f*(1-2*k),blown*Chop::WIND.y},.7f+2.2f*k,.34f*blow*sinf(PI*k));
     }
     const float side=World::TERRACE+4;
     // A swell that strikes throws up plumes: jets of drops, most of them small, and a mist that hangs where they were.

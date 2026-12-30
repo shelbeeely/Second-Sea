@@ -6,6 +6,7 @@
 #include "sights.h"
 #include "slick.h"
 #include "storm.h"
+#include "chop.h"
 
 // The Blender ocean tile, prefiltered. Each level keeps mean slope, height and
 // the slope variance that was averaged away, so distant water turns into
@@ -14,7 +15,8 @@ struct Ocean {
     struct Cell {float x=0,z=0,h=0,s=0;};
     struct Wave {float x=0,z=0,h=0,s=0;};
     static constexpr float LIFT=6.2f;             // world units per solver metre
-    vector<vector<Cell>> mip;
+    vector<vector<Cell>> mip,fresh[2];             // the baked sea, and the two tiles of the wind sea over it
+    vector<vector<float>> foam;                   // where that breaks, or did a moment ago
     float seconds=0,crest=0;                      // crest: no wave stands higher
     // The rollers of a storm. The baked sea has no wave longer than 69 m. These are 19 to 130 m from crest to crest, each at
     // the pace deep water gives its length, with sharp crests and long troughs. `roll` is how much of them there is, 1 a storm with
@@ -54,9 +56,23 @@ struct Ocean {
             float x=-raw[i].x/nz,z=-raw[i].y/nz;
             mip[0][i]={x,z,raw[i].z,x*x+z*z};top=max(top,raw[i].z);
         }
-        crest=0;for(int k=0;k<2;k++)crest+=max(0.f,top)*layers[k].height*LIFT;
-        crest+=.01f;                              // more than rounding can add
-        for(int n=128;n>=1;n/=2){
+        const auto chop=Chop::at(t,{along(Chop::WIND,1),along(Chop::WIND,2)});float over=0;
+        for(int k=0;k<2;k++){
+            auto& m=fresh[k];m.assign(1,vector<Cell>(size_t(Chop::N)*Chop::N));
+            for(size_t i=0;i<m[0].size();i++){const auto& q=chop->sheet[k].cell[i];m[0][i]={q.x,q.z,q.h*(10/LIFT),q.s};if(!k)over=max(over,q.h*10);}
+            half(m,Chop::N);
+        }
+        foam.assign(1,chop->sheet[0].foam);
+        for(int n=Chop::N/2;n>=1;n/=2){
+            const auto& a=foam.back();vector<float> b(size_t(n)*n);
+            for(int j=0;j<n;j++)for(int i=0;i<n;i++){const size_t p=size_t(j)*4*n+i*2;b[size_t(j)*n+i]=.25f*(a[p]+a[p+1]+a[p+2*n]+a[p+2*n+1]);}
+            foam.push_back(std::move(b));
+        }
+        half(mip,256);
+        crest=max(0.f,top)*LIFT+over+.01f;        // more than rounding can add
+    }
+    static void half(vector<vector<Cell>>& mip,int size){
+        for(int n=size/2;n>=1;n/=2){
             const auto& a=mip.back();int m=n*2;vector<Cell> b(n*n);
             for(int j=0;j<n;j++)for(int i=0;i<n;i++){
                 Cell c;
@@ -69,8 +85,8 @@ struct Ocean {
             mip.push_back(std::move(b));
         }
     }
-    Cell tap(int l,float u,float v)const{
-        int n=256>>l;u=u*n-.5f;v=v*n-.5f;
+    static Cell tap(const vector<vector<Cell>>& mip,int l,float u,float v){
+        int n=1<<(int(mip.size())-1-l);u=u*n-.5f;v=v*n-.5f;
         int i=int(floorf(u)),j=int(floorf(v));u-=i;v-=j;
         const Cell* m=mip[l].data();
         const int j0=(j&(n-1))*n,j1=((j+1)&(n-1))*n,i0=i&(n-1),i1=(i+1)&(n-1);
@@ -78,8 +94,9 @@ struct Ocean {
         const F4 p=a+(b-a)*u,q=c+(d-c)*u,r=p+(q-p)*v;
         return {r[0],r[1],r[2],r[3]};
     }
-    struct Layer {float tile,angle,height,slope,du,dv;};
-    static constexpr Layer layers[3]={{690,.35f,1.f,.92f,.11f,.07f},{251,1.37f,.30f,.62f,.31f,.72f},{88,2.51f,.085f,.50f,.77f,.19f}};
+    struct Layer {float tile,angle,slope,du,dv;int cells;};
+    static constexpr Layer layers[3]={{690,.35f,.92f,.11f,.07f,256},{Chop::TILES[0].side*10,1.37f,1,.31f,.72f,Chop::N},{Chop::TILES[1].side*10,2.51f,1,.77f,.19f,Chop::N}};
+    const vector<vector<Cell>>& tile(int k)const{return k?fresh[k-1]:mip;}
     // Each layer's heading, worked out once.
     struct Turn {
         float c[3],s[3];
@@ -91,13 +108,13 @@ struct Ocean {
     // The mip levels for a footprint, for callers that reuse one along a ray.
     struct Foot {
         int level[2];
-        explicit Foot(float foot){for(int k=0;k<2;k++)level[k]=std::clamp(int(log2f(max(1.f,foot*256/layers[k].tile))),0,8);}
+        explicit Foot(float foot){for(int k=0;k<2;k++)level[k]=std::clamp(int(log2f(max(1.f,foot*layers[k].cells/layers[k].tile))),0,8);}
     };
     float height(P p,const Foot& foot)const{
         float h=0;
         for(int k=0;k<2;k++){
             const Layer& L=layers[k];P q=along(p,k)/L.tile;
-            h+=tap(foot.level[k],q.x+L.du,q.y+L.dv).h*L.height;
+            h+=tap(tile(k),foot.level[k],q.x+L.du,q.y+L.dv).h;
         }
         return h*LIFT+swell(p);
     }
@@ -106,21 +123,26 @@ struct Ocean {
     struct Blend {
         int level[3];float part[3];
         explicit Blend(float foot){
-            for(int k=0;k<3;k++){float l=clamp(log2f(max(1.f,foot*256/layers[k].tile)),0,7.99f);level[k]=int(l);part[k]=l-level[k];}
+            for(int k=0;k<3;k++){float l=clamp(log2f(max(1.f,foot*layers[k].cells/layers[k].tile)),0,7.99f);level[k]=int(l);part[k]=l-level[k];}
         }
     };
     Wave at(P p,float foot)const{return at(p,Blend(foot));}
-    Wave at(P p,const Blend& foot)const{
+    float broken(P p,const Blend& foot)const{             // how much of the wind sea breaks here
+        const Layer& L=layers[1];const P q=along(p,1)/L.tile;
+        auto tap=[&](int l){const int n=Chop::N>>l;return Chop::tap(foam[l],n,(q.x+L.du)*n-.5f,(q.y+L.dv)*n-.5f);};
+        return mix(tap(foot.level[1]),tap(foot.level[1]+1),foot.part[1]);
+    }
+    Wave at(P p,const Blend& foot)const{Wave w=small(p,foot);const V r=rolling(p);w.x+=r.x;w.z+=r.y;w.h+=r.z;return w;}
+    Wave small(P p,const Blend& foot)const{               // without the great swell
         Wave w;
         for(int k=0;k<3;k++){
             const Layer& L=layers[k];P q=along(p,k)/L.tile;
             const int i=foot.level[k];const float f=foot.part[k];
-            Cell a=tap(i,q.x+L.du,q.y+L.dv),b=tap(i+1,q.x+L.du,q.y+L.dv);
+            Cell a=tap(tile(k),i,q.x+L.du,q.y+L.dv),b=tap(tile(k),i+1,q.x+L.du,q.y+L.dv);
             P s=back({mix(a.x,b.x,f),mix(a.z,b.z,f)},k)*L.slope;
-            w.x+=s.x;w.z+=s.y;w.h+=mix(a.h,b.h,f)*L.height*LIFT;
+            w.x+=s.x;w.z+=s.y;w.h+=mix(a.h,b.h,f)*LIFT;
             w.s+=max(0.f,mix(a.s-a.x*a.x-a.z*a.z,b.s-b.x*b.x-b.z*b.z,f))*L.slope*L.slope;
         }
-        const V r=rolling(p);w.x+=r.x;w.z+=r.y;w.h+=r.z;
         return w;
     }
 };

@@ -77,29 +77,26 @@ void Plate::water(){
         }
         at_=depth;side=depth/F*px;const float along=depth*depth/(F*high)*px/spp*1.4f;
         V p=cam.eye+ray*depth;P at={p.x,p.z};
-        // Three taps along the long axis of the pixel footprint.
-        Ocean::Wave W;P back={cam.fwd.x,cam.fwd.z};const Ocean::Blend foot(max(side*1.2f,along*.42f));
-        for(int k=-1;k<=1;k++){
-            auto q=ocean.at(at+back*(along*.33f*k),foot);
-            W.x+=q.x/3;W.z+=q.z/3;W.h+=q.h/3;W.s+=(q.s+q.x*q.x+q.z*q.z)/3;
+        // Five taps along the long axis of the pixel footprint. Each keeps its own slope: a lamp shines in the one that faces it and not in the next.
+        constexpr int TAPS=5;P tilt[TAPS];float rough[TAPS];
+        Ocean::Wave W;P back={cam.fwd.x,cam.fwd.z};Ocean::Blend foot(max(side*1.1f,along*.24f));
+        // The ripples are read finer than the pixel. A handful of them catch the lamp and the others do not, and so the sea glitters.
+        foot.level[2]=max(0,foot.level[2]-2);
+        const V great=along<30?ocean.rolling(at):V{};
+        for(int k=0;k<TAPS;k++){
+            const P u=at+back*(along*.2f*(k-2));auto q=ocean.small(u,foot);const V r=along<30?great:ocean.rolling(u);q.x+=r.x;q.z+=r.y;q.h+=r.z;
+            tilt[k]={q.x,q.z};rough[k]=q.s;W.x+=q.x/TAPS;W.z+=q.z/TAPS;W.h+=q.h/TAPS;W.s+=(q.s+q.x*q.x+q.z*q.z)/TAPS;
         }
         W.s=max(0.f,W.s-W.x*W.x-W.z*W.z);
         // The fuel. It lies thick and smooth on the small waves, in rainbows where it is thinnest.
         Fuel::Film oil{};for(const Blaze& b:blazes){const auto f=b.film(at);if(f.thick+f.under>oil.thick+oil.under)oil=f;}
         const float slick=ss(.03f,.7f,oil.thick);W.s*=1-.6f*slick;
-        float fine=ss(2.2f,.2f,side)*(1-.75f*slick);
-        if(fine>0){
-            // Capillary chop below the resolution of the solver tile.
-            P q=rot(at,.7f)*.42f+P{c.now*2.1f,c.now*1.2f};
-            F8 chop=Noise::n8(F8{q.x,q.x*2.3f+c.now*3,q.y+31,q.y*2.3f+9},F8{q.y,q.y*2.3f,q.x,q.x*2.3f-c.now*3});
-            W.x+=fine*(.050f*chop[0]+.040f*chop[1]);W.z+=fine*(.050f*chop[2]+.040f*chop[3]);
-        }
         // Right before the eyes: ripples a hand wide and less, and a ring for every drop of the rain.
         const float close=ss(.16f,.02f,side)*(1-.8f*slick);
         if(close>0){
             const P q=rot(at,1.9f)*1.25f+P{c.now*3.4f,-c.now*2.2f},r=rot(at,.35f)*3.4f+P{-c.now*4.6f,c.now*3.1f};
             const F8 chop=Noise::n8(F8{q.x,q.y+17,r.x,r.y+29,q.x*.5f,q.y*.5f+7},F8{q.y,q.x,r.y,r.x,q.y*.5f,q.x*.5f});
-            W.x+=close*(.085f*chop[0]+.055f*chop[2]+.07f*chop[4]);W.z+=close*(.085f*chop[1]+.055f*chop[3]+.07f*chop[5]);
+            W.x+=close*.045f*chop[2];W.z+=close*.045f*chop[3];
             if(c.rain>0)for(int k=0;k<3;k++){
                 const float cell=4.2f;const P u=(at+P{k*1.7f,k*2.9f})/cell;const uint32_t id=hash32(uint32_t(int(floorf(u.x)))*73856093u^uint32_t(int(floorf(u.y)))*19349663u^k*83492791u);
                 const float life=.75f,beat=c.now/life+rnd(id);const uint32_t drop=hash32(id+uint32_t(int(floorf(beat)))*7919u);const float age=fract(beat);
@@ -154,9 +151,9 @@ void Plate::water(){
             }
         }
         // Body colour, with light carried through thin crests.
-        V body=mix(V{.0030f,.0105f,.0150f},V{.0085f,.0360f,.0400f},ss(-9,15,W.h));
+        V body=mix(V{.0014f,.0052f,.0075f},V{.0050f,.0230f,.0260f},ss(-9,17,W.h));
         // The light of the sky in a thin crest, from all sides, is there either way.
-        body+=V{.012f,.058f,.055f}*(ss(3,16,W.h)*ss(.0f,.30f,W.x*cam.fwd.x+W.z*cam.fwd.z));
+        body+=V{.007f,.036f,.036f}*(ss(3,16,W.h)*ss(.0f,.30f,W.x*cam.fwd.x+W.z*cam.fwd.z));
         if(pass==0)lit_=false;
         if(Scatter::on&&depth<=5200){
             // It changes little across a pixel, and it is dear: the first sample works it out for all three.
@@ -179,50 +176,51 @@ void Plate::water(){
         // Analytic glitter for the lamp and the sun.
         auto glitter=[&](V to){
             V half=norm(to+eye);if(half.y<.05f)return 0.f;
-            float sx=-half.x/half.y-W.x,sz=-half.z/half.y-W.z;
-            float s2=sigma2+.0045f,e=(sx*sx+sz*sz)/(2*s2);
+            const float sx=-half.x/half.y,sz=-half.z/half.y;float sum=0;
+            for(int k=0;k<TAPS;k++){const float s2=rough[k]*(1-.6f*slick)+.0020f,e=(sq(sx-tilt[k].x)+sq(sz-tilt[k].y))/(2*s2);if(e<20)sum+=expf(-e)/s2;}
             float fr=.02f+.98f*powf(1-clamp(dot(to,half)),5);
-            return fr*expf(-min(40.f,e))/(TAU*s2)/(4*max(.06f,cosv)*sq(sq(half.y)));
+            return fr*sum/(TAPS*TAU)/(4*max(.06f,cosv)*sq(sq(half.y)));
         };
-        const F8 speck=Noise::n8(F8{at.x*.33f,at.x*.9f+c.now*3.1f,at.x*.21f+c.now*.4f,at.x*.55f,at.x*1.3f},F8{at.y*.33f+c.now*2.7f,at.y*.9f,at.y*.21f,at.y*.55f-c.now*.5f,at.y*1.3f});
-        float grain=ss(.35f,1.6f,1.f+speck[0]+.7f*speck[1]);
         V lamp=p*-1;float d2=dot(lamp,lamp);const float d0=d2;
-        out+=V{1,.54f,.19f}*(min(9.f,glitter(lamp/sqrtf(d2)))*c.power*facing*(.25f+1.5f*grain)*230000/(d2+130000));
-        if(sunlight>0)out+=mix(V{.80f,.92f,1},V{1.f,.93f,.80f},c.day)*(sunlight*min(12.f,glitter(sunDir))*.15f*(.2f+1.6f*grain));
+        out+=V{1,.54f,.19f}*(min(60.f,2.6f*glitter(lamp/sqrtf(d2)))*c.power*facing*230000/(d2+130000));
+        if(sunlight>0)out+=mix(V{.80f,.92f,1},V{1.f,.93f,.80f},c.day)*(sunlight*min(40.f,glitter(sunDir))*.15f);
         if(near){
-        // Whitecaps on the steep, high faces and a lace of surf at the reef.
-        float lace=swirl[0]+.55f*swirl[1]-.8f*slick;                   // oil keeps the small ones from breaking
-        const float gale=max(c.gale,c.wind);
-        foam+=.85f*ss(8.2f-2.6f*gale,14.5f-3.6f*gale,crisp+3.2f*lace)*ss(.02f,.42f,lace);
+        const float gale=max(c.gale,c.wind),calms=.8f*slick;          // oil keeps the small ones from breaking
+        // Along the wind and across it: what has broken is drawn out into streaks.
+        const P w={dot(at,Chop::WIND)-c.now*3,at.y*Chop::WIND.x-at.x*Chop::WIND.y};
+        const P u=w+P{5,5}*swirl[0];
+        const F8 v=Noise::n8(F8{u.x*.055f,u.x*.15f,u.x*.41f,u.x*1.1f,w.x*.007f,w.x*.018f,u.x*2.9f,w.x*.03f},F8{u.y*.10f,u.y*.24f,u.y*.55f,u.y*1.2f,w.y*.060f,w.y*.17f,u.y*3.1f,w.y*.05f+40});
+        // Foam is lace: threads where bubbles are pushed together, with holes of all sizes between them.
+        auto thread=[](float x){return 1-min(1.f,2.1f*fabsf(x));};
+        const float fine=ss(1.6f,.2f,side),web=.34f*thread(v[0])+.32f*thread(v[1])+.20f*thread(v[2])+fine*(.12f*thread(v[3])+.10f*close*thread(v[6]))+.09f*(1-fine);
+        const float streak=ss(.30f,.95f,.6f*thread(v[4])+.5f*thread(v[5]));
+        // It breaks where the wind sea folds, and most of all on the backs of the great ones; it lies on the water for a while after.
+        const float top=ss(2.5f,10,crisp+2*v[7]),fresh=ocean.broken(at,foot)*(1-calms);
+        foam+=min(.78f,fresh*(.45f+.55f*top)*gale+.52f*ss(8.6f-2.4f*gale,15.5f-3.2f*gale,crisp+2.4f*swirl[0]+1.5f*v[1])*(1-calms)+.40f*gale*streak*(.35f+.65f*top)*(1-calms));
+        const float lace=swirl[0]+.55f*swirl[1]-calms;
         const bool mapped=World::imported();
         const float radius=len(at);
         const float edge=mapped&&radius<250?radius-world().shore(at):radius-96;
         if(radius<250){
             float reef=mapped?-5.f-3*max(0.f,edge):World::reef(at)-SEA,wash=reef+W.h*1.4f+15*field.f(at.x*1.6f,at.y*1.6f+c.now*14);
-            float r=len(at);
-            foam+=ss(-58,-8,wash+20*lace)*ss(-.35f,.45f,lace+.004f*wash)*1.05f*ss(250,150,r);
+            foam+=ss(-58,-8,wash+20*lace)*ss(-.35f,.45f,lace+.004f*wash)*.85f*ss(250,150,radius);
             foam+=.5f*expf(-sq((edge-8-12*lace-5*sinf(c.now*1.7f+at.x*.03f))/9))*ss(-.2f,.5f,lace);
         }
         // Surf working at the foot of the tower.
         float ax=abs(at.x),az=abs(at.y),wall=mapped?edge:max(max(ax,az)-World::TERRACE-3,(ax+az-2*World::TERRACE)*.707f-1);
-        if(wall<60)foam+=1.25f*ss(17+30*lace+5*sinf(c.now*1.7f+(at.x+at.y)*.045f)+.8f*W.h,1,wall)*ss(-.75f,.25f,lace);
+        if(wall<60)foam+=1.05f*ss(17+30*lace+5*sinf(c.now*1.7f+(at.x+at.y)*.045f)+.8f*W.h,1,wall)*ss(-.75f,.25f,lace);
+        foam=clamp(foam);
         if(Scatter::on){
-            // The air stays in the water where the foam has long gone, in clouds that drift off with the swell.
-            const float cloud=field.f(at.x*.55f+c.now*2.2f,at.y*.55f-c.now*1.3f),drift=.62f+.55f*cloud+.25f*swirl[0];
-            const float surf=ss(150,4,wall+34*cloud),cap=gale*ss(4.5f-2*gale,13,crisp+2.4f*cloud);
-            // In streaks: between them the water is as dark as the night.
-            const float streak=ss(-.25f,.55f,field.f(at.x*.13f+c.now*.5f,at.y*.13f)+.55f*field.f(at.x*.9f-c.now*1.1f,at.y*.31f+c.now*.6f)+.3f*swirl[0]);
-            const float beaten=max(0.f,drift)*(mix(1.2f,7.f,streak)*surf*surf+2.6f*cap*streak)+3*clamp(foam);
+            // The air that a breaker has beaten into the water shows round its foam and for some time after, turquoise. Elsewhere the sea is as dark as the night.
+            const float cloud=field.f(at.x*.55f+c.now*2.2f,at.y*.55f-c.now*1.3f),surf=ss(70,2,wall+26*cloud);
+            const float beaten=max(0.f,.55f+.6f*cloud+.5f*(web-.5f))*(3.2f*surf*surf+1.1f*fresh*gale)+2.2f*foam*foam;
             const float lamp2=c.power*230000/(d0+130000);
             out+=(froth+V{1,.54f,.19f}*(.16f*lamp2*(.35f+.65f*facing)))*Scatter::milk(beaten)*((1-fresnel)*.85f*(1-.55f*close)*clamp(1+close*4.5f*(W.x*.6f+W.z*.4f),.25f,2.2f));       // near by the ripples shade it
         }
-        V white2=froth;
-        // Bubbles thin the foam into lace, and its lumps shade one another.
-        float web=speck[2]+.7f*speck[3]+.45f*speck[4]*ss(1.4f,.2f,side);
-        if(close>0)web+=close*(.55f*field.n(at.x*4.1f+c.now,at.y*4.1f)+.40f*field.n(at.x*11.f,at.y*11.f-c.now));                 // bubbles
-        float cover=clamp(foam)*ss(.55f-1.15f*clamp(foam),1.05f-1.15f*clamp(foam),web+.42f);
-        white2*=.70f+.38f*web+1.1f*(W.x*.5f+W.z*.35f);white2+=fires*(.30f*(.7f+.4f*web));
-        out=mix(out,V{max(0.f,white2.x),max(0.f,white2.y),max(0.f,white2.z)},cover*.90f*ss(9000,900,depth));
+        // Its lumps shade one another.
+        V white2=froth*(.55f+.75f*web+1.1f*(W.x*.5f+W.z*.35f));white2+=fires*(.13f*(.4f+.9f*web));
+        const float cover=ss(1-foam,1.42f-foam,web+.05f)*ss(0,.06f,foam);
+        out=mix(out,V{max(0.f,white2.x),max(0.f,white2.y),max(0.f,white2.z)},cover*.92f*ss(9000,900,depth));
         }
         if(oil.lit>.02f)out=mix(out,V{2.6f,.62f,.06f}*(.7f+.5f*swirl[0]),.85f*oil.lit);                             // it burns down here first
         float fog=1-expf(-depth/mix(15000.f,8200.f,c.gale));
