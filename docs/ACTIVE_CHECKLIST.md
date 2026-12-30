@@ -9,6 +9,8 @@ This is the live execution checklist. [Creative Direction V2](CREATIVE_DIRECTION
 
 ## 0. What is being worked on now
 
+- [x] Fit seven imported bodies and 48 accessory and prop entries on the shared rig in the fitting room. [Setup](WARDROBE.md#imported-bodies-and-accessories) and [pose checks](../tests/collection.cpp). Private data stays local.
+
 - Jack uses the supplied head and body diffuse maps on the shared rig. The converter checks the 12,576 source faces. `make check-jack` checks UVs across views. The maps are averaged at a distance, and cloth, skin and leather are wet (`Jack::Rig::dress`). Looked at in the film's own light: Jack's film, 200, 410, 500 and 800, and the follow film, 30, 210, 480 and 4240.
 
 - [x] Sample shared source positions, obstruction and reflected paths from the native director. [Three-cut regression](../director/check_acoustics.py) passed at the station, including an unobstructed path and three metal intersections at comparable distance. [DSP checks](../tests/test_acoustics.py) cover propagation, motion, materials and direction.
