@@ -395,7 +395,7 @@ def cuff(sleeve_, slot, high=.55, wide=1.04, skin=None, buttons=None):
     c0, c1 = p[-1].mean(0), p[-5].mean(0)
     d = unit(c0 - c1)
     rim = (p[-1] - c0)
-    rows = [c0 + rim * .96 - d * high * .5, c0 + rim * wide - d * high * .5, c0 + rim * wide * 1.02, c0 + rim * wide * 1.02 + d * high * .46, c0 + rim * wide + d * high * .5, c0 + rim * (wide - .10) + d * high * .5, c0 + rim * (wide - .12) + d * high * .2]
+    rows = [c0 + rim * (.96 if wide > 1 else wide - .05) - d * high * .5, c0 + rim * wide - d * high * .5, c0 + rim * wide * 1.02, c0 + rim * wide * 1.02 + d * high * .46, c0 + rim * wide + d * high * .5, c0 + rim * (wide - .10) + d * high * .5, c0 + rim * (wide - .12) + d * high * .2]
     s = Sheet(np.stack(rows), slot, True, skin=skin or sleeve_)
     s.flip = (s.normals()[1:4] * rim).sum() < 0
     return s

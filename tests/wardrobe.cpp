@@ -51,6 +51,13 @@ int main(){
     {const Look& l=c.find("bobbysoxer");vector<V> end[2];                // the same beginning gives the same folds
      for(auto& e:end){Cloth cloth(l,pose_at(all[0],0));for(int k=1;k<6;k++)cloth.to(pose_at(all[0],k));for(size_t k=0;k<l.pieces.size();k++){const auto d=cloth.shift(int(k),0);e.insert(e.end(),d.begin(),d.end());}}
      assert(end[0].size()>10000&&end[0].size()==end[1].size());for(size_t i=0;i<end[0].size();i++)assert(end[0][i].x==end[1][i].x&&end[0][i].y==end[1][i].y&&end[0][i].z==end[1][i].z);}
+    // A coat lies on the trousers, on both legs: one of them is cut as a mirror image, and once let the coat through.
+    for(const char* name:{"suit","dinner"}){
+        const Look& l=c.find(name);Pose own;for(int j=0;j<Closet::JOINTS;j++)own[j]={l.stance[0][j].q,l.stance[0][j].t};Cloth cloth(l,own);cloth.floor=-9.33f;vector<V> legs,ways,coat;
+        for(size_t k=0;k<l.pieces.size();k++){const Wardrobe::Piece& p=l.pieces[k];if(p.layer!=1&&p.layer!=3)continue;
+            for(int side=0;side<=int(p.twin);side++){const auto d=cloth.shift(int(k),side);const Laid o=lay(l,p,own,side,&d);if(p.layer==3){for(V q:o.p)if(q.y<1)coat.push_back(q);}else{legs.insert(legs.end(),o.p.begin(),o.p.end());ways.insert(ways.end(),o.n.begin(),o.n.end());}}}
+        int in=0,all_=0;for(size_t i=0;i<coat.size();i+=7){float best=.09f;int at=-1;for(size_t j=0;j<legs.size();j++){const float d=dot(coat[i]-legs[j],coat[i]-legs[j]);if(d<best)best=d,at=int(j);}if(at>=0)all_++,in+=dot(coat[i]-legs[at],ways[at])<-.01f;}
+        printf("%s: %d of %d places of the coat are inside the trousers\n",name,in,all_);assert(all_>200&&in*100<all_*3);}
     float worst=0,longest=0,loose=0;
     #pragma omp parallel for schedule(dynamic) reduction(max:worst,longest,loose)
     for(int number=0;number<Closet::LOOKS;number++){
@@ -86,6 +93,6 @@ int main(){
         printf("%-11s cloth pulled to %.2f (%s); of %d places under it %.1f%% come out (%s); what is sewn on is %.2f dm off\n",l.name.c_str(),pull,when,total,100*bad,where,off);
         worst=max(worst,bad);longest=max(longest,pull);loose=max(loose,off);}
     printf("worst: %.2f long, %.1f%% out, %.2f dm off\n",longest,100*worst,loose);
-    // Measured on 2026-12-30: 2.39, 16.8 % (a narrow skirt rides up over her calves in a stride) and .13. Bones alone pull the same cloth to 5.4.
-    assert(longest<2.7f&&worst<.20f&&loose<.18f);
+    // Measured on 2026-12-30: 2.39, 16.8 % (a narrow skirt rides up over her calves in a stride) and .09. Bones alone pull the same cloth to 5.4.
+    assert(longest<2.7f&&worst<.20f&&loose<.13f);
 }

@@ -21,7 +21,7 @@ inline Hang hang(int kind){
 }
 class Cloth {
     struct Net {                                                        // one garment on one side: every few threads of its sheet
-        int piece=0,side=0,n=0,m=0,layer=0;bool closed=false;Hang how{};
+        int piece=0,side=0,n=0,m=0,layer=0;bool closed=false;float out=1;Hang how{};               // `out`: which way round it was cut
         vector<int> row,column;vector<V> x,was,v,now,next,normal;       // `now` and `next`: where the skin alone would have it, at both ends of a picture
         vector<float> loose;vector<float> gap[2];                       // how far it may go from there; how near it lay to the body, and to the cloth under it
         float keep=0;                                                   // how much of its cut a tailor has built into it, in one step
@@ -41,17 +41,22 @@ class Cloth {
             return at;}
     };
     const Look& l;Air air;vector<Net> nets;Wall walls[2],under;vector<std::pair<int,int>> from;   // whose point each one of `under` is
-    struct Follow {int net=-1;vector<std::array<int,3>> at;vector<std::array<float,3>> w;bool stiff=false;};
+    struct Follow {float out=1;vector<std::array<int,3>> at;vector<std::array<float,3>> w;bool stiff=false;};
     Pose posed;std::map<std::pair<int,int>,Follow> follow;struct Hard {int piece,side;bool inner;};vector<Hard> hard;   // walls: her body in her shoes, and in her shirt and belt, for a jacket
     static constexpr int STEPS=20,LOOK=4,ROUNDS=4;                       // steps in a picture, how often the nearest place is looked for, and how often the threads are pulled straight in one
     static float smooth(float p,float a,float b,float q,float t){return a+.5f*t*(b-p+t*(2*p-5*a+4*b-q+t*(3*(a-b)+q-p)));}
     static vector<V> skinned(const Look& l,const Piece& c,const Pose& pose,bool side){Laid o=lay(l,c,pose,side,nullptr,false);for(V& p:o.p)p=p/l.scale();return o.p;}
     static void normals(Net& g){
-        const auto at=[&](int i,int j){return g.x[size_t(i)*g.m+j];};const float s=g.side?-1.f:1.f;
+        const auto at=[&](int i,int j){return g.x[size_t(i)*g.m+j];};const float s=g.out;
         for(int i=0;i<g.n;i++)for(int j=0;j<g.m;j++){
             const int i0=max(i-1,0),i1=min(i+1,g.n-1),j0=g.closed?(j+g.m-1)%g.m:max(j-1,0),j1=g.closed?(j+1)%g.m:min(j+1,g.m-1);
             const V n=cross(at(i,j1)-at(i,j0),at(i1,j)-at(i0,j))*s;g.normal[size_t(i)*g.m+j]=dot(n,n)>1e-14f?norm(n):V{0,1,0};}
     }
+    // Whether the rows and columns of a sheet turn so that the face is where cross(along, up) points, or the other way. Some are cut as mirror images.
+    static float outward(const Look& l,int piece,bool side){
+        const Piece& c=l.pieces[piece];Pose still;for(auto& j:still)j={Quat{1,{}},{}};const Laid o=lay(l,c,still,side);const int wide=c.across,tall=int(o.p.size())/wide;float sum=0;
+        for(int i=0;i+1<tall;i+=2)for(int j=0;j+1<wide;j+=2){const size_t a=size_t(i)*wide+j;const V n=cross(o.p[a+1]-o.p[a],o.p[a+wide]-o.p[a]);sum+=dot(n,o.n[a]);}
+        return sum<0?-1.f:1.f;}
     vector<V> coarse(const Net& g,const vector<V>& fine)const{const int wide=l.pieces[g.piece].across;vector<V> o(size_t(g.n)*g.m);for(int i=0;i<g.n;i++)for(int j=0;j<g.m;j++)o[size_t(i)*g.m+j]=fine[size_t(g.row[i])*wide+g.column[j]];return o;}
     void pose_to(const Pose& given){
         const Pose p=l.her?hers(given):given;posed=p;
@@ -121,7 +126,8 @@ public:
             const Piece& c=l.pieces[k];if(!c.layer)continue;
             if(c.layer>=8){for(int side=0;side<=int(c.twin);side++)hard.push_back({int(k),side,c.layer==8});continue;}
             for(int side=0;side<=int(c.twin);side++){
-                Net g;g.piece=int(k);g.side=side;g.layer=c.layer;g.closed=c.round;g.how=hang(l.stuff[c.stuff].kind);const bool swings=*std::max_element(c.loose.begin(),c.loose.end())>4;g.keep=swings?0:c.layer==1?(l.stuff[c.stuff].kind==LACE?.0035f:.004f):c.layer==2?.004f:c.layer==3?.03f:.008f;
+                Net g;g.piece=int(k);g.side=side;g.layer=c.layer;g.closed=c.round;g.how=hang(l.stuff[c.stuff].kind);if(c.layer==3)g.how.fold=max(g.how.fold,.45f),g.how.slant=max(g.how.slant,.45f);   // a coat has canvas and a lining in it
+                const bool swings=*std::max_element(c.loose.begin(),c.loose.end())>4;g.keep=swings?0:c.layer==1?(l.stuff[c.stuff].kind==LACE?.0035f:.004f):c.layer==2?.004f:c.layer==3?.03f:.008f;
                 const int wide=c.across,tall=int(c.p.size())/wide,m=g.closed?wide-1:wide;
                 g.row=pick(tall,2,false);g.column=pick(m,m>300?3:2,g.closed);g.n=int(g.row.size());g.m=int(g.column.size());
                 vector<V> flat=c.p;if(side)for(V& p:flat)p.x=-p.x;
@@ -135,16 +141,16 @@ public:
                 for(int i=0;i+1<g.n;i++)for(int j=0;j<g.m;j++)if(j+1<g.m||g.closed){tie(id(i,j),id(i+1,j+1),g.how.slant);tie(id(i,j+1),id(i+1,j),g.how.slant);}
                 g.threads=g.ties.size();
                 for(int odd=0;odd<2;odd++){for(int i=0;i<g.n;i++)for(int j=odd;j<g.m;j+=2)if(j+1<g.m||g.closed)tie(id(i,j),id(i,j+1),1);for(int i=odd;i+1<g.n;i+=2)for(int j=0;j<g.m;j++)tie(id(i,j),id(i+1,j),1);}
-                normals(g);nets.push_back(std::move(g));}}
+                g.out=outward(l,int(k),side);normals(g);nets.push_back(std::move(g));}}
         std::stable_sort(nets.begin(),nets.end(),[](const Net& a,const Net& b){return a.layer<b.layer;});
         // How it lay when it was cut is how near it may come.
         for(Wall& w:walls){solid(still,&w!=walls,w.p,w.n);w.p0=w.p1=w.p;w.n0=w.n1=w.n;}
         look();
         for(Net& g:nets)for(int k=0;k<2;k++){g.gap[k].assign(g.x.size(),-1e3f);
-            for(size_t i=0;i<g.x.size();i++){const int at=g.near[k][i].at;const float most=k?.05f:g.layer>2?.13f:.05f;
-                if(at<0){g.gap[k][i]=k?.02f:most*.7f;continue;}
+            for(size_t i=0;i<g.x.size();i++){const int at=g.near[k][i].at;const float most=k?(g.layer==3?.12f:.05f):g.layer>2?.13f:.05f,least=k?(g.layer==3?.04f:.02f):-1e3f;   // a coat keeps off the creases of what is under it
+                if(at<0){g.gap[k][i]=k?least:most*.7f;continue;}
                 const V p=k?nets[at>>24].x[at&0xffffff]:wall(g).p[at],n=k?nets[at>>24].normal[at&0xffffff]:wall(g).n[at];const float d=dot(g.x[i]-p,n);
-                g.gap[k][i]=k&&d<0?-1e3f:min(max(d*.9f,k?.02f:-1e3f),most);}}       // a sleeve begins inside the armhole, and stays there
+                g.gap[k][i]=k&&d<0&&g.layer!=3?-1e3f:min(max(d*.9f,least),most);}}       // a sleeve begins inside the armhole, and stays there
         // Everybody begins as they were cut, and takes up the first pose in three quarters of a second.
         // Where he is and which way he lies is so from the start; only his limbs come to it.
         const auto& root=first[0];const auto put=[&](V& p){p=root.q.rotate(p)+root.t;};
@@ -169,7 +175,7 @@ public:
         const int pside=side^int(c.crossed);const Piece& p=l.pieces[c.parent];const int own=p.twin?pside:0;
         const auto it=follow.find({number,side});const Follow* f=it==follow.end()?nullptr:&it->second;
         if(!f){                                                         // what is sewn on goes with the nearest threads
-            Follow o;const float turn=(side?-1.f:1.f)*(own?-1.f:1.f);
+            Follow o;o.out=outward(l,c.parent,own);const float turn=(side?-1.f:1.f)*(own?-1.f:1.f);
             Wall w;w.p=p.p;w.sort();
             V mid,lo{1e9f,1e9f,1e9f},hi{-1e9f,-1e9f,-1e9f};for(V q:c.p){mid+=q;lo={min(lo.x,q.x),min(lo.y,q.y),min(lo.z,q.z)};hi={max(hi.x,q.x),max(hi.y,q.y),max(hi.z,q.z)};}
             mid=mid/float(c.p.size());o.stiff=max({hi.x-lo.x,hi.y-lo.y,hi.z-lo.z})<.42f;
@@ -190,7 +196,7 @@ public:
             a=norm(x[j1]-x[j0]);n=cross(a,x[i1]-x[i0]);n=dot(n,n)>1e-14f?norm(n):V{0,1,0};b=cross(n,a);};
         for(size_t i=0;i<o.size();i++){
             const size_t k=f->stiff?0:i;V to;
-            for(int q=0;q<3;q++){const int at=f->at[k][q];V a0,b0,n0,a1,b1,n1;frame(was,at,a0,b0,n0);frame(is,at,a1,b1,n1);const V r=mine[i]-was[at];const float up=dot(r,n0);to+=(is[at]+a1*dot(r,a0)+b1*dot(r,b0)+n1*(up+(f->stiff?0:up<0?-.03f:.012f)))*f->w[k][q];}
+            for(int q=0;q<3;q++){const int at=f->at[k][q];V a0,b0,n0,a1,b1,n1;frame(was,at,a0,b0,n0);frame(is,at,a1,b1,n1);const V r=mine[i]-was[at];const float up=dot(r,n0);const float lift=f->stiff?0:up*f->out<0?-.03f:.012f;to+=(is[at]+a1*dot(r,a0)+b1*dot(r,b0)+n1*(up+lift*f->out))*f->w[k][q];}
             o[i]=to-skin[i];}
         return o;
     }
