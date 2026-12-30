@@ -182,7 +182,8 @@ struct Boarding {
         // What is outside, for a ray and the place in the window it goes through.
         auto outside = [&](V from, V d, float u, float v) {
             V sea{};
-            const float gleam = ss(.98f, .46f, hypotf(u, v * 1.04f));
+            // His torch: a bright middle, and round it what the glass and the water spread.
+            const float r = hypotf(u, v * 1.04f), gleam = .86f * powf(ss(1.06f, .16f, r), 1.25f) + .15f * expf(-.60f * r * r);
             if (t > shaft + 2.4f) {
                 auto hit = Room::march(wall, from, d, 6, 90);
                 if (hit.hit) {
@@ -203,7 +204,12 @@ struct Boarding {
             const float foam = Room::bubbles(u, v, t, .75f * deep, .28f, .80f * air) * rise;
             const float smoke = air * rise * expf(-sq(u / .42f)) * Room::fbm(u * 3 + 5, v * 2 - t * 1.4f);
             sea = sea * (1 - .5f * std::min(1.f, smoke)) + V{.30f, .33f, .37f} * (.75f * foam) + V{.030f, .034f, .042f} * smoke;
-            sea += drift(u, v, t, deep) + shoal(u, v, t);
+            const float on = ss(9.5f, 13, t);
+            sea += V{.020f, .027f, .019f} * (on * expf(-sq((u + .30f * v + .05f) / .62f)) * (.55f + .9f * Room::fbm(u * 2.4f + t * .10f, v * 1.7f - deep * .6f)));      // the beam in the water
+            sea += drift(u, v, t, deep) * (.16f + .84f * std::min(1.f, 1.3f * gleam));
+            float cover;
+            const V fish = shoal(u, v, t, cover);
+            sea = sea * (1 - cover) + fish;
             return sea;
         };
         // In the dark of the shaft the room has the lamp's last glow and what comes through the window, as in Room::surround,
@@ -305,20 +311,40 @@ struct Boarding {
         }
         return c * ss(7.5f, 10.f, t);
     }
-    // A school that turns off to the left.
-    static V shoal(float u, float v, float t) {
+    // A school that turns off to the left: herring, dark on the back and silver on the side, that flash as they turn.
+    static V shoal(float u, float v, float t, float &cover) {
+        cover = 0;
         const float q = t - 20.3f;
         if (q < 0 || q > 3.2f) return {};
-        float body = 0;
-        for (int k = 0; k < 16; k++) {
-            const float a = Room::hash(k, 1), b = Room::hash(k, 2), away = 1 - .55f * ss(.6f, 2.8f, q);
-            const float x = (.75f - .62f * q + .75f * (a - .5f)) * (.6f + .4f * away), y = -.25f + .62f * (b - .5f) * away + .1f * q + .012f * sinf(9 * q + k);
-            const float s = (.050f + .02f * a) * away, dx = (u - x) / s, dy = (v - y) / s;
-            const float fat = .27f * sqrtf(std::max(0.f, 1 - dx * dx));
-            const float tail = dx > .75f && dx < 1.35f ? .30f * (dx - .7f) / .6f : 0;
-            body = std::max(body, ss(.10f, -.06f, fabsf(dy) - std::max(dx * dx < 1 ? fat : -.2f, tail - (tail ? 0.f : .2f))) * (.65f + .5f * ss(-.1f, .2f, dy)));
+        V out{};
+        for (int k = 0; k < 22; k++) {                                  // the near ones last
+            const float a = Room::hash(k, 1), b = Room::hash(k, 2), near = k / 21.f, away = 1 - .55f * ss(.6f, 2.8f, q);
+            const float x = (.85f - (.52f + .20f * near) * q + .85f * (a - .5f)) * (.6f + .4f * away), y = -.22f + .75f * (b - .5f) * away + (.06f + .05f * a) * q + .010f * sinf(3 * q + k);
+            const float s = (.046f + .050f * near * near + .012f * a) * away, tilt = .16f * (b - .5f) - .10f, beat = sinf(11 * q + 2.4f * k), turn = .90f + .10f * beat;
+            const float rx = ((u - x) + tilt * (v - y)) / s, dy = ((v - y) - tilt * (u - x)) / s, dx = rx > .2f ? .2f + (rx - .2f) / turn : rx;
+            if (dx < -1.1f || dx > 1.6f || fabsf(dy) > .6f) continue;
+            const float z = std::clamp((dx + 1) / 2, 0.f, 1.f), high = .30f * powf(z, .52f) * powf(1 - z, .80f) * 1.75f + .030f * ss(0, .2f, z), soft = .012f / s * .10f;
+            const float body = ss(soft, -soft, fabsf(dy) - high) * (dx > -1 && dx < 1);
+            // Fins: a forked tail, one on the back, one under the belly. One sees a little light through them.
+            const float fork = dx > .93f && dx < 1.52f ? ss(soft, -soft, fabsf(dy) - (.05f + .62f * (dx - .93f))) * ss(-soft, soft, fabsf(dy) - (dx - 1.16f) * .85f) : 0;
+            const float back = ss(soft, -soft, std::max(std::max(-.12f - dx, dy - high - .20f + .55f * (dx + .12f)), dx - .30f)) * (dy > 0), belly = ss(soft, -soft, std::max(std::max(.05f - dx, -dy - high - .13f + .40f * (dx - .05f)), dx - .38f)) * (dy < 0);
+            const float fin = std::max(fork, std::max(back, belly)) * (1 - body), on = std::max(body, .62f * fin);
+            if (on <= 0) continue;
+            const float ny = std::clamp(dy / std::max(high, .02f), -1.f, 1.f), nz = sqrtf(std::max(0.f, 1 - ny * ny));
+            const float scales = .80f + .40f * Room::hash(floorf(dx * 17 + (int(floorf(dy * 24)) & 1) * .5f), floorf(dy * 24) + 9 * k), roll = .28f * beat + .5f * (a - .5f);
+            V c = mix(V{.24f, .29f, .27f}, V{.020f, .040f, .045f}, ss(.18f, .55f, ny)) * (.22f + .60f * std::max(0.f, .35f * ny + .9f * nz));
+            c += V{.80f, .92f, .82f} * (scales * ss(.62f, .30f, ny) * (.10f + .85f * powf(std::max(0.f, cosf(ny * 1.35f + roll + 1.6f * (dx - .1f) * roll)), 22)));     // each side is a mirror
+            c = c * (1 - .45f * ss(.035f, .0f, fabsf(dx + .50f - .30f * dy * dy)) * (body > .5f));                                       // the gill
+            const float eye = hypotf(dx + .76f, (dy - .035f));
+            c = mix(c, eye < .036f ? V{.004f, .005f, .005f} : V{.42f, .44f, .36f}, ss(.066f, .050f, eye));
+            if (body < .5f) c = V{.10f, .125f, .11f} * (.6f + .5f * fabsf(sinf(dy * 40)));
+            const float lit = .10f + .90f * ss(1.10f, .25f, hypotf(u, v * 1.04f));
+            out = out * (1 - on) + c * (on * lit * (.55f + .6f * near));
+            cover = cover + on * (1 - cover);
         }
-        return V{.55f, .75f, .72f} * (body * ss(0, .3f, q) * ss(3.2f, 2.6f, q));
+        const float there = ss(0, .3f, q) * ss(3.2f, 2.6f, q);
+        cover *= there;
+        return out * there;
     }
     void put(vector<unsigned char> &rgb, size_t at, V c, double seconds) const {
         unsigned seed = unsigned(at) * 2654435761u + unsigned(seconds * 120) * 2246822519u;

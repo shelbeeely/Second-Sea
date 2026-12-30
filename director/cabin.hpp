@@ -223,18 +223,29 @@ struct Room {
         const float x = fabsf(p.x);
         V q{x, p.y, p.z};
         float d = length((p - V{0, .62f, .04f}) * V{1.25f, 1, 1}) - .135f;
+        if (p.y > .40f && p.y < .90f && x < .3f) {
+            // A face as the sculptors of the time cut it: brow and nose in one line, lids, a mouth, and hair in waves.
+            d = melt(d, rod(q, {0, .67f, .150f}, {0, .598f, .186f}, .012f, .017f), .022f);
+            d = -melt(-d, length(q - V{.044f, .640f, .172f}) - .021f, .018f) ;
+            d = std::min(d, length((q - V{.043f, .636f, .148f}) * V{.75f, 1.2f, 1}) - .019f);
+            d = melt(d, length((q - V{0, .562f, .150f}) * V{.62f, 1.9f, 1}) - .022f, .008f);
+            d = melt(d, length(q - V{0, .522f, .118f}) - .034f, .03f);
+            const float hair = std::max(length((p - V{0, .645f, .005f}) * V{1.08f, 1, 1}) - .156f - .007f * sinf(74 * (p.y + .5f * p.z) + 5 * x), p.z - .098f + .55f * std::max(0.f, .70f - p.y) + .35f * x);
+            d = std::min(d, hair);
+        }
         d = melt(d, rod(q, {0, .30f, 0}, {0, .50f, .02f}, .07f, .06f), .05f);
         d = melt(d, rod(q, {.10f, .28f, 0}, {.03f, -.25f, 0}, .14f, .10f), .12f);
         d = melt(d, rod(q, {.08f, .20f, .09f}, {.07f, .20f, .10f}, .08f, .07f), .06f);
         d = melt(d, rod(q, {.21f, .33f, 0}, {.27f, .78f, .02f}, .065f, .05f), .06f);
-        d = melt(d, rod(q, {.27f, .78f, .02f}, {.05f, 1.22f, .06f}, .05f, .03f), .03f);
+        d = melt(d, rod(q, {.27f, .78f, .02f}, {.05f, 1.22f, .06f}, .05f, .028f), .03f);
+        d = melt(d, rod(V{q.x, q.y, .06f + (q.z - .06f) * .7f}, {.040f, 1.20f, .06f}, {.012f, 1.40f, .07f}, .026f, .008f), .02f);           // her hands, laid together
         // Her gown falls into a straight fluted train.
-        d = melt(d, rod(V{q.x + .012f * sinf(q.x * 90), q.y, q.z}, {0, -.25f, 0}, {0, -1.7f, 0}, .13f, .10f), .15f);
+        d = melt(d, rod(V{q.x, q.y, q.z}, {0, -.25f, 0}, {0, -1.7f, 0}, .13f, .10f) + .010f * cosf(q.x * 105) * ss(.10f, -.35f, q.y), .15f);
         for (int k = 0; k < 3; k++) {
             const float at = .21f + .135f * k, top = -.30f - .24f * k + .12f;
             float flare = std::max(0.f, q.y - top + .35f);
             V w{q.x - at - .75f * flare * flare - .35f * flare, q.y - (top - .9f), q.z + .02f};
-            d = std::min(d, box(w, {.052f, .98f, .05f}, .01f) * .65f);
+            d = std::min(d, std::min(box(w, {.052f, .98f, .05f}, .01f), box(w - V{0, 0, .035f}, {.024f, .965f, .04f}, .012f)) * .65f);         // stepped, like all of the shaft
         }
         return d;
     }
@@ -376,7 +387,7 @@ struct Room {
         case PLANK: { const float s = p.x * 9, off = .5f - fabsf(s - floorf(s) - .5f); return -.0022f * fine(.016f) * ss(.05f, .0f, off) + .0007f * ::noise3(V{p.x * 16, 0, p.z * 1.5f}) + .0004f * hash(floorf(s), 5) * p.x; }
         case MARBLE: case FLOOR: return .00025f * ::noise3(p * 5.f);
         case HALL: return .0012f * ::noise3(p * 9.f);
-        case BRASS: case STONE: case BALUSTER: return .0016f * ::noise3(p * 11.f) + .0007f * ::noise3(p * 39.f) + .00022f * fine(.010f) * ::noise3(p * 140.f);
+        case BRASS: case STONE: case BALUSTER: return .0010f * ::noise3(p * 7.f) + .00025f * ::noise3(p * 39.f) + .00022f * fine(.010f) * ::noise3(p * 140.f);
         case GOLD: return .0005f * ::noise3(p * 15.f) + .00006f * fine(.008f) * ::noise3(p * 160.f);
         }
         return 0;
@@ -429,10 +440,14 @@ struct Room {
         case MEDAL: shine = .4f; return V{.66f, .40f, .12f} * (.35f + .9f * fbm(p.x * 7 + 3, p.y * 7));
         case PALE: shine = .5f; return V{.42f, .43f, .36f} * (.55f + .6f * grime);
         case PIPE: shine = .5f; return V{.075f, .095f, .10f} * (.6f + .7f * grime);
-        case PANEL: shine = .5f; return V{.13f, .15f, .065f} * (.10f + 1.1f * worn(p.x * 4, p.y * 4));
-        case SIGN: shine = .5f; return V{.45f, .49f, .16f} * (.2f + 1.1f * worn(p.x * 3, p.y * 3));
+        case PANEL: shine = .5f; return V{.13f, .15f, .065f} * (.10f + 1.1f * worn(p.x * 3.3f + p.y * 2.3f, p.y * 3.3f - p.x * 2.3f));
+        case SIGN: shine = .5f; return V{.45f, .49f, .16f} * (.2f + 1.1f * worn(p.x * 2.5f + p.y * 1.7f, p.y * 2.5f - p.x * 1.7f));
         case NUMERAL: shine = .4f; return V{.22f, .15f, .085f} * (.6f + .7f * grime);
-        case STATUE: shine = .9f; return V{.16f, .24f, .28f} * (.6f + .5f * grime);
+        case STATUE: {                                                  // bronze that the sea has turned, in runs from the top
+            const float run = fbm(p.x * 16 + 3, p.y * 1.1f), green = ss(.36f, .62f, .55f * run + .45f * fbm(p.x * 7, p.y * 6 + p.z * 5));
+            shine = mix(.75f, .16f, green);
+            return mix(V{.135f, .105f, .070f}, V{.150f, .285f, .260f}, green) * (.55f + .75f * grime);
+        }
         case ZIGZAG: shine = .6f; return V{.20f, .24f, .11f} * (.2f + grime);
         case TROUGH: return V{.15f, .17f, .10f} * (.3f + grime);
         case MARBLE: {
