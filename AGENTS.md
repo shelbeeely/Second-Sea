@@ -42,7 +42,7 @@ A movie of 63 or 143 seconds, or one that opens on the lighthouse, is an old ren
 - Jack's own lens is on the bone of his head, not on a stand (2026-12-29). He sees of himself what a man sees with his own eyes: all but his head. When he looks down there are his chest, legs and boots, and the shadows he throws, which every camera sees.
 - Everything to scale and in proportion: 10 units are 1 metre.
 - No bottle, no mirrors on the lighthouse, no track or bridges, no whale out of the water, no small print on the picture.
-- The stairs of the lighthouse stand on a small islet of black basalt and go on down into the water (2026-12-30). No land besides.
+- The lighthouse stands on a small, rocky island, tower and stairs both, and the stairs go on down into the water (2026-12-30). No land besides. So far only the stairs have their rock: [the rest](docs/LIGHTHOUSE.md#the-island) is Codex's to build.
 - It is night, moonlit, with a rough sea, burning fuel, smoke, ice, and haze round the tower.
 - The surface looks like the owner's painting 37192 in every shot of it: dark teal storm clouds, pale vapour behind a black tower,
   violet bolts, rain. The storm stays over the wide shot. The moon only comes through the cloud.

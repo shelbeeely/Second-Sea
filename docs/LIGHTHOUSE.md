@@ -83,6 +83,28 @@ use the same weighted mesh and articulated fingers from the required Jack rig.
 The opening hand remains framed at the existing wrist anchor. There is no
 separate hand mesh, enable switch or procedural substitute.
 
+## The island
+
+Handed to Codex by the owner on 2026-12-30. Nobody else is working on it.
+
+**Wanted.** The tower itself stands on a small, rocky island ([the owner's words](RAPTURE_MAP.md#the-rock)), and the island is under the stairs too.
+
+**Built.** `World::isle` gives the height of the rock and `World::island` makes it, in `src/model.h`: basalt columns under both flights and in the gap to the wall, and twelve more steps down into the water. Only with the imported tower. Round the other sides the rock lies at the mean sea or below, so the tower still seems to rise from the water. Wide shows that best at 360 and 700.
+
+**Room for it**, in film units, 10 to the metre. The tower is at x = 0, z = 0, the door on +x, Jack's flight on +z. Mean sea -368, at the steps -388 to -359 in the storm.
+
+| What | Where |
+|---|---|
+| Foundation it can stand on | An octagon 84 from the middle, top at -404 (`shaft`, in the `tower` mesh) |
+| Head of the shaft, further out | An octagon 112 from the middle, top at -436 (`casing`, in the `rock` mesh). Open in front, x from -64 to 64 and z over 84: the bathysphere comes out below, so no rock there |
+| Jack's lane | His hip goes from (17, -376, 92) to (28, -362, 63). Keep the rock out of it, and out of the way of the second flight on -z |
+| Wide lens on the steps | At (38, -343, 147) from frame 408 on. Rock in front of the steps can hide him |
+| The berg that knocks | `KNOCKED`: it stops at x = -80, z = 34, at 38.8 s of the story, and `score.py` has the clang. If the shore lies further out it has to stop there |
+| Floes | None nearer than 182 to the middle |
+| Surf and spray | `src/sea.h` and `src/lighthouse.h` still foam along `World::reef` and the square `TERRACE` of the old tower, not along the shore |
+
+**Checks.** `stands()` in `tests/blocking.cpp`: rock under the stairs, none through a step, room for Jack. Then `make check-lighthouse check-blocking check-jack` and `director/check_world.py`. Look at Wide 255, 300, 360, 430, 700 and 1100, Follow 384 and 430, Jack 168 to 250 and 365 to 492.
+
 ## Underwater reveal and wide storm
 
 The December 28 edit uses the supplied 3840 × 2160 underwater clip for the appearance of the city below the wreck. The reference continues into another location. The film keeps its own six-second underwater slot, with one edit shared by extended, jack and follow. What each camera sees of it is its own.

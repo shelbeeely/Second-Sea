@@ -11,7 +11,7 @@ The owner supplied a split-level reference (REF-04) and said it was close to wha
 
 | Section | This document says | The cut does |
 |---|---|---|
-| 1, 4 | The tower stands on an island with a battered plinth | It rises from open sea. Its stairs stand on a small black islet, awash in the storm (2026-12-30) |
+| 1, 4 | The tower stands on an island with a battered plinth | It stands on a small, rocky island (2026-12-30). Built so far: the black rock under its stairs. [The rest](LIGHTHOUSE.md#the-island) |
 | 2, 5 | Suggest the city, do not show it | Shows the city, laid out after the owner's map, with its places named |
 | 5 | The lock is set in the rock and plinth of the tower, above the water line | The lock is under the water line. The bathysphere goes down lit |
 | 6 | Mother and calf are both readable in the last wide shot | They cross at different times. |

@@ -6,7 +6,13 @@ The city of the film follows the owner's map of Rapture and the notes that came 
 
 ## The rock
 
-The lighthouse is an artificial tower on a **vertical shaft** that goes down into the city, alone in open water with no land in sight. Its stairs stand on a **small black islet** of basalt columns (owner, 2026-12-30: "The island is supposed to be below the stairs"). It is little more than the stairs are wide, a metre out of a calm sea and awash by the tower, and it stands on the foundation of the shaft. It takes the place of the description of 2026-12-24, without any rock, under which the stairs hung over nothing whenever a trough of the storm went by. `World::isle` in `src/model.h` has its shape. The city lies **inside the crater** of an old volcano, on the floor of it. The crater wall stands all round as a rampart, broken on one side by one deep crevice. The middle of the city rests on the *Olympian*, the great sinker platform that was lowered to the sea bed. The film takes the volcano for one on the **Reykjanes Ridge**, the part of the Mid-Atlantic Ridge that runs south-west from Iceland. That is a reading of the games, not something they state. In the film the shaft is shorter than the 300 yards of the description, or lighthouse and streets would not fit in one picture.
+The lighthouse is an artificial tower on a **small, rocky island**, at about 63° N, 32° W, with no other land in sight (owner, 2026-12-30). Under it a **vertical shaft** goes down into the city. What the owner says of it:
+
+- It is a monolith of more than five storeys, with setbacks and geometric reliefs, like an Art Deco skyscraper. A winged statue at the top holds the lamp. That figure is a sign of Rapture and comes back all over the city.
+- It is no help to ships. It hides the one way into Rapture without a submarine, a single bathysphere to the metro station of the Welcome Center, and is all that marks the place from above.
+- Something in it seems to keep ships and planes away. So many have been lost near it that these waters are called the Frozen Triangle.
+
+This takes the place of the description of 2026-12-24, a tower straight out of open water without any rock. Setbacks, reliefs, statue and shaft are in the film. Of the island only the part under the stairs is: [what is built and what is left](LIGHTHOUSE.md#the-island). The city lies **inside the crater** of an old volcano, on the floor of it. The crater wall stands all round as a rampart, broken on one side by one deep crevice. The middle of the city rests on the *Olympian*, the great sinker platform that was lowered to the sea bed. The film takes the volcano for one on the **Reykjanes Ridge**, the part of the Mid-Atlantic Ridge that runs south-west from Iceland. That is a reading of the games, not something they state. In the film the shaft is shorter than the 300 yards of the description, or lighthouse and streets would not fit in one picture.
 
 What the real place offers for it:
 
@@ -60,7 +66,7 @@ Three things depart from the maps. Fontaine's **Department Store** stands on the
 
 ## Flight DF-0301
 
-In the supplied story notes, Apollo Airways Flight DF-0301 crashes in the North Atlantic in 1960. Jack is the sole survivor among 89 passengers and six crew. The notes give the intended crash site as 63°02′ N, 29°55′ W. The suggested San Francisco to London route is unconfirmed. These coordinates describe the crash target, not a new position for the lighthouse.
+In the supplied story notes, Apollo Airways Flight DF-0301 crashes in the North Atlantic in 1960. Jack is the sole survivor among 89 passengers and six crew. The notes give the intended crash site as 63°02′ N, 29°55′ W. The suggested San Francisco to London route is unconfirmed. These coordinates describe the crash target, not the position of the lighthouse, which is [given above](#the-rock) and lies some 105 km further west.
 
 The gameplay reference shows the burning wing around 1:26 and the sinking tail near 2:03. The camera can see **DF-0301** on the taper of the rear fuselage. In the [opening](../src/crash.h), the detached cabin sinks past Jack first. The illuminated tail stays afloat longer. Luggage, papers and panels drift on the surface.
 
