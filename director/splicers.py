@@ -8,6 +8,7 @@ from zipfile import ZipFile
 
 import numpy as np
 from PIL import Image
+from scipy.sparse import csr_matrix
 from scipy.spatial import cKDTree
 
 BODIES = dict(Agg_BabyJane="jane", Agg_BreadWinner_Mesh="breadwinner",
@@ -26,22 +27,46 @@ def rig(path):
     return cKDTree(a["f0"]*.001), weights / weights.sum(1, keepdims=True)
 
 
-def body(p, tree, skin):
+def body(p, tree, skin, faces):
     # Rotate the sloping outstretched arms down into the film's resting stance.
     p[:, 1] -= p[:, 1].min()
     p *= 17.9 / p[:, 1].max()
     p[:, 1] -= 9.36
     x, y, z = p.T.copy()
     side = np.sign(x)
-    arm = np.clip((abs(x)-1.18)/.83, 0, 1) * np.clip((y-.1)/1.0, 0, 1)
+    arm = np.clip((abs(x)-1.44)/.90, 0, 1) * np.clip((y+.38*abs(x)-3.15)/1.2, 0, 1)
     dx, dy = abs(x)-1.66, y-4.78
-    angle = arm*1.02
+    angle = arm*.84
     p[:, 0] = side*(1.66+dx*np.cos(angle)+dy*np.sin(angle))
     p[:, 1] = 4.78+dy*np.cos(angle)-dx*np.sin(angle)
     p[:, 2] -= .48 - .62*np.clip((abs(x)-4)/3, 0, 1)
-    dist, indices = tree.query(p, k=8)
-    w = np.einsum("ij,ijk->ik", 1/(.005+dist**2), skin[indices])
+    # The armpit and waist can be closer to a sleeve than to the chest.
+    # Query the trunk and each arm separately, blending across the shoulder.
+    joint = skin.argmax(1)
+    def interpolate(region, points):
+        dist, indices = cKDTree(tree.data[region]).query(points, k=8)
+        out = np.einsum("ij,ijk->ik", 1/(.025+dist**2), skin[region][indices])
+        return out / out.sum(1, keepdims=True)
+
+    w = interpolate((joint < 15) | (joint >= 67), p)
+    for sign, first in [(1, 15), (-1, 41)]:
+        use = (side == sign) & (arm > 0)
+        branch = (joint >= first) & (joint < first+26)
+        local = interpolate(branch, p[use])
+        w[use] += arm[use, None]*(local-w[use])
     w[y > 6.35] = np.eye(69)[68]
+    # Diffuse weights along mesh edges, joining duplicates across UV seams.
+    _, index, inverse = np.unique(p.round(4), axis=0, return_index=True, return_inverse=True)
+    inverse = inverse.reshape(-1)
+    tri = inverse[faces]
+    a, b = tri.ravel(), np.roll(tri, 1, axis=1).ravel()
+    adj = csr_matrix((np.ones(len(a)), (a,b)), shape=(len(index),)*2)
+    adj = adj + adj.T
+    degree = np.maximum(1, np.asarray(adj.sum(axis=1)))
+    smooth = w[index]
+    for _ in range(4):
+        smooth = .5*smooth + .5*(adj @ smooth)/degree
+    w = smooth[inverse]
     return w / w.sum(1, keepdims=True)
 
 
@@ -109,7 +134,7 @@ def convert(source, folder):
             faces = np.frombuffer(view(3), "<u2").reshape(-1, 3)
             group = file.parent.name
             name = BODIES.get(file.stem, file.stem)
-            w = body(p, tree, skin) if group == "Characters" else place(name.split("--")[0], group, p)
+            w = body(p, tree, skin, faces) if group == "Characters" else place(name.split("--")[0], group, p)
             bones = np.flatnonzero(w.max(0) > 0)
             if name in catalog or faces.max() >= len(p) or len(uv) != len(p) or not np.isfinite(p).all() or not np.allclose(w.sum(1), 1):
                 raise ValueError(path)

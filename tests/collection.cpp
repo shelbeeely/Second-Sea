@@ -15,6 +15,15 @@ int main(){
             for(size_t j=0;j<c.bones.size();j++)total+=c.w[i*c.bones.size()+j];
             assert(fabs(total-1)<.001);
         }
+        // Catch sleeve vertices pulled across the chest in the swim.
+        if(kit.body)for(auto clip:{Jack::Motion::Travel,Jack::Motion::Stand,Jack::Motion::Recovery}){
+            Look look;
+            const auto posed=lay(look,c,Jack::rig().transforms(clip,1),false);
+            for(auto face:c.face)for(int k=0;k<3;k++){
+                auto i=face[k],j=face[(k+1)%3];
+                assert(far(posed.p[i],posed.p[j])-far(c.p[i],c.p[j])<1.f);
+            }
+        }
         for(bool her:{false,true}){
             Look look;look.her=her;Mesh m;Builder b(m);kit.put(b,look,motion);
             assert(!m.face.empty());
