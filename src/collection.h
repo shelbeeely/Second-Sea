@@ -1,5 +1,6 @@
 #pragma once
 #include "fabric.h"
+#include "dye.h"
 #include <sstream>
 namespace Wardrobe {
 // Fitted pieces use the same pose, units and dual-quaternion skinning as the clothes.
@@ -20,6 +21,7 @@ struct Collection {
         return table.at(outfit);
     }
     Map relief{},shine{};
+    Dye artwork;
     struct Item {
         Piece piece;
         unsigned role;
@@ -199,6 +201,10 @@ struct Collection {
                 std::ifstream map(path(token.substr(split+1))+".rgb",std::ios::binary);
                 if(!map.read((char*)it.rgb.data(),it.rgb.size())||map.peek()!=EOF)bad();
             }
+            if(clothes){
+                const std::string key=split==std::string::npos?"outfit-"+name:token.substr(split+1);
+                artwork.build(it.rgb,fabric().scan,path(key)+".1024.rgb");
+            }
         }
     }
     void put(Builder& b,const Look& l,const Pose& given,const vector<V>& shift={})const{
@@ -283,24 +289,22 @@ struct Collection {
         V T=(face.e*g.y-face.f*e.y)/det,B=(face.f*e.x-face.e*g.x)/det;
         T=T-s.n*dot(T,s.n);B=B-s.n*dot(B,s.n);
         if(dot(T,T)<1e-10f||dot(B,B)<1e-10f)return s;
+        float density=1/sqrtf(max(1e-6f,min(dot(T,T),dot(B,B))));
         T=norm(T);B=norm(B);
         px/=max(.25f,fabsf(dot(s.n,ray)));
         const auto& tile=Scan::tile(mat.scan);
         const auto h=tile(q*36.f,px);
-        // Resolve dye boundaries with a bounded cubic filter up close.
-        // Clamp each channel to the central cell to keep light rims off dark seams.
-        const float close=clamp(1-px*64/36);
-        if(close>0){
-            auto cubic=[](V a,V b,V c,V d,float t){
-                V value=b+((c-a)+((a*2-b*5+c*4-d)+(b*3-a-c*3+d)*t)*t)*(.5f*t);
-                auto bound=[](float x,float y,float z){return clamp(x,min(y,z),max(y,z));};
-                return V{bound(value.x,b.x,c.x),bound(value.y,b.y,c.y),bound(value.z,b.z,c.z)};
-            };
-            auto row=[&](int j){
-                return cubic(at(it.rgb,a-1,j),at(it.rgb,a,j),at(it.rgb,a+1,j),at(it.rgb,a+2,j),x-a);
-            };
-            dye=mix(dye,cubic(row(b-1),row(b),row(b+1),row(b+2),y-b),close);
-            s.ink=dye*dye;
+        s.ink=artwork.sample(q,px*density);
+        // Compression wrinkles perpendicular to the shortening edge. Phase
+        // stays on rest positions when the wearer turns or changes pose.
+        float stretchU=far(V{},face.e)/max(.0001f,far(V{},re));
+        float stretchV=far(V{},face.f)/max(.0001f,far(V{},rf));
+        float compression=clamp((.98f-min(stretchU,stretchV))*3.f);
+        if(compression>0&&p.y> -7.6f){
+            float bend=ss(.95f,.12f,fabsf(p.y-2.25f))*ss(1.9f,2.65f,fabsf(p.x));
+            bend+=ss(1.f,.12f,fabsf(p.y+4.4f))*(mat.skirt?.2f:1.f);
+            float wave=TAU*(p.y*3.2f+p.z*.72f+.28f*Noise::n(p.x*2,p.y));
+            slope(V{0,1,.225f}*(.24f*compression*bend*cosf(wave)*ss(.15f,.04f,px)));
         }
         const V n=linear(relief);
         const float spec=clamp(luma(linear(shine)));

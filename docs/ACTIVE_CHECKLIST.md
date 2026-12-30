@@ -9,6 +9,8 @@ This is the live execution checklist. [Creative Direction V2](CREATIVE_DIRECTION
 
 ## 0. What is being worked on now
 
+- [x] Support editable 1024 × 1024 dye maps on all seven fitted outfits. [Export UV guides](../director/dye.cpp) and [check mip levels](../tests/collection.cpp).
+
 - [x] Add [close-up wardrobe shading](WARDROBE.md#fitted-cloth-and-surface-detail) for woven cloth, seams, shoes and the six Breadwinner buttons. See [material tests](../tests/collection.cpp).
 
 - [x] Keep the ten existing people and their spliced versions. Fit seven garment sets, 48 accessories and prop variants, and nine handheld items in the [fitting room](WARDROBE.md#outfits-and-handheld-items). [Coverage](../tests/collection.cpp) checks 70 valid pairings and both hands. The hook is a replacement. The owner approved publishing the fitted assets on 2026-12-30. These come from the models of the game (`kit=`); the ones of our own making are below (`wear=`).
