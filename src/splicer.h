@@ -59,17 +59,27 @@ inline const Ruin& ruin(int look){
 }
 // How far cloth at a place is from where it is gone, dm; below 0 there is none. What is worn under a coat holds better.
 inline float left(const Ruin& r,V p,float share=1,uint32_t hems=~0u){
-    float o=9;const float rough=.55f*murk(p*3.1f)+.30f*murk(p*8.3f+V{5,1,9})+.15f*murk(p*19.f);
+    float o=9;const float rough=.80f*murk(p*2.4f)+.35f*murk(p*5.3f+V{5,1,9});       // no finer than the cloth is woven of triangles: the threads do the rest
     for(const Rip& a:r.rips){
         const V way=norm(a.way),q=p-a.at;const float s=dot(q,way),t=clamp(1-sq(s/a.len)),d=sqrtf(max(0.f,dot(q,q)-s*s));
         const float w=a.wide*share*sqrtf(t);o=min(o,(fabsf(s)<a.len?d-w:sqrtf(sq(fabsf(s)-a.len)+d*d))+.55f*a.wide*rough);}
     for(size_t i=0;i<r.hems.size();i++)if(hems>>i&1){
         const Hem& a=r.hems[i];const V q=p-a.at;const float s=dot(q,a.up);if(dot(q,q)-s*s>sq(a.far)||s>2.5f*a.deep+.6f)continue;
-        const V c=q-a.up*s;const float k=clamp(.42f+.46f*murk(c*.95f+a.at)+.30f*murk(c*2.7f)+.14f*murk(c*8.f+q*.8f));
+        const V c=q-a.up*s;const float k=clamp(.42f+.46f*murk(c*.95f+a.at)+.34f*murk(c*2.7f)+.10f*murk(c*5.f+q*.8f));
         o=min(o,s-a.deep*share*k*k);}
     return o;
 }
-// A cloth with holes: the triangles that are left, those at an edge cut through, and how bloody (bits 4 to 7) and dirty (0 to 3) each is.
+// How bald he is at a place of his head, 0 to 1. `raw`: before it is made a patch with an edge.
+inline float thinned(const Ruin& r,int number,V p){float o=.5f+.62f*murk(p*1.9f+V{number*3.f,1,2});for(const Growth& e:r.growths)if(far(p,e.at)<1.35f*e.size)o=0;return o;}
+inline float bared(const Ruin& r,int number,V p){return ss(r.bald+.10f,r.bald-.06f,thinned(r,number,p));}
+// How far the skin of the head stands out there, dm: a lump, and smaller ones on it and by it.
+inline float swollen(const Ruin& r,int number,V q){
+    const float a=fabsf(q.x)-EYE_AT.x,b=q.y-EYE_AT.y;float up=0;
+    for(size_t i=0;i<r.growths.size();i++){
+        const Growth& g=r.growths[i];const V e=q-g.at;if(dot(e,e)>sq(3*g.size))continue;up=max(up,1.45f*g.high*expf(-dot(e,e)/sq(.85f*g.size)));
+        for(int k=0;k<5;k++){const auto any=[&](int w){return 2*rnd(hash32(number*977+uint32_t(i)*61+k*7+w))-1;};const V a=e-V{any(1),any(2),.6f*any(3)}*(.95f*g.size);const float s=g.size*(.34f+.14f*any(4));up+=.62f*s*expf(-dot(a,a)/(s*s))*(k?1:.6f);}}
+    return (up+.012f*murk(q*3.4f))*(q.z>0?ss(.15f,.27f,sqrtf(a*a+1.6f*b*b)):1);}
+// A cloth with holes: the triangles that are left, those at an edge cut through, and how bloody and dirty each point is.
 inline Torn tear(const Ruin& r,const Piece& c,bool mirror,bool torn,float share,bool under=false){
     Torn o;const size_t N=c.p.size();const auto at=[&](size_t i){V p=c.p[i];if(mirror)p.x=-p.x;return p;};
     // A hem is only of the cloth that ends there: under the edge of a coat the trousers go on.
@@ -88,31 +98,38 @@ inline Torn tear(const Ruin& r,const Piece& c,bool mirror,bool torn,float share,
         float blood=under?.35f:.62f*expf(-max(0.f,near)/.32f)*ss(-.35f,.5f,murk(p*.45f+V{3,0,8}));
         for(const Stain& s:r.blood)blood=max(blood,1.05f*ss(1.15f,.05f,sqrtf(dot(p-s.at,p-s.at))/s.size));
         const float dirt=r.dirt*(.42f+.75f*ss(-1.f,-9.f,p.y)+.35f*expf(-max(0.f,near)/.5f))+.26f*murk(p*.55f)+.16f*murk(p*1.7f);
-        return uint8_t(uint32_t(15*clamp(blood)+.5f)<<4|uint32_t(15*clamp(dirt)+.5f));};
+        return P{clamp(blood),clamp(dirt*(p.y>4.6f&&fabsf(p.x)<1.2f?mix(.35f,1.f,ss(5.5f,4.6f,p.y)):1))};};
+    for(size_t i=0;i<N;i++)o.harm.push_back(harm(at(i),torn||under?f[i]:1.f));
     for(auto [i,j,k]:c.face){
-        const V mid=(at(i)+at(j)+at(k))/3.f;const float near=torn||under?(f[i]+f[j]+f[k])/3:1.f;
-        if(under){if(near<.30f){o.face.push_back({i,j,k});o.harm.push_back(harm(mid,near));}continue;}
-        const uint32_t v[3]={i,j,k};int in=0;for(uint32_t a:v)in+=f[a]>0;if(!in)continue;const uint8_t h=harm(mid,near);
-        const auto add=[&](uint32_t a,uint32_t b,uint32_t e){o.face.push_back({a,b,e});o.harm.push_back(h);};
+        if(under){if(f[i]+f[j]+f[k]<.54f)o.face.push_back({i,j,k});continue;}
+        const uint32_t v[3]={i,j,k};int in=0;for(uint32_t a:v)in+=f[a]>0;if(!in)continue;
+        const auto add=[&](uint32_t a,uint32_t b,uint32_t e){o.face.push_back({a,b,e});};
         if(in==3){add(i,j,k);continue;}
         int first=0;while((f[v[first]]>0)!=(in==1))first++;              // the one that is alone on its side
         const uint32_t a=v[first],b=v[(first+1)%3],e=v[(first+2)%3],x=cut(a,b),y=cut(a,e);
         if(in==1)add(a,x,y);else{add(x,b,e);add(x,e,y);}
         o.edge.push_back({x,y,in==1?a:b});}
+    for(auto [i,j,t]:o.cuts)o.harm.push_back(o.harm[i]*(1-t)+o.harm[j]*t);
     return o;
 }
 inline Mood wild(int look){return ruin(look).face;}
 inline bool cloth(int kind){return kind==WOOL||kind==LEATHER||kind==SATIN||kind==DENIM||kind==KNIT||kind==FELT||kind==GINGHAM||kind==DOTS||kind==TWEED||kind==COTTON||kind==LACE||kind==CORD||kind==NYLON||kind==TERRY;}
 
 inline Look spliced(const Look& clean,int number,const Piece& body){
-    Look l=clean;const Ruin& r=ruin(number);l.name+="_splicer";l.face=number+Closet::LOOKS;l.spliced=true;
+    Look l=clean;Ruin r=ruin(number);l.name+="_splicer";l.face=number+Closet::LOOKS;l.spliced=true;
     l.stance[0]=clean.wild[0];l.stance[1]=clean.wild[1];
     l.stuff[4].a=r.eye*.55f;                                             // the iris
     // What is under the holes: skin. She has stockings or bare legs already, so of her it is the arms and shoulders.
     int bare=-1;for(size_t i=0;i<l.stuff.size();i++)if(l.stuff[i].kind==BARE)bare=int(i);
     if(bare<0){bare=int(l.stuff.size());l.stuff.push_back({BARE,{1,1,1},{1,1,1},1});}
+    // Each tear goes to the cloth that is nearest to where it was put, or it would be in the air before it.
+    for(Rip& a:r.rips){
+        float best=1.5f*1.5f;V to=a.at;
+        for(const Piece& c:l.pieces)if(cloth(l.stuff[c.stuff].kind)&&c.layer!=9&&c.layer!=8&&c.p.size()>3000)for(int side=0;side<=int(c.twin);side++)
+            for(V p:c.p){if(side)p.x=-p.x;const float d=dot(p-a.at,p-a.at);if(d<best){best=d;to=p;}}
+        a.at=to;}
     for(size_t k=2;k<l.pieces.size();k++){
-        Piece& c=l.pieces[k];const int kind=l.stuff[c.stuff].kind;if(kind==EYE||kind==LASH)continue;
+        Piece& c=l.pieces[k];const int kind=l.stuff[c.stuff].kind;if(kind==EYE||kind==LASH||kind==SCALP)continue;
         const bool holds=!cloth(kind)||c.layer==9;                       // shoes, buttons and buckles last; but a button goes with its cloth
         V mid;for(V p:c.p)mid+=p;mid=mid/float(c.p.size());const bool small=holds&&kind!=BARE&&c.p.size()<4000&&[&]{V lo{1e9f,1e9f,1e9f},hi=lo*-1;for(V p:c.p){lo={min(lo.x,p.x),min(lo.y,p.y),min(lo.z,p.z)};hi={max(hi.x,p.x),max(hi.y,p.y),max(hi.z,p.z)};}return max({hi.x-lo.x,hi.y-lo.y,hi.z-lo.z})<.8f;}();
         const float share=c.layer==8||(c.layer==1&&kind==LACE)?.55f:1.f;
@@ -120,21 +137,23 @@ inline Look spliced(const Look& clean,int number,const Piece& body){
             V m=mid;if(side)m.x=-m.x;
             c.torn.push_back(small&&left(r,m)<.02f?Torn{}:tear(r,c,side,!holds,share));}
     }
-    Piece skin=body;skin.skin=true;skin.twin=false;skin.stuff=bare;Torn shown=tear(r,skin,false,false,1,true);
-    if(l.her){Torn some;for(size_t i=0;i<shown.face.size();i++){const V p=skin.p[shown.face[i][0]];if(p.y>1&&fabsf(p.x)>(p.y>4.2f?.9f:1.7f)){some.face.push_back(shown.face[i]);some.harm.push_back(shown.harm[i]);}}shown=std::move(some);}
+    Piece skin=body;skin.skin=true;skin.twin=false;skin.stuff=bare;
+    {vector<V> n(skin.p.size());for(auto [i,j,k]:skin.face){const V e=cross(skin.p[j]-skin.p[i],skin.p[k]-skin.p[i]);for(auto a:{i,j,k})n[a]+=e;}for(size_t i=0;i<n.size();i++)if(dot(n[i],n[i])>1e-12f)skin.p[i]=skin.p[i]-norm(n[i])*.075f;}      // well under the cloth
+    Torn shown=tear(r,skin,false,false,1,true);
+    if(l.her){Torn some;for(size_t i=0;i<shown.face.size();i++){const V p=skin.p[shown.face[i][0]];if(p.y>1&&fabsf(p.x)>(p.y>4.2f?.9f:1.7f))some.face.push_back(shown.face[i]);}shown.face=std::move(some.face);}
     skin.torn={std::move(shown)};l.pieces.push_back(std::move(skin));
     // Growths under the skin of the face.
-    const float low=l.her?NECK:0;Piece& head=l.pieces[0];
-    for(V& p:head.p){
-        const V q{p.x,p.y+low,p.z};const float a=fabsf(q.x)-EYE_AT.x,b=q.y-EYE_AT.y;const float eye=q.z>0?ss(.15f,.27f,sqrtf(a*a+1.6f*b*b)):1;float up=0;
-        for(const Growth& g:r.growths){const V e=q-g.at;const float d=dot(e,e)/sq(g.size);if(d<7)up=max(up,g.high*expf(-d)*(1+.30f*murk(q*7.f)));}
-        p+=norm(q-V{0,7.15f,-.40f})*(up*eye+.012f*murk(q*3.4f)*eye);}
+    const float low=l.her?NECK:0;
+    for(Piece& c:l.pieces)if(const int kind=l.stuff[c.stuff].kind;kind==FACE||kind==SCALP){
+        Torn t;t.face=c.face;for(V& p:c.p){
+const V q{p.x,p.y+low,p.z};float sore=0;for(const Growth& g:r.growths)sore=max(sore,ss(2.1f,.7f,far(q,g.at)/g.size));
+            t.harm.push_back({bared(r,number,q),sore});p+=norm(q-V{0,7.15f,-.40f})*swollen(r,number,q);}
+        if(kind==SCALP)c.torn={std::move(t)};}
     // Hair: some of it gone, the rest in strings.
     const int S=l.steps;vector<V> hair;vector<float> wide;const V SKULL{0,7.5f-low,-.46f};
     for(int i=0;i<l.locks;i++){
         const V* g=&clean.hair[size_t(i)*S];const V root{g[0].x,g[0].y+low,g[0].z};uint32_t s=hash32(uint32_t(i)*7919+number*131);const auto any=[&]{return rnd(s=hash32(s))-.5f;};
-        float gone=.5f+.62f*murk(root*1.9f+V{number*3.f,1,2})+.35f*any();for(const Growth& e:r.growths)if(dot(root-e.at,root-e.at)<sq(1.35f*e.size))gone=0;
-        if(gone<r.bald)continue;
+        if(const float gone=thinned(r,number,root);gone<=0||gone+.35f*any()<r.bald)continue;
         const V push{.8f*murk(root*2.3f+V{9,number*2.f,1})+.5f*any(),.55f*murk(root*2.1f+V{1,7,number*5.f})+.3f*any()-.18f,.8f*murk(root*2.6f+V{number*4.f,3,3})+.5f*any()};
         const float loose=.34f+(any()>.36f?.75f:0.f),kink=5+4*any(),turn=TAU*any();float long_=0;for(int k=1;k<S;k++)long_+=far(g[k],g[k-1]);
         for(int k=0;k<S;k++){
