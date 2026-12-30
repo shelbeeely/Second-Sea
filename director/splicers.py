@@ -106,6 +106,48 @@ def rgb(data):
         return im.convert("RGB").tobytes()
 
 
+def clothing(name, p, uv, faces, w):
+    """Strip anatomical islands before writing a wearable. No donor vertices left unused."""
+    from scipy.sparse.csgraph import connected_components
+    n = len(p)
+    pairs = (faces.ravel(), np.roll(faces, 1, axis=1).ravel())
+    graph = csr_matrix((np.ones(faces.size), pairs), shape=(n, n))
+    count, ids = connected_components(graph, directed=False)
+    keep = np.ones(count, bool)
+    for i in range(count):
+        a = p[ids == i]
+        lo, hi = a[:, 1].min(), a[:, 1].max()
+        skull = hi > 6.85 or lo > 6.06
+        hand = lo < -.5 and hi < 1.1 and abs(a[:, 0]).mean() > 2.45
+        legs = name in ("jane", "lady") and lo < -8 and -2 < hi < 0
+        keep[i] = not (skull or hand or legs)
+    faces = faces[keep[ids[faces[:, 0]]]]
+    used, inverse = np.unique(faces, return_inverse=True)
+    p, uv, w = p[used], uv[used], w[used]
+    # Narrow the sleeves to the wardrobe shoulders and line up cuffs and shoes.
+    her = name in ("jane", "lady", "rosebud")
+    x, y, z = p.T.copy()
+    arm = w[:, 15:67].sum(1).clip(0, 1)
+    cuff = np.clip((3-y)/3, 0, 1)
+    p[:, 0] -= np.sign(x)*arm*(.38 if her else 0)
+    p[:, 2] += arm*cuff*.40
+    # Align each sleeve opening with the existing wrist rather than the donor hand.
+    shift = dict(breadwinner=.65, grossman=.54, cohen=.04, toasty=.62,
+                 jane=.31, lady=.32, rosebud=.13)[name]
+    p[:, 0] += np.sign(x)*arm*cuff*shift
+    p[:, 2] -= arm*cuff*.15
+    if name != "toasty":
+        p[:, 1] -= arm*cuff*.35
+    leg = np.clip((-y-1)/7, 0, 1)
+    p[:, 0] -= np.sign(x)*leg*(.8 if her else .64)
+    p[:, 2] -= leg*.43
+    if name in ("lady", "jane"):
+        p[:, 1] += leg*.19
+    if her:
+        p[:, 1] -= .24*np.clip((y-3)/3, 0, 1)
+    return p, uv, inverse.reshape(-1, 3), w
+
+
 def convert(source, folder):
     tree, skin = rig(folder/"jack.bin")
     dest = folder/"splicers"
@@ -135,16 +177,19 @@ def convert(source, folder):
             group = file.parent.name
             name = BODIES.get(file.stem, file.stem)
             w = body(p, tree, skin, faces) if group == "Characters" else place(name.split("--")[0], group, p)
+            if group == "Characters":
+                p, uv, faces, w = clothing(name, p, uv, faces, w)
+                name = "outfit-" + name
             bones = np.flatnonzero(w.max(0) > 0)
             if name in catalog or faces.max() >= len(p) or len(uv) != len(p) or not np.isfinite(p).all() or not np.allclose(w.sum(1), 1):
                 raise ValueError(path)
-            catalog[name] = path
+            catalog[name.replace("outfit-", "outfit:", 1)] = path
             with (dest/(name+".kit")).open("wb") as out:
-                out.write(struct.pack("<4s4I", b"SSK1", len(p), len(faces), len(bones), ["Characters","Props"].index(group)+1 if group in ("Characters","Props") else 0))
+                out.write(struct.pack("<4s4I", b"SSK1", len(p), len(faces), len(bones), {"Characters": 4, "Props": 2}.get(group, 0)))
                 for arr in (bones.astype("u1"), p.astype("<f4"), uv, faces.astype("<u4"), w[:, bones].astype("<f4")):
                     out.write(arr.tobytes())
                 out.write(rgb(view(g["images"][0]["bufferView"])))
-    (dest/"catalog.json").write_text(json.dumps(catalog, indent=2)+"\n")
+    (dest/"wardrobe.json").write_text(json.dumps(catalog, indent=2)+"\n")
     print(len(catalog), "models and variants in", dest)
 
 

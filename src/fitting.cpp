@@ -97,6 +97,14 @@ static V film(V c){                                                    // the sh
     return {f(c.x),f(c.y),f(c.z)};
 }
 int main(int argc,char** argv){
+    if(argc==2&&std::string(argv[1])=="--outfits"){
+        for(const auto& group:Collection::outfits()){
+            printf("%s",group.first.c_str());
+            for(const auto& name:group.second)printf("  %s",name.c_str());
+            puts("");
+        }
+        return 0;
+    }
     if(argc<5){fprintf(stderr,"fitting OUT.ppm WIDTH HEIGHT NAMES|all [kit=ITEM+ITEM] [view=] [pose=] [rays=] [gap=] [film=]\n");return 2;}
     const int W=atoi(argv[2]),H=atoi(argv[3]);std::string names=argv[4],view="front",pose="own";int rays=48,strands=0,every=1,first=0;float gap=7.4f,film_=0,fine=.022f;vector<P> lights;bool cloth=true;std::string selection;
     for(int i=5;i<argc;i++){const std::string a=argv[i];const auto e=a.find('=');const std::string k=a.substr(0,e),v=a.substr(e+1);
@@ -104,10 +112,11 @@ int main(int argc,char** argv){
         else if(k=="every")every=atoi(v.c_str());else if(k=="first")first=atoi(v.c_str());else if(k=="light"){for(size_t i=0;i<v.size();){size_t j=v.find(',',i);if(j==std::string::npos)j=v.size();P p{0,1};if(sscanf(v.substr(i,j-i).c_str(),"%f:%f",&p.x,&p.y)!=2)p={0,float(atof(v.substr(i,j-i).c_str()))};lights.push_back(p);i=j+1;}}
         else if(k=="kit")selection=v;else if(k=="cloth")cloth=v!="0";else{fprintf(stderr,"What is %s?\n",argv[i]);return 2;}}
     const Collection kit(selection);
-    if(kit.body)cloth=false;
+    if(!kit.outfit.empty())cloth=false;
     vector<const Look*> who;
     if(names=="all")for(int i=0;i<Closet::LOOKS;i++)who.push_back(&closet().looks[i]);
     else for(size_t i=0;i<=names.size();){size_t j=names.find(',',i);if(j==std::string::npos)j=names.size();who.push_back(&closet().find(names.substr(i,j-i)));i=j+1;}
+    for(auto l:who)kit.validate(*l);
     float turn=.0f,lift=.04f,high=8.6f,span=20.5f,aside=0;              // the lens: round him, over the level, what height it looks at, how much it sees, and how far to the right
     if(view=="back")turn=3.14159f;else if(view=="side")turn=1.5f;else if(view=="head"){high=0;span=5.2f;turn=.0f;}
     else if(view=="hand"||view=="lefthand"){high=0;span=3.6f;}
@@ -130,7 +139,7 @@ int main(int argc,char** argv){
     if(cloth)for(size_t i=0;i<who.size();i++){
         const Look& l=*who[i];worn[i]=std::make_unique<Cloth>(l,stand(l,at0-lead));worn[i]->floor=CLIP.count(clip)?-1e9f:-9.33f;
         for(int k=1;k<=int(lead*24+.5f);k++)worn[i]->to(stand(l,at0-lead+k/24.f));}
-    if(!kit.body)faces();
+    faces();
     for(int frame=0;frame<=int(film_*24+.5f);frame++){
     if(frame&&cloth)for(size_t i=0;i<who.size();i++)worn[i]->to(stand(*who[i],at0+frame/24.f));
     const bool shown=frame>=first&&(frame-first)%every==0;if(!shown&&film_<=0)continue;
@@ -138,12 +147,12 @@ int main(int argc,char** argv){
     if(!shown&&frame){for(size_t i=0;i<who.size();i++)eye[i].to(lamps_[i]*lit(now),1/24.f);continue;}   // nobody sees this one: only their pupils go on
     Studio s(max(1.f,(who.size()-1)*gap/26));s.kit=&kit;s.dim(lit(now));int at=0;float high_=high,aside_=aside;vector<std::pair<V,V>> sees;
     for(const Look* l:who){
-        const Pose p=stand(*l,at0+frame/24.f);
+        const Pose p=kit.grasp(stand(*l,at0+frame/24.f));
         Builder b(s.m);const float a=turn+(who.size()>1&&view=="front"?.10f*((at*7)%5-2):0);b.X={cosf(a),0,-sinf(a)};b.Z={sinf(a),0,cosf(a)};
         b.O={(at-.5f*(who.size()-1))*gap,l->tall(),0};const auto& skull=p[Jack::rig().head];const V eye_=V{0,high,0}+V{0,sinf(lift),cosf(lift)}*(span*3.4f);        // they look at the lens, or as near to it as their eyes go
         const V face=skull.q.rotate({0,7.3f,.5f})+skull.t,here=b.O+(b.X*face.x+V{0,face.y,0}+b.Z*face.z)*l->scale(),w=norm(eye_-here);const V his=skull.q.conj().rotate({dot(w,b.X),w.y,dot(w,b.Z)});
         const V straight=skull.q.rotate({0,0,1});sees.push_back({here+w*.1f,norm(b.X*straight.x+V{0,straight.y,0}+b.Z*straight.z)});
-        if(!kit.body)draw(b,*l,p,kit.wig?0:strands,cloth?Moved([&](int k,int side){return worn[at]->shift(k,side);}):Moved{},glance(l->face,at0+now,toward(his),1/far(eye_,here),eye[at].glare));
+        draw(b,*l,p,kit.wig?0:strands,cloth?Moved([&](int k,int side){return worn[at]->shift(k,side);}):Moved{},glance(l->face,at0+now,toward(his),1/far(eye_,here),eye[at].glare),kit.outfit);
         kit.put(b,*l,p);
         if(view=="head"){const auto& h=p[Jack::rig().head];const V q=(h.q.rotate({0,7.15f,0})+h.t)*l->scale();high_+=(l->tall()+q.y)/who.size();}
         if(high==0&&view!="head"){const auto h=own(*l,p)[view=="hand"?46:20];const V q=(h.q.rotate({(view=="hand"?-1:1)*(l->her?3.45f:3.8f),-1.25f,.70f})+h.t)*l->scale(),w=b.O+b.X*q.x+V{0,q.y,0}+b.Z*q.z;high_+=w.y/who.size();aside_+=w.x/who.size();}
@@ -151,7 +160,7 @@ int main(int argc,char** argv){
     }
     s.m.build();
     // What light there is at their eyes makes their pupils.
-    if(!kit.body)for(size_t i=0;i<who.size();i++){lamps_[i]=s.dazzle(sees[i].first,sees[i].second)/s.level;eye[i].to(lamps_[i]*s.level,1/24.f);pupils(s.m,*who[i],eye[i].half*(1+.03f*sinf(1.9f*now+i)*sinf(3.1f*now+2*i)));}
+    for(size_t i=0;i<who.size();i++){lamps_[i]=s.dazzle(sees[i].first,sees[i].second)/s.level;eye[i].to(lamps_[i]*s.level,1/24.f);pupils(s.m,*who[i],eye[i].half*(1+.03f*sinf(1.9f*now+i)*sinf(3.1f*now+2*i)));}
     if(!shown)continue;
     const float stop=powf(max(s.level,.02f),-.45f);                      // the lens opens with the pupils, but not as far as the dark goes
     const float D=span*3.4f;const V aim{aside_,high_,0},ahead=norm(V{0,-sinf(lift),-cosf(lift)}),right{1,0,0},up=cross(right,ahead),eye=aim-ahead*D;const float cone=span/H/D;
