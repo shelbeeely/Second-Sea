@@ -53,10 +53,10 @@ class Bolts(unittest.TestCase):
     # The second is out of focus, the seventh stays in the cloud, the eighth is a flicker. The
     # big one has forks side by side, and lights the sky next to it nearly white.
     # At 288 the wide tower lamp is near x=1480. Measure only the channel to its right.
-    # The box of 558 ends where the high sea of the storm begins.
+    # The box of 558 ends where the high sea of the storm begins, and that of 1008 over a slick that burns far off.
     BOXES = {448: ((1220, 1480, 60, 480), .85), 270: ((60, 380, 60, 640), 0), 288: ((1570, 1900, 20, 465), .85),
              324: ((980, 1220, 20, 150), .6), 540: ((930, 1140, 340, 510), .8), 558: ((210, 400, 280, 352), .7),
-             594: ((1000, 1300, 100, 270), 0), 1008: ((1000, 1160, 215, 280), .5)}
+             594: ((1000, 1300, 100, 270), 0), 1008: ((1000, 1160, 215, 254), .5)}
 
     def test_every_strike_is_seen(self):
         self.assertEqual(STRIKES, list(self.BOXES))

@@ -182,7 +182,8 @@ inline void recovery(Plate& p,float t){
         if(y<p.lap(x))return;
         const V d=ray(x,y);Hit h;const bool solid=m.cast<false>(eye,d,h);
         if(solid){const float thin=expf(-max(0.f,h.t-150)/420);out=water.shade(h,eye,d)*thin+V{.010f,.027f,.026f}*(1-thin);}
-        out+=water.haze(x,y,solid?h.t:700)*.45f;
+        // Bright where it is near the fire. Farther off the lamps of the city are stronger, and it stays green.
+        const V glow=water.haze(x,y,solid?h.t:700)*.5f;const float much=luma(glow);out+=glow*(much/(much+.07f));
     });
 }
 }

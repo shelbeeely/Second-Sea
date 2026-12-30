@@ -159,8 +159,8 @@ struct Cut {
                 const float far=expf(way(logf(1000.f),logf(142.f),logf(lens/size))),H=expf(way(logf(64.f),logf(25.f),logf(height())));
                 horizon=way(600,560,horizon);lens=way(1290,1330,lens);yaw=way(-.17f,-.10f,yaw);lamp.x=way(1260,470,lamp.x);line=mix(1500.f,line,out);
                 size=lens/far;lamp.y=horizon-(368-H)*size;
-                // The wreck lies across its way in and back (slick.h), so it goes round it on the west, and the sky turns with it.
-                const float round=.18f*ss(34.8f,28.45f,t)+.66f*ss(0,.26f,out)*ss(1.02f,.5f,out);yaw-=round;skyX+=lens*tanf(round);sun.x-=lens*tanf(round);
+                // The wreck lies across its way in and back (slick.h), so it goes round it on the west. On the long way back the sky turns with it.
+                const float round=.66f*ss(0,.26f,out)*ss(1.02f,.5f,out);yaw-=round+.18f*ss(34.8f,28.45f,t);skyX+=lens*tanf(round);sun.x-=lens*tanf(round);
             }
             break;}
         }
