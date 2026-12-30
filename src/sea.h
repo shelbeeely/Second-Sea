@@ -10,7 +10,8 @@ void Plate::water(){
     const float bottom=c.shot==6?min(float(HEIGHT),c.line+44):HEIGHT;
     if(level>=bottom)return;
     V top=air.at(960,20,400)*.75f;
-    haze=air.at(960,level-14,90);
+    // The haze has the light of the sky low in the middle. A bolt that comes down just there does not light it from end to end.
+    haze=mix(air.at(960,level-14,90),calm,min(1.f,struckBy*25));
     V sunDir;float sunlight=0;
     if(c.radius>0){sunDir=cam.ray(c.sun.x,c.sun.y);sunlight=(1-c.cover)*(c.gale>0?1-c.cover:1);}      // not before the sun itself is out
     Rig mirror=rig;mirror.haze=haze;

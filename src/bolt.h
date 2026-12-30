@@ -129,5 +129,11 @@ void Plate::fork(const Fork& f,float t,float level,float x0){
 // The wide shot stands under the same storm.
 void Plate::tempest(){
     if(c.shot!=6||c.t<36||c.gale<=0)return;
-    for(const Fork& f:WILD)fork(f,c.now,c.horizon,c.lamp.x);
+    for(const Fork& f:WILD)if(const float on=f.power*burns(f,c.now);on>.004f){
+        struckBy=on;struck={c.lamp.x+f.foot.x,c.horizon-f.foot.y};
+        V sum;int n=0;
+        for(int j=max(0,int((c.horizon-104)*s));j<min(h,int(c.horizon*s));j++)for(int i=int(870*s);i<min(w,int(1050*s));i++){sum+=img[size_t(j)*w+i];n++;}
+        if(n)calm=sum/float(n);
+        fork(f,c.now,c.horizon,c.lamp.x);
+    }
 }
