@@ -907,7 +907,8 @@ struct Shader {
                 spec+=blue*(powf(clamp(dot(mirror,l)),power)*.8f);
             }
         }
-        if(g.city>0&&(m==CITY||m==CONCRETE||m==SEABED||m==TUBE||m==PLATE||(m==BASALT&&g.lamp<=0&&g.key.x<=0))&&id!=1){
+        const bool him=m==IRON&&id>=Jack::Rig::WORN&&id<=Jack::Rig::WORN+Jack::Rig::BOOTS;
+        if(g.city>0&&(him||m==CITY||m==CONCRETE||m==SEABED||m==TUBE||m==PLATE||(m==BASALT&&g.lamp<=0&&g.key.x<=0))&&id!=1){
             // The bell is the brightest thing down here and models its neighbours.
             V to=V{World::HEART.x,170,World::HEART.y}-p;float l2=dot(to,to),c=clamp(.12f+.88f*dot(n,to)/sqrtf(l2));
             const V bell=V{1,.66f,.30f}*(g.city*(1+.85f*g.song)*8.5e5f/(l2+3e4f)*expf(-l2/sq(900)));
