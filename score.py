@@ -441,6 +441,8 @@ def render(cache, output, welcome=WELCOME):
             return                                     # nobody else hears his heart
         if name == "He comes up" and cut != "jack":
             clip = clip * .6                           # some metres off
+        if cut == "extended" and TITLE != "sign" and start < 10:       # from outside it is seen from 5 m farther back: Storm::BACK in src/crash.h
+            clip = clip * {"He comes up": .38, "Burning fuel": .85}.get(name, 1)
         if name == "Thunder":
             clip = ear.outside(clip, film[dest])
         anchor = acoustics.SOURCES.get(name)
