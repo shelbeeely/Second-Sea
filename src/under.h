@@ -140,14 +140,15 @@ inline void dive(Plate& p,float t){
     const vector<V> deep=l.ahead.y<.42f?city(p,l,t):vector<V>{};
     const auto ray=[&](float x,float y){return norm(l.right*((x-960)/LENS)+l.up*((408-y)/LENS)+l.ahead);};
     Below water(m,p.cache,t);water.shafts(ray,l.eye);
-    const V night{.0022f,.0068f,.0074f};vector<float> depth(p.img.size(),700);
+    // The lens opens for the dark city, and not for the fire that hangs in the water before it.
+    const float veil=1/mix(1.f,3.f,ss(.1f,-.35f,l.ahead.y));const V night{.0022f,.0068f,.0074f};vector<float> depth(p.img.size(),700);
     p.box(0,0,WIDTH,HEIGHT,[&](V& out,float x,float y){
         const V d=ray(x,y);Hit h;const bool solid=m.cast<false>(l.eye,d,h)&&l.eye.y+d.y*h.t<0;const float up=d.y>.015f?-l.eye.y/d.y:1e9f;
         V behind=deep.empty()?night:mix(deep[size_t(clamp((y+p.oy)*p.s,0,p.h-1))*p.w+size_t(clamp(x*p.s,0,p.w-1))],night,ss(-.10f,.12f,d.y));
         float far=700;
         if(solid){far=h.t;const float thin=expf(-far/230);behind=water.shade(h,l.eye,d)*thin+mix(night,behind,.25f)*(1-thin);}
         else if(up<900){far=up;behind=mix(behind,water.surface(l.eye,d,p.px/LENS),expf(-up/210));}
-        depth[size_t(&out-p.img.data())]=far;out=behind+water.haze(x,y,far);
+        depth[size_t(&out-p.img.data())]=far;out=behind+water.haze(x,y,far)*veil;
     });
     air(p,l,depth,t);
     // His eyes are on what lies some metres off, and what drifts close by is soft. It runs out over its own edge.

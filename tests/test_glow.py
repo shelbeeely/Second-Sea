@@ -60,8 +60,8 @@ class Glow(unittest.TestCase):
         back, sky = cabin[140:155, 215:260].mean(), cabin[70:120, 150:330].mean()
         self.assertGreater(sky, 3 * back)
         self.assertGreater(cabin[165:200, 60:180, 1].std(), 5)
-        # Over the city the light is green and comes in points.
-        streets = city[70:190, 120:400]
+        # Over the city, away from Hephaestus, the light is green and comes in points.
+        streets = city[70:190, 250:400]
         self.assertGreater(streets[..., 1].mean(), 1.15 * streets[..., 0].mean())
         self.assertGreater(streets[..., 1].std(), 12)
 

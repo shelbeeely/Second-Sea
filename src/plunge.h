@@ -60,12 +60,12 @@ inline Sight eyes(float t){
 inline void body(Builder& b,float t){const Sight l=eyes(t);Jack::behind(b,sees(t));for(V* v:{&b.X,&b.Y,&b.Z,&b.O})*v=l.out(*v);b.O+=l.eye;}
 // The lens behind him: in the cabin over the seats, then lower than he is, so that he is dark before the fire, then over the city.
 inline Sight after(float t){
-    constexpr P PITCH[]={{0,.52f},{1.8f,.58f},{2.7f,.80f},{3.1f,.66f},{4.2f,-.26f},{6,-.28f}};
+    constexpr P PITCH[]={{0,.52f},{1.8f,.58f},{2.7f,.80f},{3.1f,.66f},{4.2f,-.26f},{6,-.20f}};
     constexpr P TURN[]={{0,-.31f},{1.8f,-.36f},{2.8f,-.34f},{4.2f,.14f},{6,.135f}};
     constexpr P ROLL[]={{0,-.22f},{1.5f,.08f},{2.8f,.50f},{4.2f,-.06f},{6,0}};
     const Sight c({},HEAD,TILT,0),me=eyes(t);
-    const V in=me.eye-c.ahead*26+c.up*1.5f,low=me.eye+V{-3,-17,18},over{4,-28,28};
-    const V at=mix(mix(in,low,ss(2.1f,2.95f,t)),over+V{0,1.2f*sinf(.9f*t),-3*t+12},ss(2.95f,4.3f,t));
+    const V in=me.eye-c.ahead*26+c.up*1.5f,low=me.eye+V{-3,-17,18},over=me.eye+V{-4,min(5.f,-6.5f-me.eye.y),44};
+    const V at=mix(mix(in,low,ss(2.1f,2.95f,t)),over+V{0,.4f*sinf(.9f*t),0},ss(2.95f,4.3f,t));
     return Sight(at,keyed(TURN,t),keyed(PITCH,t),keyed(ROLL,t));
 }
 }

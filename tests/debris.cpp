@@ -42,6 +42,8 @@ int main(){
             for(int k=0;k<limbs;k++){const auto& l=s.bodies[s.limbs+k];for(V p:l.points){wall=max(wall,s.around(l.out(p),l.r).deep);for(int i=s.seats_;i<seated;i++)seat=max(seat,Bodies::within(s.bodies[i],l.out(p),l.r).deep);
                 const V d=l.out(p)-eye;man=min(man,sqrtf(dot(d,d))-l.r);}}
             for(int i=s.seats_;i<seated;i++)seat=max(seat,Bodies::within(s.bodies[i],eye,.5f).deep);
+            // It keeps him in the picture, from the first to the last.
+            {const Sight l=after(t);V chest;for(int k=0;k<limbs;k++)chest+=s.bodies[s.limbs+k].at*(1.f/limbs);const V d=chest-l.eye;const float z=dot(d,l.ahead);assert(z>0&&fabsf(dot(d,l.right)/z*LENS)<700&&fabsf(dot(d,l.up)/z*LENS)<340);}
             lens=min(lens,s.around(eye,.5f).deep>0?0.f:1.f);assert(eye.y<-5&&eyes(t).eye.y<-3);}
         printf("He is %.0f cm deep in a seat at most and %.0f cm in a wall. The lens behind him is never nearer to him than %.0f cm%s.\n",10*seat,10*wall,10*man,lens>0?" and touches nothing":", and goes through the wall");
         assert(seat<1.5f&&wall<1&&lens>0&&man>5);

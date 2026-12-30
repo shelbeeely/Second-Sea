@@ -32,7 +32,7 @@ This is the live execution checklist. [Creative Direction V2](CREATIVE_DIRECTION
 - [~] **The beginning after the trailer of the rebuilt BioShock** ("The beginning scene", https://www.youtube.com/watch?v=pu-ofqVOFwU, its first 40 s in the owner's clip 37243, "Jack is also in the cabin of the plane. Match the trailer", 2026-12-30). [plunge.h](../src/plunge.h), [fuselage.h](../src/fuselage.h), [luggage.h](../src/luggage.h), [under.h](../src/under.h).
   - [x] He is in the flooded cabin with its seats, the passengers' things drift by, the fuel burns on the water past the torn end; he turns over before it, it gets dark, then the city with its shoal to frame 143. The burning water is the simulated slick itself, seen from below. Stills 7 to 130 of all three films beside the trailer.
   - [x] One place, one pose, one cabin and the same pieces for all three films. Before, he hung upright in his own and lay on his side in the other two.
-  - [x] `make check-debris`: nothing goes 3 cm into him, the walls or another piece, and one thing 3 cm into a seat; he is at most 12 cm in a seat back with his knee; the lens behind him touches nothing.
+  - [x] `make check-debris`: nothing goes 3 cm into him, the walls or another piece, and one thing 3 cm into a seat; he is at most 12 cm in a seat back with his knee; the lens behind him touches nothing and never loses him.
   - [ ] The passengers themselves, who sit there in the trailer, are not in it.
   - [ ] At 0:06 he comes up by the wreck, nearer to the lighthouse than where he went down. The cut hides it. One place for both is still to be found.
   - [ ] The owner's word on it in motion.
