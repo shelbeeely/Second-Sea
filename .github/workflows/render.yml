@@ -103,6 +103,8 @@ jobs:
           make director ARCH=-march=x86-64-v3    # AVX2, which every machine here has. The pixels are the same without, and slower
           python3 film.py bake
           python3 director/trailer.py
+          build/director build/trailer.json raw -1396 -1395 160 >/dev/null    # works out the burning fuel, once for all machines
+          test -s build/cache/fuel.bin
           echo "parts=$(python3 deliver.py "$QUALITY" --plan)" >> "$GITHUB_OUTPUT"
           echo "limit=$(python3 deliver.py "$QUALITY" --limit 2>/dev/null || echo 60)" >> "$GITHUB_OUTPUT"
       - name: Share solved physics
@@ -112,10 +114,10 @@ jobs:
           path: build/cache
           key: ${{ steps.solved.outputs.cache-primary-key }}
       # Everything but the solver output, packed with its timestamps so nothing is
-      # rebuilt elsewhere. The clouds come along because the renderer draws them.
+      # rebuilt elsewhere. The clouds and the fuel come along because the renderer draws them.
       - run: |
           tar -cf /tmp/film.tar --exclude=./.git --exclude=./assets --exclude=./build/cache .
-          tar -rf /tmp/film.tar ./build/cache/sky.bin
+          tar -rf /tmp/film.tar ./build/cache/sky.bin ./build/cache/fuel.bin
           mv /tmp/film.tar .
       - uses: actions/upload-artifact@v7
         with:
@@ -129,7 +131,7 @@ jobs:
         if: env.QUALITY == 'pixelvfr'
         run: |
           tar -cf /tmp/worker.tar --exclude=./.git --exclude=./assets --exclude=./build --exclude=./film.tar .
-          tar -rf /tmp/worker.tar build/director build/trailer.json build/cache/sky.bin
+          tar -rf /tmp/worker.tar build/director build/trailer.json build/cache/sky.bin build/cache/fuel.bin
           mv /tmp/worker.tar film.tar
       - uses: actions/upload-artifact@v7
         if: env.QUALITY == 'pixelvfr'
