@@ -33,8 +33,10 @@ inline void wing(Builder& b){
 }
 // What burns, at one moment of the slick, and its light in the waves: before the sea is drawn.
 void Plate::kindle(float t){
+    fires.all.clear();rig.fires=&fires;
     if(t>=Fuel::ENDS-1.5f)return;
     for(const auto& q:Slick::PLACES){
+        const auto lit=Blaze(fuel(cache),q,t,SEA).lights();fires.all.insert(fires.all.end(),lit.begin(),lit.end());
         const V o=Blaze::middle(q,t)-cam.eye;if(dot(o,cam.fwd)<-300)continue;                                   // behind the lens
         blazes.emplace_back(fuel(cache),q,t,SEA,[&](P p){return ocean.height(p,60);});
         const auto& all=blazes.back().embers;if(all.empty())continue;
@@ -67,8 +69,7 @@ void Plate::wreck(bool front){
         static const Mesh tail=[]{Mesh m;Builder b(m);Flight::tail(b,Flight::FALLING);m.build();return m;}(),wing=[]{Mesh m;Builder b(m);Wreck::wing(b);m.build();return m;}();
         solid.assign(img.size(),1e9f);
         const V right=Slick::right(),ahead=Slick::ahead();Scene one;Rig g=rig;g.haze=haze;
-        const float burning=blazes.empty()?0:clamp(luma(embers.empty()?V{}:embers[0].light)/5);
-        g.dir=norm(right*.5f+V{0,.3f,0}+ahead*.6f);g.key=V{1.5f,.46f,.10f}*burning+V{.05f,.06f,.09f};g.ground=V{.20f,.065f,.012f}*burning;
+        g.dir=norm(right*.5f+V{0,.3f,0}+ahead*.6f);g.key={.05f,.06f,.09f};
         auto put=[&](const Mesh& m,const Wreck::Axes& a,V o){Instance i;i.mesh=&m;i.x=a.x;i.y=a.y;i.z=a.z;i.at=o;one.all.push_back(i);return i;};
         const auto a=Wreck::tail(t,right,ahead);const Instance i=put(tail,a,at+V{0,ocean.height({at.x,at.z},60),0}-a.x*Slick::tail(t).under);
         const P p=Slick::spot(Slick::WING,t);put(wing,Wreck::wing(t,right,ahead),{p.x,SEA-2-20*ss(40,100,t)+1.2f*sinf(3*t)+ocean.height(p,50),p.y});

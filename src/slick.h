@@ -19,16 +19,23 @@ struct Slick {
     static V ahead(float yaw=YAW){return{-sinf(yaw),0,-cosf(yaw)};}
     static P spot(P from,float t){const V r=right(),f=ahead();const P d=drift(t);return{CAME.x+r.x*from.x+f.x*from.y+d.x,CAME.y+r.z*from.x+f.z*from.y+d.y};}
 };
+// What burns lights whatever stands round it, for every camera the same: all four places, also behind the lens.
+struct Fires {
+    struct Ember {V at,light;};vector<Ember> all;
+    // Walls of flame some metres wide and high, so near them the light reaches round an edge.
+    V on(V p,V n)const{V sum;for(const auto& e:all){const V q=e.at-p;const float far=dot(q,q);sum+=e.light*(3600*max(0.f,(dot(n,q)/sqrtf(far)+.3f)/1.3f)/(far+1200));}return sum;}
+};
 // One slick at one moment, on the sea as it runs there.
 struct Blaze {
     static constexpr float M=10;                                       // units in a metre
     static constexpr int GX=56,GZ=38;static constexpr float G=1.2f,HALF=.5f*Fuel::WIDE,DEEP=Fuel::DEEP,HIGH=Fuel::FAR.tall();
-    struct Ember {V at,light;};
+    using Ember=Fires::Ember;
     const Fuel& fuel;float t;P at;V right,ahead;bool turned;V sky{.0020f,.0028f,.0034f};float level,size,m;      // m: units in a metre of the simulation, which a smaller pool has fewer of
     vector<float> sea=vector<float>(GX*GZ),tops=vector<float>(GX*GZ);vector<Ember> embers;
     static constexpr int SX=28,SY=9,SZ=19;static constexpr float S=2.4f;vector<V> shine=vector<V>(SX*SY*SZ);      // what the fire throws on its own smoke
-    // `height` is how high the water stands somewhere, `level` where it stands when it is still.
-    template<class Height> Blaze(const Fuel& fuel_,const Slick::Place& q,float now,float level_,Height height):fuel(fuel_),t(now+q.later),at(q.at+Slick::drift(now)),right(Slick::right(q.yaw)),ahead(Slick::ahead(q.yaw)),turned(q.turned),level(level_),size(q.size),m(M*q.size){
+    // Where it lies. `level` is where the water stands when it is still, `height` below how high it stands somewhere.
+    Blaze(const Fuel& fuel_,const Slick::Place& q,float now,float level_):fuel(fuel_),t(now+q.later),at(q.at+Slick::drift(now)),right(Slick::right(q.yaw)),ahead(Slick::ahead(q.yaw)),turned(q.turned),level(level_),size(q.size),m(M*q.size){}
+    template<class Height> Blaze(const Fuel& fuel_,const Slick::Place& q,float now,float level_,Height height):Blaze(fuel_,q,now,level_){
         for(int k=0;k<GZ;k++)for(int i=0;i<GX;i++){const V w=world({(i+.5f)*G-HALF,0,(k+.5f)*G});sea[k*GX+i]=height(P{w.x,w.z})/m;}
         // How high there is anything over each place, so that a ray can pass over the rest.
         vector<float> top(GX*GZ);
@@ -45,12 +52,17 @@ struct Blaze {
             for(int l=0;l<SX*SY*SZ;l++){const V o{(l%SX+.5f)*S-HALF,(l/(SX*SZ)+.5f)*S,(l/SX%SZ+.5f)*S};V sum;for(const auto& e:hot){const V d=e.at-o;const float r=dot(d,d);sum+=e.light*(expf(-.10f*sqrtf(r))/(r+3));}shine[l]=sum/(4*PI);}
         }
         for(int k=0;k<GZ;k++)for(int i=0;i<GX;i++){float h=0;for(int e=-1;e<=1;e++)for(int f=-1;f<=1;f++)h=max(h,top[std::clamp(k+e,0,GZ-1)*GX+std::clamp(i+f,0,GX-1)]);tops[k*GX+i]=h;}
-        // Its light, from the places where most of it burns.
+        embers=lights();
+    }
+    // Its light, from the places where most of it burns.
+    vector<Ember> lights()const{
+        vector<Ember> embers;
         constexpr int BX=5,BZ=2;struct Lot {float area=0;V sum;};Lot lots[BX*BZ];
         for(float z=.4f;z<DEEP;z+=.8f)for(float x=.4f-HALF;x<HALF;x+=.8f){const float lit=fuel.at(x,z,t).lit*.64f;if(lit>.05f){Lot& l=lots[int(z/DEEP*BZ)*BX+min(BX-1,int((x+HALF)/Fuel::WIDE*BX))];l.area+=lit;l.sum+=V{x,0,z}*lit;}}
         std::sort(lots,lots+BX*BZ,[](const Lot& a,const Lot& b){return a.area>b.area;});
         for(int i=0;i<5;i++)if(lots[i].area>4){V p=lots[i].sum/lots[i].area;p.y=wave(p.x,p.z)+2.4f;V w=world(p);w.y=level+m*p.y;
             embers.push_back({w,V{1.f,.37f,.07f}*(9*min(2.2f,lots[i].area*size*size/32)*(1+.2f*field.n(6*t,9.f*i)))});}
+        return embers;
     }
     static V middle(const Slick::Place& q,float now){const P d=Slick::drift(now);const V f=Slick::ahead(q.yaw)*(.5f*DEEP*M*q.size);return{q.at.x+d.x+f.x,SEA,q.at.y+d.y+f.z};}
     V world(V p)const{const float z=turned?DEEP-p.z:p.z;const V w=right*(p.x*m)+ahead*(z*m);return{at.x+w.x,level+p.y*m,at.y+w.z};}

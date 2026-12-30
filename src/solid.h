@@ -1,6 +1,7 @@
 #pragma once
 #include "neon.h"
 #include "scatter.h"
+#include "slick.h"
 #include "model.h"
 #include "jack.h"
 #include "hull.h"
@@ -28,6 +29,7 @@ struct Rig {
     float floorPitch=0;
     bool under=false;
     bool dry=false;                                       // no rain on the lamp glass
+    const Fires* fires=nullptr;                          // the fuel that burns on the water, where there is any
     const Mesh* him=nullptr;                              // Jack, when he is here, for the shadows of the floodlights
 };
 struct Shader {
@@ -873,6 +875,7 @@ struct Shader {
                 color+=V{1,.60f,.24f}*(4200*clamp(dot(n,l)/sqrtf(l2))/(l2+2600));}
         }
         if(!g.under)color+=landing(from,n);
+        if(!g.under&&g.fires)color+=g.fires->on(from,n);
         if(g.key.x+g.key.y+g.key.z>1e-4f){
             V b,t;basis(g.dir,b,t);
             V l=norm(g.dir+(b*(r()-.5f)+t*(r()-.5f))*.16f);
