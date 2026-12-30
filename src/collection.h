@@ -23,6 +23,57 @@ struct Collection {
     struct Item {
         Piece piece;
         unsigned role;
+        vector<int> button;
+        vector<V> centres;
+        // Project each button centre onto the outer panel in bind space.
+        // Reuse the barycentric anchor after simulation. The button stays rigid.
+        void attach(Laid& o,float scale)const{
+            for(size_t j=0;j<centres.size();j++){
+                V centre=centres[j],anchor{},out{};
+                float top=-1e6f;
+                for(auto f:piece.face){
+                    if(button[f[0]]>=0)continue;
+                    V a=piece.p[f[0]],e=piece.p[f[1]]-a,g=piece.p[f[2]]-a,r=centre-a;
+                    float det=e.x*g.y-e.y*g.x;
+                    if(fabsf(det)<1e-7f)continue;
+                    float u=(r.x*g.y-r.y*g.x)/det,v=(e.x*r.y-e.y*r.x)/det;
+                    if(u<0||v<0||u+v>1)continue;
+                    float z=a.z+u*e.z+v*g.z;
+                    if(z<centre.z-.35f||z<=top)continue;
+                    V b=o.p[f[0]],x=o.p[f[1]]-b,y=o.p[f[2]]-b;
+                    V n=cross(x,y);
+                    if(dot(n,n)<1e-12f)continue;
+                    top=z;anchor=b+x*u+y*v;out=norm(n)*(det<0?-1.f:1.f);
+                }
+                if(top< -1e5f)continue;
+                V mid{};
+                for(size_t k=0;k<button.size();k++)if(button[k]==int(j)){
+                    mid+=o.p[k];
+                }
+                mid=mid/20;
+                V offset=anchor+out*(.05f*scale)-mid;
+                for(size_t k=0;k<button.size();k++)if(button[k]==int(j))o.p[k]+=offset;
+            }
+        }
+        // Find the small, isolated two-ring shank buttons on the double-breasted coat.
+        void fasteners(){
+            vector<vector<int>> edges(piece.p.size());
+            for(auto f:piece.face)for(int k=0;k<3;k++)edges[f[k]].push_back(f[(k+1)%3]);
+            button.assign(edges.size(),-1);
+            vector<char> seen(edges.size());
+            for(size_t i=0;i<edges.size();i++)if(!seen[i]){
+                vector<int> group{int(i)};seen[i]=1;V centre{};
+                for(size_t j=0;j<group.size();j++){
+                    centre+=piece.p[group[j]];
+                    for(int v:edges[group[j]])if(!seen[v]){seen[v]=1;group.push_back(v);}
+                }
+                if(group.size()!=20)continue;
+                centre=centre/20;
+                if(centre.y<.8f||centre.y>3.7f||centre.z<.65f)continue;
+                for(int v:group)button[v]=int(centres.size());
+                centres.push_back(centre);
+            }
+        }
         std::array<unsigned char,64*64*3> rgb;
     };
     vector<Item> items;
@@ -143,6 +194,7 @@ struct Collection {
                 if(right)for(auto& tri:p.face)std::swap(tri[1],tri[2]);
             }else fitHead(p,name.substr(0,name.find("--")));
             for(auto f:p.face)for(auto i:f)if(i>=n)bad();
+            if(clothes&&name=="breadwinner")it.fasteners();
             if(split!=std::string::npos){
                 std::ifstream map(path(token.substr(split+1))+".rgb",std::ios::binary);
                 if(!map.read((char*)it.rgb.data(),it.rgb.size())||map.peek()!=EOF)bad();
@@ -157,7 +209,14 @@ struct Collection {
         Pose rest{};for(auto& t:rest)t={Quat{1,{}},{}};
         for(size_t i=0;i<items.size();i++){
             const auto& it=items[i];const Piece& c=it.piece;
-            auto o=lay(l,c,it.role==2?rest:pose,false,it.role==4?&shift:nullptr);
+            auto o=lay(l,c,it.role==2?rest:pose,false,it.role==4&&it.centres.empty()?&shift:nullptr);
+            if(!it.centres.empty()&&!shift.empty()){
+                auto draped=lay(l,c,pose,false,&shift);
+                for(size_t k=0;k<it.button.size();k++)if(it.button[k]>=0){
+                    draped.p[k]=o.p[k];draped.n[k]=o.n[k];
+                }
+                o=std::move(draped);
+            }
             if(it.role==3){
                 const int bone=c.bones.front();
                 const V offset=pose[bone].q.rotate(grip(l,bone))*l.scale();
@@ -165,8 +224,14 @@ struct Collection {
             }
             if(l.her&&c.bones.size()==1&&c.bones.front()==68)
                 for(auto& p:o.p)p+=pose[68].q.rotate({0,-NECK*l.scale(),0});
+            if(!it.centres.empty())it.attach(o,l.scale());
             b.id=tag|uint32_t(i);
-            for(auto [a,d,e]:c.face)b.smoothTri(o.p[a],o.p[d],o.p[e],o.n[a],o.n[d],o.n[e],c.uv[a],c.uv[d],c.uv[e]);
+            // Middle 16 bits identify the rest triangle even after BVH sorting.
+            for(size_t j=0;j<c.face.size();j++){
+                if(it.role==4)b.id=tag|uint32_t(i)|uint32_t(j<<8);
+                auto [a,d,e]=c.face[j];
+                b.smoothTri(o.p[a],o.p[d],o.p[e],o.n[a],o.n[d],o.n[e],c.uv[a],c.uv[d],c.uv[e]);
+            }
         }
         b.id=was;b.mat=mat;
     }
@@ -188,6 +253,30 @@ struct Collection {
         s.rough=.62f;
         if(it.role!=4)return s;
         const auto& mat=fabric();
+        const auto tri=it.piece.face[(k.id>>8)&65535];
+        const auto& rest=it.piece.p;
+        const V p=rest[tri[0]]*(1-u-v)+rest[tri[1]]*u+rest[tri[2]]*v;
+        const V re=rest[tri[1]]-rest[tri[0]],rf=rest[tri[2]]-rest[tri[0]];
+        const float footprint=px/max(.25f,fabsf(dot(s.n,ray)));
+        // Transport a rest-space height gradient along the actual deformed surface.
+        auto slope=[&](V grad){
+            V axis=cross(face.e,face.f);float area=dot(axis,axis);
+            if(area<1e-14f)return;
+            V v=(cross(face.f,axis)*dot(grad,re)+cross(axis,face.e)*dot(grad,rf))/area;
+            v=v-s.n*dot(v,s.n);
+            s.n=norm(s.n-v*min(1.f,.6f/sqrtf(max(1e-12f,dot(v,v)))));
+        };
+        if(!it.button.empty()&&it.button[tri[0]]>=0){
+            V r=p-it.centres[it.button[tri[0]]];float radius=sqrtf(dot(r,r));
+            float ring=ss(.025f,.003f,fabsf(radius-.095f));
+            float fade=ss(.04f,.01f,footprint);
+            slope(r*(fade*(3.f+22.f*ring*(radius-.095f)/.025f)));
+            float tarnish=Noise::n(p.x*64,p.y*64)*fade;
+            s.ink=V{.035f,.018f,.008f};
+            s.mirror=V{.37f,.21f,.07f}*(.85f-.48f*ring+.11f*tarnish);
+            s.rough=.25f+.14f*ring+.055f*tarnish;
+            return s;
+        }
         const P e=k.uv[1]-k.uv[0],g=k.uv[2]-k.uv[0];
         const float det=e.x*g.y-e.y*g.x;
         if(fabsf(det)<1e-10f)return s;
@@ -219,6 +308,41 @@ struct Collection {
         s.n=norm(s.n+T*((2*n.x-1)*.75f-h.x)+B*((1-2*n.y)*.75f-h.y));
         if(dot(s.n,ray)>-.02f)s.n=norm(s.n-ray*(dot(s.n,ray)+.02f));
         s.ink=s.ink*h.light;
+        // Milled nap and twill break up the baked colour. Frequencies in dm.
+        const float nap=ss(.09f,.015f,px),fine=ss(.028f,.006f,px);
+        const float across=p.x+.55f*p.z;
+        float fleck=Noise::n(across*31,p.y*48)*nap;
+        float grain=Noise::n(across*5,p.y*7);
+        float twill=sinf(TAU*(across*29+p.y*24))*fine;
+        bool wool=mat.kind==WOOL;
+        s.ink=s.ink*(1+(wool?.23f:.13f)*fleck+.075f*grain+(wool?.065f:.025f)*twill);
+        if(wool)slope(V{1,.8f,.55f}*(.055f*twill+.09f*fleck));
+        // Topstitch the fitted panel lines. A recessed channel with a raised
+        // thread at 3.5 mm intervals, filtered down to a welt from a distance.
+        auto stitch=[&](float distance,V direction,float along,float amount){
+            float width=.012f+.4f*px;
+            float ridge=ss(width,0,fabsf(distance));
+            float thread=ss(.006f+px*.2f,0,fabsf(distance))*(.58f+.42f*fine*cosf(TAU*along/.035f));
+            float visibility=amount*ss(.09f,.008f,px);
+            s.ink=s.ink*(1+visibility*(.95f*thread-.46f*ridge));
+            slope(direction*(visibility*distance/width*(1.8f*ridge-3.8f*thread)));
+        };
+        float lateral=fabsf(p.x),side=p.x<0?-1.f:1.f;
+        if(p.z>.12f&&lateral<2.1f){
+            if(outfit=="breadwinner"){
+                stitch(p.x-.35f,{1,0,0},p.y,ss(-.4f,0,p.y)*ss(2.45f,2.15f,p.y));
+            }else if(mat.kind==SATIN){
+                stitch(lateral-.70f-.035f*p.y*p.y,{side,-.07f*p.y,0},p.y,
+                       ss(-3.8f,-2.6f,p.y)*ss(4.5f,3.8f,p.y));
+            }
+        }
+        if(lateral>2.9f)stitch(p.y-.53f,{0,1,0},p.z,ss(2.9f,3.25f,lateral));
+        if(p.y< -7.9f){
+            const auto leather=Scan::tile(Scan::CALF)(q*36.f,px);
+            s.ink=s.ink*leather.light;s.rough=.31f+.08f*grain;
+            s.mirror={.045f,.045f,.045f};return s;
+        }
+        if(dot(s.n,ray)>-.02f)s.n=norm(s.n-ray*(dot(s.n,ray)+.02f));
         s.rough=clamp(sqrtf(sq(tile.rough)+h.spread)+.06f-.34f*spec,.26f,.92f);
         s.mirror=V{1,1,1}*(.023f+.042f*spec);
         s.fuzz=mat.kind==WOOL?.65f:.22f;

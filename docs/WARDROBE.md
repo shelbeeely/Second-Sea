@@ -139,6 +139,18 @@ Grossman uses the Doc02 normal map. Alternate colors keep the base outfit's
 surface maps. The same filtered Poly Haven scans used by the native wardrobe
 add small-scale detail. Material choices are artistic approximations.
 
+Detail is attached to the undeformed triangle using the middle 16 bits of
+the garment hit ID. Barycentric interpolation carries the pattern through
+skinning, cloth motion and BVH sorting. Milled wool has a diagonal twill.
+Cuff stitching, the Breadwinner placket and satin panel seams use filtered
+relief at 3.5 mm stitch spacing. Breadwinner's six buttons have a recessed
+ring and a brass finish. Each button follows a point on the simulated front
+panel while retaining its skinned shape. The shoe region uses calf leather. These are
+shader details and do not change the silhouette or recover missing dye artwork.
+
+To inspect the double-breasted coat under the fitting room lights, run
+`build/fitting coat.ppm 720 720 suit kit=outfit:breadwinner view=0,0,12,6 rays=16`.
+
 | Outfit | Fabric scan |
 |---|---|
 | Breadwinner | Herringbone |

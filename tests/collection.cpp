@@ -40,6 +40,7 @@ int main(){
             continue;
         }
         garments++;
+        if(kit.outfit=="breadwinner")assert(kit.items.front().centres.size()==6);
         const Look& wearer=closet().find(kit.group(kit.outfit)=="women"?"gown":"suit");
         const auto& fabric=kit.fabric();
         Cloth cloth(wearer,motion,Air{},kit.garment(),fabric.kind,fabric.skirt);
