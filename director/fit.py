@@ -8,7 +8,7 @@ from scipy.spatial import cKDTree
 
 from director.dress_jack import parts
 from director.jack_rig import JOINTS
-from director.tailor import NARROW, Sheet, grid_net, ss
+from director.tailor import ARM, NARROW, Sheet, grid_net, ss, unit
 
 SWAP = np.arange(JOINTS)                                                 # the same bone on his other side
 SWAP[3:7], SWAP[7:11], SWAP[15:41], SWAP[41:67] = np.arange(7, 11), np.arange(3, 7), np.arange(41, 67), np.arange(15, 41)
@@ -43,6 +43,23 @@ class Skin:
             return out
         if label == "skirt":
             return self.skirt(p)
+        if label == "bare":                                                # an arm with nothing on it creases where it bends, and not a hand's breadth round about
+            out = self.at(p, "arm")
+            arm = [np.array(k[:3]) - [NARROW * self.w, 0, 0] for k in ARM["f" if self.w else "m"]]
+            bend = unit(unit(arm[3] - arm[1]) + unit(arm[5] - arm[3]))
+            q = p * np.where(p[:, :1] < 0, FLIP, 1)
+            low, hand = ss(-.30, .30, (q - arm[3]) @ bend), ss(-.32, .34, (q - arm[-1]) @ unit(arm[-1] - arm[-2]))
+            for a in (15, 41):
+                upper, lower = np.arange(a, a + 3), np.arange(a + 3, a + 6)
+                all_, one = out[:, a:a + 6].sum(1), lambda k: out[:, k] / np.maximum(out[:, k].sum(1, keepdims=True), 1e-9)
+                up, down = one(upper), one(lower)
+                up[out[:, upper].sum(1) < .02] = [0, 0, 1]
+                down[out[:, lower].sum(1) < .02] = [1, 0, 0]
+                all_ += out[:, a + 6:a + 26].sum(1)                        # and the wrist goes into the hand evenly
+                out[:, a + 6:a + 26] = 0
+                down = np.c_[down[:, :2] / np.maximum(down[:, :2].sum(1, keepdims=True), 1e-9) * (1 - hand[:, None]), hand]
+                out[:, a:a + 3], out[:, a + 3:a + 6] = up * (all_ * (1 - low))[:, None], down * (all_ * low)[:, None]
+            return out
         if label == "foot" and p[:, 1].max() > -5.2:                       # a bare leg goes on up from the foot, over the knee
             f = ss(-5.6, -4.8, p[:, 1])[:, None]
             low = np.minimum(p, [np.inf, -5.2, np.inf])
@@ -128,7 +145,7 @@ class Weigher:
                 c = c[c < m]
             g = piece.p[np.ix_(r, c)]
             w = find(g.reshape(-1, 3)).reshape(len(r), len(c), JOINTS)
-            if isinstance(label, str) and min(len(r), len(c)) > 5:
+            if isinstance(label, str) and label != "bare" and min(len(r), len(c)) > 5:
                 for _ in range(3):
                     side = (np.roll(w, 1, 1) + np.roll(w, -1, 1)) if piece.closed else np.concatenate([w[:, :1], w[:, :-1]], 1) + np.concatenate([w[:, 1:], w[:, -1:]], 1)
                     w = .5 * w + .25 * side
@@ -184,7 +201,7 @@ class Packet:
 
     def bytes(self):
         v = np.concatenate(self.out)
-        return b"SSW1" + struct.pack("<I", len(v)) + (v & 255).astype("u1").tobytes() + (v >> 8).astype("u1").tobytes()
+        return b"SSW2" + struct.pack("<I", len(v)) + (v & 255).astype("u1").tobytes() + (v >> 8).astype("u1").tobytes()
 
 
 def alike(a, b):

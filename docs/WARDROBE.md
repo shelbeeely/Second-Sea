@@ -22,6 +22,7 @@ python3 assets/unpack.py --wardrobe        # 105 MB into local-assets/
 make fitting
 build/fitting out.ppm 960 1200 gown pose=travel:7.4 view=.05,.9,8.6,20
 build/fitting out.ppm 960 700 capri view=.02,-.05,15.1,.95 light=0:1,1:.02,3:4 film=5     # her pupils as the lamps go down and up
+build/fitting out.ppm 800 800 suit view=hand      # or lefthand
 make check-wardrobe                        # a minute
 ```
 
@@ -29,7 +30,8 @@ All the choices are at the top of `src/fitting.cpp`.
 
 ## How they are made
 
-- **Cut.** `director/wardrobe.py` cuts each garment as a sheet of cloth on the body (`garments.py`, `tailor.py`), drapes it once and gives it the weights of the bones (`fit.py`). Hair is combed lock by lock in `heads.py`. A woman is the same rig at 93 % with narrower shoulders and smaller hands (`hers` in `src/wardrobe.h`).
+- **Cut.** `director/wardrobe.py` cuts each garment as a sheet of cloth on the body (`garments.py`, `tailor.py`), drapes it once and gives it the weights of the bones (`fit.py`). Hair is combed lock by lock in `heads.py`. A woman is the same rig at 93 % with narrower shoulders (`own` in `src/wardrobe.h`).
+- **Hands.** "Rigged hand" by Elena FF, CC BY-SA 4.0 (MODEL-02), 28,994 triangles, for him as for her. `director/hands.py` puts it on the bones of the rig: slim for her, for him longer, broader and with thicker fingers. The fingers bend at joints of their own. Of the skin only its light and dark, its blood and the place of the nails are kept, so each of the ten has a hand in the colour of the face; those who paint their lips do their nails to match. Jack in the film keeps his own hands.
 - **Cloth.** `src/cloth.h` lets what hangs loose fall, swing and lie on the body, twenty steps a picture. It holds on to the body where it is sewn or belted. The same motion always gives the same folds, so parts of a film can be drawn apart, if each begins early enough: a second and a half ahead is what the fitting room takes.
 - **Fabrics.** Scans of real cloth and leather from Poly Haven, CC0 (FABRIC-01 in the [register](ASSET_REGISTER.md)), dyed in our colours: `director/fabric_scans.py`, `src/scan.h`, `src/fabric.h`. Thin cloth lets light through.
 - **Skin.** Light goes in, wanders and comes out somewhere else, red farther than blue, with the distances measured by Jensen (2001).
@@ -41,4 +43,5 @@ All the choices are at the top of `src/fitting.cpp`.
 
 - Cloth does not strike itself: a deep fold may go through its own back.
 - What sits tight, as a shirt or a bodice, goes with the bones and does not move by itself.
+- The licence of the hands asks that Elena FF is named wherever they are seen, and that a changed hand is passed on under the same licence.
 - Only a studio draws them so far. The film has its own way to trace, so to put them in it takes that work, and time to draw them.

@@ -59,7 +59,7 @@ class Cloth {
         return sum<0?-1.f:1.f;}
     vector<V> coarse(const Net& g,const vector<V>& fine)const{const int wide=l.pieces[g.piece].across;vector<V> o(size_t(g.n)*g.m);for(int i=0;i<g.n;i++)for(int j=0;j<g.m;j++)o[size_t(i)*g.m+j]=fine[size_t(g.row[i])*wide+g.column[j]];return o;}
     void pose_to(const Pose& given){
-        const Pose p=l.her?hers(given):given;posed=p;
+        const Pose p=own(l,given);posed=p;
         #pragma omp parallel for schedule(dynamic)
         for(size_t k=0;k<nets.size();k++){Net& g=nets[k];g.now=g.next;g.next=coarse(g,skinned(l,l.pieces[g.piece],p,g.side));}
         for(Wall& w:walls){w.p0=w.p1;w.n0=w.n1;solid(p,&w!=walls,w.p1,w.n1);}

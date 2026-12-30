@@ -15,7 +15,7 @@ import numpy as np
 
 from director import garments as G
 from director.garments import TAU, mirrored, tuck, turned
-from director.tailor import SOLE, Form, Sheet, Solid, V, cast, cord, lathe, ss, unit
+from director.tailor import ARM_WAY, SOLE, Form, Sheet, Solid, V, cast, cord, lathe, ss, unit
 
 
 def pair(*pieces):
@@ -216,8 +216,9 @@ def tee_front(f, slot="tee"):
 def bare_arms(f, slot, low, high, *sleeves):
     """His or her own arms as far up as the sleeve hides them."""
     x = 2.05 - .38 * f.w
-    keep = (abs(f.p[:, 0]) > x - .35 * ss(3.8, 4.6, f.p[:, 1])) & (f.p[:, 1] < high) & (f.p[:, 1] > max(low, -.62)) & (abs(f.p[:, 0]) > np.where(f.p[:, 1] < 1.5, 2.6, 1.9 * (f.p[:, 1] < 2.6)))
-    a = part(f, keep, slot, "arm")
+    keep = (abs(f.p[:, 0]) > x - .35 * ss(3.8, 4.6, f.p[:, 1])) & (f.p[:, 1] < high) & (f.p[:, 1] > low) & (abs(f.p[:, 0]) > np.where(f.p[:, 1] < 1.5, 2.6, 1.9 * (f.p[:, 1] < 2.6)))
+    keep &= (f.p * np.where(f.p[:, :1] < 0, [-1, 1, 1], 1) - f.arm[-1][:3]) @ ARM_WAY < -.05               # from there on it is the hand
+    a = part(f, keep, slot, "bare")
     return [tuck(a, *pair(*sleeves)) if sleeves else a]
 
 
@@ -406,9 +407,9 @@ def gloves(f, slot, top, m=30, n=40):
     z = np.cross(x, d)
     a = np.arange(m) / m * TAU
     aim = np.sin(a)[None, :, None] * x[:, None] + np.cos(a)[None, :, None] * z[:, None]
-    crumple = .018 * np.sin(y * 9 + 0)[:, None] * np.sin(a * 2 + 3 * y[:, None]) + .012 * np.sin(17 * y)[:, None]
-    p = c[:, None] + aim * cast(f.arms, np.broadcast_to(c[:, None], aim.shape), aim, .003 + (.027 + crumple) * ss(-.36, .10, y)[:, None], 1.0, 50)[..., None]
-    g = Sheet(p, slot, True, skin="arm")
+    crumple = .006 * np.sin(y * 9 + 0)[:, None] * np.sin(a * 2 + 3 * y[:, None]) + .005 * np.sin(17 * y)[:, None]
+    p = c[:, None] + aim * cast(f.arms, np.broadcast_to(c[:, None], aim.shape), aim, np.interp(-y, [-.10, .22, .36], [.030, .012, -.02])[:, None] + crumple * ss(-.30, .10, y)[:, None], 1.0, 50)[..., None]
+    g = Sheet(p, slot, True, skin="bare")
     g.flip = (g.normals() * aim).sum() < 0
     g.finer(2)
     return pair(g, turned(g, "hem", .1, .03))
@@ -447,15 +448,11 @@ def bobbysoxer(f):
     """Seventeen: a short-sleeved pullover, a felt circle skirt with a whale on it, a scarf, white socks and saddle shoes."""
     keys = [(0, .10, .30), (.02, .27, .62), (.08, .34, .74), (.2, .36, .76), (.33, .37, .80), (.45, .38, .74), (.58, .44, .62), (.7, .46, .52), (.82, .43, .45), (.92, .33, .38), (.98, .17, .28), (1.0, .04, .16)]
     shoes = G.shoe(f, "shoes", keys=keys, heel=.18, laces=4, cap=False)
-    top = G.closed_top(f, "knit", 1.15, scoop(f, (.56, .56), 5.24, 5.44), lambda a, y: .07 + .05 * ss(2.6, 1.9, y) * ss(1.1, 1.6, y), sdf=f.block(), drape_=.03, longer=1.01)
+    top = G.closed_top(f, "knit", 1.40, scoop(f, (.56, .56), 5.24, 5.44), lambda a, y: .07 + .05 * ss(2.6, 1.9, y) * ss(1.1, 1.6, y), sdf=f.block(), drape_=.03, longer=1.01)
     arm = G.sleeve(f, "knit", upto=.36, wrist=.47, elbow=.47, wide=(.60, .68), start=(1.34, 4.42, -.98), cap=.06, wear=.25, hold=1.01, n=26, longer=1.0)
     skirt = G.swing(f, "felt", 1.55, -5.7, 4.35, 10, .55, seed=21, gather=0.)
     out = [*pair(*shoes), *G.bare_legs(f, "skin", None, top=-2.0), *pair(*sock(f)), top, skirt, turned(skirt, "hem", .2, .04), tuck(G.underskirt(f, 1.3, -5.3, 3.7), skirt, d=.05), *pair(arm, G.cuff(arm, "rib", .22, 1.0))]
-    rib = top.p[-1]
-    d, n = unit(top.p[-1] - top.p[-4]), top.normals()[-1]
-    g = Sheet(np.stack([rib - d * .10, rib - d * .09 + n * .03, rib + d * .02 + n * .04, rib + d * .08 + n * .01, rib - d * .02 - n * .02]), "rib", True, skin=top)
-    g.flip = (g.normals()[1] * n).sum() < 0
-    out += [g, *G.belt(f, "belt", 1.50, .34, .13, metal="buckle", buckle=(.17, .20))]
+    out += [*G.belt(f, "belt", 1.50, .34, .13, metal="buckle", buckle=(.17, .20))]
     s = shoes[0]
     out += pair(G.patch(s, lambda a, b: (.04 + .92 * a, .30 + .30 * b), "saddle", .018, (40, 14)))
     out += whale(skirt)
@@ -621,7 +618,7 @@ def finished(name):
     dressed, locks, wide = heads.dress_hair(rig, name)
     pieces = gather(cut(name) + [p for p in dressed if p.slot != "face"])
     for p in pieces:                                                       # the seam goes where a tailor has it: behind, or on the inside of a sleeve and a leg
-        if isinstance(p, Sheet) and p.closed and p.shape[1] >= 60 and p.skin in ("trunk", "skirt", "arm", "leg"):
+        if isinstance(p, Sheet) and p.closed and p.shape[1] >= 60 and p.skin in ("trunk", "skirt", "arm", "bare", "leg"):
             p.p = np.roll(p.p, -(p.shape[1] * (2 if p.skin in ("trunk", "skirt") else 3) // 4), 1)
     if sex == "f":                                                         # her neck is shorter than his
         for p in pieces:
@@ -659,23 +656,20 @@ def finished(name):
 
 
 def bodies():
-    """The heads and hands of a man and a woman: which triangles of the rig, and where their corners are at rest."""
+    """The heads of a man and a woman: which triangles of the rig, and where their corners are at rest. Hands are in hands.py."""
     from director import fit, heads
     from director.dress_jack import parts
-    from director.jack_rig import ARM, HEAD, SKIN, Rig
+    from director.jack_rig import HEAD, Rig
     rig = Rig("local-assets/jack.bin")
     size = np.bincount(parts(rig))[parts(rig)][rig.faces[:, 0]]
     head = (rig.flags & HEAD > 0) & (size > 1000)
-    hand = (rig.flags & (ARM | SKIN) == ARM | SKIN)
     k = fit.Packet()
-    k.put(head.sum(), hand.sum())
-    k.line(np.flatnonzero(head)), k.line(np.flatnonzero(hand))
+    k.put(head.sum())
+    k.line(np.flatnonzero(head))
     for sex in "mf":
         p = np.zeros_like(rig.p)
         at = np.unique(rig.faces[head])
         p[at] = heads.hers(rig.p[at]) - np.outer(ss(5.45, 6.35, rig.p[at, 1]), [0, heads.NECK, 0]) if sex == "f" else rig.p[at]
-        at = np.unique(rig.faces[hand])
-        p[at] = heads.wristed(rig.p[at], sex, Form(sex).arms)
         k.line(p * fit.FINE)
     for sex in "mf":
         fit.put_body(k, Form(sex), fit.Skin(rig, sex == "f"))

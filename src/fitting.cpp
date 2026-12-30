@@ -3,7 +3,7 @@
 #include <cstring>
 #include <memory>
 // The fitting room: the people of wardrobe.h before a roll of grey paper, in the light of a portrait studio.
-//   build/fitting OUT.ppm WIDTH HEIGHT NAMES|all [view=front|back|side|head|LIFT,TURN,HIGH,SPAN] [pose=own|rest|twirl|CLIP:SECONDS] [rays=48] [fine=.022] [gap=7.4]
+//   build/fitting OUT.ppm WIDTH HEIGHT NAMES|all [view=front|back|side|head|hand|lefthand|LIFT,TURN,HIGH,SPAN[,ASIDE]] [pose=own|rest|twirl|CLIP:SECONDS] [rays=48] [fine=.022] [gap=7.4]
 //                 [light=LEVEL|SECOND:LEVEL,...]            the lamps turned down or up, and the pupils go with them
 //                 [film=SECONDS [first=FRAME] [every=N]]    pictures from there on, 24 a second, as OUT0000.ppm and so on
 // Several names, with commas between them, stand in a row. CLIP is a motion of the film's rig: recovery, surface, travel, stand or board.
@@ -105,9 +105,10 @@ int main(int argc,char** argv){
     vector<const Look*> who;
     if(names=="all")for(const auto& l:closet().looks)who.push_back(&l);
     else for(size_t i=0;i<=names.size();){size_t j=names.find(',',i);if(j==std::string::npos)j=names.size();who.push_back(&closet().find(names.substr(i,j-i)));i=j+1;}
-    float turn=.0f,lift=.04f,high=8.6f,span=20.5f;                      // the lens: round him, over the level, what height it looks at, how much it sees
+    float turn=.0f,lift=.04f,high=8.6f,span=20.5f,aside=0;              // the lens: round him, over the level, what height it looks at, how much it sees, and how far to the right
     if(view=="back")turn=3.14159f;else if(view=="side")turn=1.5f;else if(view=="head"){high=0;span=5.2f;turn=.0f;}
-    else if(view!="front"&&sscanf(view.c_str(),"%f,%f,%f,%f",&lift,&turn,&high,&span)!=4)return 2;
+    else if(view=="hand"||view=="lefthand"){high=0;span=3.6f;}
+    else if(view!="front"&&sscanf(view.c_str(),"%f,%f,%f,%f,%f",&lift,&turn,&high,&span,&aside)<4)return 2;
     if(!strands)strands=span<5?16:span<8?10:span<14?6:4;
     // How they stand at a time: as in their picture, breathing; turning on the spot and stopping; or in a motion of the film.
     const auto colon=pose.find(':');const std::string clip=pose.substr(0,colon);const float at0=colon==std::string::npos?0:atof(pose.c_str()+colon+1);
@@ -132,7 +133,7 @@ int main(int argc,char** argv){
     const bool shown=frame>=first&&(frame-first)%every==0;if(!shown&&film_<=0)continue;
     const float now=frame/24.f;
     if(!shown&&frame){for(size_t i=0;i<who.size();i++)eye[i].to(lamps_[i]*lit(now),1/24.f);continue;}   // nobody sees this one: only their pupils go on
-    Studio s(max(1.f,(who.size()-1)*gap/26));s.dim(lit(now));int at=0;float high_=high;vector<std::pair<V,V>> sees;
+    Studio s(max(1.f,(who.size()-1)*gap/26));s.dim(lit(now));int at=0;float high_=high,aside_=aside;vector<std::pair<V,V>> sees;
     for(const Look* l:who){
         const Pose p=stand(*l,at0+frame/24.f);
         Builder b(s.m);const float a=turn+(who.size()>1&&view=="front"?.10f*((at*7)%5-2):0);b.X={cosf(a),0,-sinf(a)};b.Z={sinf(a),0,cosf(a)};
@@ -141,6 +142,7 @@ int main(int argc,char** argv){
         const V straight=skull.q.rotate({0,0,1});sees.push_back({here+w*.1f,norm(b.X*straight.x+V{0,straight.y,0}+b.Z*straight.z)});
         draw(b,*l,p,strands,cloth?Moved([&](int k,int side){return worn[at]->shift(k,side);}):Moved{},glance(closet().number(*l),at0+now,toward(his),1/far(eye_,here),eye[at].glare));
         if(view=="head"){const auto& h=p[Jack::rig().head];const V q=(h.q.rotate({0,7.15f,0})+h.t)*l->scale();high_+=(l->tall()+q.y)/who.size();}
+        if(high==0&&view!="head"){const auto h=own(*l,p)[view=="hand"?46:20];const V q=(h.q.rotate({(view=="hand"?-1:1)*(l->her?3.45f:3.8f),-1.25f,.70f})+h.t)*l->scale(),w=b.O+b.X*q.x+V{0,q.y,0}+b.Z*q.z;high_+=w.y/who.size();aside_+=w.x/who.size();}
         at++;
     }
     s.m.build();
@@ -148,7 +150,7 @@ int main(int argc,char** argv){
     for(size_t i=0;i<who.size();i++){lamps_[i]=s.dazzle(sees[i].first,sees[i].second)/s.level;eye[i].to(lamps_[i]*s.level,1/24.f);pupils(s.m,*who[i],eye[i].half*(1+.03f*sinf(1.9f*now+i)*sinf(3.1f*now+2*i)));}
     if(!shown)continue;
     const float stop=powf(max(s.level,.02f),-.45f);                      // the lens opens with the pupils, but not as far as the dark goes
-    const float D=span*3.4f;const V aim{0,high_,0},ahead=norm(V{0,-sinf(lift),-cosf(lift)}),right{1,0,0},up=cross(right,ahead),eye=aim-ahead*D;const float cone=span/H/D;
+    const float D=span*3.4f;const V aim{aside_,high_,0},ahead=norm(V{0,-sinf(lift),-cosf(lift)}),right{1,0,0},up=cross(right,ahead),eye=aim-ahead*D;const float cone=span/H/D;
     vector<uint8_t> out(size_t(W)*H*3);
     #pragma omp parallel for schedule(dynamic,2)
     for(int y=0;y<H;y++)for(int x=0;x<W;x++){

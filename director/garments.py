@@ -384,7 +384,7 @@ def sleeve(form, slot, start=(1.56, 4.46, -1.0), wide=(.76, .72), wrist=.44, elb
     held = np.broadcast_to((ss(.16, .08, k) + ss(hold, 1., k))[:, None], (n, m)).clip(0, 1) if pins is None else pins
     give = np.broadcast_to((.03 + .26 * wear * ss(.12, .35, k))[:, None], (n, m))
     drape(g, solid((form.p, form.n), *under), ease, .8, (1.0, longer), stiff, pins=held, soft=give)
-    loose = lambda q: np.broadcast_to(((.05 + .24 * min(1, wear + .3) * ss(.16, .40, np.linspace(0, 1, len(q)))) * ss(.07, .16, np.linspace(0, 1, len(q))) * (1 if upto < .8 else 1 - .6 * ss(.9, 1, np.linspace(0, 1, len(q)))))[:, None], q.shape[:2])
+    loose = lambda q: np.broadcast_to(((.05 + .24 * min(1, wear + .3) * ss(.16, .40, np.linspace(0, 1, len(q)))) * ss(.07, .16, np.linspace(0, 1, len(q))) * (1 if upto < .8 else 1 - .96 * ss(.84, .97, np.linspace(0, 1, len(q)))))[:, None], q.shape[:2])
     g.play = 4, loose
     return g.finer(fuller) if fuller > 1 else g
 
@@ -453,7 +453,7 @@ def jacket(form, slot, hem=-2.05, button_y=1.75, vee=.62, ease=(.20, .26, .30), 
     def loose(q):
         """Sewn on at the shoulders, buttoned in front, free below."""
         x, y, z = q[..., 0], q[..., 1], q[..., 2]
-        r = np.interp(y, [min(hem, waist_y - 1.2), waist_y - .4, waist_y + .5, 3.2, 4.1], [1.6, .30, .16, .10, 0]) * (1 - ss(1.1, 1.6, abs(x)) * ss(2.9, 3.5, y))
+        r = np.interp(y, [min(hem, waist_y - 1.2), waist_y - .4, waist_y + .5, 3.2, 4.1], [.9, .30, .16, .10, 0]) * (1 - ss(1.1, 1.6, abs(x)) * ss(2.9, 3.5, y))
         shut = (abs(x) < .6) & (z > 0) & (y < button_y + .2) & (y > waist_y - .9 if hem < .9 else True) if open_ is None else False
         belted = ss(hem + .30, hem + .75, y) if .9 < hem else 1.                 # what ends under a belt stays there
         return r * np.where(shut, .15 + .85 * ss(.15, .6, abs(x)), 1) * belted
