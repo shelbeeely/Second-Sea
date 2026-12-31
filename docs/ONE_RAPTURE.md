@@ -21,9 +21,12 @@ The [Rapture map](RAPTURE_MAP.md) describes the geography. Register extracted le
 | Wide / extended | The split-level view shows the surface and the actual city below. The Welcome Center occupies its real location even when haze or distance obscures it. |
 | Jack | His eyes move through that world. Through the cabin window he sees the same port that the outside cameras see. |
 | Follow | The camera follows Jack or the same moving bathysphere from behind. Its offset never changes the vehicle path. |
+| Each of the ten passengers | Their eyes, from their seats in the cabin of DF-0301: under the burning water, down to Rapture with it, and on the sand before the city to the end. They see one another, Jack while he is near, and the bathysphere go by. |
 | Free / director | Inspect the same geometry and events from any position, including the reverse side of the station. |
 
 At a fixed story instant, changing POV preserves the world state. This includes the craft’s transform, doors, lights, wildlife, debris and DF-0301. A deliberate time jump, such as a later view of the wreck, advances the shared history. Camera selection alone cannot advance it.
+
+**The director may change the eyes at any moment** ("the director should be able to change the POV at any point and all its doing is changing the POV it's still the same rendered world so characters could see other characters", owner, 2026-12-31). [How](DIRECTOR.md#anybodys-eyes-at-any-moment). For that, everybody has to be somewhere all the time. The cabin and its passengers used to end with the opening. Now they glide down from it (`section` in [plunge.h](../src/plunge.h)), reach the sand at 0:52 and lie there for every camera ([castaways.h](../src/castaways.h)), with what sank round them. [check_pov.py](../director/check_pov.py) goes through all thirteen pairs of eyes and compares the world after each.
 
 ## How to handle a bad shot
 
@@ -56,6 +59,7 @@ With production assets unpacked, the native director built and the visual bake a
 export SECOND_SEA_LIGHTHOUSE=local-assets/coast.tri
 python3 -m director.trailer
 python3 director/check_one_world.py
+python3 director/check_pov.py
 python3 director/check_berth.py
 python3 director/check_arrival.py
 python3 director/check_follow.py

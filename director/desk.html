@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The director's desk</title>
+<meta name="claude:search" content="A page to direct The Second Sea, a fan-made undersea film: it runs on one timeline and is seen through thirteen pairs of eyes at once, the wide camera, Jack, the camera behind him and ten passengers. A person plays it and touches a character to change the point of view at any moment. The choices become a cut list to copy. Dark sea green with cabin red; like a live vision mixer or multi-camera switcher.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cabin:wght@400;600&family=Limelight&display=swap">
+<style>
+:root{color-scheme:dark;--sea:#05201d;--deep:#031412;--glass:#cfe3d6;--dim:#8fb0a4;--red:#d8432f;--line:#1c443d}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--sea);color:var(--glass);font:16px/1.5 Cabin,"Gill Sans",Verdana,sans-serif;overflow-x:clip}
+main,header,footer{max-width:1240px;margin:auto;padding-inline:16px}
+header{padding-block:18px 12px}
+h1{font:400 clamp(30px,5vw,44px)/1.05 Limelight,Georgia,serif;margin:0 0 4px}
+h2{font:400 24px/1.1 Limelight,Georgia,serif;margin:0 0 8px}
+p{margin:0;max-width:66ch}
+canvas{display:block;width:100%;background:#000}
+#stage{position:relative}
+#stage canvas{aspect-ratio:480/204}
+#who{position:absolute;left:12px;bottom:10px;margin:0;padding:3px 12px 4px;background:var(--red);color:#fff;font-weight:600;border-radius:3px}
+#wait{position:absolute;inset:0;display:grid;place-content:center;text-align:center;font-size:18px}
+video{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.bar{display:flex;align-items:center;gap:12px;padding-block:10px;background:var(--sea);position:sticky;top:0;z-index:2}
+.bar button,#copy{min-height:44px;padding:0 16px;border-radius:22px;background:#0f3a34;white-space:nowrap}
+#play{background:var(--red);color:#fff;font-weight:600;min-width:84px}
+#now{font-variant-numeric:tabular-nums;white-space:nowrap}
+#line{position:relative;height:44px;flex:1}
+#cuts{position:absolute;inset:12px 0;display:flex;border-radius:4px;overflow:hidden}
+#cuts span{overflow:hidden;white-space:nowrap;font-size:13px;line-height:20px;padding-left:5px;color:#0b1614;border-left:2px solid var(--sea)}
+#cuts span:first-child{border:0}
+#at{position:absolute;inset:0;width:100%;height:44px;margin:0;appearance:none;background:none;cursor:pointer}
+#at::-webkit-slider-thumb{appearance:none;width:5px;height:40px;background:#fff;border-radius:2px;box-shadow:0 0 0 2px var(--deep)}
+#at::-moz-range-thumb{width:5px;height:40px;background:#fff;border:0;border-radius:2px;box-shadow:0 0 0 2px var(--deep)}
+#eyes{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;padding-block:6px 26px}
+#eyes button{padding:0;text-align:left;border-radius:4px;overflow:hidden;background:var(--deep);box-shadow:0 0 0 1px var(--line)}
+#eyes canvas{aspect-ratio:480/204}
+#eyes div{padding:5px 9px 8px;line-height:1.25}
+#eyes small{display:block;font-size:13px;color:var(--dim)}
+#eyes button[aria-pressed=true]{background:var(--red);color:#fff;box-shadow:0 0 0 3px var(--red)}
+#eyes button[aria-pressed=true] small{color:#ffe3dc}
+#cut{background:var(--deep);margin-inline:-16px;padding:20px 16px 24px}
+#cut div{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:12px}
+code{flex:1 1 260px;font:15px/1.5 ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere;background:#0a2c27;border-radius:4px;padding:10px 12px;user-select:all}
+#copy{background:var(--glass);color:#06211d;font-weight:600}
+footer{padding-block:20px 32px;font-size:14px;color:var(--dim)}
+@media(max-width:620px){#desk{position:sticky;top:0;z-index:2;background:var(--sea);margin-inline:-16px}.bar{position:static;flex-wrap:wrap;gap:4px 8px;padding:8px 16px}.bar button{padding:0 12px}#play{min-width:70px}#line{order:9;flex-basis:100%}#now{margin-right:auto;font-size:15px}#eyes{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}#eyes div{padding:4px 6px 6px;font-size:14px}}
+</style>
+</head>
+<body>
+<header>
+<h1>The director's desk</h1>
+<p>Run the film and touch whose eyes you want. Only the view changes. It is one night and one world for all of them.</p>
+</header>
+<main>
+<div id="desk"><div id="stage"><canvas id="big" width="960" height="408"></canvas><p id="who" hidden></p><p id="wait" role="status">Fetching the film</p></div>
+<video id="film" playsinline preload="auto"></video>
+<div class="bar">
+<button id="play" disabled>Play</button><span id="now">0:00</span>
+<div id="line"><div id="cuts" aria-hidden="true"></div><input id="at" type="range" min="0" max="178" step="0.25" value="0" aria-label="Moment of the film"></div>
+<button id="undo">Undo</button><button id="clear">Start over</button>
+</div></div>
+<div id="eyes"></div>
+<section id="cut">
+<h2>Your cut</h2>
+<p>Each name has the eyes from the time behind it. Send me this line and I draw it in full, or put it in the field <b>povs</b> of the render workflow.</p>
+<div><code id="text"></code><button id="copy">Copy the line</button></div>
+</section>
+</main>
+<footer><p>A small preview at four pictures a second. The film itself has 24.</p>
+<p><b>The Second Sea is an unofficial, non-profit fan work. It is not affiliated with or endorsed by 2K Games or Take-Two Interactive.</b> Free, and never for money.</p></footer>
+<script>
+{
+// In the order of the sheet: director/desk.py. The colour is that of their clothes.
+const EYES=[["extended","Wide","From outside","#6fb3b8"],["jack","Jack","His own eyes","#e8d9b0"],["follow","Follow","Behind Jack","#b9c46a"],
+["suit","Grey suit","Row 2, left","#a3adb3"],["dinner","Dinner jacket","Row 3, right","#f3ead2"],["rocker","Leather jacket","Row 1, right","#7f8a93"],["sport","Corduroy slacks","Row 4, left","#b98b62"],["worker","Denim overalls","Row 5, right","#7ea3cc"],
+["shirtwaist","Red dotted dress","Row 1, left","#e9705f"],["gown","Green satin gown","Row 2, right","#6cc08d"],["costume","Blue tweed","Row 5, left","#b7d3ea"],["bobbysoxer","Yellow sweater","Row 4, right","#efcf5a"],["capri","Gingham shirt","Row 3, left","#e8a19a"]];
+const COLUMNS=4,ROWS=Math.ceil(EYES.length/COLUMNS),KEY="second-sea-cut",$=id=>document.getElementById(id);
+const film=$("film"),big=$("big").getContext("2d");
+let cues=[[0,"extended"]],past=[],shown=-1;
+try{const was=JSON.parse(localStorage.getItem(KEY));if(Array.isArray(was)&&was.length&&was.every(([t,w])=>t>=0&&EYES.some(e=>e[0]===w))&&was[0][0]===0)cues=was}catch{}
+$("eyes").innerHTML=EYES.map(([id,name,place])=>`<button id="see-${id}" aria-pressed="false"><canvas width="240" height="102"></canvas><div>${name}<small>${place}</small></div></button>`).join("");
+const small=EYES.map(([id])=>$("see-"+id).querySelector("canvas").getContext("2d"));
+const clock=t=>`${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,"0")}`;
+const exact=t=>`${Math.floor(t/60)}:${(t%60).toFixed(2).padStart(5,"0").replace(/\.?0+$/,m=>m.startsWith(".")?"":m)}`;
+const now=t=>[...cues].reverse().find(c=>c[0]<=t+.01)[1];
+const line=()=>cues.map(([t,w])=>t?`${w}@${exact(t)}`:w).join(" ");
+const lasts=()=>film.duration||178;
+const picture=(to,i)=>{const w=film.videoWidth/COLUMNS,h=film.videoHeight/ROWS;to.drawImage(film,(i%COLUMNS)*w+.5,Math.floor(i/COLUMNS)*h+.5,w-1,h-1,0,0,to.canvas.width,to.canvas.height)};
+function look(){
+  const t=film.currentTime||0,who=now(t),i=EYES.findIndex(e=>e[0]===who);
+  if(film.videoWidth){picture(big,i);small.forEach(picture)}
+  $("who").textContent=EYES[i][1];$("now").textContent=`${clock(t)} of ${clock(lasts())}`;$("at").value=t;
+  EYES.forEach(([id])=>$("see-"+id).setAttribute("aria-pressed",id===who));
+}
+function lay(){
+  $("text").textContent=line();
+  $("cuts").replaceChildren(...cues.map(([t,w],k)=>{const e=EYES.find(e=>e[0]===w),s=document.createElement("span");s.style.cssText=`flex:${(k+1<cues.length?cues[k+1][0]:lasts())-t} 0 0;background:${e[3]}`;s.textContent=e[1];return s}));
+  $("undo").disabled=!past.length;
+  try{localStorage.setItem(KEY,JSON.stringify(cues))}catch{}
+  look();
+}
+function choose(who){
+  const t=Math.round((film.currentTime||0)*4)/4;if(now(t)===who)return;
+  past.push(cues);const others=cues.filter(c=>Math.abs(c[0]-t)>.2);
+  cues=[...others,[t,who]].sort((a,b)=>a[0]-b[0]).filter((c,k,all)=>!k||all[k-1][1]!==c[1]);lay();
+}
+const seek=t=>{film.currentTime=Math.max(0,Math.min(lasts()-.05,t))};
+const run=()=>{if(film.paused){if(film.ended)seek(0);film.play().catch(()=>{})}else film.pause()};
+EYES.forEach(([id])=>$("see-"+id).addEventListener("click",()=>choose(id)));
+$("play").addEventListener("click",run);
+$("at").addEventListener("input",e=>seek(+e.target.value));
+$("undo").addEventListener("click",()=>{cues=past.pop()||cues;lay()});
+$("clear").addEventListener("click",()=>{past.push(cues);cues=[[0,cues[0][1]]];lay()});
+$("copy").addEventListener("click",async()=>{let said="Copied";try{await navigator.clipboard.writeText(line())}catch{getSelection().selectAllChildren($("text"));said="Selected: copy it"}$("copy").textContent=said;setTimeout(()=>$("copy").textContent="Copy the line",1600)});
+addEventListener("keydown",e=>{
+  if(e.key===" "&&!e.target.closest("button")){e.preventDefault();run()}
+  else if((e.key==="ArrowLeft"||e.key==="ArrowRight")&&e.target.id!=="at"){e.preventDefault();seek(film.currentTime+(e.key==="ArrowLeft"?-1:1))}
+});
+for(const name of ["play","pause","ended"])film.addEventListener(name,()=>$("play").textContent=film.paused?"Play":"Pause");
+for(const name of ["seeked","loadeddata"])film.addEventListener(name,look);
+film.addEventListener("loadeddata",()=>{$("wait").hidden=true;$("wait").style.display="none";$("who").hidden=false;$("play").disabled=false;$("at").max=lasts();lay()});
+const turn=()=>{if(film.currentTime!==shown){shown=film.currentTime;look()}requestAnimationFrame(turn)};turn();
+lay();
+// Whole, so that it can be wound to any moment at once.
+(async()=>{
+  try{
+    const answer=await fetch("eyes.mp4");if(!answer.ok)throw 0;const parts=[];let size=0;const total=+answer.headers.get("Content-Length");
+    for(const from=answer.body.getReader();;){const {done,value}=await from.read();if(done)break;parts.push(value);size+=value.length;$("wait").textContent=`Fetching the film: ${(size/1e6).toFixed(1)}${total?" of "+(total/1e6).toFixed(1):""} MB`}
+    film.src=URL.createObjectURL(new Blob(parts,{type:"video/mp4"}));
+  }catch{film.src="eyes.mp4"}
+  film.load();
+})();
+}
+</script>
+</body>
+</html>

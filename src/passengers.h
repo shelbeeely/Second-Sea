@@ -192,27 +192,32 @@ struct Aboard {
         for(size_t i=0;i<all.size();i++){for(auto& h:all[i].hangs)h.clear();settle(all[i]);}
         std::error_code failed;if(save(part,made)){std::filesystem::rename(part,path,failed);open(path,made);}     // so that it is the same to the last bit, worked out or read
     }
-    // `own`: through whose eyes this is, if it is one of them. There is all of them but the head.
+    // One of them. `self`: these are the eyes that see it, and there is all but the head.
     // `cabin` may stand anywhere: what they see is worked out where it really is.
-    void draw(const Builder& cabin,float t,int own=-1)const{
+    void draw(const One& o,const Builder& cabin,float t,bool self)const{
         const Section is=section(t);const auto here=[&](V d){return Passengers::dir(cabin,{dot(d,is.x),dot(d,is.y),dot(d,is.z)});};
-        for(const One& o:all){
-            Builder b=Passengers::sits(cabin,*o.m);const float w=Passengers::sway(*o.m,t);const Wardrobe::Sea sea{{dot(b.X,{0,1,0}),dot(b.Y,{0,1,0}),dot(b.Z,{0,1,0})},t+7*o.m->look};
-            const auto hangs=[&](int piece,int side){const auto &p=o.hangs[0][2*piece+side],&q=o.hangs[1][2*piece+side];vector<V> d(p.size());for(size_t i=0;i<d.size();i++)d[i]=mix(p[i],q[i],w);return d;};
-            // Their eyes are open and look where their lens does. There is nothing else in their faces.
-            const auto head=Passengers::head(*o.m,t);const V to=Passengers::looks(head,t);const bool self=o.m->look==own;
-            Wardrobe::Glance eyes;eyes.look=Wardrobe::toward({-dot(to,head.right),dot(to,head.up),dot(to,head.ahead)});eyes.shut=.25f;eyes.face={0,0,0,1,0,.1f,0};
-            Wardrobe::Hidden gone;gone.bald=self;const size_t from=b.m.face.size();
-            Wardrobe::draw(b,o.look,Passengers::at(*o.m,t),1,hangs,eyes,gone,{},&sea);
-            if(self){                                                    // what is over the chin and near it goes
-                const V up=here(head.up),chin=cabin.O+here(head.at-is.at)-up*(1.02f*o.look.scale());size_t n=from;
-                for(size_t i=from;i<b.m.face.size();i++){
-                    const auto f=b.m.face[i];const V p=f.a+(f.e+f.f)/3.f-chin;if(dot(p,up)>0&&dot(p,p)<sq(4))continue;
-                    b.m.face[n]=f;b.m.skin[n++]=b.m.skin[i];}
-                b.m.face.resize(n);b.m.skin.resize(n);}
-            b.mat=STONE;b.id=STRAP;Luggage::strip(b,o.belt,WIDE,{0,1,-.7f});
-            const V front=o.belt[o.belt.size()/2];b.mat=IRON;b.id=STEEL;b.box(-.3f,.3f,front.y-.23f,front.y+.23f,front.z,front.z+.10f,.03f);
-        }
+        Builder b=Passengers::sits(cabin,*o.m);const float w=Passengers::sway(*o.m,t);const Wardrobe::Sea sea{{dot(b.X,{0,1,0}),dot(b.Y,{0,1,0}),dot(b.Z,{0,1,0})},t+7*o.m->look};
+        const auto hangs=[&](int piece,int side){const auto &p=o.hangs[0][2*piece+side],&q=o.hangs[1][2*piece+side];vector<V> d(p.size());for(size_t i=0;i<d.size();i++)d[i]=mix(p[i],q[i],w);return d;};
+        // Their eyes are open and look where their lens does. There is nothing else in their faces.
+        const auto head=Passengers::head(*o.m,t);const V to=Passengers::looks(head,t);
+        Wardrobe::Glance eyes;eyes.look=Wardrobe::toward({-dot(to,head.right),dot(to,head.up),dot(to,head.ahead)});eyes.shut=.25f;eyes.face={0,0,0,1,0,.1f,0};
+        Wardrobe::Hidden gone;gone.bald=self;const size_t from=b.m.face.size();
+        Wardrobe::draw(b,o.look,Passengers::at(*o.m,t),1,hangs,eyes,gone,{},&sea);
+        if(self){                                                    // what is over the chin and near it goes
+            const V up=here(head.up),chin=cabin.O+here(head.at-is.at)-up*(1.02f*o.look.scale());size_t n=from;
+            for(size_t i=from;i<b.m.face.size();i++){
+                const auto f=b.m.face[i];const V p=f.a+(f.e+f.f)/3.f-chin;if(dot(p,up)>0&&dot(p,p)<sq(4))continue;
+                b.m.face[n]=f;b.m.skin[n++]=b.m.skin[i];}
+            b.m.face.resize(n);b.m.skin.resize(n);}
+        b.mat=STONE;b.id=STRAP;Luggage::strip(b,o.belt,WIDE,{0,1,-.7f});
+        const V front=o.belt[o.belt.size()/2];b.mat=IRON;b.id=STEEL;b.box(-.3f,.3f,front.y-.23f,front.y+.23f,front.z,front.z+.10f,.03f);
+    }
+    // All of them, each on a thread of its own. `own`: through whose eyes this is, if it is one of them.
+    void draw(const Builder& cabin,float t,int own=-1)const{
+        vector<Mesh> each(all.size());
+        #pragma omp parallel for schedule(dynamic)
+        for(size_t i=0;i<all.size();i++){Builder b(each[i]);b.O=cabin.O;b.X=cabin.X;b.Y=cabin.Y;b.Z=cabin.Z;draw(all[i],b,t,all[i].m->look==own);}
+        for(const Mesh& m:each){cabin.m.face.insert(cabin.m.face.end(),m.face.begin(),m.face.end());cabin.m.skin.insert(cabin.m.skin.end(),m.skin.begin(),m.skin.end());}
     }
 };
 inline const Aboard& aboard(const std::string& cache){static const Aboard a(cache);return a;}

@@ -48,6 +48,9 @@ All the choices are at the top of `src/fitting.cpp`.
   That is worked out once, for both ends of the sway, in under a minute on four cores: `build/cache/passengers.bin`, made by the bake and
   made again when the poses, the cut or the code change.
 - **Hair** has no weight in water. It spreads from the head in strands and goes where the water goes (`Sea` in `src/wardrobe.h`).
+- **Eyes.** Each of them has a point of view ("I want to be able to select every individual characters pov", 2026-12-31), so their
+  eyes are open now and look where their lens looks. [How the director chooses](DIRECTOR.md#anybodys-eyes-at-any-moment). They
+  see of themselves all but the head. They sink with the cabin to the sand before Rapture and stay there to the end of the film.
 - **Hands** are those of Jack's rig, slimmer. The finer ones are under a share-alike licence that a strictly non-commercial
   film cannot simply take on, and in that light, from a metre away, the difference is not seen (MODEL-02 in the [register](ASSET_REGISTER.md)).
 - **Threads and locks.** Every second one is drawn; nobody comes nearer than a metre. The ten are 1.4 million triangles.

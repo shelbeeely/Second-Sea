@@ -79,6 +79,22 @@ The mother and calf swim in city coordinates. Their bodies, fins and tails defor
 
 Set `composite` to false for isolated underwater exploration and ray picking. This traces the production city and translated coast meshes together, with underwater haze, scattering, marine snow and optical print. Screen-space foreground effects are omitted in this view. `python3 director/freecam.py shots/rapture.json` drives the production camera at the shot's start frame. It can be slow on CPU. Reduce the JSON dimensions to 320 × 136 for scouting. Full-film framing uses the CLI instead of the viewer.
 
+## Anybody's eyes, at any moment
+
+The film runs once, in one world. Whose eyes these are is a choice of the director's, and it changes the lens and nothing else.
+
+| Name | Whose eyes |
+|---|---|
+| `wide` (or `extended`), `jack`, `follow` | The three films |
+| `suit`, `dinner`, `rocker`, `sport`, `worker`, `shirtwaist`, `gown`, `costume`, `bobbysoxer`, `capri` | The [ten passengers](WARDROBE.md#the-passengers-of-df-0301), each from their own seat, from the first frame to the last |
+
+- **On a page.** `python3 -m director.desk` draws all thirteen at once, small, and puts [the page](../director/desk.html) beside them in `build/desk/`. Run the film, touch whose eyes you want, and copy the cut that comes of it. It takes about an hour on four cores.
+- **Live.** `python3 director/freecam.py build/trailer.json --preview draft`: the menu Eyes, or Tab and Backspace, changes them while the film runs (Space). To fly or drag is to step out of their head and go on from there. The cut is written to `build/cut.txt`.
+- **In a session** of `build/director`: `{"op":"povs"}` lists them. `"pov":"gown"` in a `preview`, `raw`, `live` or `sample` is for that one request, `{"op":"pov","pov":"gown"}` until another is chosen, and `"camera"` in a request still puts a free lens anywhere. Times reach from the first frame, -92 s, to the last.
+- **As a cut.** `SECOND_SEA_CUT="jack gown@0:40 extended@1:02"` for `film.py` and `deliver.py`, the field `povs` in the render workflow, or `povs` with `time` and `pov` under `production.ride` in a shot. A single name is a whole film of theirs. The sound is heard from where those eyes are.
+
+A passenger's lens is that of Jack's opening, 35° high, with one exposure throughout. Their heads hang at first. As the cabin levels out they come up and turn to the city, and later after the bathysphere, as far as a neck and two eyes go ([passengers.h](../src/passengers.h)). To 0:11 the opening's own water draws the picture, from 0:14 the city's, and in between one gives way to the other in the dark. `python3 director/check_pov.py` checks all of it, in two minutes.
+
 ## The film's own ride
 
 [The arrival shot](../shots/arrival.json) runs 3,775 frames at 24 fps for every camera, from boarding to the platform of the Welcome Center. All deliveries begin with the same 504 frames, but for Jack's own arms at 0:05 in `jack`. Select `jack` for his eyes, `extended` for the wide camera or `follow` for the lens behind the craft. That one is `production.ride.follow`: director times `from` and `to`, the distance `back`, the height `above`, the swing `aside`, in units of 10 cm. [check_follow.py](../director/check_follow.py) checks that it touches nothing and keeps the craft in sight.

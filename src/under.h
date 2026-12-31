@@ -92,8 +92,9 @@ struct Below {
         const bool worn=Wardrobe::worn(k.id);Wardrobe::Stuff s;if(worn){s=Wardrobe::made(k,solid.face[h.tri],h.u,h.v,d,h.t/1300);n=s.n;}const bool flesh=worn?s.free.x>0:k.mat==SKIN||k.id==0;
         const float rim=sq(1-fabsf(dot(n,d)));const V q=hull.in(p);const float in=ss(1,-3,q.x)*ss(-Hull::LONG-1,-Hull::LONG+3,q.x)*ss(Hull::R,Hull::R-.5f,sqrtf(q.y*q.y+q.z*q.z));
         const V paint=coat(k,h,q,s,worn,flesh);const bool wet=shiny(k);
-        // Dark water, a little of the night through the surface, and the green of the streets from below.
-        V out=paint*V{.011f,.029f,.031f}*(.55f+.45f*n.y)+paint*V{.21f,.40f,.40f}*(max(0.f,dot(n,norm(V{-.35f,.55f,.76f})))*(.10f+.9f*expf(-sq(h.t/13))))*(flesh?.4f:1.f);
+        // Dark water, a little of the night through the surface, which stays behind up there, and the green of the streets from below.
+        const float night=mix(1.f,.05f,ss(6.2f,10.5f,t));
+        V out=paint*V{.011f,.029f,.031f}*(.55f+.45f*n.y)+paint*V{.21f,.40f,.40f}*(max(0.f,dot(n,norm(V{-.35f,.55f,.76f})))*(.10f+.9f*expf(-sq(h.t/13)))*night)*(flesh?.4f:1.f);
         out+=V{.05f,.20f,.16f}*((1-in)*(rim*.55f+.16f)*sq(max(0.f,.15f-n.y+.18f*n.x))*luma(paint)*2.2f);
         const uint32_t id=hash32(uint32_t(int(p.x*91))*73856093u^uint32_t(int(p.y*87))*19349663u^uint32_t(int(p.z*83))*83492791u);
         for(size_t l=0;l<lamps.size()&&l<4;l++){

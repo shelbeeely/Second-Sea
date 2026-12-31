@@ -22,6 +22,8 @@ There is **one film with one length: 4,279 frames, 178.29 s, 24 fps.** Three cam
 | `jack` | Only his own eyes, on the bone of his head, with his own body under them and its shadows (owner, 2026-12-29): in the water, the swim and the steps, over the sill into the cabin at 0:21 (made after the owner's gameplay video 36692.mp4), the lever, and on one knee at its wide low window, then the tail breaking into the tunnel he stands in, and at rest through the glass of the next one. Until 2026-12-28 it was called `bathysphere` |
 | `follow` | Always from behind: Jack in the water, on the steps and at the door of the craft, then the bathysphere from the shaft to the ring of the port, where the lens stays outside, then Jack in the tunnel |
 
+Besides these the director may look through the eyes of any character, Jack or one of the ten passengers, and change them at any point ([how](docs/DIRECTOR.md#anybodys-eyes-at-any-moment)). Only the lens changes.
+
 | Frames | Time | What |
 |---|---|---|
 | 0–143 | 0:00 | Out of the dark: Jack in the flooded, torn cabin of DF-0301 before the burning water, after the trailer of the rebuilt BioShock (owner, 2026-12-30). It slides away from round him, he turns over, and by 0:04 the city is under him. He rises |
@@ -39,6 +41,7 @@ A movie of 63 or 143 seconds, or one that opens on the lighthouse, is an old ren
 - One timeline, three selectable cameras, the full wait. What we see from inside the bathysphere is Jack's view.
 - Each film keeps **one point of view from the first frame to the last** (2026-12-28). Jack: only his eyes. Follow: always from behind. Wide: always outside. No borrowed shots.
   All three show Jack under water and his swim to the lighthouse.
+- **Every character has a point of view that can be chosen, and the director may change it at any point** ("I want to be able to select every individual characters pov", "all its doing is changing the POV it's still the same rendered world so characters could see other characters", 2026-12-31). So nobody is taken out of the world when a shot is over: the cabin and the ten in it sink to the sand before Rapture and stay.
 - Jack has one required 69-joint rig throughout the film. Motion clips may differ, but every POV uses its mesh and skin sampler. No fallback body or hand implementation, no missing-asset bypass.
 - Jack's own lens is on the bone of his head, not on a stand (2026-12-29). He sees of himself what a man sees with his own eyes: all but his head. When he looks down there are his chest, legs and boots, and the shadows he throws, which every camera sees.
 - Everything to scale and in proportion: 10 units are 1 metre.
@@ -87,6 +90,7 @@ A movie of 63 or 143 seconds, or one that opens on the lighthouse, is an old ren
 | The fuel on the water as a liquid, and its flames and smoke in three dimensions, worked out once into `build/cache/fuel.bin` by the bake (two or three minutes) | `src/fuel.h`; `tests/fuel.cpp` |
 | Where the slick and the tail lie and how they drift (`Slick::PLACES`, `drift`), how they are drawn for every camera (`Plate::burn`, `Plate::wreck`), and their light on all that is solid (`Fires`) | `src/slick.h`, `src/wreck.h` |
 | The beginning: where he, the cabin and the lenses are, and his one pose (`src/plunge.h`); the cabin with its seats, the passengers in them and their things; how it all looks under the burning water, from inside and from the water line | `src/plunge.h`, `src/fuselage.h`, `src/passengers.h` (who sits where and how: `python3 -m director.passengers`, a second; their clothes come to rest once, by the bake, in `build/cache/passengers.bin`), `src/luggage.h`, `src/under.h` |
+| Whose eyes these are: `pov` in every request, `povs` in the ride, `SECOND_SEA_CUT="jack gown@0:40"`; a page with all thirteen at once; the cabin and the ten on their way down and on the sand, for every camera | `Shot::execute`, `through` and `early` in `director/main.cpp`, `Cut` in `director/delivery.py`; `python3 -m director.desk`; `src/castaways.h`, their lens and what they look at in `src/passengers.h` |
 | What goes down round Jack at the beginning and what floats round him after, as bodies that strike him, the cabin section and one another | `src/debris.h`, on the solver that the tunnel uses too, `src/bodies.h`; `tests/debris.cpp` |
 | Bubbles: how fast air rises, everywhere in the film | `src/bubble.h` |
 | What he is made of, in every shot: the owner's two maps (`Jack::Rig::Diffuse`), and how wet and how shiny (`Jack::Rig::dress`) | `src/jack.h`; packed with `director/jack_texture.py` |
@@ -110,7 +114,7 @@ python3 assets/unpack.py      # then the three exports in assets/README.md: this
 make bake director            # caches, score, build/renderer, build/director
 python3 -m director.trailer   # again after every change of shots/arrival.json, or the old route is drawn
 make -j4 test                 # everything in tests/
-make test-director-film       # and director/check_world.py, check_one_world.py, check_berth.py, check_arrival.py, check_follow.py, check_district.py, check_station.py
+make test-director-film       # and director/check_world.py, check_one_world.py, check_pov.py, check_berth.py, check_arrival.py, check_follow.py, check_district.py, check_station.py
 build/director build/trailer.json raw FIRST END WIDTH > frames.rgb
 ```
 
@@ -119,7 +123,7 @@ build/director build/trailer.json raw FIRST END WIDTH > frames.rgb
 - Look at stills before and after a change of the picture. A test that passes does not show that it looks right.
 - Do not loosen the limit of a test to make it pass. Say so in the commit if a limit was wrong.
 - A changed route needs `director/check_arrival.py`: calm pace, bow along the way, clear of every tower. It needs `check_follow.py` too: the lens behind it touches nothing and never loses it.
-- Nothing in the world may ask which camera looks. `director/check_world.py` puts one free lens in all three films and compares every value.
+- Nothing in the world may ask which camera looks. `director/check_world.py` puts one free lens in all three films and compares every value, `director/check_pov.py` one after each change of the eyes.
 
 ## Git, and several agents at once
 
