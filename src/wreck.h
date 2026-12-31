@@ -33,7 +33,7 @@ inline void wing(Builder& b){
 }
 // What burns, at one moment of the slick, and its light in the waves: before the sea is drawn.
 void Plate::kindle(float t){
-    fires.all.clear();rig.fires=&fires;
+    fires.all.clear();fires.blazes=&blazes;rig.fires=&fires;
     if(t>=Fuel::ENDS-1.5f)return;
     for(const auto& q:Slick::PLACES){
         const auto lit=Blaze(fuel(cache),q,t,SEA).lights();fires.all.insert(fires.all.end(),lit.begin(),lit.end());
@@ -43,6 +43,7 @@ void Plate::kindle(float t){
         if(&q==Slick::PLACES||dot(o,o)<700*700)embers.insert(embers.end(),all.begin(),all.end());
         else{Blaze::Ember one=all[0];for(size_t i=1;i<all.size();i++)one.light+=all[i].light;embers.push_back(one);}      // so far off it is one light
     }
+    aglow(false);
 }
 void Plate::kindled(){if(c.shot==6)kindle(Wreck::when(c));}
 // One of them over the picture. `solid` is how far ahead something stands in each pixel.
@@ -90,8 +91,5 @@ void Plate::wreck(bool front){
     for(auto b=blazes.rbegin();b!=blazes.rend();++b){                  // the farther ones first
         const V mid=b->world({0,0,.5f*Blaze::DEEP});const float far=dot(mid-cam.eye,cam.fwd);if((far<tower)!=front)continue;
         burn(*b,solid);
-        // What they throw on the smoke and the low cloud over them.
-        float all=0;for(const auto& e:b->embers)all+=luma(e.light);
-        if(far>300){const P q=cam.project(mid);const float r=300*cam.F/far;glow({q.x,q.y-.15f*r},1.1f*r,.42f*r,V{1,.30f,.06f}*(.0026f*all*expf(-far/mix(15000.f,8200.f,c.gale))*(1+.12f*field.n(c.now*3,far*.01f))));}
     }
 }

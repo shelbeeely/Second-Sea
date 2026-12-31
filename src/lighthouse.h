@@ -60,8 +60,9 @@ void Plate::stage(){
 
 template<class Keep> void Plate::trace(const Scene& scene,const View& view,const Rig& g,float x0,float y0,float x1,float y1,int spp,Keep keep,float most){
     int a=max(0,int(x0*s)),b=min(w,int(x1*s)+1),top=max(0,int((y0+oy)*s)),bot=min(h,int(((y1==HEIGHT?y1+oy:y1)+oy)*s)+1);
+    if(stands.size()!=img.size())stands.assign(img.size(),1e9f);
     for(int j=top;j<bot;j++)for(int i=a;i<b;i++){
-        V sum;float cover=0;
+        V sum;float cover=0,near=1e9f;
         for(int k=0;k<spp;k++){
             // R2 sequence, rotated per pixel. No two workers share a stream.
             uint32_t seed=hash32(i*73856093u^j*19349663u^uint32_t(c.tick)*83492791u)+k*4099u;
@@ -74,9 +75,9 @@ template<class Keep> void Plate::trace(const Scene& scene,const View& view,const
             Shader shader{scene,g,seed};
             V col=shader.fog(shader.shade(view.eye,d,hit),hit.t);
             float peak=max({col.x,col.y,col.z});
-            sum+=col*min(1.f,most/(peak+1e-5f));cover++;
+            sum+=col*min(1.f,most/(peak+1e-5f));cover++;near=min(near,dot(p-view.eye,view.fwd));
         }
-        if(cover>0){V& p=pix(i,j);p=mix(p,sum/cover,cover/spp);}
+        if(cover>0){V& p=pix(i,j);p=mix(p,sum/cover,cover/spp);if(2*cover>spp){float& z=stands[size_t(j)*w+i];z=min(z,near);}}
     }
 }
 
@@ -146,7 +147,7 @@ void Plate::spray(){
         const float far=dot(p-cam.eye,cam.fwd);if(far<260)return;
         const P q=cam.project(p),e=cam.project(p-go);float w=r*c.lens/far;w=min(w,1.6f+.30f*w);
         if(q.x<-90||q.x>WIDTH+90||q.y>c.line+20||w<.12f||(q.x>0&&q.x<WIDTH&&drowned(far,q.x,q.y)))return;       // or behind a nearer wave
-        const V white=V{.62f,.69f,.71f}*(a*expf(-far*rig.thin*.6f));
+        const V white=(V{.62f,.69f,.71f}+sparkles(p,norm(p-cam.eye))*.5f)*(a*expf(-far*rig.thin*.6f));
         const float wide=max(1.2f,3.2f*w);const int n=std::clamp(int(len(q-e)/(.35f*wide))+2,3,60);        // one smear, however far it flies
         for(int k=0;k<n;k++){const P m=mix(e,q,k/(n-1.f));glow(m,wide,max(1.2f,2.6f*w),white*(1.65f/n*min(1.f,w)));}
     };
@@ -246,33 +247,6 @@ void Plate::mirror(){
     int level=std::clamp(int((c.horizon+oy)*s),1,h);
     for(int j=level;j<h;j++)for(int i=0;i<w;i++)copy[j*w+i]=img[max(0,2*level-1-j)*w+i];
     air.build(copy,w,h,s,9,oy);
-}
-
-// Two beams, one to each side of the lens, that open into broad fans. Integrate the medium around the optical axis in three
-// dimensions, so it foreshortens and flares as it swings past the lens.
-void Plate::shaft(bool front){
-    if(c.size<=0)return;
-    const float to=(cosf(c.turn)>0)==front?1:-1;                 // one comes toward the lens, the other goes away from it
-    float k=c.size,dir=sinf(c.turn)*to;
-    float side=dir>0?1:-1;
-    const float open=.19f,strong=1.9f+1.1f*c.day;               // the owner's poster: broad fans. By day it takes more to be seen
-    float limit=c.shot==6?min(c.horizon+4,c.line):c.horizon+4;
-    // Its notes are for the lens: they light the glass, and the beam beside it stays as it is.
-    const float power=(c.power-(c.opens?1.6f*c.flash:0))*mix(1.f,.5f,c.gale*ss(5.f,1.8f,k));
-    // From afar it ends at the horizon. Close by, it is in front of the sea as well.
-    const float below=ss(.2f,2.f,logf(k));
-    box(0,0,WIDTH,below>0?min(float(HEIGHT),c.line):limit,[&](V& out,float x,float y){
-        float across=(x-c.lamp.x)*side;
-        if(across<0)return;
-        float dist=across/(.15f+abs(dir));
-        float width=9*k+dist*open;
-        float v=(y-c.lamp.y-c.beam*dist)/width;
-        if(abs(v)>3.2f)return;
-        float light=ss(3*k,20*k,across)*1.75f/(1+dist/(k*210))*ss(1900*k,500*k,dist);
-        float mist=clamp(field.f((x+c.now*22)*.75f,y*1.3f)+.55f*field.f((x+c.now*41)*2.1f,y*3.3f),-.8f,.8f);
-        const float b=.44f*ss(1.12f,.88f,abs(v))+.20f*expf(-v*v*40);     // a fan with an edge to it
-        out+=V{1,.70f,.36f}*(.150f*strong*(1+.30f*mist)*b*light*power*ss(0,.22f,abs(dir))*(y<limit?1:below));
-    });
 }
 
 // Veiling glare from the optic: a compact core, a wide halo, a faint

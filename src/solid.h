@@ -2,6 +2,7 @@
 #include "neon.h"
 #include "scatter.h"
 #include "slick.h"
+#include "flight.h"
 #include "model.h"
 #include "jack.h"
 #include "hull.h"
@@ -790,12 +791,11 @@ struct Shader {
             break;}
         case PLATE:                                             // the skin of the airliner, dull after years
             base=V{.30f,.33f,.33f}*(1+.35f*fbm3(q*.10f,3));base*=1-.30f*ss(.03f,0,min(fract(q.y/17),fract(q.x/23)));
-            emit=base*V{.10f,.50f,.36f}*(g.city*.34f*(.35f+.65f*clamp(.5f+.5f*n.z)));gloss=.3f;power=30;
+            emit=base*V{.10f,.50f,.36f}*(g.city*.34f*(.35f+.65f*clamp(.5f+.5f*n.z)));gloss=g.under?.3f:.45f;power=g.under?30:70;               // in the rain it is wet
             // DF-0301 (flight.h), id = how far gone it is + 4 x its paint. Still bright when it comes down among the lamps of the
             // houses. Green with years at the end.
             if(id%4){
-                static const V ink[]={{.46f,.50f,.50f},{.035f,.12f,.36f},{.62f,.42f,.045f},{.012f,.025f,.085f},{.20f,.36f,.56f},{.27f,.30f,.31f}};
-                const V flat=ink[min(id/4,5u)]*(1+.22f*fbm3(q*.10f,3));
+                const V flat=Flight::INK[min(id/4,5u)]*(1+.22f*fbm3(q*.10f,3));
                 if(id%4==1){base=flat;
                     // The skin near by: laps and butt joints with their rivets, the sheet a little hollow between the frames, old
                     // dirt drawn out by the wind, and soot and bare metal where it tore.
@@ -806,7 +806,7 @@ struct Shader {
                         const float along=4.85f-fy<2.54f-fx?x:y,stud=ss(.13f,.07f,len(P{(fract(along/.62f)-.5f)*.62f,edge-.34f}))*ss(.10f,.03f,px);
                         const float wind=fbm3(V{q.x*.035f,q.y*.75f,q.z*.75f},4),spot=fbm3(q*.55f,4),tear=ss(17,1,q.x-TORN+7*spot),bare=ss(.10f,.40f,fbm3(V{q.x*.5f,q.y*2.6f,q.z*2.6f},3))*tear;
                         base=base*(1-near_*line)*(1-.40f*near_*ss(-.02f,.34f,wind))*(1-.10f*stud)*(1-.78f*near_*tear);base=mix(base,V{.30f,.32f,.33f},.45f*bare*near_);
-                        const float sag=sinf(TAU*x/5.08f)*.045f*near_;n=norm(n+I.out(V{sag,0,0})+V{fbm3(q*.16f,2),fbm3(q*.16f+V{7,0,0},2),0}*(.10f*near_));gloss=.34f;power=44;
+                        const float sag=sinf(TAU*x/5.08f)*.045f*near_;n=norm(n+I.out(V{sag,0,0})+V{fbm3(q*.16f,2),fbm3(q*.16f+V{7,0,0},2),0}*(.10f*near_));if(g.under){gloss=.34f;power=44;}
                     }
                     emit=base*V{.85f,1.30f,1.25f}*(g.city*(.10f+.62f*sq(clamp(dot(n,V{.62f,.25f,.74f})))+.35f*clamp(-n.y))+1.5f*ss(230,560,p.y)*(.35f+.65f*abs(n.z)));}
                 else{base=mix(flat*.30f,V{.030f,.048f,.028f},.80f*ss(-.2f,.35f,fbm3(q*.06f,4)+.35f*n.y));emit=base*V{.60f,1.15f,1.0f}*(g.city*(.14f+.75f*sq(clamp(dot(n,V{-.45f,.45f,.77f})))));}
@@ -875,7 +875,10 @@ struct Shader {
                 color+=V{1,.60f,.24f}*(4200*clamp(dot(n,l)/sqrtf(l2))/(l2+2600));}
         }
         if(!g.under)color+=landing(from,n);
-        if(!g.under&&g.fires)color+=g.fires->on(from,n);
+        if(!g.under&&g.fires&&!g.fires->all.empty()){
+            const V lit=g.fires->on(from,n);
+            if(luma(lit)>.004f){const V to=g.fires->one(from,r(),r(),r())-from;const float far=sqrtf(dot(to,to));if(far>600||!scene.blocked(from,to/far,far)){color+=lit;if(gloss>0)spec+=g.fires->gleam(from,mirror,power);}}
+        }
         if(g.key.x+g.key.y+g.key.z>1e-4f){
             V b,t;basis(g.dir,b,t);
             V l=norm(g.dir+(b*(r()-.5f)+t*(r()-.5f))*.16f);
@@ -949,6 +952,8 @@ struct Shader {
         V result=base*color*(1-.85f*metal)+emit;
         if(!g.under&&gloss>.03f&&m!=PORTHOLE)result+=(mix(V{.04f,.04f,.04f},base,metal)+white*(fres*.8f))*lamps(from,mirror,sqrtf(2/(power+2)))*mix(.3f,1.f,open)*min(1.f,gloss*4);
         if(leaf)result+=Scatter::LEAF*behind;
+        // Wet metal and paint mirror the flames.
+        if(!g.under&&g.fires&&gloss>.3f&&luma(g.fires->on(from,mirror))>.02f){const V d=norm(mirror+(V{r(),r(),r()}-V{.5f,.5f,.5f})*.09f);if(!scene.blocked(from,d,90)){const V fire=g.fires->flames(from,d);result+=(mix(V{.04f,.04f,.04f},base,metal)+white*(fres*.8f))*(fire*min(1.f,2/(luma(fire)+1e-4f)));}}
         if(metal>0||gloss>.3f){
             V e=reflected(from,mirror,flat,power,depth);
             if(!g.reflections&&depth==0&&metal>.5f){Hit h;h.t=60;if(scene.blocked(from,mirror,46))e=e*.25f+color*base*.5f;}

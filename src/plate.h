@@ -386,7 +386,11 @@ struct Plate : Canvas {
     void drowned();
     void mist();
     void glare();
-    void shaft(bool front);
+    void shaft(bool front);       // the light in the air, air.h
+    void aglow(bool front);
+    V sparkles(V p,V d)const;
+    float reach(float x,float y,V d)const;
+    vector<float> stands;          // how far ahead something solid stands in each pixel, or 1e9
     void bird(P p,float size,float phase);
     void birds();
     void whale(Whale w);

@@ -60,6 +60,7 @@ inline Lens eyes(const Plate& p,float s){
 // Put the lens there. It stays level, as everywhere; `row` is where the horizon stands.
 inline void look(Plate& p,V eye,float yaw,float lens,float row){
     Cut& c=p.c;const V fwd={-sinf(yaw),0,-cosf(yaw)},right={cosf(yaw),0,-sinf(yaw)};
+    c.turn+=c.yaw-yaw;                                                 // the beams stay where they are when he turns
     c.yaw=yaw;c.lens=lens;c.size=lens/max(20.f,-dot(eye,fwd));c.horizon=row;c.line=1500;
     c.lamp={960-dot(eye,right)*c.size,row+eye.y*c.size};c.moonrise();
     p.ocean.crest-=1.15f*p.ocean.roll*Ocean::HIGH;                     // toss() adds it again
@@ -127,7 +128,7 @@ struct Own {
         });
     }
     void draw(){
-        p.scene();p.birds();p.spray();p.shaft(true);p.glare();
+        p.scene();p.birds();p.spray();p.aglow(true);p.shaft(true);p.glare();
         vector<V> level;level.swap(p.img);const vector<float> deep=p.deep;const int lw=p.w,lh=p.h;const float ls=p.s,loy=p.oy;
         size(w,h);turn(level,lw,lh,ls,loy,false);
         if(steep>0){

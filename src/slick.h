@@ -20,10 +20,21 @@ struct Slick {
     static P spot(P from,float t){const V r=right(),f=ahead();const P d=drift(t);return{CAME.x+r.x*from.x+f.x*from.y+d.x,CAME.y+r.z*from.x+f.z*from.y+d.y};}
 };
 // What burns lights whatever stands round it, for every camera the same: all four places, also behind the lens.
+struct Blaze;
 struct Fires {
-    struct Ember {V at,light;};vector<Ember> all;
-    // Walls of flame some metres wide and high, so near them the light reaches round an edge.
-    V on(V p,V n)const{V sum;for(const auto& e:all){const V q=e.at-p;const float far=dot(q,q);sum+=e.light*(1500*max(0.f,(dot(n,q)/sqrtf(far)+.3f)/1.3f)/(far+1200));}return sum;}
+    struct Ember {V at,light;};vector<Ember> all;const vector<Blaze>* blazes=nullptr;
+    static constexpr float LIT=11000,WALL=25000;                        // the lens cannot show how bright flames are: what they light tells it
+    // A wall of fire is no point: near by it is all round, and only from farther off it falls away. Rain and smoke take the rest.
+    static float falls(float far){return LIT*expf(-sqrtf(far)/700)/(far+WALL);}
+    // It reaches round an edge.
+    V on(V p,V n)const{V sum;for(const auto& e:all){const V q=e.at-p;const float far=dot(q,q);sum+=e.light*(falls(far)*max(0.f,(dot(n,q)/sqrtf(far)+.3f)/1.3f));}return sum;}
+    // One of them, the likelier the more of its light gets here, and a place in its flames, which are some 15 metres wide:
+    // where to look for a shadow.
+    V one(V p,float pick,float a,float b)const{float sum=0;const auto w=[&](const Ember& e){const V q=e.at-p;return e.light.x/(dot(q,q)+WALL);};for(const auto& e:all)sum+=w(e);
+        for(const auto& e:all){if((pick-=w(e)/sum)<=0||&e==&all.back())return e.at+V{150*(a-.5f),110*(b-.4f),150*(fract(7*a+b)-.5f)};}
+        return p;}
+    V gleam(V p,V mirror,float power)const{V sum;for(const auto& e:all){const V q=e.at-p;const float far=dot(q,q);sum+=e.light*(falls(far)*powf(clamp(dot(mirror,q)/sqrtf(far)),power)*(power+8)*.08f);}return sum;}
+    V flames(V p,V d)const;                                            // what one sees of them that way
 };
 // One slick at one moment, on the sea as it runs there.
 struct Blaze {
@@ -54,14 +65,20 @@ struct Blaze {
         for(int k=0;k<GZ;k++)for(int i=0;i<GX;i++){float h=0;for(int e=-1;e<=1;e++)for(int f=-1;f<=1;f++)h=max(h,top[std::clamp(k+e,0,GZ-1)*GX+std::clamp(i+f,0,GX-1)]);tops[k*GX+i]=h;}
         embers=lights();
     }
-    // Its light, from the places where most of it burns.
+    // Its light: as much as there is burning, and from where the flames are, which the wind blows off the fuel they rise from.
     vector<Ember> lights()const{
-        vector<Ember> embers;
-        constexpr int BX=5,BZ=2;struct Lot {float area=0;V sum;};Lot lots[BX*BZ];
-        for(float z=.4f;z<DEEP;z+=.8f)for(float x=.4f-HALF;x<HALF;x+=.8f){const float lit=fuel.at(x,z,t).lit*.64f;if(lit>.05f){Lot& l=lots[int(z/DEEP*BZ)*BX+min(BX-1,int((x+HALF)/Fuel::WIDE*BX))];l.area+=lit;l.sum+=V{x,0,z}*lit;}}
-        std::sort(lots,lots+BX*BZ,[](const Lot& a,const Lot& b){return a.area>b.area;});
-        for(int i=0;i<5;i++)if(lots[i].area>4){V p=lots[i].sum/lots[i].area;p.y=wave(p.x,p.z)+2.4f;V w=world(p);w.y=level+m*p.y;
-            embers.push_back({w,V{1.f,.37f,.07f}*(9*min(2.2f,lots[i].area*size*size/32)*(1+.2f*field.n(6*t,9.f*i)))});}
+        constexpr int BX=5,BZ=2,N=BX*BZ;struct Lot {float area=0,hot=0;V sum;};Lot lots[N];float burns=0,hot=0;
+        const auto lot=[&](float x,float z)->Lot&{return lots[min(BZ-1,int(z/DEEP*BZ))*BX+min(BX-1,int((x+HALF)/Fuel::WIDE*BX))];};
+        for(float z=.4f;z<DEEP;z+=.8f)for(float x=.4f-HALF;x<HALF;x+=.8f)lot(x,z).area+=fuel.at(x,z,t).lit*.64f;
+        for(const Lot& l:lots)burns+=min(2.2f,l.area*size*size/32);
+        if(burns<.1f)return {};
+        constexpr float D=1.5f;
+        for(float z=.5f*D;z<DEEP;z+=D)for(float x=.5f*D-HALF;x<HALF;x+=D)for(float y=.5f*D;y<14;y+=D){
+            const P g=fuel.gas(x,y,z,t);if(g.x<.4f||g.y<.01f)continue;const float w=min(8.f,luma(glows(g.x)))*min(1.f,D*THICK*g.y);Lot& l=lot(x,z);l.hot+=w;l.sum+=V{x,y,z}*w;hot+=w;}
+        vector<Ember> embers;float part[N];for(int i=0;i<N;i++)part[i]=lots[i].hot;std::sort(part,part+N);const float rest=part[N-6];      // five are enough, and none comes or goes at once
+        float kept=0;for(const Lot& l:lots)kept+=max(0.f,l.hot-rest);
+        for(int i=0;i<N;i++)if(const float own=lots[i].hot-rest;own>0){V p=lots[i].sum/lots[i].hot;V w=world(p);w.y+=m*wave(p.x,p.z);
+            embers.push_back({w,V{1.f,.37f,.07f}*(9*burns*own/kept*(1+.2f*field.n(6*t,9.f*i)))});}
         return embers;
     }
     static V middle(const Slick::Place& q,float now){const P d=Slick::drift(now);const V f=Slick::ahead(q.yaw)*(.5f*DEEP*M*q.size);return{q.at.x+d.x+f.x,SEA,q.at.y+d.y+f.z};}
@@ -115,3 +132,4 @@ struct Blaze {
         if(through<1)behind=mix(behind,behind*through+sum,clear);
     }
 };
+inline V Fires::flames(V p,V d)const{V sum;if(blazes)for(const auto& b:*blazes)b.over(sum,p,d,3000,.9f,.004f);return sum;}

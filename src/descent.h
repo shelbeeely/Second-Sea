@@ -4,6 +4,7 @@
 #include "cetacean.h"
 #include "title.h"
 #include "wreck.h"
+#include "air.h"
 #include "sky.h"
 #include "sea.h"
 #include "weather.h"
@@ -12,7 +13,7 @@
 void Plate::scene(){sky();tempest();kindled();mirror();shaft(false);water();patter();wreck(false);lighthouse();swimmer();wreck(true);mist();}
 // The second sea, in depth order.
 void Plate::split(const Scene* directed,float recoveryTime){
-    scene();birds();spray();shaft(true);glare();
+    scene();birds();spray();aglow(true);shaft(true);glare();
     if(c.line<HEIGHT){rain();driven(c.now,min(1.f,squall),c.lamp,c.line+20);}                                    // above the line only: the water comes over it
     skyline(directed);behind.build(img,w,h,s,8,oy);
     // The far one behind the rock and the bathysphere. The near one swims between them and the lens.

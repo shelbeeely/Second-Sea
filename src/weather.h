@@ -23,8 +23,11 @@ void Plate::driven(float t,float flash,P lamp,float floor){
     const float seen=1+2.2f*flash,tall=1+2*oy/HEIGHT;RNG r{901};if(floor==HEIGHT)floor+=oy;
     for(int i=0;i<2600*tall;i++){
         const float z=1/mix(1.f,.09f,sqrtf(r())),fall=fract(r()+t*(1.9f+.5f*r())/z*1.6f/tall),x=r(-100,WIDTH+500*tall)-fall*430*tall,y=-90-oy+fall*(HEIGHT*tall+180);
-        const float length=115/z,light=.016f+.10f*bell((x-lamp.x)/330)*bell((y-lamp.y)/330)+.022f*bell((x-lamp.x+80)/420);
-        if(y<floor)line({x,y},{x-.46f*length,y+length},.7f+.9f/z,V{.80f,.84f,.88f}*(light*seen),1,true,.6f);
+        const float length=115/z,light=.016f+.022f*bell((x-lamp.x+80)/420),lit=.10f*bell((x-lamp.x)/330)*bell((y-lamp.y)/330);
+        if(y>=floor)continue;
+        // A drop streaks over as much of the picture as it is near: this one is some two metres away for each z.
+        const V d=cam.ray(x-.23f*length,y+.5f*length);
+        line({x,y},{x-.46f*length,y+length},.7f+.9f/z,(V{.80f,.84f,.88f}*light+V{.95f,.82f,.62f}*lit)*seen+sparkles(cam.eye+d*(18.5f*z),d)*.085f,1,true,.6f);
     }
 }
 // Where the drops strike the sea near the lens: a crown of water, then a stalk with a drop on it. The rings are in water().

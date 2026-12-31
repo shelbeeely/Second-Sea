@@ -117,7 +117,7 @@ struct Storm {
         for(const Fork& f:FORKS)night.fork(f,t,level);
         night.kindle(t);
         night.mirror();night.shaft(false);swims(p,t);night.water();night.patter();for(size_t i=night.blazes.size();i-->1;)night.burn(night.blazes[i]);night.lighthouse();      // the near one comes last, with the wreck in it
-        foot(t,level);night.spray();night.shaft(true);night.glare();
+        foot(t,level);night.spray();night.aglow(true);night.shaft(true);night.glare();
         p.img=night.img;
     }
     // He floats a few metres before the lens of the follow film, and the same swell lifts him that lifts the lens: a crest of it runs under him.
@@ -179,17 +179,25 @@ inline void draw(Plate& p,float t){
         float u=(x-960)/1120,v=(LEVEL+bob-y)/1120;
         const V d=norm({u,v,-1}),o=storm.o;const Plate& night=storm.night;
         // The light of what a look meets.
+        RNG dice{hash32(uint32_t(x*8)*73856093u^uint32_t(y*8)*19349663u^uint32_t(t*24)*83492791u)};
         const auto light=[&](V from,V d,const Hit& h){
             auto& k=m.skin[h.tri];V col;
             V n=norm(k.n[0]*(1-h.u-h.v)+k.n[1]*h.u+k.n[2]*h.v);const V q=from+d*h.t;
             float rim=sq(1-fabsf(dot(n,d)));
             float albedo=k.mat==STONE?1.f:k.mat==IRON?.22f:.55f;
-            const V burns=night.fires.on(world(q),storm.out(dot(n,d)>0?n*-1:n));
+            const V face=dot(n,d)>0?n*-1:n,here=world(q);V burns=night.fires.on(here,storm.out(face));
+            // Unless something stands between: a look at a few places in the flames.
+            if(luma(burns)>.01f){int seen=0;for(int i=0;i<6;i++){const V to=local(night.fires.one(here,(i+dice())/6,dice(),dice()))-q;const float far=sqrtf(dot(to,to));Hit s;s.t=far;seen+=!m.cast<true>(q+face*.4f,to/far,s);}burns*=seen/6.f;}
+            // What is wet mirrors the sky and the flames, most of all at its edges.
+            const V back=d-face*(2*dot(d,face));const float fres=.04f+.96f*powf(1-fabsf(dot(n,d)),5);
+            const auto wet=[&]{
+                const V mirror=norm(back+(V{dice(),dice(),dice()}-V{.5f,.5f,.5f})*.06f);Hit s;s.t=200;if(m.cast<true>(q+face*.4f,mirror,s))return V{};
+                const V fire=night.fires.flames(here,storm.out(mirror));return (night.haze*clamp(.6f+mirror.y)+fire*min(1.f,2/(luma(fire)+1e-4f)))*fres;};
             if(k.id==SWIMMER){
-                // The storm from above, the burning fuel on his left, the lamp before him; and what is wet shines at its edges.
-                const V paint=Jack::Rig::dress(k,h.u,h.v,apart(q,o)/1700).ink;const float fire=max(0.f,dot(n,norm(V{-.80f,.22f,-.45f}))+.15f),lamp=max(0.f,dot(n,norm(V{.30f,.30f,-.90f})));
-                col=paint*(V{.10f,.165f,.20f}*((.55f+.45f*n.y)*(1+5*storm.flash))+V{1,.33f,.075f}*(1.5f*fire*(.85f+.3f*field.n(t*6,5)))+V{1,.72f,.38f}*(.25f*lamp))
-                    +V{1,.33f,.08f}*(rim*.30f*fire)+V{.32f,.46f,.55f}*(rim*(.030f+.45f*storm.flash)*(.6f+.4f*n.y));
+                // The storm from above, the burning fuel, the lamp before him; and what is wet shines at its edges.
+                const V paint=Jack::Rig::dress(k,h.u,h.v,apart(q,o)/1700).ink;const float fire=.7f*luma(burns),lamp=max(0.f,dot(n,norm(V{.30f,.30f,-.90f})));
+                col=paint*(V{.10f,.165f,.20f}*((.55f+.45f*n.y)*(1+5*storm.flash))+burns+V{1,.72f,.38f}*(.25f*lamp))
+                    +(night.haze*clamp(.6f+back.y)+night.fires.gleam(here,storm.out(back),12))*fres+V{.32f,.46f,.55f}*(rim*.45f*storm.flash*(.6f+.4f*n.y));
                 // Where the water has just run off him he is darker, and shines.
                 const V at=world(q);const float film=ss(1.8f,.1f,at.y-SEA-night.ocean.height({at.x,at.z},3));
                 col=col*(1-.45f*film)+(V{.32f,.46f,.55f}*(.03f+.4f*storm.flash)+V{1,.33f,.08f}*(.5f*fire))*(film*(.25f+rim)*(.5f+field.f(at.x*6,at.z*6)));
@@ -197,11 +205,9 @@ inline void draw(Plate& p,float t){
             else if(k.mat==BEACON)col+=V{9,.035f,.006f}*(.34f+.66f*sq(cosf(t*3.5f)));
             else if(k.mat==PILOT)col+=V{.04f,3,.95f};
             else if(k.mat==PLATE || k.mat==DOOR){
-                float metal=.38f+.48f*fabsf(n.z)+.14f*field.n(x*.3f,y*.25f);
                 float seam=ss(.46f,.497f,fabsf(fract(q.y*.115f)-.5f));
-                static const V ink[]={{.19f,.23f,.32f},{.020f,.065f,.25f},{.40f,.25f,.035f},{.004f,.008f,.03f},{.10f,.20f,.38f},{.10f,.13f,.21f}};
-                V tint=ink[min(k.id/4,5u)]*(metal*(1-.42f*seam)*(.25f+.75f*ss(95,15,q.y)));
-                col=k.mat==DOOR?V{.004f,.006f,.009f}:tint*(.075f+.33f*storm.flash)+burns*(tint+V{.06f,.06f,.06f}*rim);
+                const V tint=Flight::INK[min(k.id/4,5u)]*((1+.22f*field.f(q.x*.5f,q.y*.5f))*(1-.35f*seam));
+                col=k.mat==DOOR?V{.004f,.006f,.009f}:tint*(night.haze*(.30f+.30f*face.y)+V{.30f,.31f,.36f}*storm.flash)+burns*tint+wet();
             }else col=burns*(albedo*.5f)+V{.30f,.42f,.50f}*(albedo*(.14f+.3f*storm.flash)*(.6f+.4f*n.y));
             return col;
         };
@@ -273,7 +279,7 @@ inline void draw(Plate& p,float t){
             float cold=(1-ss(.02f,.42f,luma(c)))*(1-ss(.01f,.12f,c.x-c.z));
             c=c*mix(V{1,1,1},V{.58f,1.16f,1.21f},cold);
         });
-        p.driven(t,storm.flash,storm.night.c.lamp,HEIGHT);
+        p.cam=storm.night.cam;p.fires=storm.night.fires;p.driven(t,storm.flash,storm.night.c.lamp,HEIGHT);
         words(p,bob,t);
     }
 }

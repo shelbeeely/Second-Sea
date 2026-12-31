@@ -58,7 +58,7 @@ The order is on purpose. Smooth edges and motion help every later step and are n
 - **Today:** `src/volume.h` is the storm as a body of air: each ray is followed through deck, scraps and rain, with the light of the moon, the open sky and the bolts, each from its place. Rain mist and sea haze are added by distance. Under water each ray collects glow from the city's lamps (`Murk` in `src/abyss.h`).
 - **Next:**
   1. Clouds that change shape as they drift. Today only the wind carries them. (Lit from inside by lightning, from where the bolt is: done on 2026-12-31.)
-  2. Fog as a real volume around the lighthouse, so that the beam and the rock cast shadows into it.
+  2. Fog as a real volume around the lighthouse, so that the beam and the rock cast shadows into it. The beams and the glow of the fires are followed through even, wet air since 2026-12-31 (`src/air.h`) and end at what is solid; nothing casts a shadow into it yet.
   3. Water that scatters light the way sea water does: red goes first, blue-green last, and light spreads forward. Shafts and halos then follow from the lamps instead of being drawn.
 - **Done when:** the tower cuts a dark wedge into its own beam's fog, and a lamp's halo grows with distance by the measured numbers for clear ocean water.
 

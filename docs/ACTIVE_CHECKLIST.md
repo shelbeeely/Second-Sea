@@ -60,7 +60,12 @@ This is the live execution checklist. [Creative Direction V2](CREATIVE_DIRECTION
   - [x] `make check-clouds`: closed overhead, pale behind the tower, two lenses see the same gaps, the same air goes by with the wind, a bolt lights what is near it, the moon comes and goes.
   - [x] Looked at: stills of the wide film, 165, 270, 330, 480, 900, 1656, 1840, 1960, 2064 and 2880, of the follow film, 200 and 420, of Jack's, 200 and 285; 200 to 223 of the follow film and 336 to 359 of the wide one in motion.
   - [x] They were a little grey: `test_split_level` found it. Now they are as teal as the painting. A bolt dissolves into the cloud at its top, where it had a blunt end.
-  - [ ] The whole suite with the new clouds, and the owner's word on them.
+  - [x] The whole suite with the new clouds, on `fd87b62`: 87 jobs, 86 passed. The one that did not asked for the moon at two moments counted from the wrong start; with the right two, 2010 and 1560, and the same limits it passes (`d384714`).
+  - [x] Lighting: the fires lit things as if from one lamp each, through everything, and the beams turned with the lens. Now light comes from the flames themselves, with soft shadows, falls off as from a wall of fire, glows in the wet air round them and shines on wet metal, stone and skin. The two beams stand in the world, sweep through the rain and end at what is solid (`src/air.h`; REF-32). The aeroplane has one paint in both of its painters.
+  - [x] `make check-light`: the air loses no light, no lamp jumps from one frame to the next, and the beams point the same way for every lens.
+  - [x] Looked at beside the old ones: stills of the wide film, 50, 110, 165, 270, 330, 480, 560, 1348, 2010 and 2700, of the follow film, 200, 235 and 420, of Jack's, 222, 246 and 285; 200 to 223 of the follow film in motion.
+  - [ ] The whole suite with the new light.
+  - [ ] The owner's word on clouds and light.
 - [~] **Debris with real collision, under water too** (owner's clip 5feaa0e6, "We need to make sure debris actually has collision. We need all this debris underwater too", 2026-12-30). [debris.h](../src/debris.h), on the solver of the tunnel, now shared ([bodies.h](../src/bodies.h); the tunnel moves bit for bit as before).
   - [x] Over the city: 130 pieces that sink, turn and strike. Before, 85 chips followed a formula and went through him and the cabin. `make check-debris`: nothing goes into him in any of the three films, at most 9 cm into another piece; 13 meet the cabin section, 15 meet him.
   - [x] The wide film shows them too, from the water line, with the cabin section. It had shown Jack alone. Stills 15 to 140 of all three.

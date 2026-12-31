@@ -34,6 +34,7 @@ struct Flight : Landmarks {
     }
     // The livery of Apollo Airways, whose only known aeroplane she is: yellow and blue. In solid.h and crash.h by number.
     enum Paint {WHITE,BLUE,YELLOW,NAVY,PALE_,BARE};
+    static constexpr V INK[]={{.46f,.50f,.50f},{.035f,.12f,.36f},{.62f,.42f,.045f},{.012f,.025f,.085f},{.20f,.36f,.56f},{.27f,.30f,.31f}};
     static constexpr float SINKS=26;                          // seconds of the ride at which it goes under: `sinks` in arrival.json
     enum State {AFLOAT,FALLING};
     // Apollo Airways' mark, drawn anew after the owner's picture: an A on a pale disc, from which one long wing sweeps up,
