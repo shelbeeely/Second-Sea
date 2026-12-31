@@ -74,7 +74,7 @@ def draw(rate, width, jobs):
         raise SystemExit(f"The director refused: {failed}")
     sound = ["-i", "build/score.wav", "-c:a", "aac", "-b:a", "96k", "-shortest"] if Path("build/score.wav").exists() else []
     subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-y", "-framerate", str(rate), "-i", OUT/"%04d.jpg", *sound[:2], "-c:v", "libx264",
-                    "-preset", "slow", "-crf", "25", "-g", str(rate), "-pix_fmt", "yuv420p", *sound[2:], "-movflags", "+faststart", OUT/"eyes.mp4"], check=True)
+                    "-preset", "slow", "-crf", "31", "-g", str(rate), "-pix_fmt", "yuv420p", *sound[2:], "-movflags", "+faststart", OUT/"eyes.mp4"], check=True)
     shutil.copy("director/desk.html", OUT/"index.html")
     print(OUT/"index.html")
 
