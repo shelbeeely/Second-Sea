@@ -2,6 +2,7 @@
 #include "bolt.h"
 #include "dip.h"
 #include "air.h"
+#include "flotsam.h"
 // Set dressing and light rigs for the traced world, one per shot.
 void Plate::stage(){
     rig.seconds=c.now;rig.story=c.t;rig.lamp=c.power;rig.gate=c.gate;rig.berth=c.berth;rig.city=c.city;
@@ -103,6 +104,10 @@ void Plate::lighthouse(){
         const float far=dot(f.at-o,cam.fwd);if(far<150)continue;
         Ice q;q.one.all.push_back(i);q.at=cam.project(i.at);q.far=far;q.wide=.62f*f.size*c.lens/far;q.tall=f.tall*c.lens/far;if(q.at.x>-q.wide&&q.at.x<WIDTH+q.wide)ice.push_back(q);
     }
+    // And what floats of the aeroplane.
+    if(slick<1e8f)for(const auto& f:Crash::adrift(cam,slick,lent,[&](P p,float foot){return ocean.height(p,foot);})){
+        Ice q;q.one.all.push_back(f.i);q.at=cam.project(f.i.at);q.far=dot(f.i.at-o,cam.fwd);q.wide=f.r*cam.F/q.far;q.tall=.9f*q.wide;ice.push_back(q);
+    }
     std::sort(ice.begin(),ice.end(),[](const Ice& a,const Ice& b){return a.far>b.far;});
     auto float_=[&](bool behind){for(const Ice& q:ice)if((q.far>middle)==behind)trace(q.one,cam,rig,q.at.x-q.wide,q.at.y-q.tall-6,q.at.x+q.wide,q.at.y+min(q.tall,.5f*q.wide)+6,4,dry);};
     // And what of it all is under water: first, so that what stands out of it comes over that.
@@ -110,7 +115,7 @@ void Plate::lighthouse(){
         Hit hit;hit.t=reach;if(!one.nearest(w.at,w.way,hit))return false;
         p=w.at+w.way*hit.t;if(p.y>SEA+ocean.height({p.x,p.z},4))return false;
         Shader sh{one,rig,hash32(uint32_t(p.x*50)*7919u+uint32_t(p.z*50))};col=sh.shade(w.at,w.way,hit,1);col=col*min(1.f,2.5f/(max({col.x,col.y,col.z})+1e-5f));return true;};};
-    for(const Ice& q:ice)sunk(cam,q.at.x-1.3f*q.wide,q.at.y-.3f*q.wide,q.at.x+1.3f*q.wide,q.at.y+q.wide,3,wet(q.one,260));
+    for(const Ice& q:ice)if(q.wide>2.5f)sunk(cam,q.at.x-1.3f*q.wide,q.at.y-.3f*q.wide,q.at.x+1.3f*q.wide,q.at.y+q.wide,3,wet(q.one,260));
     if(k>.12f)sunk(cam,0,c.lamp.y+300*k,WIDTH,HEIGHT,3,[&](const Dip& w,V& col,V& p){return len(P{w.at.x,w.at.z})<230&&wet(set,140)(w,col,p);});
     float_(true);
     trace(set,cam,rig,c.lamp.x-190*k,c.lamp.y-160*k,c.lamp.x+190*k,min(c.lamp.y+415*k,float(HEIGHT)),7,dry);

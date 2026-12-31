@@ -3,6 +3,7 @@
 #include "scatter.h"
 #include "slick.h"
 #include "flight.h"
+#include "fuselage.h"
 #include "model.h"
 #include "jack.h"
 #include "hull.h"
@@ -791,6 +792,15 @@ struct Shader {
             gloss=.3f;power=22;n=bump(n,q,.4f,id?.02f:.08f);
             break;}
         case PLATE:                                             // the skin of the airliner, dull after years
+            if(id>=Crash::BARE&&id<Crash::PAINTS){
+                // It is wet, and dirty with oil and soot. The metal has its laps and rivets, and is black where it tore.
+                const float dirt=ss(-.15f,.45f,fbm3(q*.45f,4));const float dry=Crash::soaked(id);base=Crash::ink(id,m)*(.78f*dry*(1-.45f*dirt)*(1+.3f*fbm3(q*1.7f,3)));gloss=dry<1?.10f:.30f;power=dry<1?14:40;
+                if(id==Crash::BARE||id>=Crash::LIVERY){
+                    const float px=dist/2200,fx=(abs(fract(q.x/5.1f)-.5f))*5.1f,fz=(abs(fract(q.z/4.8f)-.5f))*4.8f,edge=min(2.55f-fx,2.4f-fz),along=2.4f-fz<2.55f-fx?q.x:q.z,near_=ss(.4f,.1f,px);
+                    const float line=ss(.10f+px,.02f,edge),stud=ss(.13f,.07f,len(P{(fract(along/.62f)-.5f)*.62f,edge-.34f}))*ss(.10f,.03f,px),burnt=ss(.05f,.5f,fbm3(q*.16f+V{3,1,9},4)+.030f*(abs(q.x)+abs(q.z))-.48f);
+                    base=base*(1-.5f*near_*line)*(1-.25f*stud)*(1-.8f*burnt);
+                }
+                break;}      // what floats of her, and the passengers' things
             base=V{.30f,.33f,.33f}*(1+.35f*fbm3(q*.10f,3));base*=1-.30f*ss(.03f,0,min(fract(q.y/17),fract(q.x/23)));
             emit=base*V{.10f,.50f,.36f}*(g.city*.34f*(.35f+.65f*clamp(.5f+.5f*n.z)));gloss=g.under?.3f:.45f;power=g.under?30:70;               // in the rain it is wet
             // DF-0301 (flight.h), id = how far gone it is + 4 x its paint. Still bright when it comes down among the lamps of the

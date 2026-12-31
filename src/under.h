@@ -7,10 +7,18 @@ namespace Crash {
 struct Below {
     struct Lamp {V at,light;};
     static constexpr float CLEAR=95;                                   // how far that light comes through this water
-    const Mesh& solid;float t;Blaze fire;vector<Lamp> lamps;Section hull;V glare;
+    // The finest of the air the engine took down with it hangs behind it like milk.
+    struct Milk {V at;float r,much;};
+    const Mesh& solid;float t;Blaze fire;vector<Lamp> lamps;vector<Milk> milk;Section hull,cowl;V glare;
     Below(const Mesh& m,const std::string& cache,float now):solid(m),t(now),fire(fuel(cache),Slick::PLACES[Slick::HIS],now-6,SEA,[](P){return 0.f;}),hull(section(now)){
         for(const auto& e:fire.pools()){lamps.push_back({within(e.at),e.light});glare+=e.light;}
+        const Debris& d=sinking();{const auto e=d.pose(d.engine_,t);cowl={e.at+e.turn.rotate({-3,0,0}),e.turn.rotate({1,0,0}),e.turn.rotate({0,1,0}),e.turn.rotate({0,0,1})};}
+        for(float from=Debris::SWINGS;from<t&&from<Debris::ENDS-.1f;from+=.07f){const float age=t-from,tore=ss(Debris::TEARS-.1f,Debris::TEARS+.1f,from),r=5+4.5f*sqrtf(age)*(.4f+.6f*tore);
+            milk.push_back({trails(d,from,{8,0,0},age)+V{0,4*age,0},r,(.12f+tore*expf(-.55f*(from-Debris::TEARS)))*expf(-age/1.5f)*ss(0,.08f,age)*sq(5/r)});}
     }
+    // Where what left the engine at `from` is `age` later: the water it drags along takes it on for a while.
+    static V trails(const Debris& d,float from,V place,float age){constexpr float SPENT=.38f;const auto a=d.pose(d.engine_,from),b=d.pose(d.engine_,from+1/24.f);return a.at+a.turn.rotate(place)+(b.at-a.at)*(24*.62f*SPENT*(1-expf(-age/SPENT)));}
+    float milky(V p)const{float m=0;for(const auto& k:milk){const V d=p-k.at;const float far=dot(d,d)/(k.r*k.r);if(far<6)m+=k.much*expf(-far);}return m;}
     static float slope(P q,float t,float dx,float dz){                 // the sea over them, from under it
         const auto high=[&](float x,float z){return 6*field.n(x*.017f+.3f*t,z*.021f)+2.0f*field.n(x*.066f-.5f*t,z*.058f+.4f*t)+.62f*field.n(x*.24f+.9f*t,z*.27f-.7f*t);};
         return (high(q.x+dx,q.y+dz)-high(q.x-dx,q.y-dz))*.5f/(dx+dz);
@@ -58,11 +66,12 @@ struct Below {
             const V d=ray(i*CELL,j*CELL);V sum;float from=0;const uint32_t id=hash32(j*GX+i+int(t*24)*7919);
             for(int k=0;k<SLICES;k++){
                 const float to=slice(k),s=mix(from,to,rnd(id+k));const V p=eye+d*s;
+                const float white=milk.empty()?0:milky(p);if(p.y<-.5f)sum+=V{.030f,.075f,.070f}*(white*(1-expf(-.10f*(to-from)))*expf(-s/170));
                 if(p.y<-.5f&&s<420)for(size_t l=0;l<lamps.size()&&l<3;l++){
                     const V to_=norm(lamps[l].at-p);const float c=dot(to_,d);if(dark(p,to_,lamps[l].at))continue;
                     const float ahead=.75f/powf(1.5625f-1.5f*c*.8333f,1.5f);
                     float ripple=0;for(int e=0;e<4;e++)ripple+=.25f*ripples(eye+d*mix(from,to,(e+rnd(id+k+31*e))*.25f),lamps[l]);
-                    sum+=falls(p,lamps[l])*(ripple*(.03f+ahead)*.0021f*(to-from)*expf(-s/170));
+                    sum+=falls(p,lamps[l])*((ripple*(.03f+ahead)*.0021f*(to-from)+white*(.5f+.5f*ripple)*.22f*(1-expf(-.10f*(to-from))))*expf(-s/170));
                 }
                 air[(size_t(j)*GX+i)*SLICES+k]=sum;from=to;
             }
@@ -84,16 +93,20 @@ struct Below {
         const float rim=sq(1-fabsf(dot(n,d)));const V q=hull.in(p);const float in=ss(1,-3,q.x)*ss(-Hull::LONG-1,-Hull::LONG+3,q.x)*ss(Hull::R,Hull::R-.5f,sqrtf(q.y*q.y+q.z*q.z));
         // The sheets of the hull lap over each other every half metre along it and every metre round it.
         if(k.id==BARE){const float lap=max(ss(.44f,.49f,fabsf(fract(q.x/5.1f)-.5f)),ss(.475f,.495f,fabsf(fract(atan2f(q.z,q.y)*1.9f)-.5f)));paint=paint*((1-.55f*lap)*(.86f+.14f*field.n(q.x*.4f,atan2f(q.z,q.y)*6)))*1.5f;}
+        // The cowling of the engine is streaked with oil and soot, riveted at its laps, and burnt at the back.
+        if(k.id==PALE){const V q=cowl.in(p);const float round=atan2f(q.z,q.y),near=ss(.10f,.04f,h.t/1700),stud=ss(.16f,.08f,fabsf(fract(round*9)-.5f)*sqrtf(q.y*q.y+q.z*q.z)/9)*ss(.12f,.04f,fabsf(fabsf(fract((q.x+13.2f)/4.6f)-.5f)*4.6f-1.9f))*near;
+            const float oil=ss(-.1f,.55f,field.n(q.x*.11f,round*4.2f)+.5f*field.n(q.x*.32f+9,round*11)),soot=ss(4,17,q.x+5*field.n(q.x*.2f,round*2));paint=paint*((1-.55f*oil)*(1-.65f*soot)*(.85f+.3f*field.n(q.x*.9f,round*7))*(1-.35f*stud));}
         // Dark water, a little of the night through the surface, and the green of the streets from below.
         V out=paint*V{.011f,.029f,.031f}*(.55f+.45f*n.y)+paint*V{.21f,.40f,.40f}*(max(0.f,dot(n,norm(V{-.35f,.55f,.76f})))*(.10f+.9f*expf(-sq(h.t/13))))*(k.mat==SKIN||k.id==0?.4f:1.f);
         out+=V{.05f,.20f,.16f}*((1-in)*(rim*.55f+.16f)*sq(max(0.f,.15f-n.y+.18f*n.x))*luma(paint)*2.2f);
         const uint32_t id=hash32(uint32_t(int(p.x*91))*73856093u^uint32_t(int(p.y*87))*19349663u^uint32_t(int(p.z*83))*83492791u);
-        for(size_t l=0;l<lamps.size()&&l<4;l++){
-            const V at=lamps[l].at+V{rnd(id+l*3)-.5f,.3f*(rnd(id+l*3+1)-.5f),rnd(id+l*3+2)-.5f}*26,to=norm(at-p);const float c=dot(to,n);
-            const float thin=k.id==PAPER||k.id==BLUE||k.id==COVER?.30f*max(0.f,-c):0;                          // light comes through cloth and paper
+        constexpr int LOOKS=3;                                          // a fire is wide, and so is the edge of its shadow
+        for(size_t l=0;l<lamps.size()&&l<4;l++)for(int e=0;e<LOOKS;e++){
+            const uint32_t die=id+l*3+e*977;const V at=lamps[l].at+V{rnd(die)-.5f,.3f*(rnd(die+1)-.5f),rnd(die+2)-.5f}*26,to=norm(at-p);const float c=dot(to,n);
+            const float thin=k.id==PAPER||k.id==BLUE||k.id==COVER||k.id==PEARL?.30f*max(0.f,-c):0;                          // light comes through cloth, paper and wax
             if(c<=0&&thin<=0)continue;
             if(dark(p,c>0?n:n*-1,at))continue;
-            const V light=falls(p,lamps[l])*ripples(p,lamps[l]);const V half=norm(to-d);
+            const V light=falls(p,lamps[l])*(ripples(p,lamps[l])/LOOKS);const V half=norm(to-d);
             out+=light*paint*(max(0.f,c)*.55f+thin);if(c>0)out+=light*((wet?.55f:.05f)*powf(max(0.f,dot(half,n)),wet?46.f:14.f)+.30f*rim*c*(k.mat==SKIN?1.4f:1.f));
         }
         return out;
@@ -129,8 +142,25 @@ inline Mesh gathered(float t,bool own){
     Builder jack(m);body(jack,t);Jack::rig().draw(jack,Jack::Motion::Recovery,t,own?Jack::View::Own:Jack::View::Body,BELOW);
     m.build();return m;
 }
+// One bubble as a lens sees it that is `F` long: dark round its edge, the fire on its top, and the green of the city under it.
+inline void bubble(Plate& p,const Sight& l,float F,const vector<float>& depth,V at,float wide,float fire=1){
+    if(at.y>-.3f)return;
+    const V e=at-l.eye;const float z=dot(e,l.ahead);if(z<2.5f)return;
+    const P q{960+F*dot(e,l.right)/z,408-F*dot(e,l.up)/z};if(q.x<0||q.y<0||q.x>=WIDTH||q.y>=HEIGHT)return;
+    if(depth[size_t(clamp((q.y+p.oy)*p.s,0,p.h-1))*p.w+size_t(clamp(q.x*p.s,0,p.w-1))]<z)return;
+    const float R=max(.9f,.5f*F*wide/z),far=expf(-z/120),near=ss(2.5f,9,z);
+    // In a crowd of them each is a clear round skin with the light in a thin arc at its top.
+    if(fire<1){
+        const V top=V{1.5f,.55f,.14f}*(fire*ss(-60,-4,at.y))+V{.13f,.24f,.23f};const float flat=mix(1.f,.72f,ss(.15f,.6f,wide));
+        p.disc(q,R,R*flat,V{.020f,.040f,.040f},.30f*far*near);p.disc(q,R,R*flat,top*.10f,far*near,true);
+        if(R>1.6f){p.disc(q+P{.12f*R,-.62f*R*flat},R*.52f,R*.20f*flat,top,.75f*far*near,true);p.disc(q+P{-.34f*R,-.38f*R*flat},R*.16f,R*.14f,top,.8f*far*near,true);p.disc(q+P{-.1f*R,.66f*R*flat},R*.50f,R*.15f,{.06f,.20f,.17f},.5f*far*near,true);}
+        else p.disc(q+P{0,-.3f*R},R*.5f,R*.4f,top,.5f*far*near,true);
+        return;
+    }
+    p.disc(q,R,R*.86f,V{.010f,.016f,.016f},.35f*far*near);p.disc(q+P{0,-.45f*R},R*.75f,R*.40f,V{1.5f,.50f,.10f}*(fire*ss(-60,-4,at.y))+V{.16f,.27f,.26f}*(1-fire),.55f*far*near,true);p.disc(q+P{-.2f*R,.5f*R},R*.45f,R*.18f,{.10f,.26f,.24f},.35f*far*near,true);
+}
 // The air that was left in the cabin goes up out of its open end, past him.
-inline void air(Plate& p,const Sight& l,const vector<float>& depth,float t){
+inline void air(Plate& p,const Sight& l,float F,const vector<float>& depth,float t){
     RNG r{216};
     for(int i=0;i<340;i++){
         const float from=r(-.8f,4.6f),wide=.02f+.34f*sq(r())*r(),age=t-from;const V seat{r(-30,-2),r(-4,14),r(-15,15)};const float phase=r(0,TAU),turn=r(5,9);
@@ -138,12 +168,15 @@ inline void air(Plate& p,const Sight& l,const vector<float>& depth,float t){
         const Section s=section(from);V at=s.out(seat);const float rise=10*Bubble::speed(wide/10);
         // Under the roof it runs along that to the end first.
         const float along=min(-seat.x,.75f*rise*age),up=max(0.f,age-along/(.75f*rise));at+=s.x*along+V{0,rise*up,0}+V{sinf(turn*age+phase),0,cosf(turn*age+phase)}*(.5f+wide);
-        if(at.y>-.3f)continue;
-        const V e=at-l.eye;const float z=dot(e,l.ahead);if(z<2.5f)continue;
-        const P q{960+LENS*dot(e,l.right)/z,408-LENS*dot(e,l.up)/z};if(q.x<0||q.y<0||q.x>=WIDTH||q.y>=HEIGHT)continue;
-        if(depth[size_t(clamp((q.y+p.oy)*p.s,0,p.h-1))*p.w+size_t(clamp(q.x*p.s,0,p.w-1))]<z)continue;
-        const float R=max(.9f,.5f*LENS*wide/z),far=expf(-z/120),near=ss(2.5f,9,z);
-        p.disc(q,R,R*.86f,V{.010f,.016f,.016f},.35f*far*near);p.disc(q+P{0,-.45f*R},R*.75f,R*.40f,V{1.5f,.50f,.10f}*ss(-60,-4,at.y),.55f*far*near,true);p.disc(q+P{-.2f*R,.5f*R},R*.45f,R*.18f,{.10f,.26f,.24f},.35f*far*near,true);
+        bubble(p,l,F,depth,at,wide);
+    }
+    // The engine takes air down with it, in its cowling and behind it. The water it drags along holds that back for a while.
+    const Debris& d=sinking();constexpr float TORE=Debris::TEARS;
+    for(int i=0;i<2600;i++){
+        const float k=r(),from=k<.12f?r(Debris::SWINGS-.1f,TORE):k<.38f?TORE+.35f*sq(r()):TORE+3.4f*powf(r(),1.35f),wide=.05f+.85f*sq(sq(r())),x=k<.38f?r(-6,9):r(-15,19),round=r(0,TAU),out=(k<.38f?r(5,9):r(3,7.4f))*(x>8?.6f:1.f),age=t-from;
+        const V any{r(-1,1),r(-1,1),r(-1,1)};const uint32_t id=hash32(i*11+3);if(age<0)continue;
+        const V at=Below::trails(d,from,{x,out*cosf(round),out*sinf(round)},age)+any*(3*sqrtf(age)*(from<TORE?.5f:1.f))+V{0,(Bubble::speed(wide)+5*expf(-.6f*age))*age,0}+Bubble::sway(wide,age,id);
+        bubble(p,l,F,depth,at,wide,.30f);
     }
 }
 inline void dive(Plate& p,float t){
@@ -161,7 +194,7 @@ inline void dive(Plate& p,float t){
         else if(up<900){far=up;behind=mix(behind,water.surface(l.eye,d,p.px/LENS),expf(-up/210));}
         depth[size_t(&out-p.img.data())]=far;out=behind+water.haze(x,y,far)*veil;
     });
-    air(p,l,depth,t);
+    air(p,l,LENS,depth,t);
     // His eyes are on what lies some metres off, and what drifts close by is soft. It runs out over its own edge.
     vector<float> soft(size_t(Below::GX)*Below::GY);
     for(int j=0;j<p.h;j++)for(int i=0;i<p.w;i++){const float blur=min(15.f,75*max(0.f,1/depth[size_t(j)*p.w+i]-.055f));float& c=soft[size_t(clamp((j/p.s-p.oy)/Below::CELL,0.f,Below::GY-1.f))*Below::GX+size_t(clamp(i/p.s/Below::CELL,0.f,Below::GX-1.f))];c=max(c,blur);}
@@ -189,13 +222,14 @@ inline void dive(Plate& p,float t){
 // The same from the lens at the water line, under the line.
 inline void recovery(Plate& p,float t){
     const Mesh m=gathered(t,false);const V eye=SPLIT;const auto ray=[&](float x,float y){return norm(V{x-960,408-y,-p.c.lens});};
-    Below water(m,p.cache,t);water.shafts(ray,eye);
+    Below water(m,p.cache,t);water.shafts(ray,eye);vector<float> depth(p.img.size(),0);
     p.box(0,p.c.line-40,WIDTH,HEIGHT,[&](V& out,float x,float y){
         if(y<p.lap(x))return;
-        const V d=ray(x,y);Hit h;const bool solid=m.cast<false>(eye,d,h);
+        const V d=ray(x,y);Hit h;const bool solid=m.cast<false>(eye,d,h);depth[size_t(&out-p.img.data())]=solid?h.t:700;
         if(solid){const float thin=expf(-max(0.f,h.t-150)/420);out=water.shade(h,eye,d)*thin+V{.010f,.027f,.026f}*(1-thin);}
         // Bright where it is near the fire. Farther off the lamps of the city are stronger, and it stays green.
         const V glow=water.haze(x,y,solid?h.t:700)*.5f;const float much=luma(glow);out+=glow*(much/(much+.07f));
     });
+    air(p,Sight(eye,0,0,0),p.c.lens,depth,t);
 }
 }

@@ -31,6 +31,7 @@ struct Sight {
         right=r*cosf(roll)+u*sinf(roll);up=u*cosf(roll)-r*sinf(roll);
     }
     V out(V q)const{return right*q.x+up*q.y-ahead*q.z;}               // from the lens's own axes
+    struct Section axes()const;
 };
 
 // The cabin: where the middle of its torn end is, which way it points and which way is up in it.
@@ -38,6 +39,7 @@ constexpr float TILT=.56f,HEAD=-.34f;                                  // it lea
 constexpr float SEATED=5.8f,BEFORE=48;                                 // he floats over the backs of the seats, so far from that end
 constexpr V HANGS{0,-42,0};
 struct Section {V at,x,y,z;V out(V q)const{return at+x*q.x+y*q.y+z*q.z;}V in(V p)const{const V d=p-at;return{dot(d,x),dot(d,y),dot(d,z)};}};
+inline Section Sight::axes()const{return{eye,ahead,up,right};}
 inline float slid(float t){t=max(0.f,t);return 3*t+38*(t-(1-expf(-.75f*t))/.75f);}       // the water lets it go no faster than 4.1 m/s
 inline Section section(float t){
     const float lean=TILT+.05f*ss(2,5,t),turn=HEAD+.012f*sinf(1.7f*t);const Sight s({},turn,lean,.05f*sinf(1.1f*t)+.25f*ss(2.2f,6,t)),was({},HEAD,TILT,0);

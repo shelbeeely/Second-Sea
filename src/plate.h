@@ -387,6 +387,7 @@ struct Plate : Canvas {
     vector<Blaze::Ember> embers;
     Fires fires;                 // the same light on what is solid
     void kindle(float t);          // `t` as in slick.h
+    float slick=1e9f,lent=0;      // that time, and how much of what floats crash.h draws itself
     void burn(const Blaze& b,const vector<float>& solid={});
     V blaze;                       // which way the bolt of the painting burns, for the same
     void kindled();

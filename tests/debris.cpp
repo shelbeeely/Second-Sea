@@ -6,6 +6,12 @@
 #include <sstream>
 using std::string;
 using namespace Crash;
+// How much of a picture these places go round.
+static float spread(vector<P> p){
+    std::sort(p.begin(),p.end(),[](P a,P b){return a.x<b.x||(a.x==b.x&&a.y<b.y);});vector<P> h;const auto left=[](P a,P b,P c){return (b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x)>0;};
+    for(int side=0;side<2;side++){const size_t from=h.size();for(P q:p){while(h.size()>from+1&&!left(h[h.size()-2],h.back(),q))h.pop_back();h.push_back(q);}h.pop_back();std::reverse(p.begin(),p.end());}
+    float a=0;for(size_t i=0;i<h.size();i++){const P u=h[i],v=h[(i+1)%h.size()];a+=.5f*(u.x*v.y-u.y*v.x);}return a;
+}
 int main(){
     setvbuf(stdout,nullptr,_IOLBF,0);const Debris& d=sinking();const int n=d.bodies.size(),pictures=d.track.size()/n;const auto pose=[&](int f,int i){return d.track[size_t(f)*n+i];};
     {const Debris again{[](Builder& b){pistol(b);}};assert(again.track.size()==d.track.size());
@@ -53,18 +59,41 @@ int main(){
         // It burns over the open end of the cabin.
         const Blaze fire(fuel("build/cache"),Slick::PLACES[Slick::HIS],-6,SEA,[](P){return 0.f;});const Section h=section(0);const V over=h.at+h.x*(-h.at.y/h.x.y);float lit=0;for(int i=0;i<200;i++){const V w=placed(over+V{60*(rnd(i)-.5f),0,60*(rnd(i+999)-.5f)});lit+=fire.film({w.x,w.z}).lit/200;}
         printf("%.0f%% of the water before that end burns.\n",100*lit);assert(lit>.15f);}
-    {const Afloat& a=floating();float in=0,far=0;                       // and what floats
-     for(float t=0;t<=4.5f;t+=1/24.f)for(int i=0;i<Afloat::N;i++){const P p=a.at(i,t).at;const float r=a.things[i].r;
+    {   // The pearls slip off their string one after another while it can be seen, and go through nothing. The thread does not stretch.
+        const Necklace& g=d.string;float in=0,close=0,longest=0;const auto on=[&](float t){int k=0;for(auto& b:g.beads)k+=b.left>t;return k;};int most=0;
+        for(float t=0;t<5.9f;t+=1/24.f){
+            s.lead(t-1e-3f,1e-3f);s.hull=section(t);for(int i=0;i<n;i++)if(!s.bodies[i].led){const auto q=d.pose(i,t);s.bodies[i].at=q.at;s.bodies[i].turn=q.turn;}
+            most=max(most,on(t)-on(t+1/24.f));float l=0;for(int i=1;i<g.NODES;i++){const V v=g.at(i,t)-g.at(i-1,t);l+=sqrtf(dot(v,v));}longest=max(longest,l);
+            for(int i=0;i<g.BEADS;i++){const V p=g.at(g.NODES+i,t);const float r=g.beads[i].r;in=max(in,s.around(p,r).deep);for(auto& b:s.bodies)in=max(in,Bodies::within(b,p,r).deep);
+                for(int j=0;j<i;j++){const V v=p-g.at(g.NODES+j,t);close=max(close,r+g.beads[j].r-sqrtf(dot(v,v)));}}}
+        printf("The string has %d pearls at the beginning, %d at 1.5 s and %d in the end, never more than %d off at once. They are %.0f mm deep in things at most and %.0f mm in one another.\n",on(0),on(1.5f),on(6),most,100*in,100*close);
+        assert(on(0)-on(1.5f)>=6&&on(6)<on(0)/2+4&&on(6)>6&&most<=3&&in<.12f&&close<.06f&&longest<g.LONG*1.04f&&longest>g.LONG*.8f);}
+    {   // The engine hangs until it tears, then goes down before his eyes, nose first and no faster than 2.8 tonnes do.
+        const int e=d.engine_;const auto y=[&](float t){return d.pose(e,t).at.y;};int sees=0,follows=0;float fast=0;
+        assert(fabsf(y(0)-y(d.SWINGS))<.5f&&y(d.TEARS+1.5f)<y(d.TEARS)-35);
+        for(float t=0;t<5.9f;t+=1/24.f){fast=max(fast,(y(t)-y(t+1/24.f))*24);if(t<d.TEARS)continue;for(int k=0;k<2;k++){const Sight l=k?after(t):eyes(t);const V v=d.pose(e,t).at-l.eye;const float z=dot(v,l.ahead);(k?follows:sees)+=z>10&&fabsf(dot(v,l.right)/z*Crash::LENS)<960&&fabsf(dot(v,l.up)/z*Crash::LENS)<408;}}
+        const auto p=d.pose(e,d.TEARS+1.2f);const V nose=p.turn.rotate({-1,0,0});printf("The engine goes down at %.1f m/s. He sees it for %d frames, the lens behind him for %d.\n",fast/10,sees,follows);
+        assert(fast>45&&fast<80&&nose.y<-.6f&&sees>=8&&follows>=12);
+        std::ifstream f("score.py");std::stringstream text;text<<f.rdbuf();char line[60];snprintf(line,60,"\nENGINE = %.2f, %.2f\n",d.SWINGS,d.TEARS);assert(text.str().find(line)!=string::npos);}
+    {const Afloat& a=floating();float in=0,far=0;                       // What floats, as he comes up, as he swims through it, and until long after
+     for(float t:{0.f,.7f,1.4f,2.1f,2.8f,3.5f,4.2f,4.8f,5.6f,6.4f,7.2f,8.f,8.8f,9.6f,20.f,45.f,80.f,115.f}){const auto moving=Afloat::posts(t);for(int i=0;i<Afloat::N;i++){const P p=a.at(i,t).at;const float r=a.things[i].r;
          for(int j=i+1;j<Afloat::N;j++)in=max(in,r+a.things[j].r-len(p-a.at(j,t).at));
-         for(auto& o:Afloat::posts(t))in=max(in,o.r+r-Afloat::apart(p,o).x);
-         far=max(far,len(a.at(i,t+1/24.f).at-p)*24);}
-     printf("%d things float, %d times one struck another, %.0f cm deep at most, up to %.1f m/s.\n",Afloat::N,a.knocks,10*in,far/10);assert(in<.3f&&a.knocks>10&&far<20);}
+         for(auto& o:moving)in=max(in,o.r+r-Afloat::apart(p,o).x);
+         for(auto& o:a.rocks)in=max(in,o.r+r-Afloat::apart(p,o).x);
+         far=max(far,len(a.at(i,t+1/24.f).at-p)*24);}}
+     printf("%d things float, %d times one struck another, %.0f cm deep at most, up to %.1f m/s.\n",Afloat::N,a.knocks,10*in,far/10);assert(in<.3f&&a.knocks>10&&far<30);
+     // It covers what a 707 covers, and is still there once the shot has changed. The whole of it goes with the slick.
+     for(float t:{0.f,Slick::BEGINS,30.f,110.f}){P mid;for(int i=0;i<Afloat::N;i++)mid=mid+a.at(i,t).at/Afloat::N;const V w=Afloat::world(mid);const P s=Slick::spot(Slick::TAIL,t);vector<float> off;for(int i=0;i<Afloat::N;i++)off.push_back(len(a.at(i,t).at-mid)/10);
+         std::sort(off.begin(),off.end());const float half=off[off.size()/2],most=off[off.size()*95/100];printf("%.0f s: half of it within %.0f m, nearly all within %.0f, %.0f m from the tail\n",t,half,most,len(P{w.x,w.z}-s)/10);assert(half>25&&half<80&&most>90&&most<220&&len(P{w.x,w.z}-s)<450);}
+     // Some of all that the passengers had is there, and the place is the one of the slick.
+     vector<int> kinds(Afloat::KINDS);for(auto& g:a.things)kinds[g.kind]++;for(int k:kinds)assert(k>0);
+     const V tail=Afloat::world({Slick::TAIL.x,-Slick::TAIL.y});const P s=Slick::spot(Slick::TAIL,0);assert(len(P{tail.x,tail.z}-s)<.1f&&len(Afloat::from(tail)-P{Slick::TAIL.x,-Slick::TAIL.y})<.1f);}
     {   // Nothing hides from Jack what he sees: a piece may cross his picture, not fill it.
         float most=0;for(int f=0;f<144;f++){const float t=f/24.f;const Sight l=eyes(t);const int k=min(pictures-1,int((t-s.BEGINS)/s.FRAME+.5f));
-            for(int i=0;i<n;i++){const auto& b=d.bodies[i];if(b.led)continue;const auto& q=pose(k,i);float x0=960,x1=-960,y0=408,y1=-408;bool behind=false;
+            for(int i=0;i<n;i++){const auto& b=d.bodies[i];if(b.led)continue;const auto& q=pose(k,i);vector<P> seen;bool behind=false;
                 for(int c=0;c<8;c++){const V p=q.at+q.turn.rotate({(c&1?1:-1)*b.half.x,(c&2?1:-1)*b.half.y,(c&4?1:-1)*b.half.z})-l.eye;const float z=dot(p,l.ahead);if(z<.8f){behind=true;break;}
-                    const float x=clamp(dot(p,l.right)/z*Crash::LENS,-960.f,960.f),y=clamp(dot(p,l.up)/z*Crash::LENS,-408.f,408.f);x0=min(x0,x);x1=max(x1,x);y0=min(y0,y);y1=max(y1,y);}
-                if(!behind&&x1>x0&&y1>y0)most=max(most,(x1-x0)*(y1-y0)/(1920*816));}}
+                    const float x=clamp(dot(p,l.right)/z*Crash::LENS,-960.f,960.f),y=clamp(dot(p,l.up)/z*Crash::LENS,-408.f,408.f);seen.push_back({x,y});}
+                if(!behind)most=max(most,spread(seen)/(1920*816));}}
         printf("No piece covers more than %.0f%% of what Jack sees.\n",100*most);assert(most<.25f);}
     // The score knocks when the pieces do: the hardest blows, no two of them close together.
     {auto all=d.clanks;std::stable_sort(all.begin(),all.end(),[](auto& a,auto& b){return a.force>b.force;});vector<Bodies::Clank> heard;

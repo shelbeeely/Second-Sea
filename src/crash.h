@@ -6,7 +6,7 @@
 #include "bolt.h"
 #include "jack.h"
 #include "title.h"
-#include "debris.h"
+#include "flotsam.h"
 
 namespace Crash {
 // Up in the storm: 0:06 to 0:10.5. Camera space is in decimetres, looking down -Z. What was under water before is in under.h.
@@ -30,7 +30,7 @@ inline void pistol(Builder& b){                                        // 22 cm 
     b.tube({{-.12f,-.18f,0},{-.20f,-.42f,0},{-.46f,-.44f,0},{-.58f,-.18f,0}},.03f,.03f,6);
     b.mat=BRASS;b.tube({{-.68f,-.02f,0},{-.86f,-.45f,0},{-1.02f,-.92f,0}},.12f,.15f,10);
 }
-constexpr float TAIL=Slick::TAIL.y;                // how far off it is, in decimetres
+constexpr float TAIL=Slick::TAIL.y,ROUND_HIM=400;  // how far off it is, in decimetres, and how far what floats is drawn here
 template<class Sea> void surfaceDebris(Mesh& m,Sea sea,float t){          // `sea` is how high the water stands there, seen from the lens
     // The tail of a 707 to scale: flight.h. Broken end down, its fin in profile, its number still above the water.
     Builder tail(m);
@@ -42,28 +42,9 @@ template<class Sea> void surfaceDebris(Mesh& m,Sea sea,float t){          // `se
     Builder wing(m);
     const auto lies=Wreck::wing(t,right,ahead);wing.X=lies.x;wing.Y=lies.y;wing.Z=lies.z;
     wing.O={Slick::WING.x,-2+1.2f*sinf(t*3)+sea(Slick::WING.x,-Slick::WING.y,50),-Slick::WING.y};Wreck::wing(wing);
-    // Cases, linings and sheets of the hull ride the ocean displacement.
+    // What floats round him: flotsam.h. What is farther off is drawn with the lighthouse.
     const Afloat& all=floating();
-    for(int i=0;i<Afloat::N;i++){
-        Builder b(m);const auto q=all.at(i,t);const int kind=all.things[i].kind;
-        b.O={q.at.x,sea(q.at.x,q.at.y,3)+(kind?.35f:.6f),q.at.y};
-        b.yaw(q.yaw);
-        const float tilt=.22f*sinf(t*3+i),roll=.10f*sinf(t*2.3f+2*i);
-        b.X=norm(b.X+b.Y*tilt);b.Y=norm(cross(b.Z,b.X));b.Z=norm(b.Z+b.Y*roll);b.Y=cross(b.Z,b.X);
-        if(kind==0){
-            b.mat=BRONZE;b.box(-3,3,-1,1,-2,2,.32f);
-            b.mat=IRON;
-            for(float k:{-2.f,2.f})b.box(k-.16f,k+.16f,.98f,1.06f,-2,2,.02f);
-            b.tube({{-.65f,1,0},{-.65f,1.6f,0},{.65f,1.6f,0},{.65f,1,0}},.12f);
-        }else if(kind==2){                                               // bent as the cabin was, with its frames on it
-            const float w=2.6f,l=4.4f;auto arch=[&](float z){return .5f-.5f*sq(z/w);};b.mat=STONE;
-            for(int k=0;k<4;k++){const float z0=mix(-w,w,k/4.f),z1=mix(-w,w,(k+1)/4.f),e=.7f*rnd(hash32(i*9+k)),f=.7f*rnd(hash32(i*9+k+5));b.quad({-l+e,arch(z0),z0},{-l+e,arch(z1),z1},{l-f,arch(z1),z1},{l-f,arch(z0),z0});}
-            b.mat=IRON;for(float x:{-3.f,-.4f,2.3f})b.tube({{x,arch(-w)-.1f,-w-.3f},{x,arch(0)-.1f,0},{x,arch(w)-.1f,w+.4f}},.16f);
-        }else{
-            b.mat=i%3?IRON:STONE;
-            b.box(-1.4f,1.4f,-.09f,.09f,-.95f,.95f,.04f);
-        }
-    }
+    for(int i=0;i<Afloat::N;i++)if(len(all.at(i,t).at)<ROUND_HIM){Builder b(m);all.lies(b,i,t,[&](P p,float foot){return sea(p.x,p.y,foot);});Afloat::shape(b,all.things[i].kind,all.things[i].one%Afloat::VARIANTS);}
 }
 // With his own eyes: the lens is on his head, and all of him but his head is there to be seen.
 // In the swell he treads water half turned from the tower, looks over his left shoulder at it and lifts that hand to it.
@@ -115,7 +96,7 @@ struct Storm {
             o+=V{.82f,.68f,1.f}*(veil*(.020f+.08f*flash));
         });
         for(const Fork& f:FORKS)night.fork(f,t,level);
-        night.kindle(t);
+        night.lent=ROUND_HIM;night.kindle(t);
         night.mirror();night.shaft(false);swims(p,t);night.water();night.patter();for(size_t i=night.blazes.size();i-->1;)night.burn(night.blazes[i]);night.lighthouse();      // the near one comes last, with the wreck in it
         foot(t,level);night.spray();night.aglow(true);night.shaft(true);night.glare();
         p.img=night.img;
@@ -204,6 +185,9 @@ inline void draw(Plate& p,float t){
             }
             else if(k.mat==BEACON)col+=V{9,.035f,.006f}*(.34f+.66f*sq(cosf(t*3.5f)));
             else if(k.mat==PILOT)col+=V{.04f,3,.95f};
+            else if(k.id>=BARE&&k.id<PAINTS){
+                const V tint=ink(k.id,k.mat)*(.74f*soaked(k.id)*(1+.4f*field.f(q.x*1.7f+3*q.y,q.z*1.7f)));col=tint*(night.haze*(.30f+.30f*face.y)+V{.30f,.31f,.36f}*storm.flash)+burns*tint+wet();
+            }
             else if(k.mat==PLATE || k.mat==DOOR){
                 float seam=ss(.46f,.497f,fabsf(fract(q.y*.115f)-.5f));
                 const V tint=Flight::INK[min(k.id/4,5u)]*((1+.22f*field.f(q.x*.5f,q.y*.5f))*(1-.35f*seam));

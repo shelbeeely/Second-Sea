@@ -34,7 +34,7 @@ inline void wing(Builder& b){
 // What burns, at one moment of the slick, and its light in the waves: before the sea is drawn.
 void Plate::kindle(float t){
     fires.all.clear();fires.blazes=&blazes;rig.fires=&fires;
-    if(t>=Fuel::ENDS-1.5f)return;
+    slick=t;if(t>=Fuel::ENDS-1.5f)return;
     for(const auto& q:Slick::PLACES){
         const auto lit=Blaze(fuel(cache),q,t,SEA).lights();fires.all.insert(fires.all.end(),lit.begin(),lit.end());
         const V o=Blaze::middle(q,t)-cam.eye;if(dot(o,cam.fwd)<-300)continue;                                   // behind the lens

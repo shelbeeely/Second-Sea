@@ -18,6 +18,7 @@ struct Bodies {
         Mesh skin,whole;                                               // as a piece, and as it is seen while it is in its place
         V move{},spin{};float inverse=0;V inertia{};bool loose=false;float rest=0,size=0;
         bool led=false;                                                // it goes its own way, and nothing moves it
+        float lets=1e9f,sharp=1;                                       // when its pins tear; how little holds it back end on, beside a blunt box
         bool flat()const{return kind!=RIB&&kind!=RAIL;}
         V in(V p)const{return turn.conj().rotate(p-at);}
         V out(V p)const{return at+turn.rotate(p);}
@@ -93,7 +94,7 @@ struct Bodies {
         const float cd=b.flat()?1.2f:.9f;
         const V was=u,drag{k*cd/h.x,k*cd/h.y,k*cd/h.z};
         const float skin=k*.012f/max(.1f,min({h.x,h.y,h.z}));
-        u={u.x/(1+(drag.x*fabsf(u.x)+skin*fabsf(was.x))*dt),u.y/(1+drag.y*fabsf(u.y)*dt),u.z/(1+(drag.z*fabsf(u.z)+skin*fabsf(was.z))*dt)};
+        u={u.x/(1+(b.sharp*drag.x*fabsf(u.x)+skin*fabsf(was.x))*dt),u.y/(1+drag.y*fabsf(u.y)*dt),u.z/(1+(drag.z*fabsf(u.z)+skin*fabsf(was.z))*dt)};
         b.move=b.turn.rotate(u)+flow;
         V w=b.turn.conj().rotate(b.spin);
         // A plate that slides through the water is pressed ahead of its middle. That is what makes it flutter and turn over.
@@ -149,7 +150,7 @@ struct Bodies {
                 for(int sweep=0;sweep<3;sweep++){
                     for(int i=0;i<n;i++){
                         Body& b=bodies[i];if(!b.loose||b.rest>.6f)continue;
-                        if(!b.pins.empty())for(V p:b.pins){const V r=b.turn.rotate(p),off=placed[i].out(p)-(b.at+r);const float far=sqrtf(dot(off,off));if(far>1e-4f){const V m=off/far;push(b,r,m*(far/ease(b,r,m)));}}
+                        if(!b.pins.empty()&&t<b.lets)for(V p:b.pins){const V r=b.turn.rotate(p),off=placed[i].out(p)-(b.at+r);const float far=sqrtf(dot(off,off));if(far>1e-4f){const V m=off/far;push(b,r,m*(far/ease(b,r,m)));}}
                         for(V p:b.points){
                             const V r=b.turn.rotate(p),x=b.at+r;const Touch c=around(x,b.r);if(c.deep<=(c.what==2&&!b.pins.empty()?.5f:0))continue;    // a hinge has some play
                             const V before=was[i].at+was[i].turn.rotate(p);
@@ -202,13 +203,16 @@ struct Bodies {
             }
         }
     }
-    // The pieces as they are then.
-    void draw(Mesh& m,float after)const{
+    // Where a piece is then.
+    Pose pose(int i,float after)const{
         const int n=bodies.size(),last=int(track.size()/n)-1;const float f=clamp((after-begins)/FRAME,0.f,float(last));const int k=min(last-1,int(f));const float u=f-k;
+        const Pose &a=track[size_t(k)*n+i],&b=track[size_t(k+1)*n+i];Quat q=b.turn;if(q.inner(a.turn)<0)q=q*-1;return{mix(a.at,b.at,u),(a.turn*(1-u)+q*u).unit()};
+    }
+    void draw(Mesh& m,float after)const{
+        const int n=bodies.size();
         for(int i=0;i<n;i++){
             if(bodies[i].led)continue;
-            const Pose &a=track[size_t(k)*n+i],&b=track[size_t(k+1)*n+i];const V at=mix(a.at,b.at,u);
-            Quat q=b.turn;if(q.inner(a.turn)<0)q=q*-1;q=(a.turn*(1-u)+q*u).unit();
+            const auto [at,q]=pose(i,after);
             const Mesh& s=after<freed[i]?bodies[i].whole:bodies[i].skin;
             for(size_t j=0;j<s.face.size();j++){
                 auto f=s.face[j];f.a=at+q.rotate(f.a);f.e=q.rotate(f.e);f.f=q.rotate(f.f);m.face.push_back(f);

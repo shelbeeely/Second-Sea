@@ -1,12 +1,14 @@
 #pragma once
 #include "bodies.h"
+#include "engine.h"
 #include "flight.h"
 #include "luggage.h"
+#include "necklace.h"
 #include "passengers.h"
 #include "plunge.h"
 // What sinks and drifts round Jack: torn sheets of the hull, a panel, the ribs of a frame, an engine, seats, cases and
 // splinters of DF-0301, after the owner's clip (5feaa0e6, 2026-12-30), and what the passengers had with them, after the
-// next (37243). They are bodies: they strike him, the cabin and its seats, and one another. Worked out once for every camera,
+// next (37243), with the string of pearls (necklace.h) and the engine that cuts down past him (engine.h). They are bodies: they strike him, the cabin and its seats, and one another. Worked out once for every camera,
 // where he is (plunge.h).
 namespace Crash {
 struct Debris : Bodies {
@@ -46,6 +48,7 @@ struct Debris : Bodies {
         hull=section(t);const Section next=section(now);sweeps=(next.at-hull.at)/dt;
         const V turned=(cross(hull.x,next.x)+cross(hull.y,next.y)+cross(hull.z,next.z))*(.5f/dt);turns=turned;size_t i=seats_;
         for(int k=0;k<Hull::ROWS;k++)for(int e:{-1,1}){const auto r=Hull::row(k,e);if(!r.there)continue;for(bool back:{false,true}){Body& b=bodies[i++];const V at=next.out(r.at+(back?V{-2.7f,7.5f,0}:V{0,2.3f,0}));b.move=(at-b.at)/dt;b.at=at;b.turn=facing(next.x,next.y);}}
+        if(engine_){Body& b=bodies[engine_-1];const Section w=wing(now);const V at=w.out({0,Engine::WING.y,0});b.move=(at-b.at)/dt;b.at=at;b.turn=facing(w.x,w.y);}
         Builder c(none);c.O=next.at;c.X=next.x;c.Y=next.y;c.Z=next.z;
         for(const auto& m:passengers().all){const Builder o=Passengers::sits(c,m);const auto his=Passengers::at(m,max(0.f,now));for(const Limb& l:limb)if(l.r>HAND)goes(bodies[i++],l,his[l.joint],o);}
     }
@@ -63,7 +66,9 @@ struct Debris : Bodies {
     V stream(V p,float)const override{
         const V q=hull.in(p);const float past=max(0.f,max(q.x,-Hull::LONG-q.x)),out=max(0.f,sqrtf(q.y*q.y+q.z*q.z)-Hull::R);
         const V eddy{sinf(.11f*p.y+1.3f)+sinf(.07f*p.z),.6f*sinf(.09f*p.x+.05f*p.z),sinf(.08f*p.x-.10f*p.y)};
-        return eddy*1.4f+sweeps*(.30f*expf(-(past*past+out*out)/120));
+        V all=eddy*1.4f+sweeps*(.30f*expf(-(past*past+out*out)/120));
+        if(engine_&&bodies.size()>engine_){const Body& b=bodies[engine_];const V d=p-b.at;const float far=dot(d,d);if(far>1)all+=b.move*(.45f*expf(-far/260));}      // so does the engine
+        return all;
     }
 
     // ---- the pieces ------------------------------------------------------
@@ -112,15 +117,23 @@ struct Debris : Bodies {
         for(int i=0;i<=6;i++){const float q=1.75f*i/6;p.push_back({9.4f*sinf(q)-5,9.4f*cosf(q)-5,0});}
         piece(std::move(b),p,at,turn,spin);
     }
-    // One of the four JT3D, 1.35 m through and 3.5 m long.
-    void engine(V at,Quat turn,V spin){
-        Body b;b.kind=RIB;b.density=1.6f;b.r=6.2f;Builder w(b.skin);w.mat=IRON;
-        w.tube({{-14,0,0},{-9,0,0},{-8.9f,0,0},{3,0,0},{8,0,0}},6.7f,6.0f,28);w.tube({{8,0,0},{14,0,0},{19,0,0}},4.2f,2.7f,20);
-        for(float x:{-14.f,-9.f,3.f,8.f}){vector<V> ring;for(int i=0;i<=24;i++)ring.push_back({x,6.75f*cosf(i*TAU/24),6.75f*sinf(i*TAU/24)});w.tube(ring,.4f,.4f,5);}
-        w.mat=BRASS;for(int i=0;i<18;i++){const float a=i*TAU/18;w.tri({-13.6f,1.2f*cosf(a),1.2f*sinf(a)},{-13.9f,6.2f*cosf(a),6.2f*sinf(a)},{-13.2f,6.2f*cosf(a+.22f),6.2f*sinf(a+.22f)});}
-        w.mat=IRON;w.tube({{-2,6.3f,0},{1,10,0},{5,12.5f,.6f}},1.1f,.5f,6);w.tube({{3,-5.5f,2},{7,-8,4},{12,-8.6f,4.4f}},.25f,.18f,5);
-        piece(std::move(b),{{-8,0,0},{0,0,0},{8,0,0},{17,0,0}},at,turn,spin);
+    // 2.8 tonnes, and the water runs through it, so it comes to 7.7 m/s. The engine (engine.h) still hangs on a piece of the wing that floats burning over him. The front mount goes first, its
+    // nose swings down, and then it tears off and cuts down past him. Nose to tail is its x.
+    static constexpr float SWINGS=1.75f,TEARS=2.70f;static constexpr V OVER{-3,0,-64};
+    static Section wing(float t){Section s=Sight({},1.95f,.05f+.012f*sinf(.9f*t),.03f+.015f*sinf(1.3f*t+1)).axes();s.at=OVER+V{.5f*sinf(.5f*t),-4.6f+.35f*sinf(1.1f*t),0};return s;}
+    size_t engine_=0;
+    void engine(){
+        {Body b{};b.kind=SLAB;b.density=1;b.r=.1f;b.led=true;b.half=Engine::WING;b.size=sqrtf(dot(b.half,b.half));engine_=bodies.size()+1;bodies.push_back(b);}
+        Body b;b.kind=RIB;b.density=2.8f;b.r=6.2f;b.free=SWINGS;b.lets=TEARS;b.sharp=.6f;{Builder w(b.skin);Engine::shape(w);b.whole=b.skin;}b.turn={1,{}};b.half={b.r,b.r,b.r};
+        add(std::move(b),{{-10,0,0},{-2,0,0},{6,0,0},{16,0,0}});Body& c=bodies.back();const Section s=wing(SWINGS);c.turn=facing(s.x,s.y);c.at=s.out({3,-Engine::UNDER,0});c.pins={{Engine::REAR-3,Engine::UNDER-3.5f,0}};c.spin={1e-4f,0,0};
     }
+    void falls(Mesh& m,float t)const{                                   // what of it the solver does not draw
+        Builder w(m);const Section s=wing(t);w.O=s.at;w.X=s.x;w.Y=s.y;w.Z=s.z;Engine::wing(w);
+        const Pose p=pose(engine_,t);Builder f(m);const V middle=p.turn.rotate({-3,0,0});f.O=p.at+middle;f.X=p.turn.rotate({1,0,0});f.Y=p.turn.rotate({0,1,0});f.Z=p.turn.rotate({0,0,1});
+        Engine::fan(f,.185f*max(0.f,pose(engine_,TEARS).at.y-p.at.y));
+    }
+    void draw(Mesh& m,float t)const{Bodies::draw(m,t);falls(m,t);string.draw(m,t);}
+    Necklace string;
     // Two seats of the cabin on one frame.
     void seats(V at,Quat turn,V spin){
         Body b;b.kind=SLAB;b.density=1.03f;b.r=.2f;Builder w(b.skin);
@@ -131,9 +144,9 @@ struct Debris : Bodies {
         w.tube({{-5,-.9f,1.4f},{5,-.9f,1.4f}},.2f);w.tube({{-5,-.9f,-1.4f},{5,-.9f,-1.4f}},.2f);
         piece(std::move(b),board({5,5.6f,2.6f}),at,turn,spin);
     }
-    void suitcase(float k,V at,Quat turn,V spin){
-        Body b;b.kind=SLAB;b.density=r(1.01f,1.05f);b.r=.1f;Builder w(b.skin);w.k=k;w.mat=BRONZE;w.box(-3,3,-.95f,.95f,-2,2,.32f);
-        w.mat=IRON;for(float x:{-2.f,2.f})w.box(x-.16f,x+.16f,-.99f,1.0f,-2.04f,2.04f,.02f);w.tube({{-.65f,0,2},{-.65f,0,2.6f},{.65f,0,2.6f},{.65f,0,2}},.12f);
+    void suitcase(float k,V at,Quat turn,V spin,uint32_t dyed=0){
+        Body b;b.kind=SLAB;b.density=r(1.01f,1.05f);b.r=.1f;Builder w(b.skin);w.k=k;w.mat=BRONZE;w.id=dyed;w.box(-3,3,-.95f,.95f,-2,2,.32f);
+        w.mat=IRON;w.id=0;for(float x:{-2.f,2.f})w.box(x-.16f,x+.16f,-.99f,1.0f,-2.04f,2.04f,.02f);w.tube({{-.65f,0,2},{-.65f,0,2.6f},{.65f,0,2.6f},{.65f,0,2}},.12f);
         piece(std::move(b),board(V{3,.95f,2}*k),at,turn,spin);
     }
     // Something a passenger had, where it is for Jack: so far up the cabin from his eyes, over them and to the right.
@@ -149,8 +162,6 @@ struct Debris : Bodies {
         // In the cabin, on their way past him.
         own=bodies.size();
         thing(Luggage::handbag,1.03f,{18,4.9f,8.6f},euler(.5f,1.1f,.2f),{.18f,.12f,-.10f});
-        {Body b;b.kind=RIB;b.density=1.5f;b.r=Luggage::ROUND_PEARL;Builder w(b.skin);Luggage::pearls(w);vector<V> p;for(int i=0;i<24;i+=2)p.push_back(Luggage::pearl(i));piece(std::move(b),p,aboard({12.5f,3.9f,-1.6f}),euler(.35f,.2f,1.0f),{.15f,.1f,.2f});}
-        for(int i=0;i<16;i++){Body b;b.kind=RIB;b.density=1.6f;b.r=Luggage::ROUND_PEARL;Builder w(b.skin);w.mat=BRASS;w.id=PEARL;w.ball({},b.r,10);piece(std::move(b),{{-.01f,0,0},{.01f,0,0}},aboard({12+r(-3,3),3.9f+r(-1.8f,1.4f),-1.6f+r(-2.4f,2.6f)}),{1,{}},{});}
         thing(Luggage::bag,1.02f,{20,3.6f,-5.6f},euler(.4f,.9f,-.5f),{-.1f,.2f,.2f});
         rod(Luggage::flask,1.0f,.40f,1.3f,{15,-1.2f,-3.0f},euler(.6f,.3f,.5f),{.2f,.4f,.3f});
         thing(Luggage::shoe,1.08f,{9.5f,-1.0f,-4.6f},euler(1.2f,1.0f,.3f),{.3f,-.2f,.3f});
@@ -162,12 +173,17 @@ struct Debris : Bodies {
         rod(Luggage::bottle,1.1f,.38f,1.25f,{31,2.0f,-2.4f},euler(1.0f,.6f,.2f),{.3f,.2f,-.3f});
         for(int i=0;i<4;i++){Body b;b.kind=SLAB;b.density=1.10f;b.r=.05f;Builder w(b.skin);const float bend=r(-.45f,.45f);const V h=Luggage::paper(w,bend);V at;for(int k=0;k<30;k++){at=aboard({r(16,44),r(1,6),(i%2?1:-1)*r(9,13)});if(clear(at,1.2f))break;}piece(std::move(b),board(h),at,any(),{r(-.5f,.5f),r(-.5f,.5f),r(-.5f,.5f)});}
         for(V at:{V{39,3.4f,5.5f},V{46,-1.0f,-3.0f},V{-6,3.4f,8.0f}})suitcase(r(.62f,.85f),aboard(at),any(),{r(-.3f,.3f),r(-.3f,.3f),r(-.3f,.3f)});
+        thing(Luggage::pipe,1.12f,{15,1.4f,-7.0f},euler(.4f,1.2f,.3f),{.3f,.2f,-.3f});
+        thing([](Builder& b){return Luggage::hat(b);},1.02f,{37,.9f,1.0f},euler(.6f,.5f,.4f),{.2f,.3f,.1f});
+        thing(Luggage::camera,1.35f,{33,5.6f,-6.0f},euler(.9f,.6f,-.4f),{.2f,-.2f,.3f});
+        suitcase(.52f,aboard({24,-.8f,5.6f}),euler(.5f,.9f,.3f),{.1f,.2f,-.2f},YELLOW);
+        thing(Luggage::vest,1.02f,{42,-.6f,6.2f},euler(.3f,1.1f,.5f),{-.2f,.1f,.2f});
         // Round it, over the city: the torn hull, a panel, the ribs, the heavy piece.
         sheet(23,17,{-46,-30,-88},euler(.5f,1.05f,.45f),{.15f,.10f,-.12f});
         panel(6.4f,4.6f,{22,-34,-46},euler(.4f,.9f,.3f),{.5f,.2f,.4f});
         sheet(13,10,{34,-24,-58},euler(-.6f,1.2f,.2f),{-.1f,.15f,.12f});
         ribs({38,-38,-40},euler(.9f,.3f,-.4f),{.12f,-.2f,.1f});
-        engine({64,-14,-112},euler(.7f,.35f,.5f),{.12f,.2f,-.25f});
+        engine();
         sheet(20,14,{-74,-44,-120},euler(.2f,.5f,-.6f),{.2f,.1f,.1f});
         sheet(16,20,{72,-30,-150},euler(1.1f,.8f,.2f),{-.1f,.2f,.1f});
         sheet(26,12,{8,-16,-170},euler(-.4f,1.3f,.5f),{.1f,.1f,.2f});
@@ -184,48 +200,21 @@ struct Debris : Bodies {
             piece(std::move(b),board({w,thin,w*.48f}),at,any(),{r(-1.5f,1.5f),r(-1.5f,1.5f),r(-1.5f,1.5f)});
         }
         run(BEGINS,ENDS);
+        tears();
+    }
+    // The string goes among all that, too light to move any of it.
+    void tears(){
+        string.begin(aboard({23,3.8f,3.0f}),euler(.35f,.9f,.6f));const vector<Body> kept=bodies;
+        for(float t=Necklace::BEGINS;t<ENDS;t+=FRAME){
+            string.keep();V mid;for(auto& b:string.beads)mid+=b.at/float(Necklace::BEADS);
+            const float dt=FRAME/Necklace::STEPS;
+            for(int s=0;s<Necklace::STEPS;s++){
+                const float now=t+s*dt;if(s%5==0){lead(now,5*dt);for(size_t i=0;i<bodies.size();i++)if(!bodies[i].led){const Pose p=pose(i,now+5*dt);bodies[i].move=(p.at-bodies[i].at)/(5*dt);bodies[i].at=p.at;bodies[i].turn=p.turn;}}
+                string.step(now,dt,[&](V p,float t){return stream(p,t);},[&](V p,float r){V out;const Touch h=around(p,r);if(h.deep>0)out+=h.n*h.deep;for(const Body& b:bodies){const Touch c=within(b,p+out,r);if(c.deep>0)out+=c.n*c.deep;}return out;});
+            }
+        }
+        bodies=kept;
     }
 };
 
-// What still floats round him once he is up. Seen from above each is a round as wide as it is long. The swell carries them
-// to and fro, not all alike, so they run up against one another, against him, the wing and the box he was given.
-struct Afloat {
-    static constexpr int N=72,PACE=48;static constexpr float BEGINS=-4,ENDS=4.75f;
-    struct Thing {P at,move;float yaw,spin,r;int kind;};               // 0 a case, 1 a piece of the lining, 2 a sheet of the hull
-    struct Post {P a,b;float r;};
-    struct Place {P at;float yaw;};
-    vector<Thing> things;vector<Place> track;int knocks=0;
-    // Where he floats, seen from the lens that is outside, and his box.
-    static P him(float t){return{-3+.87f*t,-29-1.4f*t};}
-    static P box(float t){return{6+t,-36+1.2f*t};}
-    static vector<Post> posts(float t){const P h=him(t),g=box(t);return{{h,h,4.2f},{g,g,2.4f},{{189,-190},{94,-230},25},{{0,0},{0,0},5}};}
-    static P swell(P p,float t){                                       // how the water goes there
-        const float a=.052f*p.x+.031f*p.y-1.9f*t,b=.021f*p.x-.066f*p.y-1.5f*t;return{8.f*sinf(a)+4.2f*cosf(b),3.4f*cosf(a)+6.4f*sinf(b)};}
-    Afloat(){
-        RNG r{301};
-        for(int i=0;i<N;i++){Thing q{};q.kind=i%8==0?0:i%8==4?2:1;q.r=q.kind==0?3.65f:q.kind==2?5.2f:1.75f;q.yaw=r(-PI,PI);
-            for(int k=0;k<200;k++){const float z=r(34,165);q.at={z*r(-.86f,.86f),-z};bool room=true;for(auto& o:things)room&=len(o.at-q.at)>o.r+q.r;for(auto& o:posts(0))room&=apart(q.at,o).x>o.r+q.r;if(room)break;}
-            things.push_back(q);}
-        const int each=PACE/24,steps=int((ENDS-BEGINS)*PACE);const float dt=1.f/PACE;
-        for(int s=0;s<=steps;s++){
-            const float t=BEGINS+s*dt;if(s%each==0)for(auto& q:things)track.push_back({q.at,q.yaw});
-            for(auto& q:things){const P w=swell(q.at,t);const float hold=(q.kind==1?3.f:1.4f)*dt;q.move=q.move+(w-q.move)*hold;q.spin*=1-.5f*dt;q.at=q.at+q.move*dt;q.yaw+=q.spin*dt;}
-            for(int sweep=0;sweep<8;sweep++){
-                for(size_t i=0;i<things.size();i++)for(size_t j=i+1;j<things.size();j++)meet(things[i],things[j]);
-                for(auto& o:posts(t+dt))for(auto& q:things){const P n=apart(q.at,o,true);const float far=apart(q.at,o).x,in=o.r+q.r-far;if(in<=0)continue;q.at=q.at+n*in;const float v=dot2(q.move,n);if(v<0){q.move=q.move-n*(1.2f*v);knocks+=v<-1;}}
-            }
-        }
-    }
-    static float dot2(P a,P b){return a.x*b.x+a.y*b.y;}
-    static P apart(P p,const Post& o,bool way=false){const P d=o.b-o.a;const float l=dot2(d,d);const P e=p-(o.a+d*(l>0?clamp(dot2(p-o.a,d)/l):0.f));const float far=len(e)+1e-6f;return way?e/far:P{far,0};}
-    void meet(Thing& a,Thing& b){
-        const P d=a.at-b.at;const float far=len(d)+1e-6f,in=a.r+b.r-far;if(in<=0)return;
-        const P n=d/far,side{-n.y,n.x};const float ma=a.r*a.r,mb=b.r*b.r,sum=ma+mb;a.at=a.at+n*(in*mb/sum);b.at=b.at-n*(in*ma/sum);
-        const P v=a.move-b.move;const float into=dot2(v,n);if(into>=0)return;
-        knocks+=into<-1;a.move=a.move-n*(1.3f*into*mb/sum);b.move=b.move+n*(1.3f*into*ma/sum);
-        const float rub=.25f*dot2(v,side);a.spin-=rub/a.r*mb/sum;b.spin-=rub/b.r*ma/sum;                      // a glancing blow turns them
-    }
-    Place at(int i,float t)const{const int n=things.size(),last=int(track.size())/n-1;const float f=clamp((t-BEGINS)*24,0.f,last-.001f);const int k=int(f);const Place &a=track[k*n+i],&b=track[(k+1)*n+i];return{mix(a.at,b.at,f-k),mix(a.yaw,b.yaw,f-k)};}
-};
-inline const Afloat& floating(){static const Afloat a;return a;}
 }

@@ -24,12 +24,7 @@ inline V handbag(Builder& b){
     strip(b,{{-.5f,.62f,-.5f},{0,.72f,-.62f},{.5f,.62f,-.5f}},.16f,{0,0,1});strip(b,{{0,.70f,-.6f},{-.22f,.76f,.05f}},.10f,{1,0,0});strip(b,{{0,.70f,-.6f},{.25f,.76f,0}},.10f,{1,0,0});
     return {1.8f,.72f,1.3f};
 }
-inline V pearl(int i){const float a=.23f*i;return{1.5f*sinf(a)*(1+.12f*sinf(3*a)),.18f*sinf(2.1f*a),1.15f*cosf(a)-.2f+.10f*i*(i>17)*.2f};}
-constexpr float ROUND_PEARL=.085f;
-inline void pearls(Builder& b){
-    b.mat=BRASS;b.id=LEATHER;vector<V> string;for(int i=0;i<24;i++)string.push_back(pearl(i));b.tube(string,.010f,.010f,3);
-    b.id=PEARL;for(int i=0;i<24;i++)if(i!=9&&i!=10&&i<21)b.ball(pearl(i),ROUND_PEARL*(1+.15f*sinf(.13f*i)),10);
-}
+inline V pearl(int i){const float a=.105f*i;return{1.5f*sinf(a)*(1+.12f*sinf(3*a)),.18f*sinf(2.1f*a),1.15f*cosf(a)-.2f+.012f*i};}      // how the string lies when it tears
 inline V bag(Builder& b){
     b.mat=STONE;b.id=BLUE;constexpr int N=12;const auto p=[](int i,int k,float e){const float u=i/float(N)*2-1,v=k/float(N)*2-1,full=(1-u*u*u*u)*(1-v*v*v*v);const float w=.8f+.2f*u;
         return V{2.5f*u,e*.62f*sqrtf(max(0.f,full))+.22f*sinf(2.2f*u+3*v)+.10f*sinf(5*v-2*u),1.9f*v*w+.18f*sinf(3*u)};};
@@ -60,4 +55,22 @@ inline V book(Builder& b){b.mat=STONE;b.id=STRAP;b.box(-1.05f,1.05f,.13f,.18f,-.
 inline V paper(Builder& b,float bend){b.mat=STONE;b.id=PAPER;constexpr int N=6;const auto p=[&](int i,int k){const float u=i/float(N)*2-1,v=k/float(N)*2-1;return V{1.45f*u,bend*(u*u+.4f*u*v)-.2f*bend,1.05f*v};};
     for(int i=0;i<N;i++)for(int k=0;k<N;k++){const V a=p(i,k),c=p(i+1,k),d=p(i+1,k+1),e=p(i,k+1);b.quad(a,e,d,c);b.quad(a,c,d,e);}
     return {1.45f,.1f+.5f*fabsf(bend),1.05f};}
+// A pipe, a hat with a brim, a camera in its case on a strap, and a life vest, all from the clip as well.
+inline V pipe(Builder& b){
+    b.mat=STONE;b.id=BROWN;b.tube({{.60f,0,.24f},{.60f,0,.10f},{.61f,0,-.28f}},.17f,.20f,14);b.tube({{.55f,0,.12f},{.2f,0,.09f},{-.12f,0,0}},.10f,.065f,10);
+    b.id=SOCKET;b.ball({.61f,0,-.20f},.165f,10);b.tube({{-.14f,0,0},{-.45f,0,-.07f},{-.84f,0,-.05f}},.058f,.04f,8);b.mat=IRON;b.id=STEEL;b.tube({{-.10f,0,.005f},{-.17f,0,-.005f}},.075f,.07f,10);
+    return {.85f,.21f,.30f};
+}
+inline V hat(Builder& b,uint32_t felt=DARK){
+    b.mat=STONE;b.id=felt;b.lathe({{1.74f,.0f},{1.70f,.06f},{1.2f,-.06f},{.98f,-.02f},{.93f,.5f},{.80f,.86f},{.52f,.90f},{.001f,.72f}},26,{0,-.45f,0});b.lathe({{.001f,-.10f},{.9f,-.10f},{1.2f,-.12f},{1.74f,.0f}},26,{0,-.45f,0});
+    b.id=SOCKET;b.lathe({{1.0f,-.02f},{.965f,.30f},{.93f,.31f}},26,{0,-.45f,0});return {1.74f,.5f,1.74f};
+}
+inline V camera(Builder& b){
+    b.mat=IRON;b.id=LEATHER;b.box(-.72f,.72f,-.34f,.30f,-.46f,.46f,.10f);b.id=SOCKET;b.tube({{0,.28f,.04f},{0,.62f,.04f}},.27f,.25f,16);b.id=STEEL;b.tube({{0,.62f,.04f},{0,.68f,.04f}},.26f,.26f,16);b.id=GLASSY;b.ball({0,.56f,.04f},.17f,12);
+    b.id=LEATHER;strip(b,{{-.72f,0,-.2f},{-1.2f,.2f,-.9f},{-1.0f,.5f,-1.9f},{-.1f,.7f,-2.5f},{.9f,.5f,-2.1f},{1.3f,.1f,-1.1f},{.72f,0,-.2f}},.07f,{0,1,0});return {.75f,.5f,.5f};
+}
+inline V vest(Builder& b){                                              // two lobes and the collar between them
+    b.mat=STONE;b.id=YELLOW;for(int e:{-1,1})Hull::cushion(b,{1.25f*e,0,.5f},{1.05f,.42f,2.1f});for(int i=0;i<=8;i++){const float a=PI*i/8;b.ball({1.25f*cosf(a),.02f,-1.5f-.95f*sinf(a)},.46f,10);}
+    b.id=PALE;strip(b,{{-2.2f,.2f,.9f},{-1.2f,.48f,1.0f},{0,.30f,1.0f},{1.2f,.48f,1.0f},{2.3f,.2f,.8f},{3.0f,0,1.6f},{3.6f,-.1f,1.5f}},.12f,{0,0,1});return {2.3f,.45f,2.6f};
+}
 }}

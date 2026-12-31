@@ -1,21 +1,11 @@
 #pragma once
 #include "crash.h"
+#include "way.h"
 // Between the wreck and the bathysphere: he swims to the lighthouse and climbs its steps. There is one swim, in the
 // lighthouse's own frame, and each camera has its own place in it: his eyes, close behind him, or outside and drawing away.
 namespace Swim {
-constexpr float FROM=25.5f,TO=36,LANDS=5.7f;                           // on the clock of the story; the last in seconds of the swim
+constexpr float FROM=25.5f,TO=36;                                      // on the clock of the story
 inline bool on(const Cut& c){return c.shot==6&&c.t>=FROM-.001f&&c.t<TO;}
-// In from the south to the foot of the western flight, up it to the landing with the four lamps, and about to the
-// door, which looks east. It is quicker than a man goes: the swell carries him in, and he has reason to run.
-// director/act_jack.py has the same way and puts his hands and boots on it: change both, and pack him again.
-struct Key {float s;V at;};
-constexpr Key WAY[]={{-2.6f,{-14,-375,246}},{0,{-3,-375,190}},{3.f,{11,-375,126}},{LANDS,{37,-361.4f,56}},{8.f,{54,-350.3f,38}},{8.68f,{64,-347.8f,22}},{9.22f,{64,-342.1f,8}},{9.62f,{63.6f,-342.1f,1.2f}},{10.1f,{56.6f,-342.1f,-1.6f}},{11.6f,{56.5f,-342.1f,-2.4f}}};
-inline V way(float s){
-    constexpr int N=sizeof WAY/sizeof*WAY;int k=1;while(k<N-3&&s>WAY[k+1].s)k++;
-    const Key &a=WAY[k],&b=WAY[k+1];const float d=b.s-a.s,u=clamp((s-a.s)/d);
-    const V in=(b.at-WAY[k-1].at)*(d/(b.s-WAY[k-1].s)),out=(WAY[k+2].at-a.at)*(d/(WAY[k+2].s-a.s));
-    return a.at*((1+2*u)*sq(1-u))+in*(u*sq(1-u))+b.at*(u*u*(3-2*u))+out*(u*u*(u-1));
-}
 // Which way he faces, smoothed over so much time.
 inline V ahead(float s,float over){V d=way(min(10.1f,s+over))-way(min(10.f,s-over));d.y=0;d=norm(d);return norm(mix(d,V{-1,0,-.05f},ss(9.55f,10.f,s)));}
 inline float upright(float s){return ss(LANDS-.5f,LANDS+.9f,s);}
@@ -81,7 +71,9 @@ inline void cast(Plate& p){                                             // and t
 }
 inline void frame(Plate& p){
     const float s=p.c.t-FROM,stands=upright(s);
-    if(p.pov==Plate::WIDE){cast(p);return;}                            // its way out is in cut.h, for it goes on into the descent
+    if(p.pov==Plate::WIDE){                                            // it begins turned a little to the tail in its fire, and goes on with him
+        const float a=.27f*ss(29.4f,27.6f,p.c.t);if(a>0)look(p,p.cam.eye,p.c.yaw-a,p.c.lens,p.c.horizon);cast(p);return;
+    }                            // its way out is in cut.h, for it goes on into the descent
     for(int k=0;k<2;k++){                                              // twice, for the sea near the lens lies as the lens does
         const Man m=man(p);
         const V back=ahead(s-.35f,.8f);
