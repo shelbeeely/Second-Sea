@@ -133,8 +133,34 @@ edges. The render mesh retains its UVs and recomputes normals after motion.
 Height-based pins hold shoulders, waist and shoes. Dresses and the doctor's
 apron have more freedom below the waist. Accessories and hand props stay rigid.
 
-The supplied dye maps are 64 × 64. Bounded cubic interpolation preserves color
-edges up close. Normal and specular maps add relief and vary the finish.
+Each selected outfit uses a 1024 × 1024 RGB dye atlas with eleven mip levels.
+An artist can supply a matching 1K color map. Otherwise the renderer
+reconstructs the supplied 64 × 64 dye at load time with a bounded cubic
+filter and adds two scales of photographed fabric grain. This retains the
+source palette but cannot recover missing fine artwork. Elbow and knee
+creases respond to measured triangle compression through normal shading.
+They do not change the silhouette.
+
+Export all seven current color maps with matching UV guides from the repo root.
+
+```sh
+g++ -std=c++17 -O2 -Isrc director/dye.cpp -o build/dye
+build/dye dye-export
+```
+
+Paint over the PPM using the SVG as a hidden-on-export guide. Save a
+1024 × 1024 PNG and use ImageMagick to install it as packed RGB8.
+
+```sh
+convert outfit-breadwinner.png -alpha off -colorspace sRGB -depth 8 RGB:local-assets/splicers/outfit-breadwinner.1024.rgb
+```
+
+The file must be 3,145,728 bytes with the top row first. For a named color
+override use the name after `@` instead of `outfit-breadwinner`. Move the
+file aside to regenerate the atlas. The normal and specular source maps
+remain at their original resolution.
+
+Normal and specular maps add relief and vary the finish.
 Grossman uses the Doc02 normal map. Alternate colors keep the base outfit's
 surface maps. The same filtered Poly Haven scans used by the native wardrobe
 add small-scale detail. Material choices are artistic approximations.

@@ -40,6 +40,14 @@ int main(){
             continue;
         }
         garments++;
+        assert(kit.artwork.level.size()==11);
+        assert(kit.artwork.level.front().size()==1024*1024);
+        assert(kit.artwork.level.back().size()==1);
+        for(float width:{.0001f,.005f,.5f,1.f}){
+            V a=kit.artwork.sample({-.25f,.5f},width);
+            V b=kit.artwork.sample({.75f,.5f},width);
+            assert(far(a,b)<1e-5f);
+        }
         if(kit.outfit=="breadwinner")assert(kit.items.front().centres.size()==6);
         const Look& wearer=closet().find(kit.group(kit.outfit)=="women"?"gown":"suit");
         const auto& fabric=kit.fabric();
