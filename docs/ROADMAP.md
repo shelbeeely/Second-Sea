@@ -13,7 +13,7 @@ The film stays fully computed: no footage, no textures, no image generator. Ever
 | [3. Physically accurate light transport and reflections](#3-physically-accurate-light-transport-and-reflections) | Director shots support one reflected bounce and roughness sampling | In progress |
 | [4. Ray-traced global illumination and caustics](#4-ray-traced-global-illumination-and-caustics) | Ambient light with traced occlusion; caustics as a computed pattern | Open |
 | [5. Volumetric clouds, fog and underwater scattering](#5-volumetric-clouds-fog-and-underwater-scattering) | Clouds computed once in depth; haze and glow in the water along each ray | Open |
-| [6. High-resolution fluid and ocean simulations](#6-high-resolution-fluid-and-ocean-simulations) | One wave field of 256 × 256 points; spray and splashes are drawn | Open |
+| [6. High-resolution fluid and ocean simulations](#6-high-resolution-fluid-and-ocean-simulations) | One baked wave field and two computed ones; spray and splashes are drawn | Open |
 | [7. Real-time browser rendering](#7-real-time-browser-rendering) | Offline CPU renderer and prerecorded browser inspector | Open |
 | [8. Subsurface scattering](#8-subsurface-scattering) | Skin, waves and leaves are lit on their surface only | In the film |
 | [9. A graphics card for the film itself](#9-a-graphics-card-for-the-film-itself) | Everything runs on processors | Open. The owner wants both, 2026-12-31 |
@@ -64,7 +64,7 @@ The order is on purpose. Smooth edges and motion help every later step and are n
 
 ## 6. High-resolution fluid and ocean simulations
 
-- **Today:** Blender's ocean bakes one field of 256 × 256 points on a 58 m square, 24 times a second. It is laid out three times at different sizes and angles. Foam, spray, the splash of the sign and the drops from it are drawn by rule.
+- **Today:** Blender's ocean bakes one field of 256 × 256 points on a 58 m square, 24 times a second. Over it lies a wind sea of two fields of 512 × 512 points, 51 m and 6.4 m wide, worked out for each picture ([chop.h](../src/chop.h)); its foam comes from where its waves fold. Every drop of the rain makes a ring in it ([patter.h](../src/patter.h)), and what lies under it is seen bent through the waves ([dip.h](../src/dip.h)). Spray, the splash of the sign and the drops from it are drawn by rule.
 - **Next:**
   1. A finer field, 1024 × 1024 or more, in several sizes that repeat at different distances, so that swell and ripples are both real.
   2. A baked fluid simulation where water meets something solid: surf on the rock, the bathysphere going under, the sign coming up.

@@ -138,6 +138,7 @@ struct V {
 };
 inline float dot(V a,V b){return a.x*b.x+a.y*b.y+a.z*b.z;}
 inline V cross(V a,V b){return{a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x};}
+inline float apart(V a,V b){return sqrtf(dot(a-b,a-b));}
 inline V norm(V v){return v/sqrtf(dot(v,v)+1e-16f);}
 // A turn.
 struct Quat {

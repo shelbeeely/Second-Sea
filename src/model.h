@@ -993,6 +993,11 @@ struct World {
             const auto id=[&](int i,int j){return size_t(j)*N+(i+N)%N;};
             for(int j=0;j<=L;j++)for(int i=0;i<N;i++){const V d=cross(p[id(i,min(L,j+1))]-p[id(i,max(0,j-1))],p[id(i+1,j)]-p[id(i-1,j)]);nm[id(i,j)]=dot(d,d)>1e-9f?norm(d)*(j<=M&&dot(d,p[id(i,j)]-V{0,p[id(i,j)].y,0})<0?-1.f:d.y<0&&j>M?-1.f:1.f):V{0,1,0};}
             for(int j=0;j<L;j++)for(int i=0;i<N;i++){const auto a=id(i,j),c=id(i+1,j),d=id(i+1,j+1),e=id(i,j+1);b.smoothTri(p[a],p[c],p[d],nm[a],nm[c],nm[d]);b.smoothTri(p[a],p[d],p[e],nm[a],nm[d],nm[e]);}
+            // Most of it is under water, and there it is wider before it is narrower.
+            for(int j=0;j<6;j++)for(int i=0;i<N;i++){
+                auto low=[&](int i,int j){const V o=p[id(i,0)];const float v=j/6.f,k=1+.22f*sinf(PI*min(1.f,1.3f*v))-.45f*v*v;return V{o.x*k,o.y-1.05f*h*v,o.z*k};};
+                const V a=low(i,j+1),c=low(i+1,j+1),d=low(i+1,j),e=low(i,j);const auto out=[&](V q){return norm(V{q.x,-.1f*h,q.z});};
+                b.smoothTri(a,c,d,out(a),out(c),out(d));b.smoothTri(a,d,e,out(a),out(d),out(e));}
         };
         berg(vessel[BERG],450,310,17);berg(vessel[TOOTH],118,105,71);
     }
@@ -1313,6 +1318,22 @@ struct World {
         const int i=int(u)%RAYS;
         return mix(coastRadius[i],coastRadius[(i+1)%RAYS],fract(u));
     }
+    // How far the nearest of it is from a place within 250, less than 0 inside. The outline jumps by metres at the side of the steps; this does not.
+    static constexpr int GRID=168;static constexpr float CELL=3;
+    vector<float> ashore;
+    void soundings(){
+        ashore.resize(GRID*GRID);vector<P> at(RAYS);for(int i=0;i<RAYS;i++){const float a=2*PI*i/RAYS;at[i]=P{cosf(a),sinf(a)}*coastRadius[i];}
+        #pragma omp parallel for
+        for(int j=0;j<GRID;j++)for(int i=0;i<GRID;i++){
+            const P p{(i-GRID/2)*CELL,(j-GRID/2)*CELL};float best=1e9f;
+            for(int k=0;k<RAYS;k++){const P u=at[(k+1)%RAYS]-at[k],q=p-at[k];const P d=q-u*clamp(dot(q,u)/(dot(u,u)+1e-9f));best=min(best,dot(d,d));}
+            ashore[j*GRID+i]=sqrtf(best)*(len(p)<shore(p)?-1:1);
+        }
+    }
+    float offshore(P p)const{
+        const float x=clamp(p.x/CELL+GRID/2,0,GRID-1.01f),y=clamp(p.y/CELL+GRID/2,0,GRID-1.01f);const int i=int(x),j=int(y);const float* q=&ashore[j*GRID+i];
+        return mix(mix(q[0],q[1],x-i),mix(q[GRID],q[GRID+1],x-i),y-j);
+    }
     // Only the shots that show the city pay for its million triangles.
     enum Part {COAST,TOWN};
     explicit World(Part part){
@@ -1345,6 +1366,7 @@ struct World {
                 throw std::runtime_error("Open lighthouse shore");
             coastRadius[i]=150-h.t;
         }
+        if(imported)soundings();
     }
 };
 inline const World& world(){static const World w(World::COAST);return w;}
