@@ -148,6 +148,15 @@ struct Blaze {
         const float cell=mix(Fuel::NEAR.size,Fuel::FAR.size,ss(Fuel::NEAR.to-1.6f,Fuel::NEAR.to-.2f,t));
         // Each point of the picture starts at a depth of its own, or the steps show as stripes.
         uint32_t at[3];memcpy(at,&ray,12);const float dots=rnd(at[0]*73856093u^at[1]*19349663u^at[2]*83492791u^uint32_t(t*24+99));float through=1;V sum;
+        // Aloft the smoke stands in heads like a cauliflower: round where they swell, sharp in the creases, and with an edge.
+        // They go with the wind. `fine` is how much of the smallest a pixel can show, `at` the height over the sea.
+        const auto heads=[&](V p,float fine,float finer,float& bulge){
+            const float u=.62f*(p.x+8.2f*t),v=.62f*(p.y-1.6f*t),w=.62f*p.z,n0=field.n(.42f*u+.3f*w,.42f*v+.2f*w),n1=field.n(1.15f*u+.5f*w+n0,1.05f*v),n2=field.n(1.15f*w-.4f*u+17,1.05f*v+5-n0);
+            const float n3=fine>0?fine*field.n(2.7f*u+1.3f*w+n1,2.4f*v+1.2f*n2):0,n4=finer>0?finer*field.n(6.3f*u+2.9f*w+n3,5.6f*v+1.4f*n2):0;
+            bulge=fabsf(n0)+.6f*fabsf(n1)+.40f*fabsf(n3)+.24f*fabsf(n4);
+            const P g=fuel.gas(p.x+1.9f*n1+.9f*n0,max(0.f,p.y+1.7f*n0+.8f*n2),p.z+1.9f*n2,t);const float eat=.30f*(.52f-bulge);
+            return P{g.x,(.9f*g.y+.22f*ss(.01f,.09f,g.y))*ss(eat,eat+.022f,g.y)*(.6f+.8f*bulge)};
+        };
         const auto look=[&](float s,V& shine,float& soot){
             V p=o+d*s;p.z-=veer*max(0.f,-p.x-25);if(p.z<FRONT||p.z>BACK)return;
             const float in=Fuel::within(p.x,p.y-3,p.z);      // in the flames, or aloft
@@ -155,20 +164,33 @@ struct Blaze {
             const float top=in<1?TOP:tops[min(GZ-1,max(0,int(p.z/G)))*GX+min(GX-1,max(0,int((p.x+HALF)/G)))];if(top<=0||p.y>top+6||p.y<-6)return;
             const float y=p.y-(p.y<30?wave(p.x,p.z)*ss(30,12,p.y):0);if(y>top||y<-.5f)return;
             // What is finer than a cell are billows and torn edges that go up with the flame, as fine as a pixel shows them.
-            // Those of the flames go up with them, those aloft away with the wind.
-            const bool up=in>.5f;const float u=up?p.x+.35f*y:.62f*(p.x+8.2f*t),v=up?.8f*y-3.6f*t:.62f*(y-1.6f*t),w=up?p.z+.5f*t:.62f*p.z,fine=ss(.30f,.10f,s*wide),finer=ss(.12f,.035f,s*wide);
+            const float fine=ss(.30f,.10f,s*wide),finer=ss(.12f,.035f,s*wide);
+            if(in<1){
+                float bulge,none;const V q{p.x,y,p.z};const P g=heads(q,fine,finer,bulge);
+                if(g.y>.004f){
+                    // The tops of the heads have the light of the sky, their undersides that of the fire, and the creases neither. Soot is black: it gives back a quarter of what it gets.
+                    const Lit l=aloftAt(p);const V to=norm(V{0,3,.5f*DEEP}-q);
+                    const auto left=[&](V way){return expf(-THICK*(1.0f*heads(q+way*.8f,fine,0,none).y+1.9f*heads(q+way*2.4f,0,0,none).y));};
+                    const float crease=clamp(.15f+2.1f*bulge,.2f,1.7f),over=left({0,1,0});
+                    soot=g.y;shine=glows(g.x)+(l.fire*(.010f+.060f*left(to))+sky*(4.2f*l.open*over+.08f)+l.flash*(.10f*(.25f+.75f*over)))*crease;
+                }
+                if(in<=0)return;
+            }
+            const V smoke=shine;const float smokes=soot;soot=0;shine=V{};
+            const auto both=[&]{shine=mix(smoke*smokes,shine*soot,in);soot=mix(smokes,soot,in);shine=soot>1e-6f?shine/soot:V{};};
+            const float u=p.x+.35f*y,v=.8f*y-3.6f*t,w=p.z+.5f*t;
             const float n0=field.n(.42f*u+.3f*w,.42f*v+.2f*w),n1=field.n(1.15f*u+.5f*w+n0,1.05f*v),n2=field.n(1.15f*w-.4f*u+17,1.05f*v+5-n0);
             float n3=0,n4=0,n5=0;if(fine>0){n3=fine*field.n(2.7f*u+1.3f*w+n1,2.4f*v+1.2f*n2);n5=fine*field.n(2.7f*w-1.1f*u+31,2.4f*v+n1);}if(finer>0)n4=finer*field.n(6.3f*u+2.9f*w+n3,5.6f*v+1.4f*n5);
             const float bend=ss(0,1.5f,y)*(.55f*cell+.35f);
-            const V q{p.x+bend*(n1+.45f*n3+.2f*n4),max(0.f,y+.9f*bend*(n0+.5f*n5)),p.z+bend*(n2+.45f*n5+.2f*n4)};const P g=fuel.gas(q.x,q.y,q.z,t);if(g.x<.05f&&g.y<.004f)return;
+            const V q{p.x+bend*(n1+.45f*n3+.2f*n4),max(0.f,y+.9f*bend*(n0+.5f*n5)),p.z+bend*(n2+.45f*n5+.2f*n4)};const P g=fuel.gas(q.x,q.y,q.z,t);if(g.x<.05f&&g.y<.004f){both();return;}
             // Where there is little of it the billows eat into the edge, so that it is torn and not faded out.
             const float curl=.55f*n0+.45f*n1+.38f*n3+.26f*n4,ends=ss(HIGH,HIGH-8,y),most=mix(.35f,1.f,clamp(2.2f*g.y)),torn=ss(-.02f,.26f,(g.y/most-.20f*(.36f-curl)));
             const float heat=g.x*(.25f+.75f*ends)*(1+.07f*n1+.075f*n3+.05f*n4+.04f*n5),thick=g.y*ends*torn*max(.15f,1+.8f*curl);
             // The heads of the billows have the light, the folds between them have not.
             const float head=clamp(1+1.6f*curl,.10f,2.5f);const Lit l=aloftAt(p);V fire=in>0?shines(p)*in+l.fire*(1-in):l.fire;
             // Soot is black: it gives back a quarter of what light it gets. The sky comes from above, and what hangs over a place takes it.
-            const float over=thick>.02f&&g.x<.5f?expf(-1.6f*fuel.gas(q.x,q.y+1.1f,q.z,t).y-2.8f*fuel.gas(q.x,q.y+3,q.z,t).y):1;
-            soot=thick;shine=glows(heat)+fire*(.036f*head)+(sky*(.12f+.88f*l.open*over)+l.flash*(.10f*(.3f+.7f*over)))*(.45f+.55f*head);
+            const float under=thick>.02f&&g.x<.5f?expf(-1.6f*fuel.gas(q.x,q.y+1.1f,q.z,t).y-2.8f*fuel.gas(q.x,q.y+3,q.z,t).y):1;
+            soot=thick;shine=glows(heat)+fire*(.036f*head)+(sky*(.12f+.88f*l.open*under)+l.flash*(.10f*(.3f+.7f*under)))*(.45f+.55f*head);both();
         };
         // From one look to the next all of it changes evenly. Through empty air it goes in longer strides, and back when it meets something.
         const float stride=max(step,.36f);V was;float had=0,go=step;
