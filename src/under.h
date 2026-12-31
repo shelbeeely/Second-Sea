@@ -125,24 +125,13 @@ constexpr float LENS=1300;
 inline vector<V> city(Plate& p,const Sight& l,float t){
     Plate deep(39.65f*FPS,p.w,p.cache,p.shape(),-1,true,60+t);
     if(p.bindSplit)p.bindSplit(deep);
-    deep.citySamples=p.citySamples;deep.c.whales.clear();deep.c.line=-100;
+    deep.citySamples=p.citySamples;deep.c.whales.clear();deep.c.line=-100;deep.c.ride=t-92;                 // as in the wide film: pipeline.h
     auto& v=deep.c.town;v.eye=placed(l.eye)+Dive::CITY;v.fwd=wayOut(l.ahead);v.right=wayOut(l.right);v.up=wayOut(l.up);v.F=LENS;v.center={960,408};
     deep.skyline();return deep.img;
 }
-// A loose school between the falling debris and the distant roofs.
-inline void school(Mesh& mesh,float t){
-    Builder b(mesh);b.mat=IRON;RNG r{904};
-    for(int i=0;i<54;i++){
-        const float z=r(120,290),phase=r(0,TAU),beat=phase+7*t,x=z*(r(-.70f,.66f)+.14f*(t-4.4f)),y=-34-z*(r(.16f,.60f)-.03f*sinf(t+phase));
-        b.O={x,y,-z};b.k=r(.82f,2.15f);b.yaw(.4f*sinf(phase+t));
-        const float wag=.95f*sinf(beat);
-        b.tube({{-3,0,0},{0,0,0}},.20f,.88f,6);b.tube({{0,0,0},{2,0,0}},.88f,.18f,6);
-        b.tri({-2.7f,0,0},{-4,1,wag},{-4,-1,wag});b.tri({-1.6f,.38f,0},{-.9f,1.35f,0},{.38f,.60f,0});b.tri({-.85f,0,.58f},{-1.4f,-.94f,1.35f},{.35f,0,.7f});
-    }
-}
 // All that is solid there. `own`: through his own eyes there is no head.
 inline Mesh gathered(float t,bool own){
-    Mesh m;school(m,t);
+    Mesh m;
     const Section s=section(t);const Mesh& cabin=Hull::cabin();
     for(size_t i=0;i<cabin.face.size();i++){auto f=cabin.face[i];const auto way=[&](V d){return s.x*d.x+s.y*d.y+s.z*d.z;};f.a=s.out(f.a);f.e=way(f.e);f.f=way(f.f);m.face.push_back(f);auto k=cabin.skin[i];for(V& n:k.n)n=way(n);m.skin.push_back(k);}
     {Builder b(m);b.O=s.at;b.X=s.x;b.Y=s.y;b.Z=s.z;passengers().draw(b,t);}

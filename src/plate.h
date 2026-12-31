@@ -5,6 +5,7 @@
 #include "solid.h"
 #include "sights.h"
 #include "slick.h"
+#include "life.h"
 #include "storm.h"
 #include "chop.h"
 #include "patter.h"
@@ -291,6 +292,7 @@ struct Plate : Canvas {
     std::function<void(Plate&)> bindSplit;
     std::function<bool(const Mesh*,const Hit&,V,V&)> animalHit;
 
+    mutable Mesh fry,gels;        // the fish and the jellyfish of this moment: life.h
     Mesh beast;                   // the squid that comes up to the bathysphere, built for its frame
     Mesh jack;                    // the man himself on the swim and the steps, for his shadow
     const Mesh* entranceOverride=nullptr;
@@ -412,7 +414,6 @@ struct Plate : Canvas {
     void addSkyline(Scene& streets)const;
     void skyline(const Scene* directed=nullptr);
     void snow(int count,float light);
-    void shoal(P at,float size,int count,uint32_t seed,V tint,float heading);
     void meniscus();
     float lap(float x)const;       // lens waterline in the split shot
     void tagline(const struct Tagline& words,float q,float left,P middle,float wide);     // the words under it, tagline.h

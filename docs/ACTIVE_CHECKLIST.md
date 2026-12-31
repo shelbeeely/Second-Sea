@@ -95,6 +95,14 @@ This is the live execution checklist. [Creative Direction V2](CREATIVE_DIRECTION
   - [x] The whole suite, on `36e14ac`: 88 jobs, all passed.
   - [ ] In the clip what is fast is smeared by the shutter; here every picture is sharp. That is the shutter of the [roadmap](ROADMAP.md), for the whole film.
   - [ ] The owner's word on it in motion.
+- [~] **Fish and other sea life** ("We need fish and other sea life as well", 2026-12-31). [The kinds](../src/fauna.h), [how they swim](../src/shoal.h), [how they stand in the city](../src/life.h).
+  - [x] There had been 54 tubes with a tail in the opening and strokes of a brush over the wide shot, each for one lens only. Now 6,462 animals of the North Atlantic live in the city, the same for all three cameras: four schools of herring, saithe that hunt the largest and a troop of them in the streets, cod, redfish, a basking shark of 7 m, 11 lion's manes and 100 moon jellies.
+  - [x] They are to scale and swim in real time. Each fish keeps its distance from those next to it, goes the way they go, turns only so fast, and shies at what hunts it, at the shark and at what stings. Its tail beats as fast as its way through the water asks for.
+  - [x] `make check-shoal`: none goes through a wall of the city, through the shark or into the threads of a lion's mane; none is out of the water; no jumps; the same in every process. The buildings that the director adds were checked by hand with rays from every fish, every two seconds.
+  - [x] Light: a fish has the light of the water round it, a silver side mirrors what is there and flashes in the lamp of the bathysphere, and the bell of a jellyfish lets light through.
+  - [x] Looked at: Jack's film, 0:04.6 to 0:05.6 and 1:39 to 2:09; the follow film, 0:52 to 2:22; the wide one, 0:50 to 1:44.
+  - [ ] The herring at the window of the shaft (`director/boarding.hpp`) are still the drawn ones.
+  - [ ] The owner's word on it in motion.
 - [~] **Debris with real collision, under water too** (owner's clip 5feaa0e6, "We need to make sure debris actually has collision. We need all this debris underwater too", 2026-12-30). [debris.h](../src/debris.h), on the solver of the tunnel, now shared ([bodies.h](../src/bodies.h); the tunnel moves bit for bit as before).
   - [x] Over the city: 130 pieces that sink, turn and strike. Before, 85 chips followed a formula and went through him and the cabin. `make check-debris`: nothing goes into him in any of the three films, at most 9 cm into another piece; 13 meet the cabin section, 15 meet him.
   - [x] The wide film shows them too, from the water line, with the cabin section. It had shown Jack alone. Stills 15 to 140 of all three.

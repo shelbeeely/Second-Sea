@@ -184,6 +184,13 @@ inline void addBuildings(Scene& streets,float ride,float now){
 void Plate::addSkyline(Scene& streets)const{
     addBuildings(streets,c.ride,c.now);
     if(dressCity)dressCity(streets);
+    // All that is small makes way for the bathyspheres and for the whales, which swim to the right.
+    const V craft=dive.at+Dive::CITY;vector<Fauna::Body> comes={{craft,craft,30}};
+    for(size_t k=0;k<c.whales.size();k++){const Whale& w=c.whales[k];const float far=(1750-w.among)/1500;const V nose{40+(w.nose.x-960)*far,735+(330-w.nose.y)*far,w.among};comes.push_back({nose-V{k?160.f:300.f,0,0},nose,k?22.f:38.f});}
+    for(const Instance& i:streets.all)if(i.mesh==&town().pod)comes.push_back({i.at,i.at,30});
+    Fauna::put(fry,gels,cache,c.ride+92,c.town,comes);
+    if(!fry.face.empty())streets.all.push_back(Instance::turned(fry));
+    if(!gels.face.empty())streets.all.push_back(Instance::turned(gels));
 }
 
 void Plate::skyline(const Scene* directed){
@@ -193,6 +200,7 @@ void Plate::skyline(const Scene* directed){
     addSkyline(streets);
     Rig g=rig;g.under=true;g.lamp=0;g.gate=0;g.dir={0,1,0};g.key={};
     g.zenith=V{.004f,.020f,.030f};g.ground=V{.006f,.120f,.055f}*c.city;g.city=c.city;g.song=c.flash;g.neon=c.neon;
+    g.fire=.9f*ss(130,60,c.ride+92)*(.86f+.14f*sinf(7.1f*c.now)*sinf(3.3f*c.now));           // the fuel burns out, and drifts away
     // The bathysphere is drawn with the lighthouse, but its light falls on the city too.
     if(c.shot==6){const Dive& d=dive;g.spot=d.glow()*(3.4f*(1-g.arrival));g.beam=d.beam;g.at=d.head+Dive::CITY;}
     const float lift=1.45f;                // the wide needs more light to read
@@ -348,25 +356,6 @@ void Plate::snow(int count,float light){
 
 // A shoal: every fish follows the same curved path with its own lag, so turns
 // ripple through the group as a flash of flanks.
-void Plate::shoal(P at,float size,int count,uint32_t seed,V tint,float heading){
-    RNG r{seed};
-    for(int i=0;i<count;i++){
-        float a=r(0,TAU),q=sqrtf(r()),lag=r(-1,1),jy=r(-1,1);
-        float T=c.now*.9f+lag*.35f;
-        auto path=[&](float t){
-            return P{at.x+heading*(t-c.now*.9f)*size*.7f+size*q*cosf(a+.35f*sinf(t*.8f))*1.55f,
-                     at.y+size*.48f*q*sinf(a+.35f*sinf(t*.8f))+size*.16f*sinf(t*1.3f+q*2)+jy*size*.05f};};
-        P p=path(T),v=path(T+.05f)-p;float l=len(v)+1e-4f;v=v/l;
-        v=norm(V{v.x+heading*.8f,v.y*.8f,0}).xy();
-        float f=size*(.036f+.022f*r()),wag=sinf(c.now*11+i*1.7f);
-        float flash=powf(clamp(.5f+.5f*sinf(c.now*1.9f+a*1.0f+lag*2)),7);
-        V ink=tint*(.30f+2.1f*flash);
-        P tail=p-v*f,side={-v.y,v.x};
-        line(tail,p+v*(f*.8f),f*.46f,ink,.85f,false,.45f);
-        line(tail,tail-v*(f*.55f)+side*(f*.34f*wag),f*.34f,ink,.7f,false,1.4f);
-    }
-}
-
 float Plate::lap(float x)const{
     float swell=ocean.ready()?(ocean.height({x*.22f+cam.eye.x,c.now*9},3)-ocean.rolling({x*.22f+cam.eye.x,c.now*9}).z)*1.3f:0;
     // The sign lets go of the sea, and the ring reaches the lens.

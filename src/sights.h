@@ -357,9 +357,10 @@ struct Sights : Letters {
         all.push_back(Instance::turned(built.heights));
         Instance n=Instance::turned(north,Rapture::NORTHERN);for(V* v:{&n.x,&n.y,&n.z})*v=*v*(1/Rapture::LARGE);all.push_back(n);
     }
+    void stand(vector<Instance>& all)const{all.push_back(Instance::turned(quarter));all.push_back(Instance::turned(route));}
     // The quarter, its names and the other bathysphere.
     void put(vector<Instance>& all,float ride,float now)const{
-        all.push_back(Instance::turned(quarter));all.push_back(Instance::turned(route));
+        stand(all);
         for(int k=0;k<4;k++){
             all.push_back(Instance::turned(word[k],SIGNS[k].at));
         }

@@ -10,6 +10,7 @@
 #include "cut.h"
 #include "entrance.h"
 #include "placard.h"
+#include "fauna.h"
 // Materials and light transport for traced geometry. One key light with a
 // shadow ray, a sky dome with ambient occlusion, the lamp itself and, under
 // water, light falling from the surface and rising from the city.
@@ -32,6 +33,7 @@ struct Rig {
     bool under=false;
     bool dry=false;                                       // no rain on the lamp glass
     const Fires* fires=nullptr;                          // the fuel that burns on the water, where there is any
+    float fire=0;                                         // how much of the burning fuel one sees overhead from under water
     const Mesh* him=nullptr;                              // Jack, when he is here, for the shadows of the floodlights
 };
 struct Shader {
@@ -72,6 +74,35 @@ struct Shader {
         // Rough metal never mirrors a hard horizon.
         V c=mix(g.ground,mix(g.skyline,g.zenith,powf(max(0.f,d.y),.6f)),ss(-.16f,.13f,d.y));
         return c+g.key*(1.4f*powf(clamp(dot(d,g.dir)),14));
+    }
+    // What light comes to a thing in open water from there: the city, green and far below; the water it lights; and the
+    // surface overhead with the storm and the fires on it. A silver fish shows nothing else.
+    V sea(V p,V d)const{
+        const V to=V{World::HEART.x,60,World::HEART.y}-p;const float far=sqrtf(dot(to,to)),toward=dot(d,to)/far,down=ss(.35f,-.75f,d.y),high=ss(300,790,p.y);
+        V all=V{.012f,.070f,.066f}*(g.city*(.07f+.36f*down))+env(d)*.35f;
+        all+=V{.050f,.40f,.29f}*(g.city*(.05f+.95f*powf(clamp(.5f+.5f*toward),5))*(.35f+.65f*down)*expf(-far/2600));
+        return all+(V{.110f,.240f,.270f}*(.6f+3.f*g.song)+V{.34f,.115f,.026f}*g.fire)*(high*ss(.26f,.80f,d.y));
+    }
+    // And what falls on a side of it that looks to `n`: from all of the water before it.
+    V bathed(V p,V n)const{return (sea(p,n)*2+sea(p,norm(n+V{0,1.2f,0}))+sea(p,norm(n+V{0,-1.2f,0})))*.25f;}
+    // The eye gets used to green light, and still tells a red fish from a grey one.
+    static V seen(V light,float by=.38f){return mix(light,V{1.08f,1,.86f}*luma(light),by);}
+    // A layer of a jellyfish: how much of what is behind it it hides, and its own light, which is what comes through it.
+    float gel(V p,V d,V n,P uv,uint32_t id,V& glow)const{
+        const uint32_t part=id%Fauna::GELS;const float across=max(.10f,fabsf(dot(n,d)));V ink{.80f,.84f,.80f};float thick=.05f;
+        if(part==Fauna::BELL||part==Fauna::MOON){
+            const float s=uv.y,a=uv.x*TAU,ray=.5f+.5f*cosf(a*(s>.45f?32:16)),band=.5f+.5f*cosf(16*a);
+            if(part==Fauna::BELL){ink=mix(mix(V{1.f,.42f,.10f},V{.86f,.40f,.19f},ss(.12f,.45f,s)),V{.80f,.70f,.58f},ss(.45f,.95f,s));thick=mix(.66f,.20f,ss(.05f,.75f,s))+.13f*powf(ray,3)*ss(.25f,.5f,s)*ss(1.f,.8f,s)+.10f*ss(.93f,1,s);
+                ink=mix(ink,V{.62f,.20f,.09f},.5f*powf(band,6)*ss(.3f,.55f,s)*ss(.98f,.8f,s));}
+            else{const float ring=fabsf(len(P{s*cosf(a)-.24f*(cosf(a)>0?1.f:-1.f),s*sinf(a)-.24f*(sinf(a)>0?1.f:-1.f)})-.13f);thick=.055f+.05f*powf(ray,8)*ss(.3f,.6f,s)+.42f*ss(.055f,.02f,ring)+.12f*ss(.94f,1,s);ink=mix(ink,V{.86f,.58f,.66f},ss(.06f,.02f,ring));}
+            thick=1-powf(1-min(.96f,thick),.55f/across+.45f);
+        }else if(part==Fauna::VEIL){thick=.16f*(1-.5f*uv.y)*min(2.f,.6f+.4f/across)+.10f*ss(.12f,.0f,min(uv.x,1-uv.x));ink=V{.86f,.78f,.76f};}
+        else if(part==Fauna::ARMS){ink=mix(V{.40f,.105f,.045f},V{.74f,.40f,.24f},ss(.10f,.0f,min(uv.x,1-uv.x))+.35f*uv.y);thick=.42f*(1-.6f*uv.y)*min(2.2f,.5f+.5f/across);thick=min(.9f,thick);}
+        else{ink=V{.86f,.80f,.70f};thick=.36f*(id/Fauna::GELS)/31.f*(1-.75f*uv.y)*ss(0,.03f,uv.y);}
+        // Gelatine throws the light on mostly as it came, so it shines most where the city is behind it.
+        V light=sea(p,d)*1.15f+sea(p,V{0,1,0})*.45f+sea(p,d*-1)*.35f+V{.004f,.012f,.012f};
+        if(g.spot.y>0){const V to=g.at-p;const float l2=dot(to,to),r=sqrtf(l2),on=-dot(to,g.beam)/r;light+=g.spot*((.70f*ss(.950f,.985f,on)+.30f*ss(.35f,.98f,on)+.010f)*(.35f+.65f*sq(clamp(.5f-.5f*dot(d,to)/r)))*g.beamPower*60000/(l2+5200)*expf(-r/420));}
+        glow=ink*seen(light);return clamp(thick);
     }
     // One glossy bounce. Fixed disk samples avoid sparkle between frames.
     V reflected(V from,V mirror,V flat,float power,int depth){
@@ -154,7 +185,7 @@ struct Shader {
     V shade(V o,V d,Hit h,int depth=0,float *galleryReach=nullptr){
         V glare,tint={1,1,1};
         float past=0;
-        for(int pass=0;pass<3;pass++){
+        for(int pass=0,veils=0;pass<3;pass++){
             const Instance& I=scene.all[h.inst];
             const auto& s=I.mesh->skin[h.tri];
             const auto& f=I.mesh->face[h.tri];
@@ -175,6 +206,13 @@ struct Shader {
                 const bool found=scene.nearest(o,d,h);
                 // Keep surface depth for reflections, but let backlight cross both panes.
                 if(galleryReach) *galleryReach=found ? past+h.t : 3600.f;
+                if(!found)return glare+tint*env(d);
+                continue;
+            }
+            if(m==JELLY&&veils<40){                                   // a jellyfish is all veils, one behind another
+                V glow;const float thick=gel(p,d,n,uv,s.id,glow);
+                glare+=tint*glow*thick;tint*=1-thick;if(luma(tint)<.004f)return glare;
+                veils++;pass--;past+=h.t;o=p+d*.004f;h=Hit{};const bool found=scene.nearest(o,d,h);if(galleryReach)*galleryReach=found?past+h.t:3600.f;
                 if(!found)return glare+tint*env(d);
                 continue;
             }
@@ -823,6 +861,15 @@ struct Shader {
                 else{base=mix(flat*.30f,V{.030f,.048f,.028f},.80f*ss(-.2f,.35f,fbm3(q*.06f,4)+.35f*n.y));emit=base*V{.60f,1.15f,1.0f}*(g.city*(.14f+.75f*sq(clamp(dot(n,V{-.45f,.45f,.77f})))));}
             }
             break;
+        case FISH:{
+            const float px=dist*g.pixelAngle;const auto k=Fauna::look(id,uv,px,q);base=k.ink;gloss=0;power=k.power;
+            // Lit from all round, as things in the water are; its mirrors show what is there where they point.
+            const V r=d-n*(2*dot(d,n));const float edge=powf(1-clamp(fabsf(dot(n,d))),4);
+            emit=k.ink*seen(bathed(p,n)*1.5f+(k.thin>0?bathed(p,n*-1)*(1.3f*k.thin):V{}),.20f);
+            emit=emit*(1-k.mirror)+sea(p,r)*V{.92f,.97f,.95f}*(k.mirror+(1-k.mirror)*(k.shine*.30f+.55f*edge));
+            if(g.spot.y>0&&k.mirror>.1f){const V to=g.at-p;const float l2=dot(to,to),l=sqrtf(l2),on=-dot(to,g.beam)/l;      // and flash in the lamp of the craft
+                emit+=g.spot*((.70f*ss(.950f,.985f,on)+.30f*ss(.35f,.98f,on))*k.mirror*(1.05f*powf(clamp(dot(r,to)/l),26)+.10f*powf(clamp(dot(r,to)/l),3))*g.beamPower*150000/(l2+5200)*expf(-l/420));}
+            break;}
         case SEABED:{
             base=V{.050f,.062f,.056f}*(1+fbm3(q*.03f,4));
             // Where it is steep it is the bare black rock of the ridge, in columns.
@@ -853,7 +900,7 @@ struct Shader {
             // Lamplight along the avenue.
             emit+=V{.62f,.42f,.17f}*(g.city*.30f*expf(-sq((q.x-World::HEART.x)/46))*ss(-330,-130,q.z)*(1-steep)*(.55f+.45f*bell((fract((q.z-World::HEART.y-258)/58+.5f)-.5f)*4)));
             break;}
-        case ARCADE_GLASS:case PANE:base=V{.02f,.03f,.03f};gloss=.5f;power=90;break;
+        case ARCADE_GLASS:case PANE:case JELLY:base=V{.02f,.03f,.03f};gloss=.5f;power=90;break;
         }
         if(dot(n,d)>0)n=norm(n-d*(1.02f*dot(n,d)));
         V eye=d*-1,from=p+flat*.03f,mirror=d-n*(2*dot(n,d));

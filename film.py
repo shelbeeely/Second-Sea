@@ -83,6 +83,7 @@ def bake():
         if not sky.is_file() or sky.stat().st_size != 4*(128**3+64**3) or newer(sky, "src/core.h", "src/volume.h"):
             run(RENDERER, "--clouds", sky)
         run(RENDERER, "--fuel", CACHE)                # two minutes once; it sees by itself whether what is there will do
+        run(RENDERER, "--shoal", CACHE)               # and the fish, half a minute
 
     def score(buoy):
         buoy.result()
