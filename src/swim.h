@@ -71,9 +71,7 @@ inline void cast(Plate& p){                                             // and t
 }
 inline void frame(Plate& p){
     const float s=p.c.t-FROM,stands=upright(s);
-    if(p.pov==Plate::WIDE){                                            // it begins turned a little to the tail in its fire, and goes on with him
-        const float a=.27f*ss(29.4f,27.6f,p.c.t);if(a>0)look(p,p.cam.eye,p.c.yaw-a,p.c.lens,p.c.horizon);cast(p);return;
-    }                            // its way out is in cut.h, for it goes on into the descent
+    if(p.pov==Plate::WIDE){cast(p);return;}                            // its way in and out is in cut.h, for it goes on into the descent
     for(int k=0;k<2;k++){                                              // twice, for the sea near the lens lies as the lens does
         const Man m=man(p);
         const V back=ahead(s-.35f,.8f);

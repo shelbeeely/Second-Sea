@@ -91,7 +91,7 @@ class Edit(unittest.TestCase):
             self.assertLess(np.abs(a.mean(axis=(0, 1))-b.mean(axis=(0, 1))).max(), 5, n)
 
     def test_no_pixel_goes_missing(self):
-        # The tower now sits on the right. Check the illuminated crown there.
+        # The illuminated crown, where the renderer says that the lamp is.
         frames = render_raw([295,296,297], 3, 960).astype(float)
         for n, frame in enumerate(frames, 295):
             x,y = (round(v/2) for v in film.describe(n)["lamp_xy"])
@@ -122,7 +122,8 @@ class Edit(unittest.TestCase):
 
     def test_opening_words_and_sign(self):
         # All three films have the owner's red words over the wreck, where he comes up. The brass sign over them comes only when it is asked for.
-        brass = lambda f: ((f[20:49, 146:310, 0] > 95) & (f[20:49, 146:310, 0] > f[20:49, 146:310, 2]+15)).mean()
+        # It is read beside the fin of the tail, whose yellow edge shines in the fire.
+        brass = lambda f: ((f[20:49, 204:310, 0] > 95) & (f[20:49, 204:310, 0] > f[20:49, 204:310, 2]+15)).mean()
         red = lambda f, box: ((f[box][..., 0] > 85) & (f[box][..., 1] < 60)).mean()
         # Alone they stand in two lines and one, with the lighthouse between them. Under the sign, side by side.
         places = {"words": (np.s_[26:66, 224:302], np.s_[72:112, 256:314], np.s_[50:100, 360:436]), "sign": (np.s_[50:80, 160:292],)}

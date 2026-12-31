@@ -52,8 +52,9 @@ class Glow(unittest.TestCase):
         # by check-jack; this render always uses the required asset.
 
     def test_the_cabin_the_fire_and_the_city(self):
-        """The beginning after the trailer: he is dark before the burning water, in the cabin and out of it, then over the city."""
-        cabin, fire, city = render_raw([30, 66, 130], 2, pov="follow").astype(float)
+        """The beginning after the trailer: he is dark before the burning water, in the cabin and out of it, then over the city.
+        From frame 63 on the engine comes by between him and the fire."""
+        cabin, fire, city = render_raw([30, 60, 130], 2, pov="follow").astype(float)
         burning = lambda f: (f[..., 0] > 150) & (f[..., 0] > 1.25 * f[..., 1]) & (f[..., 1] > 1.2 * f[..., 2])
         self.assertGreater(burning(cabin).mean(), .06)
         self.assertGreater(burning(fire).mean(), .10)

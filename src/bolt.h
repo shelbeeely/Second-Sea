@@ -53,7 +53,7 @@ inline constexpr Stand STAND[STRIKES]={
     {{-293,-334},{-19.4f,0},3.7f,60,0,12,-.15f,8},
     {{1052,222},{1004,-6},1.7f,15,0,6,.05f,12},
     {{300,176},{326,-6},1.6f,13,0,6,-.05f,5},
-    {{1040,150},{1270,96},9,16,0,5,.05f,31},                  // it stays in the cloud, and runs along it
+    {{1500,140},{1730,86},9,16,0,5,.05f,31},                  // it stays in the cloud, right of the smoke, and runs along it
     {{1216,92},{1202,-6},1.2f,7,0,4,.04f,19}};
 inline const Bolt& bolt(int k){
     static const vector<Bolt> all=[]{

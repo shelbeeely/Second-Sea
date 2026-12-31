@@ -60,6 +60,7 @@ struct Cloud {
     float fray(V p)const{return tap(data.data()+N*N*N,M,p);}
     static constexpr float LOW=230,HIGH=4600,FAR=26000;
     static constexpr P WIND{-13,9};                                                 // metres a second
+    static P blown(float t){return {WIND.x*(t+280),WIND.y*(t+280)};}                 // under way so long already that the moon shows now and then
     static float yaw(V d){return atan2f(-d.x,-d.z);}
     static float open(float x,float z){                                             // where the deck has its edge: north of the tower the sky is open, and one sees far
         const float r=sqrtf(x*x+z*z)+1,yaw=atan2f(-x,-z)-.12f;return ss(1700,2700,r)*ss(1.05f,.45f,fabsf(yaw));
@@ -68,7 +69,7 @@ struct Cloud {
     // How much cloud there is at a place: 1 is as thick as it gets.
     float at(V p,float t,bool fine)const{
         if(p.y<LOW||p.y>HIGH)return 0;
-        const V q{p.x-WIND.x*t,p.y,p.z-WIND.y*t};const float gap=open(p.x,p.z),r=sqrtf(p.x*p.x+p.z*p.z);
+        const P by=blown(t);const V q{p.x-by.x,p.y,p.z-by.y};const float gap=open(p.x,p.z),r=sqrtf(p.x*p.x+p.z*p.z);
         const float map=billow({q.x/14000+.3f,.37f,q.z/14000+.1f}),lump=billow({q.x/5200,.81f,q.z/5200});
         // What frays the edges: lumps on lumps, in three sizes, that well up.
         auto torn=[&](float d,float s,float most){const float k=3.7f/s,g=13.f/s,e=fray({q.x/s,(q.y-3*t)/s,q.z/s}),f=fray({q.x*k,(q.y-5*t)*k,q.z*k}),h=fray({q.x*g,(q.y-6*t)*g,q.z*g});return min(1.f,2.4f*over(d,clamp((1.02f-.62f*e-.52f*f-.36f*h)*most)));};
@@ -100,7 +101,7 @@ struct Cloud {
     }
     // Rain hangs under it in curtains that the wind draws out.
     float rain(V p,float t)const{
-        const float lean=(700-p.y)*.55f;const V q{p.x-WIND.x*t+.82f*lean,0,p.z-WIND.y*t-.57f*lean};
+        const float lean=(700-p.y)*.55f;const P by=blown(t);const V q{p.x-by.x+.82f*lean,0,p.z-by.y-.57f*lean};
         const float wide=billow({q.x/6200,.13f,q.z/6200}),thin=billow({q.x/1300,.66f,q.z/1300});return ss(.45f,.85f,wide)*(.35f+1.3f*ss(.3f,.8f,thin))*ss(1000,600,p.y);
     }
     V heaven(V d)const{const float yaw=atan2f(-d.x,-d.z)-.12f;return mix(V{.040f,.080f,.100f}*(.35f+1.1f*bell(yaw/.7f)),V{.004f,.012f,.020f},ss(0,.42f,d.y));}      // the clear night behind it all

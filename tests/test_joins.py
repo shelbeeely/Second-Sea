@@ -41,7 +41,7 @@ class Picture(unittest.TestCase):
             shot = film.describe(n)
             self.assertGreater(shot["lamp_xy"][1], 100)
             self.assertLess(shot["lamp_xy"][1]+375*shot["tower_scale"], 816)
-            self.assertGreater(shot["lamp_xy"][0], 1200)
+            self.assertTrue(800 < shot["lamp_xy"][0] < 1500, shot["lamp_xy"])        # left of the middle at first, for the tail in its fire is on the right
 
     def test_one_take_from_the_storm_to_the_city(self):
         # As the film has it: the way back from the steps goes by the time that passes.

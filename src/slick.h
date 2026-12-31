@@ -1,5 +1,6 @@
 #pragma once
 #include "fuel.h"
+#include "volume.h"
 // Where the fuel lies in the world, the same for every camera. Its place is in the lighthouse's own frame, in decimetres,
 // and its time is that of the shot in which Jack comes up: 0 is 0:06 of the film. He comes up 73 metres south of the tower
 // with the slick between him and it. The current, which runs north-east there, takes all that floats past the tower on its

@@ -777,7 +777,8 @@ def render(cache, output, welcome=WELCOME):
         else:
             thump("Debris", 22.5 + at, sinks.uniform(90, 130), 48, .050 * level, .5, 5, pan, .4, near=.4, dice=sinks)
     # Over him an engine breaks off the wing: the mount groans, the pylon tears, and the water roars as it goes down past
-    # him on his right with its air, loudest as it is beside him, and is gone below.
+    # him on his right with its air, loudest as it is beside him, and is gone below. The roar stays under the last note of
+    # the whale, 330 Hz, which comes at that moment.
     swings, tears = ENGINE
     fall = np.random.default_rng(707)
     t = clock(tears - swings + .15)
@@ -787,7 +788,7 @@ def render(cache, output, welcome=WELCOME):
         place("Engine", 22.5 + tears + late, iron(fall.uniform(90, 160) / level ** .4, fall), .050 * level, -.10, .45, None, .45, near=.4)
     t = clock(2.9)
     past = np.exp(-((t - 1.0) / .55) ** 2) + .35 * smooth(t / .2) * np.exp(-.9 * t)
-    place("Engine", 22.5 + tears, noise(len(t), 45, 620, fall) * past * smooth((2.9 - t) / .5), .115, .32, .15, None, .5, near=.3)
+    place("Engine", 22.5 + tears, noise(len(t), 45, 160, fall) * past * smooth((2.9 - t) / .5), .115, .32, .15, None, .5, near=.3)
     place("Engine", 22.5 + tears, noise(len(t), 900, 4200, fall) * past * (.7 + .3 * np.sin(31 * t) * np.sin(17.3 * t)) * smooth((2.9 - t) / .5), .020, .32, .15, None, .4, near=.4)
     thump("Fuselage", 10.98, 148, 31, .14, pan=.32, dice=crash)
     thump("Submersion", 22.5, 82, 28, .16, decay=1.45, dice=crash)
