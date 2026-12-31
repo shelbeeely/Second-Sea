@@ -65,8 +65,17 @@ This is the live execution checklist. [Creative Direction V2](CREATIVE_DIRECTION
   - [x] `make check-light`: the air loses no light, no lamp jumps from one frame to the next, and the beams point the same way for every lens.
   - [x] Looked at beside the old ones: stills of the wide film, 50, 110, 165, 270, 330, 480, 560, 1348, 2010 and 2700, of the follow film, 200, 235 and 420, of Jack's, 222, 246 and 285; 200 to 223 of the follow film in motion.
   - [x] The first run of the suite found three faults, all put right with the limits as they are. The light went into the water where the flames blow to, and not where the fuel burns on it, and the largest fire no longer came first, so the city was less green; the sky by the tower was too warm; and rain before a far fire glinted like a bolt.
-  - [ ] The whole suite with the new light.
-  - [ ] The owner's word on clouds and light.
+  - [x] Smoke: it ended 20 m up, where the box of the flames ends. Now it has a box of its own, 170 m long and 70 m high (`ALOFT` in `src/fuel.h`; REF-33). It leaves the flames, rises to 24, 38 and 47 m on its way down wind, spreads and thins out. The fires light it from below through itself, the sky from above, and lightning from its side. The one wind takes the smoke of all fires, the waves and the clouds the same way.
+  - [x] The solver made soot out of nothing on the way, up to 2.6 times as much. It is counted now: 401, 366 and 293 go by at 30, 50 and 70 m. `make check-fuel` holds that, and the wind.
+  - [x] Looked at beside the old one: stills of the follow film, 200, 235 and 330, of Jack's, 200 to 250, and of the wide film, 254 to 360, 560, 1348, 1500 and 2010.
+  - [ ] The whole suite with the new light and smoke.
+  - [ ] The owner's word on clouds, light and smoke.
+- [~] **The lighthouse stood too far out of the water** ("I feel like the lighthouse is taking too much out of the water. Some of the stairs should be covered in water and underneath it", 2026-12-31).
+  - [x] The rollers fell up to 3.4 m under the mean sea at the steps and bared the whole flight and its rock. Now the storm piles the water up 0.8 m round the island and the bottom flattens the rollers there, as on a real shore (`Ocean::shoal`), for every camera. The sea stands 0.1 to 1.2 m over its mean at the foot of the map's steps, and a third to a half of the flight is under it.
+  - [x] Jack climbs out where the sea now ends, ten steps higher, and his motion is packed again. `make check-blocking`: the lowest steps are covered from 252 to 503, nine boots within 0.4 cm of theirs, palms within 0.5 cm, and he keeps 0.8 m from the rock.
+  - [x] White water comes down the wall in threads and no longer in patches like paint, and there is a thin white seam where steps, ice and wreck come out of the sea.
+  - [x] Looked at: the follow film, 200, 330, 384, 400 and 430, the wide one, 300, 336, 360, 430, 560, 1348 and 2010, Jack's, 366 to 400 and 450.
+  - [ ] The owner's word on it.
 - [~] **Debris with real collision, under water too** (owner's clip 5feaa0e6, "We need to make sure debris actually has collision. We need all this debris underwater too", 2026-12-30). [debris.h](../src/debris.h), on the solver of the tunnel, now shared ([bodies.h](../src/bodies.h); the tunnel moves bit for bit as before).
   - [x] Over the city: 130 pieces that sink, turn and strike. Before, 85 chips followed a formula and went through him and the cabin. `make check-debris`: nothing goes into him in any of the three films, at most 9 cm into another piece; 13 meet the cabin section, 15 meet him.
   - [x] The wide film shows them too, from the water line, with the cabin section. It had shown Jack alone. Stills 15 to 140 of all three.
@@ -128,7 +137,7 @@ This is the live execution checklist. [Creative Direction V2](CREATIVE_DIRECTION
 - [x] **His whole hand over the swell** (found in the clip of the opening, 2026-12-30). In Jack's film nothing of his hand was drawn above line 250 of the picture, a limit from an older lens, so his fingers ended in a straight cut from about 0:07.5 to 0:09. Stills 168, 182, 196, 210, 224 and 238 before and after.
 - [~] **The island of the lighthouse. Codex has this one** ("Codex will take over on that task", 2026-12-30). First "There is an empty void below the steps", then "The island is supposed to be below the stairs?", then the owner's description of a tower on a small, rocky island. [Measures, limits and checks](LIGHTHOUSE.md#the-island).
   - [x] The map's flights end 7 cm under the mean sea, and as Jack comes to them the water is up to 2 m lower: one saw their open foot and nothing under it. Now twelve more steps go down, and basalt columns carry both flights and fill the gap to the wall. `make check-blocking`: from the sea there is stone at 902 places out of 902 below the stairs, no rock comes through a step, and Jack keeps 1.8 m from it. The old stairs fail the first of these. Stills 372, 384, 436, 448 (Jack), 384, 430 (Follow), 270, 400, 560 (Wide).
-  - [ ] Rock round the whole tower. At 360 and 700 of Wide its foot is still bare. Not begun.
+  - [ ] Rock round the whole tower. At 360 and 700 of Wide its foot is still bare. Not begun. The sea stands 0.8 m higher there now (2026-12-31, below), so rock that is to be seen has to reach over -358.
   - [ ] Surf, spray and the berg meet the shore of the island and not the old terrace.
   - [ ] The owner's word on it.
 - [~] **Jack's own eyes, with his own body under them** ("attaches the first-person camera to your character's head bone", "looking down shows nothing—you have no body, legs, or feet", "look down and see your actual shadows", 2026-12-29).

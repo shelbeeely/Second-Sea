@@ -19,8 +19,8 @@ MIRROR = np.array([-1., 1, 1])
 SIDES = ((1, 15, 16, 18, 20, 3), (-1, 41, 42, 44, 46, 7))               # sign, collarbone, upper arm, forearm, palm, thigh
 
 # The swim of src/swim.h, on its own clock. tests/blocking.cpp holds the two against each other.
-FROM, UNTIL, LANDS, STROKE, SEA = -.3, 10.6, 5.7, 2.1, -368
-WAY = [(-2.6, (-14, -375, 246)), (0, (-3, -375, 190)), (3., (11, -375, 126)), (LANDS, (25, -369.4, 68)), (8., (54, -350.3, 38)),
+FROM, UNTIL, LANDS, STROKE, SEA = -.3, 10.6, 5.7, 2.1, -360              # the sea as it stands at the steps, SEA+PILE there
+WAY = [(-2.6, (-14, -375, 246)), (0, (-3, -375, 190)), (3., (11, -375, 126)), (LANDS, (37, -361.4, 56)), (8., (54, -350.3, 38)),
        (8.68, (64, -347.8, 22)), (9.22, (64, -342.1, 8)), (9.62, (63.6, -342.1, 1.2)), (10.1, (56.6, -342.1, -1.6)), (11.6, (56.5, -342.1, -2.4))]
 STEP, FIRST = .43, 5.92                                                 # seconds from one foot to the other, and his first foothold
 
@@ -313,7 +313,7 @@ def plant(side, s, ground):
     for _, down, lift, place in (f for f in footfalls() if f[0] == side):
         p, f = way(np.array([place]))[0], square(np.array([place]))
         o = np.array([f[2], 0, -f[0]]) * (1 if side == 0 else -1)
-        ankle = tread(ground, p + o * (1.0 if lift < 90 else 1.15) - f * .1, f, 1.75, 2.9)
+        ankle = tread(ground, p + o * (1.0 if lift < 90 else 1.15) - f * .1, f, 1.75, 3.05)
         ankle[1] += SOLE - 8.49
         here.append((down, lift, ankle, f))
     return swing(here, s)

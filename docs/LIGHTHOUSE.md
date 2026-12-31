@@ -95,17 +95,17 @@ python3 -m director.island local-assets/0-Lighthouse.bsm > src/island.h
 
 **Reconstructed** — `World::isle` and `World::island` in `src/model.h` form the supporting shelf and basalt between the stairs and tower. Both flights continue twelve steps underwater. The shaft and lock retain their film geometry. Inspect the shelf in a wave trough from −Z and check both flights from +X.
 
-**Room for it**, in film units, 10 to the metre. The tower is at x = 0, z = 0, the door on +x, Jack's flight on +z. Mean sea -368, at the steps -388 to -359 in the storm.
+**Room for it**, in film units, 10 to the metre. The tower is at x = 0, z = 0, the door on +x, Jack's flight on +z. Mean sea -368. At the steps the storm piles it up and the bottom flattens the rollers (`Ocean::shoal`): there it stands from -366 to -356, and the lowest steps of the map are always covered (owner, 2026-12-31). Before, it fell to -402 and bared them all.
 
 | What | Where |
 |---|---|
 | Foundation it can stand on | An octagon 84 from the middle, top at -404 (`shaft`, in the `tower` mesh) |
 | Head of the shaft, further out | An octagon 112 from the middle, top at -436 (`casing`, in the `rock` mesh). Open in front, x from -64 to 64 and z over 84: the bathysphere comes out below, so no rock there |
-| Jack's lane | His hip goes from (17, -376, 92) to (28, -362, 63). Keep the rock out of it, and out of the way of the second flight on -z |
+| Jack's lane | He swims in from (11, 126) to (37, 56), at the height of the sea, stands up there with the water at his hip, and goes up the flight (`Swim::WAY`). Keep the rock out of it, and out of the way of the second flight on -z |
 | Wide lens on the steps | At (38, -343, 147) from frame 408 on. Rock in front of the steps can hide him |
 | The berg that knocks | `KNOCKED`: it stops at x = -80, z = 34, at 38.8 s of the story, and `score.py` has the clang. If the shore lies further out it has to stop there |
 | Floes | None nearer than 182 to the middle |
-| Surf and spray | `src/sea.h` and `src/lighthouse.h` use the same contour. The renderer casts 720 horizontal rays against the finished tower mesh half a metre below mean sea. Waves modulate foam and spray around that fixed contour |
+| Surf and spray | `src/sea.h` and `src/lighthouse.h` use the same contour. The renderer casts 720 horizontal rays against the finished tower mesh 0.3 m over the mean sea, half a metre below where it stands there. Waves modulate foam and spray around that fixed contour |
 
 **Checks.** `stands()` in `tests/blocking.cpp`: rock under the stairs, none through a step, room for Jack. Then `make check-lighthouse check-blocking check-jack` and `director/check_world.py`. Look at Wide 255, 300, 360, 430, 700 and 1100, Follow 384 and 430, Jack 168 to 250 and 365 to 492.
 

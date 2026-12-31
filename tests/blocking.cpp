@@ -118,6 +118,23 @@ void touches(){
         body(p,false,false,[&](V q){Hit h;if(p.set.nearest(q+V{4,0,0},{-1,0,0},h))gap=min(gap,h.t-4);});printf("His hand is %+.1f cm from the door.\n",gap*10);assert(fabsf(gap)<.6f);
     }
 }
+// The lowest steps are under water, whatever the storm does, and the upper half of the flights is not (owner, 2026-12-31).
+void drowns(){
+    constexpr float r=.70710678f;float low=1e9f,high=-1e9f,off=0;
+    for(int i=252;i<504;i+=3){
+        const Plate p(onClock(i),320,"build/cache");const Ocean& o=p.ocean;
+        for(int e:{-1,1})for(float w:{58.f,66.f,74.f}){
+            const auto at=[&](float a){return P{(w-a)*r,World::MIDST+e*(w+a)*r};};const auto step=[](float a){return World::TREAD+World::RISE/World::RUN*(World::FLIGHT-a);};
+            const float foot=o.height(at(World::FLIGHT),6);low=min(low,foot);high=max(high,foot);
+            for(float a:{World::FLIGHT,World::FLIGHT-1.5f})assert(SEA+o.height(at(a),6)>step(a));
+            assert(SEA+o.height(at(-15),6)<step(-15)-3);
+        }
+        // The slope of the sea is that of its height there too, where the bottom flattens it.
+        for(float d:{60.f,140.f,210.f,300.f}){const P q{.6f*d,.8f*d};const V s=o.rolling(q);constexpr float h=.5f;
+            off=max(off,max(fabsf(s.x-(o.rolling({q.x+h,q.y}).z-o.rolling({q.x-h,q.y}).z)/(2*h)),fabsf(s.y-(o.rolling({q.x,q.y+h}).z-o.rolling({q.x,q.y-h}).z)/(2*h))));}
+    }
+    printf("At the foot of the map's steps the sea stands %.1f to %.1f m over its mean. Its slope is right to %.3f.\n",low/10,high/10,off);assert(low>-1&&high<16&&off<.03f);
+}
 // Both flights stand on the islet: where a trough of the storm bares their foot there is rock, not nothing. No rock
 // comes through a step, and he swims in without touching any.
 void stands(){
@@ -150,7 +167,7 @@ void stands(){
     printf("The stairs stand on rock at %d places from the sea, and he keeps %.0f cm from it.\n",rock,room*10);assert(rock>400&&room>0);
 }
 int main(){
-    edit();answer();swim();touches();stands();
+    edit();answer();swim();touches();drowns();stands();
     float nearest=std::numeric_limits<float>::infinity();
     int closest=-1;float clear=1e9f;
     attitude();tableau();

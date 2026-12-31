@@ -16,6 +16,7 @@ struct Whale {
 // A level camera with lens shift, so towers stay plumb. `center` is the
 // principal point: its row is the true horizon.
 constexpr float SEA=-368;            // mean sea level in the lighthouse's own frame
+constexpr float PILE=8;              // and how much higher it stands at the island: a storm heaps the water up against a shore
 struct View {
     V eye={},right={1,0,0},fwd={0,0,-1};
     V up={0,1,0};

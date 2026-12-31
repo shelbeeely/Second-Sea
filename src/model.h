@@ -1362,7 +1362,7 @@ struct World {
             const float a=2*PI*i/RAYS;
             const V d={cosf(a),0,sinf(a)};
             Hit h;
-            if(!tower.cast<false>(d*150+V{0,SEA-5,0},d*(-1),h))
+            if(!tower.cast<false>(d*150+V{0,SEA+PILE-5,0},d*(-1),h))
                 throw std::runtime_error("Open lighthouse shore");
             coastRadius[i]=150-h.t;
         }

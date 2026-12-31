@@ -22,7 +22,7 @@ void Plate::water(){
     deep.assign(img.size(),1e9f);below.body.assign(img.size(),V{});below.clear.assign(img.size(),0);below.w=w;below.h=h;below.s=s;below.level=level+oy;below.cam=cam;
     int j0=std::clamp(int(((low?level-(crest-H)*F/120:level)+oy)*s),0,h),j1=min(h,int((bottom+oy)*s)+1);
     const float facing=.22f+.78f*sq(clamp(cosf(c.turn)*.5f+.5f)),lit=.26f+.10f*rig.key.y+.35f*c.clear*sunlight;
-    const V froth=(air.at(960,level*.6f,500)*1.15f+rig.key*.30f)*(.8f+.4f*lit);
+    froth=(air.at(960,level*.6f,500)*1.15f+rig.key*.30f)*(.8f+.4f*lit);
     // Three samples a pixel: crests are grazing-angle edges and shimmer at one.
     const int spp=3;
     vector<V> far(w);
@@ -206,13 +206,13 @@ void Plate::water(){
         const float radius=len(at);
         const float edge=mapped&&radius<250?world().offshore(at):radius-96;
         if(radius<250){
-            float reef=mapped?-5.f-3*max(0.f,edge):World::reef(at)-SEA,wash=reef+W.h*1.4f+15*field.f(at.x*1.6f,at.y*1.6f+c.now*14);
+            float reef=mapped?-5.f-3*max(0.f,edge):World::reef(at)-SEA,wash=reef+(W.h-PILE*ocean.shoal(at).z)*1.4f+15*field.f(at.x*1.6f,at.y*1.6f+c.now*14);
             foam+=ss(-58,-8,wash+20*lace)*ss(-.35f,.45f,lace+.004f*wash)*.85f*ss(250,150,radius);
             foam+=.5f*expf(-sq((edge-8-12*lace-5*sinf(c.now*1.7f+at.x*.03f))/9))*ss(-.2f,.5f,lace);
         }
         // Surf working at the foot of the tower.
         float ax=abs(at.x),az=abs(at.y),wall=mapped?edge:max(max(ax,az)-World::TERRACE-3,(ax+az-2*World::TERRACE)*.707f-1);
-        if(wall<60)foam+=1.05f*ss(17+30*lace+5*sinf(c.now*1.7f+(at.x+at.y)*.045f)+.8f*W.h,1,wall)*ss(-.75f,.25f,lace);
+        if(wall<60)foam+=1.05f*ss(17+30*lace+5*sinf(c.now*1.7f+(at.x+at.y)*.045f)+.8f*(W.h-PILE*ocean.shoal(at).z),1,wall)*ss(-.75f,.25f,lace);
         if(skirt_<Skirt::REACH)foam+=(.75f*expf(-sq(skirt_/1.1f))+.42f*expf(-skirt_/4.f))*ss(-.35f,.35f,lace);
         if(!skirt.wake.empty())foam+=.95f*skirt.churned(at)*ss(-.30f,.40f,lace);
         foam=clamp(foam);

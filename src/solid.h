@@ -325,11 +325,12 @@ struct Shader {
                 if(id==791){base=mix(base,V{.05f,.13f,.15f},.7f*ss(14,2,q.y+5*broad));gloss=.30f*(1-snow);power=40;n=bump(n,q,.55f,.22f*(1-.6f*snow));}
             }
             else base*=1-.55f*joint;
-            if(m==STONE&&!g.under&&q.y<SEA+30&&wall){
-                // White water runs up the wall and drains back between swells.
-                float beat=field.n(a*.055f+id%5,g.seconds*.62f),lace=field.n(a*.20f,y*.24f+g.seconds*2.3f)+.6f*field.n(a*.55f,y*.6f+g.seconds*4.1f);
-                float run=6+15*max(0.f,beat+.25f)+5*lace,wash=ss(run+3,run-4,q.y-SEA)*ss(-.65f,.35f,lace);
-                base=mix(base*(1-.35f*ss(26,4,q.y-SEA)),V{.62f,.72f,.76f},.85f*wash);
+            if(m==STONE&&!g.under&&q.y<SEA+PILE+30&&wall){
+                // White water runs up the wall between swells, and comes down again in threads.
+                const float high=q.y-SEA-PILE,beat=field.n(a*.055f+id%5,g.seconds*.62f),lace=field.n(a*.20f,y*.24f+g.seconds*2.3f)+.6f*field.n(a*.55f,y*.6f+g.seconds*4.1f);
+                const float run=3+10*max(0.f,beat+.2f)+3*lace,far=ss(250,900,dist),threads=field.n(a*1.6f+.8f*lace,y*.09f+g.seconds)+.8f*field.n(a*4.3f,y*.20f+g.seconds*2.1f);
+                const float wash=ss(run+3,run-5,high)*mix(ss(.05f,.75f,threads+.45f*lace+.7f*ss(5,0,high)),.45f,far);
+                base=mix(base*(1-.35f*ss(26,4,high)),V{.62f,.72f,.76f},.6f*wash);
             }
             n=bump(n,q,.85f,.10f);
             gloss=(.035f+.11f*ss(.05f,.4f,run))*g.wet;power=26;
@@ -415,7 +416,7 @@ struct Shader {
             base=V{.034f,.038f,.042f}*(1.05f+.9f*fine+.55f*(rnd(id)-.5f));
             base*=1-.55f*ss(.20f,.34f,layer);
             base=mix(base,V{.105f,.115f,.110f},up*up*.75f*ss(-.2f,.4f,fine+.2f));
-            base=mix(base,V{.018f,.030f,.016f},.7f*ss(SEA+16,SEA+2,q.y));
+            base=mix(base,V{.018f,.030f,.016f},.7f*ss(SEA+PILE+16,SEA+PILE+2,q.y));
             if(g.under){
                 // Silt and growth soften the columns into one weathered mass.
                 V broad=norm(V{q.x,60,q.z-10});n=norm(mix(n,broad,.55f));

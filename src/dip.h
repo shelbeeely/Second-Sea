@@ -42,6 +42,12 @@ inline V Plate::sunken(V from,V p)const{
     const float knot=ss(.1f,.8f,down)*expf(-.25f*down),lace=net({(p.x+.4f*p.y)*.14f,(p.z-.3f*p.y)*.14f});
     return V{left(Scatter::TAKEN.x),left(Scatter::TAKEN.y),left(Scatter::TAKEN.z)}*(.66f*(1+knot*(2.6f*lace-.4f)));
 }
+// Where a solid comes out of the water there is a thin white line round it, a hand wide and never closed, that runs up and down with the ripples.
+inline V Plate::seam(const Dip& w,V p,float pixel)const{
+    const float gap=apart(p,w.at);if(gap>4+2*pixel)return {};
+    const float a=field.f(w.at.x*.9f+c.now*.8f,w.at.z*.9f-c.now*.6f),b=field.f(w.at.x*3.1f-c.now*1.3f,w.at.z*3.1f),wide=max(1.1f*pixel,1.7f+2.6f*a+1.1f*b);
+    return froth*(.7f*ss(wide,.2f*wide,gap)*min(1.f,2.2f/max(.5f,pixel)));
+}
 // All of that for a part of the picture. `see` follows a look from the surface on: true if it meets something, with its light and place.
 template<class See> void Plate::sunk(const View& view,float x0,float y0,float x1,float y1,int spp,See see){
     if(!Scatter::on||below.clear.empty())return;
@@ -50,7 +56,7 @@ template<class See> void Plate::sunk(const View& view,float x0,float y0,float x1
         for(int k=0;k<spp;k++){
             const V d=view.ray(x+(fract(turn+.7548777f*(k+1))-.5f)*px,y+(fract(turn+.5698403f*(k+1))-.5f)*px);
             Dip w;V col,p;if(!dip(view.eye,d,px/view.F,w)||!see(w,col,p))continue;
-            sum+=lift(w,col,p);
+            sum+=lift(w,col,p)+seam(w,p,w.t*px/view.F);
         }
         out+=sum/spp;out={max(0.f,out.x),max(0.f,out.y),max(0.f,out.z)};
     });

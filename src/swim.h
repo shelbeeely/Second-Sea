@@ -9,7 +9,7 @@ inline bool on(const Cut& c){return c.shot==6&&c.t>=FROM-.001f&&c.t<TO;}
 // door, which looks east. It is quicker than a man goes: the swell carries him in, and he has reason to run.
 // director/act_jack.py has the same way and puts his hands and boots on it: change both, and pack him again.
 struct Key {float s;V at;};
-constexpr Key WAY[]={{-2.6f,{-14,-375,246}},{0,{-3,-375,190}},{3.f,{11,-375,126}},{LANDS,{25,-369.4f,68}},{8.f,{54,-350.3f,38}},{8.68f,{64,-347.8f,22}},{9.22f,{64,-342.1f,8}},{9.62f,{63.6f,-342.1f,1.2f}},{10.1f,{56.6f,-342.1f,-1.6f}},{11.6f,{56.5f,-342.1f,-2.4f}}};
+constexpr Key WAY[]={{-2.6f,{-14,-375,246}},{0,{-3,-375,190}},{3.f,{11,-375,126}},{LANDS,{37,-361.4f,56}},{8.f,{54,-350.3f,38}},{8.68f,{64,-347.8f,22}},{9.22f,{64,-342.1f,8}},{9.62f,{63.6f,-342.1f,1.2f}},{10.1f,{56.6f,-342.1f,-1.6f}},{11.6f,{56.5f,-342.1f,-2.4f}}};
 inline V way(float s){
     constexpr int N=sizeof WAY/sizeof*WAY;int k=1;while(k<N-3&&s>WAY[k+1].s)k++;
     const Key &a=WAY[k],&b=WAY[k+1];const float d=b.s-a.s,u=clamp((s-a.s)/d);
@@ -38,7 +38,7 @@ inline Man man(const Plate& p,float s){
     const float lean=mix(1.28f+.04f*swing,mix(.34f,.10f,ss(8.3f,9.3f,s)),stands),roll=.16f*swing*(1-stands);
     m.side=norm(cross(flat,V{0,1,0}));                                 // to his right
     m.up=norm(V{0,cosf(lean),0}+flat*sinf(lean)+m.side*roll);m.fwd=norm(cross(m.up,m.side));m.side=norm(cross(m.fwd,m.up));
-    const float moving=ss(LANDS+.2f,LANDS+.8f,s)*ss(10.1f,9.6f,s),afloat=mix(m.water,float(SEA),ss(LANDS-.9f,LANDS-.2f,s))-1.25f+.25f*sinf(2*TAU*s/STROKE);
+    const float moving=ss(LANDS+.2f,LANDS+.8f,s)*ss(10.1f,9.6f,s),afloat=mix(m.water,SEA+PILE,ss(LANDS-.9f,LANDS-.2f,s))-1.25f+.25f*sinf(2*TAU*s/STROKE);
     const float afoot=at.y+8.55f+.28f*ss(9.5f,10.1f,s)+.22f*moving*sinf(TAU*((s-FIRST)/STEP-.30f));
     m.hip={at.x,mix(afloat,afoot,ss(LANDS-.35f,LANDS+.6f,s)),at.z};
     m.look={m.rig(gaze(s)),.86f};

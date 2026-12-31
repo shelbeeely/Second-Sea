@@ -33,6 +33,13 @@ struct Ocean {
         Run(){for(int i=0;i<5;i++){const Roller& w=rollers[i];k[i]=TAU/w.length;c[i]=cosf(w.way);s[i]=sinf(w.way);pace[i]=sqrtf(98*k[i]);}}
     };
     static inline const Run run;
+    // Round the island the bottom comes up. The rollers lose their height there and the water stands higher, so that the
+    // lowest steps are under it and no trough bares the rock they stand on (owner, 2026-12-31). x, y its slope, z how much, 0 to 1.
+    static constexpr float SHORE=110,OUTER=330,FLAT=.85f;
+    V shoal(P p)const{
+        const float d2=dot(p,p);if(roll<=0||d2>=OUTER*OUTER)return {};
+        const float d=sqrtf(d2),u=clamp((OUTER-d)/(OUTER-SHORE)),k=min(1.f,2.5f*roll),g=d>1?-6*u*(1-u)/(OUTER-SHORE)/d*k:0;return {p.x*g,p.y*g,u*u*(3-2*u)*k};
+    }
     float share(P p)const{return roll*mix(calm,1.f,ss(150,1100,len(p-lens)));}
     float phase(P p,int i)const{return run.k[i]*(p.x*run.c[i]+p.y*run.s[i])-run.pace[i]*seconds+rollers[i].start;}
     // One swell more, that somebody floats on: see Storm in crash.h. Its crest lies across `way`, steep on this side and long on the other.
@@ -57,7 +64,7 @@ struct Ocean {
         if(roll<=0)return 0;
         float h=0;
         for(int i=0;i<5;i++){const float s=.5f+.5f*sinf(phase(p,i));h+=rollers[i].tall*(1.9f*s*sqrtf(s)-.78f);}       // its mean is 0
-        return h*share(p)+heaves(p).z;
+        const float near=shoal(p).z;return h*share(p)*(1-FLAT*near)+PILE*near+heaves(p).z;
     }
     V rolling(P p)const{                          // slope in x and z, and height
         V r;if(roll<=0)return r;
@@ -66,7 +73,8 @@ struct Ocean {
             r.z+=tall*(1.9f*s*q-.78f);
             const float g=tall*1.9f*1.5f*q*.5f*cosf(a)*run.k[i];r.x+=g*run.c[i];r.y+=g*run.s[i];
         }
-        return r*share(p)+heaves(p)+lapping(p);
+        r=r*share(p);const V near=shoal(p);const float h=r.z;r=r*(1-FLAT*near.z);r.x+=(PILE-FLAT*h)*near.x;r.y+=(PILE-FLAT*h)*near.y;r.z+=PILE*near.z;
+        return r+heaves(p)+lapping(p);
     }
     bool ready()const{return !mip.empty();}
     void load(const vector<V>& raw,float t){
@@ -352,6 +360,8 @@ struct Plate : Canvas {
     V sunken(V from,V p)const;
     // What a thing under water with the light `col` at `p` changes: its own light, and that of the water behind it, which it hides.
     V lift(const Dip& w,V col,V p)const{return col*sunken(w.at,p)*w.clear-w.body*expf(-.05f*apart(p,w.at));}
+    V froth;                       // the light of foam: see water()
+    V seam(const Dip& w,V p,float pixel)const;
     template<class See> void sunk(const View& view,float x0,float y0,float x1,float y1,int spp,See see);
     void patter();                 // the drops that strike the water: weather.h
     bool drowned(float far,float x,float y)const{         // a wave stands before what is this far ahead
