@@ -76,8 +76,7 @@ inline J acoustics(const Production &prod, const J &req,const J &pose,float t) {
     if(prod.ride.contains("flight")){
         const auto &f=prod.ride.at("flight");
         float sinks=f.at("sinks"), strikes=f.at("strikes"), lands=f.at("lands");
-        auto view=prod.scenes(t);
-        ::flight().put(scene.all,debris,t-sinks,strikes-sinks,view && view->value("passed",false),t-lands);
+        ::flight().put(scene.all,debris,t-sinks,strikes-sinks,prod.slides()-sinks,t-lands);
     }
     const J &craft=pose.at("vehicle");
     V hull=vec(craft.at("position"));

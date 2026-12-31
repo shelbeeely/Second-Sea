@@ -1,6 +1,7 @@
 """The ride as the film has it and as a passenger sees it. Requires make director bake."""
 from pathlib import Path
 import json
+import os
 import subprocess as sp
 import numpy as np
 import sys
@@ -53,7 +54,11 @@ views = [json.loads(line) for line in observed.splitlines()]
 assert len(views) == len(poses)
 # Both end on the tail of DF-0301. Once he has docked, Jack sees it strike from within the tunnel. He sees its last place through the glass of the next one.
 strike, rest = config["production"]["ride"]["flight"]["views"]
-joins = strike["joins"]
+joins = strike["from"]
+# It is at the Welcome Center before anybody sees the tunnel, and the tail strikes after that (owner, 2026-12-31).
+lift = config["production"]["ride"]["ascent"]
+docks = next(i for i, y in enumerate(p["vehicle"]["position"][1] for p in poses) if i > lead+count and abs(y-poses[-1]["vehicle"]["position"][1]) < .01)
+assert (docks-lead)/film.FPS <= joins and config["production"]["ride"]["flight"]["strikes"] >= (docks-lead)/film.FPS+2, "the tail strikes before the bathysphere is there"
 for i, (port, wide) in enumerate(zip(poses, views)):
     outside = (i-lead)/film.FPS >= joins
     assert port["view"] == ("exterior" if outside else "passenger") and wide["view"] == ("film" if i < lead+count else "exterior")
@@ -73,6 +78,31 @@ assert sp.check_output(["build/director", observer, "raw", "924", "925", "160"])
 struck = np.array([p["position"] for i, p in enumerate(poses) if joins <= (i-lead)/film.FPS < rest["from"]])
 assert (np.ptp(struck, axis=0) > .3).all(), "his head does not move when the tail strikes"
 print("Original film camera and passenger POV share the story and the lift")
+
+# Things go on off camera. Were the film longer, the tail would lie where it came to rest and nowhere else (owner, 2026-12-31).
+longer = json.loads(observer.read_text())
+longer["production"]["ride"]["ascent"]["seconds"] = 60
+longer["render"].update(width=320, height=136)
+place = Path("build/longer.json")
+place.write_text(json.dumps(longer))
+over = dict(position=[352, 150, -616], target=[352, 20, -700], fov=40)                   # down on its last place, and on the bay it broke
+above = dict(position=[60, 190, -480], target=[20, 60, -579], fov=40)
+def seen(camera, *times):
+    asks = "".join(json.dumps(dict(op="raw", time=time, camera=camera))+"\n" for time in times)
+    env = dict(os.environ, SECOND_SEA_PREVIEW="draft")
+    told, w, h, frames = sp.check_output(["build/director", place, "session"], input=asks.encode(), env=env), 320, 136, []
+    for _ in times:                                                                     # a picture, and a line about it
+        frames.append(np.frombuffer(told, np.uint8, w*h*3).reshape(h//8, 8, w//8, 8, 3).mean((1, 3)))
+        told = told[told.index(b"\n", w*h*3)+1:]
+    return frames
+off = lambda a, b: np.percentile(abs(a-b).max(-1), 90)
+before, lies, *after = seen(over, 70, 89, 100, 130)
+assert off(before, lies) > 25, "that is not where it lies"
+assert max(off(lies, one) for one in after) < 8, "the tail does not stay where it came to rest"
+struck, *after = seen(above, 80.5, 89, 130)
+assert min(off(struck, one) for one in after) > 25 and off(*after) < 8, "the tail is on the tunnel again"
+place.unlink()
+print("In a film 46 seconds longer the tail stays where it came to rest")
 
 # The bathysphere is the same for every camera: it makes haste over the open water, takes its time over the city,
 # looks where it is going, and clears every tower by more than its hull.

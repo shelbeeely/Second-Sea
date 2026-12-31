@@ -31,7 +31,7 @@ Besides these the director may look through the eyes of any character, Jack or o
 | 252–503 | 0:10.5 | Three lightning strikes over the lighthouse. Jack swims to it, climbs the steps and stands at the door |
 | 504–2207 | 0:21 | 71 seconds: the wait at the lighthouse, or the cabin and the shaft with those who go along |
 | 2208–3942 | 1:32 | The ride. |
-| 3943–4278 | 2:44 | The lift to the Welcome Center. The tail of DF-0301 strikes the glass tunnel beside it (2:50.6), and once Jack has gone by it slides off and comes to rest on the rocks by Adonis, the same night for all three cameras (owner, 2026-12-29). Black |
+| 3943–4278 | 2:44 | The lift to the Welcome Center. **Only when the bathysphere is there** (2:48.5) does the tail of DF-0301 strike the glass tunnel beside it (2:51.3; owner, 2026-12-31), and once Jack has gone by it slides off and comes to rest on the rocks by Adonis, the same night for all three cameras (owner, 2026-12-29). Black |
 
 A movie of 63 or 143 seconds, or one that opens on the lighthouse, is an old render. Do not judge the film by it.
 
@@ -55,6 +55,7 @@ A movie of 63 or 143 seconds, or one that opens on the lighthouse, is an old ren
 - Debris is made of bodies. It strikes Jack, the wreck and other debris and goes through nothing, and it is under water too, as in the owner's clip 5feaa0e6 (2026-12-30): torn sheets of the hull, a panel, ribs, an engine, seats, cases. All three films show the same pieces.
 - The fires are the fuel of the plane: a liquid that lies on the water, is mixed into it and burns where it is thick enough, worked out as a liquid and as fire (2026-12-30). It is kerosene, Jet A-1, of which the 707 carries 71,200 litres: a pool burns down 3 mm a minute, with flames as high as the pool is wide and much black smoke. Its colour is that of hot soot, not a painted orange, and it is held beside real burning jet fuel (REF-27 in the [register](docs/ASSET_REGISTER.md)). The slick has one place for all cameras, and the current takes it and the tail past the lighthouse.
 - One night and one world: each cut is another point of view in it. The wreck of DF-0301 burns by the lighthouse, and its tail goes from the surface past the city to the tunnel and to the rocks. Every camera shows it.
+- Things go on off camera (owner, 2026-12-31): what has happened stays so, for whoever looks later and in a longer film too. So the state of a thing comes from the time alone, never from the shot that is open. The tail lies by Adonis for good.
 - DF-0301 is a Boeing 707 to scale, in the blue and yellow of Apollo Airways.
 - Hold Rapture through frame 143, the wreck through 251. Cut to the wide storm at 252. No whale or beacon close-up in the opening. Keep the mother and calf in the city.
 - The squid is a whole giant squid that swirls away. It does not pop in or out.

@@ -238,6 +238,6 @@ struct Flight : Landmarks {
         glaze(walk,panes[3]);walk.build();
     }
     // Everything of it that the city shows at a time. What becomes of the bay is worked out in breach.h.
-    void put(vector<Instance>& all,Mesh& pieces,float t,float strikes,bool passed,float touches)const;
+    void put(vector<Instance>& all,Mesh& pieces,float t,float strikes,float off,float touches)const;
 };
 inline const Flight& flight(){static const Flight f;return f;}

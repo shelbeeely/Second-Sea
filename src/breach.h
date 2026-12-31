@@ -7,7 +7,7 @@
 // tunnel, the ground and one another. It is worked out once, in fixed steps from a second before the strike, and is the
 // same in every process and for every camera.
 struct Breach : Bodies {
-    static constexpr float BEGINS=-1.25f,ENDS=19.6f;    // seconds from the strike
+    static constexpr float BEGINS=-1.25f,ENDS=19.6f,LIES=40;    // seconds from the strike: as far as the film goes, and until all of it lies still
     // The bay lets its air go in gulps, each smaller than the one before: when, and how much of it in cubic units.
     struct Gulp {float at,volume;};
     static constexpr Gulp GULP[]={{0,6000},{.40f,3400},{.90f,2100},{1.55f,1300},{2.4f,800},{3.5f,500}};
@@ -127,19 +127,26 @@ struct Breach : Bodies {
         return v;
     }
 
-    Breach(float sinks,float gap):sinks(sinks),gap(gap){breaks();run(BEGINS,ENDS);}
+    Breach(float sinks,float gap,float ends=ENDS):sinks(sinks),gap(gap){breaks();run(BEGINS,ends);}
     void draw(Mesh& m,float after)const{Bodies::draw(m,after);for(size_t j=0;j<stays.face.size();j++){m.face.push_back(stays.face[j]);m.skin.push_back(stays.skin[j]);}m.build();}
 };
-inline const Breach& breach(float sinks,float gap){static const Breach s(sinks,gap);return s;}
+// The first is all that the film needs. Whoever looks later pays for the rest of it.
+inline const Breach& breach(float sinks,float gap,float when){
+    if(when>Breach::ENDS){static const Breach s(sinks,gap,Breach::LIES);return s;}
+    static const Breach s(sinks,gap);return s;
+}
 // Everything of it that the city shows `t` seconds after the tail went under. `touches` counts from when it reaches the
-// rocks, once Jack has gone by. Every camera is shown the same.
-inline void Flight::put(vector<Instance>& all,Mesh& pieces,float t,float strikes,bool passed,float touches)const{
+// rocks. It slides off the tunnel off camera, while Jack goes by: at `off` the film goes on `GLIDE` later. After that it is
+// where it is for good, whoever looks and however long the film is (owner, 2026-12-31).
+inline void Flight::put(vector<Instance>& all,Mesh& pieces,float t,float strikes,float off,float touches)const{
+    const bool passed=t>=off;
     for(const Mesh* m:{&stone,&ends,&north_,&walk,&panes[0],&panes[3]})all.push_back(Instance::turned(*m));
     const float after=t-strikes;
     const bool lamps=after<.35f||(after>.75f&&after<1.5f);                                    // the flooded end fails once, then for good: Jack stands in it, so no strobe
     all.push_back(Instance::turned(lamps?south_:southDark));all.push_back(Instance::turned(panes[lamps?1:2]));
     if(after<Breach::BEGINS)all.push_back(Instance::turned(middle));
     else{pieces={};                                                                           // to the millisecond, so that no frame has a collapse of its own
-        breach(strikes,roundf((after-touches)*1e3f)/1e3f).draw(pieces,passed?after+GLIDE:after);all.push_back(Instance::turned(pieces));}
+        const float when=passed?after+GLIDE:after;
+        breach(strikes,roundf((after-touches)*1e3f)/1e3f,when).draw(pieces,when);all.push_back(Instance::turned(pieces));}
     if(t>0)all.push_back(placed(fallen,passed?sliding(touches):falling(t,strikes)));
 }

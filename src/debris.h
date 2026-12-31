@@ -10,7 +10,7 @@
 // where he is (plunge.h).
 namespace Crash {
 struct Debris : Bodies {
-    static constexpr float BEGINS=-1.2f,ENDS=6.2f,LIES=75;                // the opening; and until all of it is on the sand
+    static constexpr float BEGINS=-1.2f,ENDS=6.2f,LIES=40;                // the opening; and until each only goes on falling as it falls
     size_t seats_=0,limbs=0,pistol=0,own=0;                            // the rows of the cabin, his limbs, what he lost, the passengers' things
     struct Limb {unsigned joint;V a,b;float r;};vector<Limb> limb;
 
@@ -147,6 +147,7 @@ struct Debris : Bodies {
         for(const Body& b:bodies){const V d=p-b.at;if(sqrtf(dot(d,d))<size+.8f*(b.size+b.r))return false;}return true;
     }
     template<class Gun> explicit Debris(Gun&& gun,float ends=ENDS){
+        low=[](V p){const V c=placed(p)+Dive::CITY;return p.y+Rapture::ground({c.x,c.z})-c.y;};
         sleeps=false;loud=2.5f;fit();furnish();lead(BEGINS-FRAME/STEPS,FRAME/STEPS);
         // In the cabin, on their way past him.
         own=bodies.size();

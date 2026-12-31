@@ -21,8 +21,8 @@ Choose `extended`, `jack`, `follow`, one of the ten passengers, or a [cut with s
 | Film | Under water | Shut in |
 |---|---|---|
 | `extended` | the line divides the picture to 0:06 and again from 1:03 on, and it hears both sides, at last mostly the lower | never |
-| `jack` | to 0:06, and with the craft from 0:27 | the tower from 0:21, the cabin from 0:24, the glass tunnel from 2:48 |
-| `follow` | to 0:06, and behind the craft from 0:27 | the tower from 0:21, half of it in the shaft, the tunnel from 2:48 |
+| `jack` | to 0:06, and with the craft from 0:27 | the tower from 0:21, the cabin from 0:24, the glass tunnel from 2:49 |
+| `follow` | to 0:06, and behind the craft from 0:27 | the tower from 0:21, half of it in the shaft, the tunnel from 2:49 |
 | a passenger | always, down to the sand before the city | a little, by the torn cabin |
 
 Rain, wind, surf and thunder never stop. They are the same storm from the first frame to the last, and the lens decides what is left of them: all of it on the swim, its dull part through the door of the tower, hardly anything 45 metres down. In exchange there is the water, and within walls some air. Only Jack hears his own heart. The composed score is the same in all three films.

@@ -1,6 +1,7 @@
 #pragma once
 #include "bubble.h"
 #include "model.h"
+#include <functional>
 // Things that sink: bodies with a shape, a weight and an outline of points that touch. They fall as such things do in
 // water, broad side on, tumbling, and strike what stands round them and one another. All of it is worked out once, in
 // fixed steps, and is the same in every process and for every camera. The tunnel is in breach.h, what goes down round
@@ -202,13 +203,26 @@ struct Bodies {
             }
         }
     }
+    // By then they are far apart and fall evenly. After the last picture each goes on as it went before it, turning and at its
+    // own pace, to the ground under it, and lies there. `low`: how high the ground is.
+    std::function<float(V)> low;
+    Pose beyond(int i,float over)const{
+        const int n=bodies.size(),last=int(track.size()/n)-1,back=min(last,int(4/FRAME));const Pose &z=track[size_t(last)*n+i],&y=track[size_t(last-back)*n+i],&x=track[size_t(last-1)*n+i];
+        const V pace=(z.at-y.at)/(back*FRAME);const auto lies=[&](V p){return min(z.at.y,low(p)+.25f*bodies[i].size);};
+        float s=over;if(pace.y<-1e-3f)for(int k=0;k<4;k++)s=clamp((lies(z.at+pace*s)-z.at.y)/pace.y,0,over);else s=0;
+        V at=z.at+pace*s;at.y=max(at.y,lies(at));
+        Quat d=z.turn*x.turn.conj();if(d.w<0)d=d*-1;const float a=2*acosf(clamp(d.w,-1,1)),far=sqrtf(dot(d.v,d.v));if(far<1e-6f)return {at,z.turn};
+        const float turned=.5f*a/FRAME*s;return {at,(Quat{cosf(turned),d.v*(sinf(turned)/far)}*z.turn).unit()};
+    }
     // The pieces as they are then.
     void draw(Mesh& m,float after)const{
+        const float over=low?after-begins-(track.size()/bodies.size()-1)*FRAME:0;
         const int n=bodies.size(),last=int(track.size()/n)-1;const float f=clamp((after-begins)/FRAME,0.f,float(last));const int k=min(last-1,int(f));const float u=f-k;
         for(int i=0;i<n;i++){
             if(bodies[i].led)continue;
-            const Pose &a=track[size_t(k)*n+i],&b=track[size_t(k+1)*n+i];const V at=mix(a.at,b.at,u);
+            const Pose &a=track[size_t(k)*n+i],&b=track[size_t(k+1)*n+i];V at=mix(a.at,b.at,u);
             Quat q=b.turn;if(q.inner(a.turn)<0)q=q*-1;q=(a.turn*(1-u)+q*u).unit();
+            if(over>0){const Pose p=beyond(i,over);at=p.at;q=p.turn;}
             const Mesh& s=after<freed[i]?bodies[i].whole:bodies[i].skin;
             for(size_t j=0;j<s.face.size();j++){
                 auto f=s.face[j];f.a=at+q.rotate(f.a);f.e=q.rotate(f.e);f.f=q.rotate(f.f);m.face.push_back(f);

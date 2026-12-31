@@ -26,6 +26,8 @@ The [Rapture map](RAPTURE_MAP.md) describes the geography. Register extracted le
 
 At a fixed story instant, changing POV preserves the world state. This includes the craft’s transform, doors, lights, wildlife, debris and DF-0301. A deliberate time jump, such as a later view of the wreck, advances the shared history. Camera selection alone cannot advance it.
 
+**Things go on off camera** ("Things can happen off camera So the tail would rest at its final point if we ever decide to extend the length of the render", owner, 2026-12-31). Nothing waits for a shot and nothing goes back when one is over. The tail slides off the tunnel between two shots, and after the last of them it stays on the rocks by Adonis, with the broken bay where it fell. `director/check_arrival.py` makes the film 46 seconds longer and looks.
+
 **The director may change the eyes at any moment** ("the director should be able to change the POV at any point and all its doing is changing the POV it's still the same rendered world so characters could see other characters", owner, 2026-12-31). [How](DIRECTOR.md#anybodys-eyes-at-any-moment). For that, everybody has to be somewhere all the time. The cabin and its passengers used to end with the opening. Now they glide down from it (`section` in [plunge.h](../src/plunge.h)), reach the sand at 0:52 and lie there for every camera ([castaways.h](../src/castaways.h)), with what sank round them. [check_pov.py](../director/check_pov.py) goes through all thirteen pairs of eyes and compares the world after each.
 
 ## How to handle a bad shot

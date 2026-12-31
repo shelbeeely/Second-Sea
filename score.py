@@ -100,8 +100,8 @@ KNOCK = 38.8                        # ice against the lighthouse
 # how far to the side. The pieces themselves say so (src/breach.h), and tests/breach.cpp compares.
 # In the same way what knocks as it goes down round Jack: src/debris.h, tests/debris.cpp.
 KNOCKS = [(0.47, "box", 0.53, -3), (0.93, "box", 0.96, 11), (1.61, "box", 1.01, -13), (2.23, "box", 1.03, 6), (2.86, "box", 0.67, -9), (3.54, "box", 0.93, -13), (4.14, "box", 0.98, -27), (4.99, "box", 0.40, -47), (5.49, "box", 0.40, -53)]
-CLANKS = [(0.37, "iron", 2.7, -6), (0.66, "iron", 2.3, 40), (1.13, "iron", 2.5, 22), (1.48, "iron", 3.3, -32), (1.60, "stone", 1.7, 21),
-          (1.78, "iron", 2.7, 23), (2.88, "iron", 3.0, 50)]
+CLANKS = [(0.27, "iron", 2.6, 24), (0.54, "iron", 3.2, -13), (0.68, "stone", 1.7, 20), (1.03, "stone", 1.5, 35),
+          (1.22, "iron", 2.4, 27), (1.47, "iron", 2.8, 25), (2.05, "stone", 1.8, 5), (2.40, "stone", 1.6, 24), (2.83, "iron", 2.6, 22), (3.11, "iron", 2.3, 25)]
 STRIKES = [(33.65, .62, 34.62), (6.75, .45, 7.35), (7.5, .70, 7.80), (9, 1.15, 9.04), (37.5, .30, 38.40),
            (38.25, .22, 39.35), (39.75, .14, 41.15), (57, .10, 57.70)]
 # How all but the first of them sound: far and dull behind the lamp, nearer, overhead. Then the storm

@@ -13,7 +13,7 @@
 | 02 | 144–251 | 00:06–00:10.5 | Undertow | He is up. Burning fuel and the broken airliner at sea level. “Would you kindly”. Cut directly to the wide storm |
 | 03 | 252–359 | 00:10.5–00:15 | The call | Three silent flashes of the lamp, three bolts. Jack swims towards it |
 | 04 | 360–3942 | 00:15–02:44.3 | The second sea | One take. A light on the winter Atlantic by night, among ice and the burning wreck, the storm moves off, the moon comes through the cloud and the lens sinks, for more than a minute. Both seas in one frame. The lock opens, and we watch the bathysphere go all the way down, over the city and in under the arches |
-| 05 | 3943–4278 | 02:44.3–02:58.3 | The lift | Up to the platform of the Welcome Center. The tail strikes the tunnel. Once Jack has gone by, it slides off and comes to rest by Adonis. Dark |
+| 05 | 3943–4278 | 02:44.3–02:58.3 | The lift | Up to the platform of the Welcome Center. Once the bathysphere is there the tail strikes the tunnel. Once Jack has gone by, it slides off and comes to rest by Adonis. Dark |
 
 Each film keeps one point of view from start to finish (the owner, 2026-12-28). All use the same clock, and show Jack under water and his swim to the lighthouse:
 
@@ -78,7 +78,7 @@ The view does not change. The lens never follows the bathysphere and never goes 
 
 ### 05 — The lift (3943–4278)
 
-- **Picture:** A cut to the round way in, close by: INTO THE CITY, a ring of cyan and warm lamps, and behind it the hall. The bathysphere rises 3.5 m to the platform, from 2:46.7 to 2:57.5, while the lens draws a little nearer. At 2:48.4 (2:49.6 in the bathysphere, once it has docked) the view changes to the glass tunnel by the Atrium. The tail of DF-0301 comes down on it at 2:50.7. After a dip to dark it lies overgrown against rocks, with Adonis behind it. Over the last second and a half it goes dark. The last picture is black.
+- **Picture:** A cut to the round way in, close by: INTO THE CITY, a ring of cyan and warm lamps, and behind it the hall. The bathysphere rises 3.5 m to the platform, from 2:44.9 to 2:48.5, while the lens draws a little nearer. Half a second after it has docked, at 2:49.0, the view changes in all three films to the glass tunnel by the Atrium. The tail of DF-0301 comes down on it at 2:51.3, never before the bathysphere is there (owner, 2026-12-31). After a dip to dark it lies overgrown against rocks, with Adonis behind it. Over the last second and a half it goes dark. The last picture is black.
 - **Sound:** One thin violin note, sinking, over a thread of chords. Rams, water running off the hull, the berth. The mother once more, from outside. The last chord has no third.
 - **Review frames:** 3942, 3943, 4010, 4040, 4066, 4076, 4100, 4180, 4236, 4260, 4278.
 

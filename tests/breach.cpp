@@ -4,7 +4,7 @@
 #include <fstream>
 #include <sstream>
 using std::string;
-static const float SINKS=52.7f,GAP=5.5f;                                // as shots/arrival.json has it
+static const float SINKS=53.3f,GAP=5.1f;                                // as shots/arrival.json has it
 int main(){
     Breach s(SINKS,GAP);const int n=s.bodies.size(),pictures=s.track.size()/n;const auto pose=[&](int f,int i){return s.track[size_t(f)*n+i];};
     // Every process and every camera works out the same.
@@ -27,6 +27,12 @@ int main(){
     for(int k=1;k<5;k++){auto& d=deep[k];if(d.empty())continue;std::sort(d.begin(),d.end());const float worst=d[d.size()*99/100];printf("In the %s: %.1f in a hundred points, up to %.0f cm\n",what[k],100.f*d.size()/all,worst*10);assert(worst<most[k]);}
     printf("The fastest goes at %.1f m/s. At the end %.0f in a hundred still move.\n",fast/10,100.f*awake/late);
     assert(fast<90&&awake<.12f*late);
+    // Afterwards, should the film ever be longer: the same collapse, gone on with until all of it lies still, and the tail with it.
+    {const Breach on(SINKS,GAP,Breach::LIES);const int far=on.track.size()/n-1;const auto then=[&](int f,int i){return on.track[size_t(f)*n+i].at;};
+     for(int i=0;i<n;i++){const V d=then(pictures-1,i)-pose(pictures-1,i).at;assert(dot(d,d)==0);}
+     int moves=0;for(int i=0;i<n;i++){const V d=then(far,i)-then(far-24,i);moves+=dot(d,d)>.09f;}
+     const auto end=Flight::resting();float strays=0;for(float after:{4.f,30.f,600.f}){const auto p=Flight::sliding(after);for(V d:{p.at-end.at,(p.x-end.x)*150,(p.y-end.y)*150})strays=max(strays,sqrtf(dot(d,d)));}
+     printf("After %.0f s %d of %d pieces still move. The tail is %.1f cm from its last place then and ten minutes later\n",Breach::LIES,moves,n,10*strays);assert(moves<=.02f*n&&strays<.1f);}
     // A pane that sinks broad side on comes to the speed that its weight and the water give it.
     for(auto& b:s.bodies)if(b.kind==Breach::GLASS){
         Breach::Body p=b;p.at={0,900,0};p.turn={1,{}};p.move=p.spin={};for(int i=0;i<1440;i++)s.fall(p,99,1/240.f);

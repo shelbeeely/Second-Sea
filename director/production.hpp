@@ -315,20 +315,22 @@ struct Production {
     }
 
     // The picture of the end that belongs to the plane at this time, if any.
-    const J *flightView(double t) const { return scenes(t, filmRide()); }
-    // What goes on out there then does not depend on it.
-    const J *scenes(double t, bool any = true) const {
+    const J *flightView(double t) const { return scenes(t); }
+    // What goes on out there then does not depend on who looks.
+    const J *scenes(double t) const {
         if (!riding() || !ride.contains("flight")) return nullptr;
-        // Both cameras end on these. The passenger is still on his way up when the first one starts, and joins it later.
+        // All cameras end on these, once the bathysphere is at the landing: the tail strikes after that (owner, 2026-12-31).
         for (const auto &view : ride.at("flight").at("views"))
-            if (t >= view.value(any ? "from" : "joins", view.at("from").get<double>()) && t < view.at("to").get<double>()) return &view;
-        return nullptr;
+            if (t >= view.at("from").get<double>() && (t < view.at("to").get<double>() || &view == &ride.at("flight").at("views").back())) return &view;
+        return nullptr;                                         // the last one stays, however long the film is
     }
+    // When the tail slides off the tunnel. That is the clock's to say and no camera's.
+    float slides() const { return ride.at("flight").at("views").back().at("from"); }
     // Where Jack has eyes of his own in it, he is there himself, and the lens that follows is behind him.
     bool withJack(const J &view) const { return (!filmRide() || chase()) && view.contains("jack"); }
     Camera jackSees(const J &view, double t, bool his = false) const {
         const double a = view.at("from"), z = view.at("to");
-        const float u = float((t - a) / (z - a));
+        const float u = clamp(float((t - a) / (z - a)));
         const J &from = his || withJack(view) ? view.at("jack") : view;
         const auto along = [&](const char *k) { return xyz(mix(vec(from.at(k).at(0)), vec(from.at(k).at(1)), u)); };
         return Camera(J{{"position", along("eye")}, {"target", along("aim")}, {"fov", from.at("fov")}});
@@ -367,7 +369,7 @@ struct Production {
     void air(Plate &plate, float t) const {
         const auto &f = ride.at("flight");
         const float after = t - f.at("strikes").get<float>();
-        if (after <= 0 || flightView(t)->value("passed", false)) return;
+        if (after <= 0 || t >= slides()) return;
         const auto &c = plate.c.town;
         auto disc = [&](V p, float rx, float ry, V ink, float much) {
             const V d = p - c.eye;
@@ -602,7 +604,7 @@ struct Production {
                     const auto &f = ride.at("flight");
                     const float t = req.value("time", 0.f), sinks = f.at("sinks"), strikes = f.at("strikes");
                     const J *view = scenes(t);
-                    ::flight().put(s.all, debris, t - sinks, strikes - sinks, view && view->value("passed", false), t - f.at("lands").get<float>());
+                    ::flight().put(s.all, debris, t - sinks, strikes - sinks, slides() - sinks, t - f.at("lands").get<float>());
                     // There he stands and looks. With his own eyes he sees all of himself but his head, and his whole shadow.
                     if (vehicle && view) {
                         const Stands his = stands(*view, t);
