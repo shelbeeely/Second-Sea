@@ -36,6 +36,7 @@ This is the live execution checklist. [Creative Direction V2](CREATIVE_DIRECTION
   - [x] It docks at 2:48.5 instead of 2:49.5 and the tail strikes at 2:51.3 instead of 2:50.7. All three films cut to the tunnel together at 2:49.0; the wide one used to do so a second before the bathysphere had docked. `director/check_arrival.py` holds the order.
   - [x] Where the tail lies no longer depends on which shot is open: a longer film would have put it back on the tunnel at 2:59. Now it stays by Adonis and the broken bay lies still. Looked at in a film of 3:44, in all three and from two free places, and `check_arrival.py` compares.
   - [x] The bay breaks anew with the new times. `make check-breach` passed with its limits as they were, and the score knocks with it.
+  - [x] The whole suite on `599ac55`: 16 compiled checks, 100 tests in Python, 13 checks of the director.
   - [ ] The owner's word on it in motion.
 
 - [~] **Anybody's eyes, at any moment** ("I want to be able to select every individual characters pov", "The director mode should be used and the director should be able to change the POV at any point and all its doing is changing the POV it's still the same rendered world so characters could see other characters", 2026-12-31). [How](DIRECTOR.md#anybodys-eyes-at-any-moment).

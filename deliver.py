@@ -90,7 +90,7 @@ def costs():
     if CUT.name == "jack":
         # The cabin and the shaft, the slides, the city from close by, and the landing. Timed on another machine and scaled.
         for first, end, each in ((252, CUT.opening, 15.5), (CUT.opening, 690, 6), (690, 1080, 1.6), (1080, CUT.departs, .3), (FRAMES-CUT.ascent, FRAMES, 3),
-                                 (FRAMES-209, FRAMES, 11)):                 # the tail on the tunnel, and at rest
+                                 (FRAMES-223, FRAMES, 11)):                 # the tail on the tunnel, and at rest
             seconds[first:end] = [each]*(end-first)
         city = slice(CUT.departs, FRAMES-CUT.ascent)
         seconds[city] = [1.3*each for each in seconds[city]]
@@ -102,7 +102,7 @@ def costs():
         # Behind the bathysphere, up to twice as dear as the wide lens. Timed in the whole render of 2026-12-28.
         first = 2284
         for end, each in ((2393, 13), (2536, 10), (2683, 19), (2782, 17), (2881, 23), (3116, 21), (3234, 15), (3379, 23),
-                          (3497, 26), (3590, 31), (3683, 15), (3776, 17), (4041, 9), (FRAMES, 11.5)):
+                          (3497, 26), (3590, 31), (3683, 15), (3776, 17), (4056, 9), (FRAMES, 11.5)):
             seconds[first:end] = [each]*(end-first)
             first = end
     return [4*(960/1280)**2*each for each in seconds]
