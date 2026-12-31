@@ -99,9 +99,9 @@ KNOCK = 38.8                        # ice against the lighthouse
 # What falls from the bay the tail breaks and strikes something hard: seconds after the strike, of what it is, how hard, and
 # how far to the side. The pieces themselves say so (src/breach.h), and tests/breach.cpp compares.
 # In the same way what knocks as it goes down round Jack: src/debris.h, tests/debris.cpp.
-KNOCKS = [(0.21, "box", 0.41, 2), (0.73, "box", 0.93, 2), (1.28, "box", 1.08, 6), (2.21, "box", 0.74, -0), (2.72, "box", 0.60, -6), (3.25, "box", 0.97, -21), (3.74, "iron", 0.99, -21), (4.99, "box", 0.40, -47), (5.55, "box", 1.22, -44)]
+KNOCKS = [(0.21, "box", 0.41, 2), (0.73, "box", 0.93, 2), (1.28, "box", 1.20, 6), (2.21, "box", 0.72, -0), (3.00, "box", 0.73, -7), (3.51, "iron", 1.48, 10), (4.05, "iron", 0.67, -1), (4.92, "box", 0.55, -42), (5.49, "box", 0.40, -53)]
 # When the mount of the engine over him gives way, and when it tears off and cuts down past him: `Debris` in src/debris.h.
-ENGINE = 1.75, 2.70
+ENGINE = 1.97, 2.63
 CLANKS = [(0.37, "iron", 2.7, -6), (0.66, "iron", 2.3, 40), (1.13, "iron", 2.5, 22), (1.48, "iron", 3.3, -32), (1.60, "stone", 1.7, 21),
           (1.78, "iron", 2.7, 23), (2.88, "iron", 3.0, 50)]
 STRIKES = [(33.65, .62, 34.62), (6.75, .45, 7.35), (7.5, .70, 7.80), (9, 1.15, 9.04), (37.5, .30, 38.40),
@@ -777,18 +777,18 @@ def render(cache, output, welcome=WELCOME):
         else:
             thump("Debris", 22.5 + at, sinks.uniform(90, 130), 48, .050 * level, .5, 5, pan, .4, near=.4, dice=sinks)
     # Over him an engine breaks off the wing: the mount groans, the pylon tears, and the water roars as it goes down past
-    # him with its air, loudest as it is beside him, and is gone below.
+    # him on his right with its air, loudest as it is beside him, and is gone below.
     swings, tears = ENGINE
     fall = np.random.default_rng(707)
     t = clock(tears - swings + .15)
     groan = np.sin(TAU * np.cumsum(118 + 70 * (t / t[-1]) ** 2 + 9 * np.sin(TAU * 4.1 * t)) / SR) * (.5 + .5 * np.sin(TAU * 23 * t) ** 2)
-    place("Engine", 22.5 + swings, groan * smooth(t / .12) * smooth((t[-1] - t) / .05), .030, -.35, .35, None, .5)
+    place("Engine", 22.5 + swings, groan * smooth(t / .12) * smooth((t[-1] - t) / .05), .030, -.22, .35, None, .5)
     for late, level in (0, 1.), (.09, .6), (.21, .45):
-        place("Engine", 22.5 + tears + late, iron(fall.uniform(90, 160) / level ** .4, fall), .050 * level, -.30, .45, None, .45, near=.4)
+        place("Engine", 22.5 + tears + late, iron(fall.uniform(90, 160) / level ** .4, fall), .050 * level, -.10, .45, None, .45, near=.4)
     t = clock(2.9)
-    past = np.exp(-((t - 1.15) / .55) ** 2) + .35 * smooth(t / .2) * np.exp(-.9 * t)
-    place("Engine", 22.5 + tears, noise(len(t), 45, 620, fall) * past * smooth((2.9 - t) / .5), .115, -.18, .15, None, .5, near=.3)
-    place("Engine", 22.5 + tears, noise(len(t), 900, 4200, fall) * past * (.7 + .3 * np.sin(31 * t) * np.sin(17.3 * t)) * smooth((2.9 - t) / .5), .020, -.18, .15, None, .4, near=.4)
+    past = np.exp(-((t - 1.0) / .55) ** 2) + .35 * smooth(t / .2) * np.exp(-.9 * t)
+    place("Engine", 22.5 + tears, noise(len(t), 45, 620, fall) * past * smooth((2.9 - t) / .5), .115, .32, .15, None, .5, near=.3)
+    place("Engine", 22.5 + tears, noise(len(t), 900, 4200, fall) * past * (.7 + .3 * np.sin(31 * t) * np.sin(17.3 * t)) * smooth((2.9 - t) / .5), .020, .32, .15, None, .4, near=.4)
     thump("Fuselage", 10.98, 148, 31, .14, pan=.32, dice=crash)
     thump("Submersion", 22.5, 82, 28, .16, decay=1.45, dice=crash)
     t = clock(3.2)

@@ -86,10 +86,15 @@ struct Below {
         for(int e=0;e<8;e++){const int s=n+(e>>2);if(s<0)continue;r+=air[(size_t(j+(e>>1&1))*GX+i+(e&1))*SLICES+s]*((e&1?a:1-a)*(e&2?b:1-b)*(e&4?c:1-c));}
         return r;
     }
+    // What metal shows of the water round it: the burning surface over it, the green of the city under it, and itself, which is dark.
+    V mirrored(V p,V n,V d,float dull)const{
+        const V r=norm(d-n*(2*dot(d,n)));const float up=r.y>.03f?-p.y/r.y:1e9f;if(dark(p,n,p+r*min(up,80.f)))return V{.004f,.010f,.010f};
+        return mix(V{.012f,.040f,.038f},V{.010f,.026f,.029f},ss(-.6f,.3f,r.y))+(up<500?surface(p,r,dull)*V{1,.80f,.62f}*expf(-up/CLEAR):V{});
+    }
     // A place on something solid. `d` is the ray that found it.
     V shade(const Hit& h,V eye,V d)const{
         const auto& k=solid.skin[h.tri];const V p=eye+d*h.t;V n=norm(k.n[0]*(1-h.u-h.v)+k.n[1]*h.u+k.n[2]*h.v);if(dot(n,d)>0)n=n*-1;
-        V paint=k.uv[0].x>0&&k.id<BARE?Jack::Rig::dress(k,h.u,h.v,h.t/1700).ink:k.mat==SKIN?V{.42f,.24f,.17f}:ink(k.id,k.mat);const bool wet=k.id==STEEL||k.id==GLASSY||k.id==PEARL||k.id==LEATHER||k.mat==IRON||k.mat==PLATE;
+        V paint=k.uv[0].x>0&&k.id<BARE?Jack::Rig::dress(k,h.u,h.v,h.t/1700).ink:k.mat==SKIN?V{.42f,.24f,.17f}:ink(k.id,k.mat);const bool wet=k.id==POLISH||k.id==STEEL||k.id==GLASSY||k.id==PEARL||k.id==LEATHER||k.mat==IRON||k.mat==PLATE;
         const float rim=sq(1-fabsf(dot(n,d)));const V q=hull.in(p);const float in=ss(1,-3,q.x)*ss(-Hull::LONG-1,-Hull::LONG+3,q.x)*ss(Hull::R,Hull::R-.5f,sqrtf(q.y*q.y+q.z*q.z));
         // The sheets of the hull lap over each other every half metre along it and every metre round it.
         if(k.id==BARE){const float lap=max(ss(.44f,.49f,fabsf(fract(q.x/5.1f)-.5f)),ss(.475f,.495f,fabsf(fract(atan2f(q.z,q.y)*1.9f)-.5f)));paint=paint*((1-.55f*lap)*(.86f+.14f*field.n(q.x*.4f,atan2f(q.z,q.y)*6)))*1.5f;}
@@ -100,6 +105,7 @@ struct Below {
         V out=paint*V{.011f,.029f,.031f}*(.55f+.45f*n.y)+paint*V{.21f,.40f,.40f}*(max(0.f,dot(n,norm(V{-.35f,.55f,.76f})))*(.10f+.9f*expf(-sq(h.t/13))))*(k.mat==SKIN||k.id==0?.4f:1.f);
         out+=V{.05f,.20f,.16f}*((1-in)*(rim*.55f+.16f)*sq(max(0.f,.15f-n.y+.18f*n.x))*luma(paint)*2.2f);
         const uint32_t id=hash32(uint32_t(int(p.x*91))*73856093u^uint32_t(int(p.y*87))*19349663u^uint32_t(int(p.z*83))*83492791u);
+        if(k.id==POLISH||k.id==PALE){const float share=k.id==POLISH?.62f:luma(paint)*.45f;out+=mirrored(p,n,d,k.id==POLISH?.03f:.12f)*(share+(1-share)*rim*rim*.7f);}
         // A pearl lets the light in and glows with it, and its skin throws the brightest of it back.
         if(k.id==PEARL)for(size_t l=0;l<lamps.size()&&l<4;l++){const V to=norm(lamps[l].at-p),light=falls(p,lamps[l]);out+=light*paint*(.20f+.16f*dot(to,n))+light*(.9f*powf(max(0.f,dot(norm(to-d),n)),90.f)+.12f*rim);}
         constexpr int LOOKS=3;                                          // a fire is wide, and so is the edge of its shadow
@@ -145,12 +151,12 @@ inline Mesh gathered(float t,bool own){
     m.build();return m;
 }
 // One bubble as a lens sees it that is `F` long: dark round its edge, the fire on its top, and the green of the city under it.
-inline void bubble(Plate& p,const Sight& l,float F,const vector<float>& depth,V at,float wide,float fire=1){
+inline void bubble(Plate& p,const Sight& l,float F,const vector<float>& depth,V at,float wide,float fire=1,float part=1){
     if(at.y>-.3f)return;
     const V e=at-l.eye;const float z=dot(e,l.ahead);if(z<2.5f)return;
     const P q{960+F*dot(e,l.right)/z,408-F*dot(e,l.up)/z};if(q.x<0||q.y<0||q.x>=WIDTH||q.y>=HEIGHT)return;
     if(depth[size_t(clamp((q.y+p.oy)*p.s,0,p.h-1))*p.w+size_t(clamp(q.x*p.s,0,p.w-1))]<z)return;
-    const float R=max(.9f,.5f*F*wide/z),far=expf(-z/120),near=ss(2.5f,9,z);
+    const float R=max(.9f,.5f*F*wide/z),far=part*expf(-z/120),near=ss(2.5f,9,z);
     // In a crowd of them each is a clear round skin with the light in a thin arc at its top.
     if(fire<1){
         const V top=V{1.5f,.55f,.14f}*(fire*ss(-60,-4,at.y))+V{.13f,.24f,.23f};const float flat=mix(1.f,.72f,ss(.15f,.6f,wide));
@@ -174,11 +180,13 @@ inline void air(Plate& p,const Sight& l,float F,const vector<float>& depth,float
     }
     // The engine takes air down with it, in its cowling and behind it. The water it drags along holds that back for a while.
     const Debris& d=sinking();constexpr float TORE=Debris::TEARS;
-    for(int i=0;i<2600;i++){
-        const float k=r(),from=k<.12f?r(Debris::SWINGS-.1f,TORE):k<.38f?TORE+.35f*sq(r()):TORE+3.4f*powf(r(),1.35f),wide=.05f+.85f*sq(sq(r())),x=k<.38f?r(-6,9):r(-15,19),round=r(0,TAU),out=(k<.38f?r(5,9):r(3,7.4f))*(x>8?.6f:1.f),age=t-from;
+    for(int i=0;i<4200;i++){
+        const float k=r(),from=k<.12f?r(Debris::SWINGS-.1f,TORE):k<.38f?TORE+.35f*sq(r()):TORE+3.4f*powf(r(),1.35f),wide=.05f+.85f*sq(sq(r())),lip=r(),x=k<.38f?r(-6,9):lip<.5f?r(-16,-9):r(-9,19),round=r(0,TAU),out=(k<.38f?r(5,9):lip<.5f?r(7.8f,9):r(3,7.4f))*(x>8?.6f:1.f),age=t-from;
         const V any{r(-1,1),r(-1,1),r(-1,1)};const uint32_t id=hash32(i*11+3);if(age<0)continue;
-        const V at=Below::trails(d,from,{x,out*cosf(round),out*sinf(round)},age)+any*(3*sqrtf(age)*(from<TORE?.5f:1.f))+V{0,(Bubble::speed(wide)+5*expf(-.6f*age))*age,0}+Bubble::sway(wide,age,id);
-        bubble(p,l,F,depth,at,wide,.30f);
+        const auto is=[&](float age){return Below::trails(d,from,{x,out*cosf(round),out*sinf(round)},age)+any*(3*sqrtf(age)*(from<TORE?.5f:1.f))+V{0,(Bubble::speed(wide)+5*expf(-.6f*age))*age,0}+Bubble::sway(wide,age,id);};
+        // What it has only just let go is as fast as it is, and draws a line while the shutter is open.
+        const V at=is(age),last=is(age+1/48.f);const float far=max(3.f,dot(at-l.eye,l.ahead));const V go=last-at;const int looks=age<.5f?std::clamp(int(F*sqrtf(dot(go,go))/far/max(1.f,.35f*F*wide/far)),1,6):1;
+        for(int e=0;e<looks;e++)bubble(p,l,F,depth,at+go*(looks>1?e/(looks-1.f):0.f),wide,.30f,1/powf(looks,.7f));
     }
 }
 inline void dive(Plate& p,float t){

@@ -83,6 +83,7 @@ struct Bodies {
     }
 
     // ---- the steps -------------------------------------------------------
+    virtual V hung(const Body& placed,int,V p,float)const{return placed.out(p);}      // where a pin of it is in the world
     static V heavy(const Body& b,V n){const V l=b.turn.conj().rotate(n);return b.turn.rotate({l.x*b.inertia.x,l.y*b.inertia.y,l.z*b.inertia.z});}
     static void push(Body& b,V r,V p){b.at+=p*b.inverse;const V w=heavy(b,cross(r,p));b.turn=(b.turn+Quat{0,w}*b.turn*.5f).unit();}
     static float ease(const Body& b,V r,V n){const V c=cross(r,n);return b.loose?b.inverse+dot(c,heavy(b,c)):0;}
@@ -150,7 +151,7 @@ struct Bodies {
                 for(int sweep=0;sweep<3;sweep++){
                     for(int i=0;i<n;i++){
                         Body& b=bodies[i];if(!b.loose||b.rest>.6f)continue;
-                        if(!b.pins.empty()&&t<b.lets)for(V p:b.pins){const V r=b.turn.rotate(p),off=placed[i].out(p)-(b.at+r);const float far=sqrtf(dot(off,off));if(far>1e-4f){const V m=off/far;push(b,r,m*(far/ease(b,r,m)));}}
+                        if(!b.pins.empty()&&t<b.lets)for(V p:b.pins){const V r=b.turn.rotate(p),off=hung(placed[i],i,p,t+dt)-(b.at+r);const float far=sqrtf(dot(off,off));if(far>1e-4f){const V m=off/far;push(b,r,m*(far/ease(b,r,m)));}}
                         for(V p:b.points){
                             const V r=b.turn.rotate(p),x=b.at+r;const Touch c=around(x,b.r);if(c.deep<=(c.what==2&&!b.pins.empty()?.5f:0))continue;    // a hinge has some play
                             const V before=was[i].at+was[i].turn.rotate(p);

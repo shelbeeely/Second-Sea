@@ -48,7 +48,8 @@ struct Debris : Bodies {
         hull=section(t);const Section next=section(now);sweeps=(next.at-hull.at)/dt;
         const V turned=(cross(hull.x,next.x)+cross(hull.y,next.y)+cross(hull.z,next.z))*(.5f/dt);turns=turned;size_t i=seats_;
         for(int k=0;k<Hull::ROWS;k++)for(int e:{-1,1}){const auto r=Hull::row(k,e);if(!r.there)continue;for(bool back:{false,true}){Body& b=bodies[i++];const V at=next.out(r.at+(back?V{-2.7f,7.5f,0}:V{0,2.3f,0}));b.move=(at-b.at)/dt;b.at=at;b.turn=facing(next.x,next.y);}}
-        if(engine_){Body& b=bodies[engine_-1];const Section w=wing(now);const V at=w.out({0,Engine::WING.y,0});b.move=(at-b.at)/dt;b.at=at;b.turn=facing(w.x,w.y);}
+        if(engine_){Body& b=bodies[engine_-1];const Section w=wing(now);const V at=w.out({0,Engine::WING.y,0});b.move=(at-b.at)/dt;b.at=at;b.turn=facing(w.x,w.y);
+            Body& e=bodies[engine_];if(!e.loose){e.at=w.out({3,-Engine::UNDER,0});e.turn=b.turn;e.move=b.move;}}
         Builder c(none);c.O=next.at;c.X=next.x;c.Y=next.y;c.Z=next.z;
         for(const auto& m:passengers().all){const Builder o=Passengers::sits(c,m);const auto his=Passengers::at(m,max(0.f,now));for(const Limb& l:limb)if(l.r>HAND)goes(bodies[i++],l,his[l.joint],o);}
     }
@@ -117,15 +118,18 @@ struct Debris : Bodies {
         for(int i=0;i<=6;i++){const float q=1.75f*i/6;p.push_back({9.4f*sinf(q)-5,9.4f*cosf(q)-5,0});}
         piece(std::move(b),p,at,turn,spin);
     }
-    // 2.8 tonnes, and the water runs through it, so it comes to 7.7 m/s. The engine (engine.h) still hangs on a piece of the wing that floats burning over him. The front mount goes first, its
-    // nose swings down, and then it tears off and cuts down past him. Nose to tail is its x.
-    static constexpr float SWINGS=1.75f,TEARS=2.70f;static constexpr V OVER{-3,0,-64};
-    static Section wing(float t){Section s=Sight({},1.95f,.05f+.012f*sinf(.9f*t),.03f+.015f*sinf(1.3f*t+1)).axes();s.at=OVER+V{.5f*sinf(.5f*t),-4.6f+.35f*sinf(1.1f*t),0};return s;}
+    // 2.8 tonnes, and the water runs through it, so it comes to 7.7 m/s. The engine (engine.h) still hangs on a piece of
+    // the wing, which the swell carries towards him at a metre a second, burning. Its nose faces him. The front mount goes first,
+    // the nose drops, and then it tears off, comes at him and cuts down past him as he turns over. The place is looked for with
+    // the owner's table of the clip, so that he sees all of that. Nose to tail is its x.
+    static constexpr float SWINGS=1.97f,TEARS=2.63f,FACES=.40f;static constexpr V OVER{-4.8f,0,-61.3f},DRIFTS{5.2f,0,8.6f};
+    static Section wing(float t){Section s=Sight({},FACES,.05f+.012f*sinf(.9f*t),.03f+.015f*sinf(1.3f*t+1)).axes();s.at=OVER+DRIFTS*t+V{.5f*sinf(.5f*t),-4.6f+.35f*sinf(1.1f*t),0};return s;}
+    V hung(const Body& placed,int i,V p,float t)const override{return i==int(engine_)?wing(t).out(V{3,-Engine::UNDER,0}+p):placed.out(p);}
     size_t engine_=0;
     void engine(){
-        {Body b{};b.kind=SLAB;b.density=1;b.r=.1f;b.led=true;b.half=Engine::WING;b.size=sqrtf(dot(b.half,b.half));engine_=bodies.size()+1;bodies.push_back(b);}
+        {Body b{};b.kind=SLAB;b.density=1;b.r=.1f;b.led=true;b.half=Engine::WING;b.size=sqrtf(dot(b.half,b.half));{const Section w=wing(BEGINS-FRAME/STEPS);b.at=w.out({0,Engine::WING.y,0});b.turn=facing(w.x,w.y);}engine_=bodies.size()+1;bodies.push_back(b);}
         Body b;b.kind=RIB;b.density=2.8f;b.r=6.2f;b.free=SWINGS;b.lets=TEARS;b.sharp=.6f;{Builder w(b.skin);Engine::shape(w);b.whole=b.skin;}b.turn={1,{}};b.half={b.r,b.r,b.r};
-        add(std::move(b),{{-10,0,0},{-2,0,0},{6,0,0},{16,0,0}});Body& c=bodies.back();const Section s=wing(SWINGS);c.turn=facing(s.x,s.y);c.at=s.out({3,-Engine::UNDER,0});c.pins={{Engine::REAR-3,Engine::UNDER-3.5f,0}};c.spin={1e-4f,0,0};
+        add(std::move(b),{{-10,0,0},{-2,0,0},{6,0,0},{16,0,0}});Body& c=bodies.back();const Section s=wing(BEGINS);c.turn=facing(s.x,s.y);c.at=s.out({3,-Engine::UNDER,0});c.pins={{Engine::REAR-3,Engine::UNDER-3.5f,0}};c.spin={1e-4f,0,0};
     }
     void falls(Mesh& m,float t)const{                                   // what of it the solver does not draw
         Builder w(m);const Section s=wing(t);w.O=s.at;w.X=s.x;w.Y=s.y;w.Z=s.z;Engine::wing(w);
@@ -204,7 +208,7 @@ struct Debris : Bodies {
     }
     // The string goes among all that, too light to move any of it. Where it tears and how hard it was shaken are looked for, so
     // that he sees it as in the clip, by the owner's table of its tracks: an open loop close by, as large, that lasts.
-    void tears(V place={21.3f,2.7f,7.7f},Quat turn=euler(1.04f,.57f,1.55f),float shaken=.67f){
+    void tears(V place={19.5f,1.2f,8.3f},Quat turn=euler(-.11f,1.13f,.92f),float shaken=.33f){
         string.begin(aboard(place),turn,shaken);const vector<Body> kept=bodies;
         for(float t=Necklace::BEGINS;t<ENDS;t+=FRAME){
             string.keep();V mid;for(auto& b:string.beads)mid+=b.at/float(Necklace::BEADS);

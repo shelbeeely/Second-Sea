@@ -96,11 +96,18 @@ int main(){
      const V tail=Afloat::world({Slick::TAIL.x,-Slick::TAIL.y});const P s=Slick::spot(Slick::TAIL,0);assert(len(P{tail.x,tail.z}-s)<.1f&&len(Afloat::from(tail)-P{Slick::TAIL.x,-Slick::TAIL.y})<.1f);}
     {   // Nothing hides from Jack what he sees: a piece may cross his picture, not fill it.
         float most=0;for(int f=0;f<144;f++){const float t=f/24.f;const Sight l=eyes(t);const int k=min(pictures-1,int((t-s.BEGINS)/s.FRAME+.5f));
-            for(int i=0;i<n;i++){const auto& b=d.bodies[i];if(b.led)continue;const auto& q=pose(k,i);vector<P> seen;bool behind=false;
+            for(int i=0;i<n;i++){const auto& b=d.bodies[i];if(b.led||i==int(d.engine_))continue;const auto& q=pose(k,i);vector<P> seen;bool behind=false;
                 for(int c=0;c<8;c++){const V p=q.at+q.turn.rotate({(c&1?1:-1)*b.half.x,(c&2?1:-1)*b.half.y,(c&4?1:-1)*b.half.z})-l.eye;const float z=dot(p,l.ahead);if(z<.8f){behind=true;break;}
                     const float x=clamp(dot(p,l.right)/z*Crash::LENS,-960.f,960.f),y=clamp(dot(p,l.up)/z*Crash::LENS,-408.f,408.f);seen.push_back({x,y});}
                 if(!behind)most=max(most,spread(seen)/(1920*816));}}
-        printf("No piece covers more than %.0f%% of what Jack sees.\n",100*most);assert(most<.25f);}
+        printf("No piece covers more than %.0f%% of what Jack sees.\n",100*most);assert(most<.25f);
+        // The engine comes at him, as in the owner's clip, where it covers two fifths of the picture and more for over half a second. So it is
+        // measured by itself, with its true shape. While it hangs it leaves him the fire and the pearls, and it is by before the city is all
+        // under him.
+        float whole=0,first=9,last=0;for(int f=0;f<144;f++){const float t=f/24.f;const Sight l=eyes(t);const auto q=d.pose(d.engine_,t);vector<P> seen;
+            for(auto& e:d.bodies[d.engine_].whole.face)for(V x:{e.a,e.a+e.e,e.a+e.f}){const V p=q.at+q.turn.rotate(x)-l.eye;const float z=dot(p,l.ahead);if(z>1)seen.push_back({clamp(dot(p,l.right)/z*Crash::LENS,-960.f,960.f),clamp(dot(p,l.up)/z*Crash::LENS,-408.f,408.f)});}
+            const float is=seen.size()<3?0:spread(seen)/(1920*816);whole=max(whole,is);if(is>.25f){first=min(first,t);last=t;}}
+        printf("The engine covers %.0f%% at most, and over a quarter from %.2f to %.2f s.\n",100*whole,first,last);assert(whole>.30f&&whole<.45f&&first>d.SWINGS&&last<4.05f);}
     // The score knocks when the pieces do: the hardest blows, no two of them close together.
     {auto all=d.clanks;std::stable_sort(all.begin(),all.end(),[](auto& a,auto& b){return a.force>b.force;});vector<Bodies::Clank> heard;
      for(const auto& c:all){if(c.at<.1f||c.at>5.6f||c.size<.5f||heard.size()==9)continue;bool room=true;for(auto& h:heard)room&=fabsf(h.at-c.at)>=.45f;if(room)heard.push_back(c);}
