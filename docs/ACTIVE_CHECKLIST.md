@@ -25,6 +25,8 @@ This is the live execution checklist. [Creative Direction V2](CREATIVE_DIRECTION
   - [x] His costs measured again (`JACK` in `deliver.py`): 85 sample frames, scaled to the 32 parts that run finished. Each of these took 0.85 to 1.19 of what the table says. The steps, 378 to 428, cost 185 seconds a frame, and the plan had 15. The other two cameras plan as before.
   - [x] By the table the longest part of `fast` takes 34 minutes, and 45 on the slowest machines, of 60. 4K has 90 minutes a part for him and `pixel24` 120.
   - [ ] `pixel60` of his film does not fit: 111 minutes of 120. `SECOND_SEA_CUT=jack python3 -m director.check_delivery` says so. It needs his steps drawn on more than one core.
+  - [x] Up to 504 timed again, 24 frames, after the new sea came to `main`: the swim costs 1.3 to 2 times as much, the steps the same.
+  - [ ] The other two cameras have that sea too, for longer. Their costs in `deliver.py` are from before it.
   - [ ] A whole `fast` run of his film with this plan.
 
 **[One Rapture](ONE_RAPTURE.md) applies to all work below.** The split-level city, the bathysphere route and the districts entered on foot occupy the same world.
