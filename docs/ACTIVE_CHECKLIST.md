@@ -23,11 +23,14 @@ This is the live execution checklist. [Creative Direction V2](CREATIVE_DIRECTION
 
 - [~] **Jack's film ran out of time** ([run 52835005785](https://github.com/shelbeeely/second-sea/actions/runs/52835005785), 2026-12-31): six of 36 parts were not done after 60 minutes. The plan still had the costs from before the new fire, cabin and tail.
   - [x] His costs measured again (`JACK` in `deliver.py`): 85 sample frames, scaled to the 32 parts that run finished. Each of these took 0.85 to 1.19 of what the table says. The steps, 378 to 428, cost 185 seconds a frame, and the plan had 15. The other two cameras plan as before.
-  - [x] By the table the longest part of `fast` takes 34 minutes, and 45 on the slowest machines, of 60. 4K has 90 minutes a part for him and `pixel24` 120.
-  - [ ] `pixel60` of his film does not fit: 111 minutes of 120. `SECOND_SEA_CUT=jack python3 -m director.check_delivery` says so. It needs his steps drawn on more than one core.
+  - [x] By the table the longest part of `fast` takes 36 minutes, and 48 on the slowest machines, of 60. 4K has 90 minutes a part for him and `pixel24` 120.
+  - [ ] `pixel60` of his film does not fit: 118 minutes of 120. `SECOND_SEA_CUT=jack python3 -m director.check_delivery` says so. It needs his steps drawn on more than one core.
   - [x] Up to 504 timed again, 24 frames, after the new sea came to `main`: the swim costs 1.3 to 2 times as much, the steps the same.
   - [ ] The other two cameras have that sea too, for longer. Their costs in `deliver.py` are from before it.
   - [ ] A whole `fast` run of his film with this plan.
+- [~] **The owner's Pixel 10 as a runner** (owner, 2026-12-31): `machine=pixel10` in the render workflow. It draws no film. It shows what the phone has and how fast it draws six frames (`director/speed.sh`), beside the same six on GitHub.
+  - [x] The renderer builds for ARM. In an emulator the cabin (640) and the ride (3000) gave the same picture as on Intel, value for value.
+  - [ ] A run on the phone itself.
 
 **[One Rapture](ONE_RAPTURE.md) applies to all work below.** The split-level city, the bathysphere route and the districts entered on foot occupy the same world.
 

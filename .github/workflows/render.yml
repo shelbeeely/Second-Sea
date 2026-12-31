@@ -27,7 +27,7 @@ on:
         type: boolean
         default: false
       machine:
-        description: github draws the film. pixel10 draws none, it only tells what the owner's phone has
+        description: github draws the film. pixel10 draws none, it shows what the owner's phone has and how fast it is
         type: choice
         options: [github, pixel10]
         default: github
@@ -56,7 +56,6 @@ env:
 # physics travels through the cache, which is several times faster than artifacts.
 jobs:
   bake:
-    if: inputs.machine != 'pixel10'      # and with it all the rest, but the phone
     runs-on: ubuntu-24.04
     container: debian:13-slim
     timeout-minutes: 30
@@ -127,15 +126,34 @@ jobs:
           compression-level: 1
           retention-days: 1
 
+      # The phone gets a renderer made for it here, so it needs no compiler, and only the files of six frames.
+      # This machine draws them first: it finds out if a file is missing, and is what the phone is held against.
+      - name: Pack for the phone
+        if: inputs.machine == 'pixel10'
+        shell: bash                     # with pipefail
+        run: |
+          apt-get -o Acquire::Retries=3 install -y --no-install-recommends g++-aarch64-linux-gnu
+          bash director/speed.sh pack phone
+          aarch64-linux-gnu-g++ -std=c++17 -O3 -fopenmp -ffp-contract=off -w -static -pthread -Isrc director/main.cpp -o phone/director.arm
+          grep -m1 'model name' /proc/cpuinfo
+          director="$PWD/build/director"; cd phone; bash director/speed.sh "$director" | tee github.txt
+      - uses: actions/upload-artifact@v7
+        if: inputs.machine == 'pixel10'
+        with:
+          name: work-phone
+          path: phone/
+          retention-days: 1
+
   test:
     needs: bake
-    if: inputs.full_tests
+    if: inputs.full_tests && inputs.machine != 'pixel10'
     uses: ./.github/workflows/test.yml
     with:
       solved: ${{ needs.bake.outputs.solved }}
 
   render:
     needs: bake
+    if: inputs.machine != 'pixel10'
     name: render ${{ matrix.part }}
     runs-on: ubuntu-24.04
     container: debian:13-slim
@@ -177,7 +195,7 @@ jobs:
 
   missing:
     needs: [bake, render]
-    if: ${{ !cancelled() && needs.bake.result == 'success' }}
+    if: ${{ !cancelled() && needs.bake.result == 'success' && inputs.machine != 'pixel10' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -429,6 +447,7 @@ jobs:
   # The owner's Pixel 10, Linux in proot on Android (2026-12-31). There is no Docker, so no `container:`, and nothing
   # is installed on it unasked. The log is public: print what the machine is, and nothing of whose it is.
   phone:
+    needs: bake
     if: inputs.machine == 'pixel10'
     runs-on: [self-hosted, pixel10]
     timeout-minutes: 60
@@ -444,3 +463,19 @@ jobs:
           done
           python3 -c 'import sys, numpy; print("python", sys.version.split()[0], "numpy", numpy.__version__)' || true
           ls /dev/dri /dev/mali0 /dev/pvr* /vendor/lib64/hw/vulkan.*.so /vendor/lib64/egl/libGLES_*.so 2>/dev/null || echo "no graphics driver in sight"
+      - uses: actions/download-artifact@v8
+        with:
+          name: work-phone
+          path: phone
+      - name: How fast it draws
+        working-directory: phone
+        shell: bash
+        run: |
+          chmod +x director.arm
+          bash director/speed.sh ./director.arm | tee phone.txt
+          paste -d' ' github.txt phone.txt | while read -r shot github here _ phone there; do
+            echo "$shot: GitHub $github s, phone $phone s, $([ "$here" = "$there" ] && echo same picture || echo ANOTHER PICTURE)"
+          done
+      - name: Leave nothing on it
+        if: always()
+        run: rm -rf phone
