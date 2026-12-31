@@ -1,8 +1,12 @@
 # The Second Sea
 
+[![Jack's view of the burning wreck, a lighthouse in a storm and a bolt of lightning, with the words Would You Kindly in red across the sky](docs/pictures/banner.jpg)](docs/pictures/banner.jpg)
+
 > **The Second Sea is an unofficial, non-profit fan work. It is not affiliated with or endorsed by 2K Games or Take-Two Interactive.**
 >
 > It is free and strictly non-commercial: never sold, never monetized, no ads, no donations, no merchandise. If you share it, keep it that way and keep this notice with it. The full wording is in [DISCLAIMER.md](DISCLAIMER.md).
+
+The picture as a wallpaper: [desktop, 3840 × 2160](docs/pictures/desktop.jpg) and [phone, 2160 × 4848](docs/pictures/phone.jpg).
 
 Jack sinks through the wreckage above Rapture. A whale sings three notes. A lighthouse answers with three flashes. A bathysphere descends beneath the tower to Rapture.
 
