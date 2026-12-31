@@ -45,7 +45,7 @@ int main(int argc,char** argv){
     if(city)town();
     if(city)sights();
     if(title)sign();
-    cloud.data=readData<V>(std::string(argv[1])+"/sky.bin",Cloud::W*Cloud::H);
+    cloud.load(argv[1]);
     auto t0=std::chrono::steady_clock::now();
     // One frame to a core. Each worker takes the next frame as soon as it is
     // free, and frames leave in the order they were asked for.

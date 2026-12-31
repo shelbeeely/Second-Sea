@@ -456,8 +456,7 @@ struct Production {
         const string cache = "build/cache";
         require(fs::exists(cache + "/solver.id") && fs::exists(cache + "/sky.bin"),
                 "run make bake first");
-        if (cloud.data.empty())
-            cloud.data = readData<V>(cache + "/sky.bin", Cloud::W * Cloud::H);
+        cloud.load(cache);
         const bool geometryOnly = geometryPreview && !observer && mode=="city" && !composite &&
                                   req.at("op") != "pick" && req.at("op") != "raw";
         // The story dwells here and there, but the sea and the sky never do: `passed` is their time. It

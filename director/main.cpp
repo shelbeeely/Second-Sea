@@ -654,8 +654,8 @@ int main(int argc, char **argv) {
             shot.scene["render"]["width"] = w;
             int h = int(roundf(w * float(HEIGHT) / WIDTH));
             shot.scene["render"]["height"] = h;
-            if ((prod.riding() || native) && cloud.data.empty())
-                cloud.data = readData<V>("build/cache/sky.bin", Cloud::W * Cloud::H);
+            if (prod.riding() || native)
+                cloud.load("build/cache");
             // A part carries absolute 120 Hz presentation ticks. The final
             // boundary is exclusive and supplies the last exposure interval.
             vector<int> ticks;

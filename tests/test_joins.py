@@ -76,15 +76,13 @@ class Picture(unittest.TestCase):
         self.assertGreater(film.describe(400)["rain"], .9)
         self.assertGreater(film.describe(500)["rain"], .9)
         # The moon stands in a thin place of the cloud now and then, and is gone in between.
+        # It is small and white, to scale, and stands north-east (src/storm.h): in this shot some 1429 across.
         def moon(at):
-            frame = of_the_film(at, at+1, 480)[0].mean(axis=2)
-            x, y = 1445/4, 76/4                                          # where src/cut.h has it once the lens is down
-            row, column = np.mgrid[:frame.shape[0], :480]
-            far = np.hypot(row-y, column-x)
-            return frame[far < 5].mean()/frame[(far > 16) & (far < 26)].mean()
-        shows, hidden = moon(2064), moon(1656)
-        self.assertGreater(shows, 1.25)
-        self.assertGreater(shows, 1.15*hidden)
+            sky = of_the_film(at, at+1, 960)[0, :70, 694:734].mean(axis=2)
+            return sky.max()/np.median(sky)
+        shows, hidden = moon(1960), moon(2064)
+        self.assertGreater(shows, 1.8)
+        self.assertGreater(shows, 1.3*hidden)
 
 
 class Sound(unittest.TestCase):

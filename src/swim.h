@@ -61,7 +61,7 @@ inline Lens eyes(const Plate& p,float s){
 inline void look(Plate& p,V eye,float yaw,float lens,float row){
     Cut& c=p.c;const V fwd={-sinf(yaw),0,-cosf(yaw)},right={cosf(yaw),0,-sinf(yaw)};
     c.yaw=yaw;c.lens=lens;c.size=lens/max(20.f,-dot(eye,fwd));c.horizon=row;c.line=1500;
-    c.lamp={960-dot(eye,right)*c.size,row+eye.y*c.size};
+    c.lamp={960-dot(eye,right)*c.size,row+eye.y*c.size};c.moonrise();
     p.ocean.crest-=1.15f*p.ocean.roll*Ocean::HIGH;                     // toss() adds it again
     p.cam=c.view();p.toss(mix(.42f,1.8f,c.gale));p.ocean.calm=max(p.ocean.calm,.35f);
     p.set=Scene{};p.rig=Rig{};p.stage();

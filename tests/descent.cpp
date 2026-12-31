@@ -257,7 +257,7 @@ static void stationClearance(){
 }
 int main(int argc,char** argv){
     if(argc==2 && !strcmp(argv[1],"station")){stationClearance();return 0;}
-    setvbuf(stdout,nullptr,_IOLBF,0);cloud.data=readData<V>("build/cache/sky.bin",Cloud::W*Cloud::H);
+    setvbuf(stdout,nullptr,_IOLBF,0);cloud.load("build/cache");
     const struct {const char* name;void (*run)();} all[]={{"berth",berth},{"searchlight",searchlight},{"fathoms",fathoms},{"reveal",reveal},{"entrance",entrance},{"touch",touch},{"rounds",rounds},{"mapped",mapped},{"named",named}};
     for(const auto& q:all){bool on=argc<2;for(int i=1;i<argc;i++)on|=!strcmp(argv[i],q.name);if(on)q.run();}
     puts("The way down is seen from the lock to the city.");

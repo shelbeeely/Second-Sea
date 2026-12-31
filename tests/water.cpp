@@ -41,6 +41,6 @@ static void afloat(){
     }
 }
 int main(){
-    cloud.data=readData<V>("build/cache/sky.bin",Cloud::W*Cloud::H);world();sights();
+    cloud.load("build/cache");world();sights();
     rain();looks();afloat();puts("The rain strikes the sea, the sea bends what is in it, and he floats in it.");return 0;
 }

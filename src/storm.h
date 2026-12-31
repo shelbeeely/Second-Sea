@@ -34,6 +34,10 @@ inline float burns(const Fork& f,float t){                                      
 }
 // The strike that burns at t, or -1. They are too far apart for two at once.
 inline int striking(float t){for(int k=0;k<STRIKES;k++)if(flare(k,t)>0)return k;return -1;}
+// The moon stands in the north-east, low, in one place for every camera. How far the cloud has drawn over it at a time:
+constexpr float MOON_YAW=-.50f,MOON_UP=.133f;
+inline V moonwards(){return norm(V{-sinf(MOON_YAW),MOON_UP,-cosf(MOON_YAW)});}
+inline float veiled(float t){return .66f+.16f*sinf(.17f*t)+.08f*sinf(.41f*t+1);}
 // All the light the storm throws on cloud, sea, stone and rain. The first strike is
 // heralded by a glow in the cloud, and what it lights is slower to go dark.
 inline float stormlight(float t){

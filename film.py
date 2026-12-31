@@ -80,7 +80,7 @@ def bake():
     def clouds(built):
         built.result()
         sky = CACHE / "sky.bin"
-        if not sky.is_file() or sky.stat().st_size != 2432*1280*12 or newer(sky, "src/core.h", "src/volume.h"):
+        if not sky.is_file() or sky.stat().st_size != 4*(128**3+64**3) or newer(sky, "src/core.h", "src/volume.h"):
             run(RENDERER, "--clouds", sky)
         run(RENDERER, "--fuel", CACHE)                # two minutes once; it sees by itself whether what is there will do
 

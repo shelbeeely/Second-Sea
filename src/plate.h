@@ -364,7 +364,10 @@ struct Plate : Canvas {
     static const Pyramid& before(const std::string& cache);
     void split(const Scene* directed=nullptr,float recoveryTime=-1);                  // the second sea: air above the line, city below it
     void sky();
-    V gloom(float v,float a,float up,float x,float share)const;       // `share`: how much of a bolt's light falls there
+    vector<Cloud::Flash> bolts;    // those that light the cloud just now
+    V aloft()const;                // the lens, as the clouds count: sky.h
+    float afar(P top)const;
+    void strikes(P top,P foot,float power,float lift=0);
     void span(int k,P& top,P& foot)const;
     void channel(int k);          // see bolt.h
     void hits();

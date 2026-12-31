@@ -1,5 +1,5 @@
 #pragma once
-#include "core.h"
+#include "storm.h"
 // All clocks are absolute. Rendering a cut backwards or on a different worker
 // cannot change its state. The edit is quantized to 18-frame beats.
 struct Whale {
@@ -111,7 +111,6 @@ struct Cut {
             size=.565f+.10f*(1-k);lens=1500;yaw=-.20f+.03f*u;
             lamp={610-8*u,horizon-52*(size/.565f)-(316-52)*size};
             skyX=41*u;skyY=lift*.35f;
-            sun={1460-30*u,76+lift*.55f};radius=28;
             power=.62f+flash*1.7f+.55f*bell((late-42)/.13f);turn=swung();beam=-.05f+.02f*cosf(5*u);
             gate=ss(39.2f,40.6f,t);
             // The city glimpsed through the wreckage is alight down there from
@@ -135,7 +134,7 @@ struct Cut {
                 -.14f+.28f*by,.34f-.52f*by,.44f-.62f*by,0,.10f,755,ss(62.4f,65.2f,t)});
             whales.push_back({{600+42*on-1.3f*sq(max(0.f,-4-on))+.5f*max(0.f,on)*on+1.f*sq(max(0.f,on-6.4f))+1.4f*sinf(beat),449+34*down+6*sinf(on*.5f)},92-3*down,.12f-.06f*ss(5,10.5f,on)+.02f*sinf(.8f*on),beat+.9f,.9f,
                 .10f+.10f*sinf(on*.45f),.42f-.26f*down,.16f-.14f*down,0,.07f,-1010,ss(62.8f,65.6f,t)});
-            cover=.66f+.16f*sinf(.17f*now)+.08f*sinf(.41f*now+1);         // the moon comes and goes in the cloud
+            cover=veiled(now);                                            // the moon comes and goes in the cloud
             day=0;wind=.62f*ss(61.f,55.f,t);
             // Before that it was a storm. The lens stands higher and closer to the tower, with the open sea on
             // its left, and drifts over to where it will go down. The storm goes off while it does.
@@ -160,11 +159,18 @@ struct Cut {
                 horizon=way(600,560,horizon);lens=way(1290,1330,lens);yaw=way(-.17f,-.10f,yaw);lamp.x=way(1260,470,lamp.x);line=mix(1500.f,line,out);
                 size=lens/far;lamp.y=horizon-(368-H)*size;
                 // The wreck lies across its way in and back (slick.h), so it goes round it on the west. On the long way back the sky turns with it.
-                const float round=.66f*ss(0,.26f,out)*ss(1.02f,.5f,out);yaw-=round+.18f*ss(34.8f,28.45f,t);skyX+=lens*tanf(round);sun.x-=lens*tanf(round);
+                const float round=.66f*ss(0,.26f,out)*ss(1.02f,.5f,out);yaw-=round+.18f*ss(34.8f,28.45f,t);skyX+=lens*tanf(round);
             }
+            moonrise();
             break;}
         }
         if(glow<0)glow=city;
+    }
+    // Where the moon is in the picture, for the way the lens looks.
+    void moonrise(){
+        const V m=moonwards(),r={cosf(yaw),0,-sinf(yaw)},f={-sinf(yaw),0,-cosf(yaw)};const float far=dot(m,f);
+        if(far<.05f){radius=0;return;}
+        sun={960+lens*dot(m,r)/far,horizon-lens*m.y/far};radius=lens*.0047f;
     }
     // The beam goes round by the time that really passes, however long the lens dwells.
     float swung()const{return 2.15f-(now-36)*((.867f+TAU)/(6+RIDE));}

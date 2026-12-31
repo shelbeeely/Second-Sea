@@ -56,7 +56,7 @@ static void sizes(){
     }
 }
 int main(){
-    cloud.data=readData<V>("build/cache/sky.bin",Cloud::W*Cloud::H);world();sights();
+    cloud.load("build/cache");world();sights();
     pulses();paths();sizes();
     puts("The storm keeps its time and its shape.");
     return 0;

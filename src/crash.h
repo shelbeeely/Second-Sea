@@ -94,7 +94,7 @@ struct Storm {
     Storm(Plate& p,float t,float level):night((CLOCK+t)*FPS,p.w,p.cache,p.oy!=0){
         Cut& c=night.c;
         c.lens=1120;c.size=SIZE;c.horizon=level;c.line=1500;c.yaw=.62f;c.lamp={1335,level};
-        c.skyX+=700;c.gale=c.rain=1;c.cover=1;c.clear=.12f;c.sun={800,86};c.radius=27;           // the moon is behind the cloud
+        c.skyX+=700;c.gale=c.rain=1;c.cover=1;c.clear=.12f;c.moonrise();           // the moon is behind the cloud
         c.wind=1;c.power=.5f;c.turn=-1.2f+.45f*t;c.beat=3;                                       // no bolts but ours
         for(const Fork& f:FORKS)flash=max(flash,f.power*burns(f,t));
         night.squall=.42f*flash;
@@ -107,11 +107,12 @@ struct Storm {
             const V d=c.view().eye-home.eye;o={dot(d,home.right),10+d.y,-dot(d,home.fwd)};
         }
         night.moon=night.cam=c.view();night.set=Scene{};night.rig=Rig{};night.stage();
+        for(const Fork& f:FORKS)if(const float on=f.power*burns(f,t);on>.004f)night.strikes({f.top.x,level-f.top.y},{f.foot.x,level-f.foot.y},on);
         night.sky();
         // Backlight the spray behind the tower before tracing the coast.
         night.box(0,0,WIDTH,HEIGHT,[&](V& o,float x,float y){
             float veil=bell((x-1330)/480)*bell((y-460)/280);
-            o+=V{.82f,.68f,1.f}*(veil*(.035f+.28f*flash));
+            o+=V{.82f,.68f,1.f}*(veil*(.020f+.08f*flash));
         });
         for(const Fork& f:FORKS)night.fork(f,t,level);
         night.kindle(t);

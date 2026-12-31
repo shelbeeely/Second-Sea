@@ -74,11 +74,11 @@ void Plate::channel(int k){
     // While it comes down it is faint, but for its tips. Then all of it flashes at once, the
     // forks go out before the trunk does, and it is dark before the light it threw has faded.
     const float x=c.beat-STORM[k].at,f=flare(k,c.beat),come=x<0?1+x/FALL:1e9f,trunk=x<0?f:powf(f,1.6f),twig=trunk*mix(.2f,1.f,ss(.11f,.05f,x));
-    vector<V> lit(img.size());
+    vector<V> lit(img.size());const V eye=aloft();const float far=afar(top);
     for(const Bolt::Step& z:bolt(k).step){
         const float part=min(1.f,(come-z.from)/(z.to-z.from+1e-9f));if(part<=0)continue;    // not there yet
         float on=x<0?max(f,.14f+.5f*ss(come-.12f,come,z.to)):z.trunk?trunk:twig;
-        if(k>3)on*=ss(-.02f,.26f,z.from);                                                    // the far ones come out of the cloud little by little
+        if(k!=3){const P m=top+side*(.5f*(z.a.x+z.b.x))+d*(.5f*(z.a.y+z.b.y));on*=cloud.clear(eye,cam.ray(m.x,min(m.y,c.horizon-1)),far,c.now);if(on<.002f)continue;}      // the cloud hides where it comes from
         const float r=.5f*q.wide*z.wide*s*(k==3?c.size/8.85f:1),m=max(r,.5f),hot=q.hot*z.hot*on*min(1.f,2*r);
         const P a=(top+side*z.a.x+d*z.a.y)*s,b=(top+side*z.b.x+d*z.b.y)*s,e=(b-a)*part;
         const float inv=1/(dot(e,e)+1e-9f),n=m+1;
@@ -117,14 +117,15 @@ void Plate::fork(const Fork& f,float t,float level,float x0){
     static std::map<const Fork*,Bolt> made;const Bolt* path;                 // by the bolt itself: two of them may have one seed
     #pragma omp critical(forks)
     path=&made.try_emplace(&f,f.seed,f.forks,f.bow,atan2f(f.top.x-f.foot.x,f.top.y-f.foot.y)).first->second;
-    const float come=1+(t-f.at)/.04f;
+    const float come=1+(t-f.at)/.04f,far=afar(top);const V eye=aloft();
     for(const Bolt::Step& z:path->step){
         if(z.from>come)continue;
-        const P a=top+side*z.a.x+d*z.a.y,b=top+side*z.b.x+d*z.b.y;
-        line(a,b,f.wide*z.wide*1.5f,V{1.f,.78f,1.f}*(6*on*z.hot),1,true);
-        if(z.trunk)glow(mix(a,b,.5f),34,34,V{.62f,.36f,.72f}*(.075f*on));
+        const P a=top+side*z.a.x+d*z.a.y,b=top+side*z.b.x+d*z.b.y,m=mix(a,b,.5f);
+        const float seen=on*cloud.clear(eye,cam.ray(m.x,min(m.y,level-1)),far,c.now);if(seen<.002f)continue;      // the cloud hides where it comes from
+        line(a,b,f.wide*z.wide*1.5f,V{1.f,.78f,1.f}*(6*seen*z.hot),1,true);
+        if(z.trunk)glow(m,34,34,V{.62f,.36f,.72f}*(.075f*seen));
     }
-    glow(mix(top,foot,.55f),260,.62f*len(d),V{.60f,.42f,.70f}*(.20f*on*f.power));
+    glow(mix(top,foot,.55f),260,.62f*len(d),V{.60f,.42f,.70f}*(.07f*on*f.power));
 }
 // The wide shot stands under the same storm.
 void Plate::tempest(){
