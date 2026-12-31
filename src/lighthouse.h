@@ -1,5 +1,6 @@
 #pragma once
 #include "bolt.h"
+#include "dip.h"
 // Set dressing and light rigs for the traced world, one per shot.
 void Plate::stage(){
     rig.seconds=c.now;rig.story=c.t;rig.lamp=c.power;rig.gate=c.gate;rig.berth=c.berth;rig.city=c.city;
@@ -102,6 +103,13 @@ void Plate::lighthouse(){
     }
     std::sort(ice.begin(),ice.end(),[](const Ice& a,const Ice& b){return a.far>b.far;});
     auto float_=[&](bool behind){for(const Ice& q:ice)if((q.far>middle)==behind)trace(q.one,cam,rig,q.at.x-q.wide,q.at.y-q.tall-6,q.at.x+q.wide,q.at.y+min(q.tall,.5f*q.wide)+6,4,dry);};
+    // And what of it all is under water: first, so that what stands out of it comes over that.
+    auto wet=[&](const Scene& one,float reach){return [&,reach](const Dip& w,V& col,V& p){
+        Hit hit;hit.t=reach;if(!one.nearest(w.at,w.way,hit))return false;
+        p=w.at+w.way*hit.t;if(p.y>SEA+ocean.height({p.x,p.z},4))return false;
+        Shader sh{one,rig,hash32(uint32_t(p.x*50)*7919u+uint32_t(p.z*50))};col=sh.shade(w.at,w.way,hit,1);col=col*min(1.f,2.5f/(max({col.x,col.y,col.z})+1e-5f));return true;};};
+    for(const Ice& q:ice)sunk(cam,q.at.x-1.3f*q.wide,q.at.y-.3f*q.wide,q.at.x+1.3f*q.wide,q.at.y+q.wide,3,wet(q.one,260));
+    if(k>.12f)sunk(cam,0,c.lamp.y+300*k,WIDTH,HEIGHT,3,[&](const Dip& w,V& col,V& p){return len(P{w.at.x,w.at.z})<230&&wet(set,140)(w,col,p);});
     float_(true);
     trace(set,cam,rig,c.lamp.x-190*k,c.lamp.y-160*k,c.lamp.x+190*k,min(c.lamp.y+415*k,float(HEIGHT)),7,dry);
     float_(false);
@@ -137,9 +145,9 @@ void Plate::spray(){
         if(p.y<SEA+ocean.height({p.x,p.z},8)-3)return;
         const float far=dot(p-cam.eye,cam.fwd);if(far<260)return;
         const P q=cam.project(p),e=cam.project(p-go);float w=r*c.lens/far;w=min(w,1.6f+.30f*w);
-        if(q.x<-90||q.x>WIDTH+90||q.y>c.line+20||w<.12f)return;
+        if(q.x<-90||q.x>WIDTH+90||q.y>c.line+20||w<.12f||(q.x>0&&q.x<WIDTH&&drowned(far,q.x,q.y)))return;       // or behind a nearer wave
         const V white=V{.62f,.69f,.71f}*(a*expf(-far*rig.thin*.6f));
-        const float wide=max(1.2f,3.2f*w);const int n=std::clamp(int(len(q-e)/wide)+2,3,24);              // one smear, however far it flies
+        const float wide=max(1.2f,3.2f*w);const int n=std::clamp(int(len(q-e)/(.35f*wide))+2,3,60);        // one smear, however far it flies
         for(int k=0;k<n;k++){const P m=mix(e,q,k/(n-1.f));glow(m,wide,max(1.2f,2.6f*w),white*(1.65f/n*min(1.f,w)));}
     };
     for(int i=0;i<1700;i++){

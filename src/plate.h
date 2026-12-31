@@ -7,6 +7,8 @@
 #include "slick.h"
 #include "storm.h"
 #include "chop.h"
+#include "patter.h"
+#include "scatter.h"
 
 // The Blender ocean tile, prefiltered. Each level keeps mean slope, height and
 // the slope variance that was averaged away, so distant water turns into
@@ -33,11 +35,29 @@ struct Ocean {
     static inline const Run run;
     float share(P p)const{return roll*mix(calm,1.f,ss(150,1100,len(p-lens)));}
     float phase(P p,int i)const{return run.k[i]*(p.x*run.c[i]+p.y*run.s[i])-run.pace[i]*seconds+rollers[i].start;}
+    // One swell more, that somebody floats on: see Storm in crash.h. Its crest lies across `way`, steep on this side and long on the other.
+    struct Heave {P at,way;float high=0;static constexpr float NEAR=23,FAR=58,WIDE=42;} heave;
+    // What he stirs up himself: small waves that run out from him and lap against him.
+    struct Lap {P at;float high=0,now=0;static constexpr float REACH=17;} lap;
+    float laps(P p)const{
+        const P q=p-lap.at;const float d2=dot(q,q);if(lap.high==0||d2>sq(Lap::REACH))return 0;
+        const float d=sqrtf(d2),a=field.f(p.x*.23f+lap.now*1.1f,p.y*.23f)*2.4f,fade=sq(1-d/Lap::REACH);
+        return lap.high*fade*(.62f*sinf(1.05f*d-5.2f*lap.now+a)+.5f*field.f(p.x*.42f-lap.now*2.3f,p.y*.42f+lap.now*1.9f)+.3f*sinf(1.9f*p.x+.8f*p.y+7.1f*lap.now+a));
+    }
+    V lapping(P p)const{
+        const P q=p-lap.at;if(lap.high==0||dot(q,q)>sq(Lap::REACH))return {};
+        const float h=laps(p);constexpr float e=.12f;return {(laps({p.x+e,p.y})-h)/e,(laps({p.x,p.y+e})-h)/e,h};
+    }
+    V heaves(P p)const{                           // its slope in x and z, and height
+        if(heave.high==0)return {};
+        const P q=p-heave.at,u=heave.way,v={-u.y,u.x};const float along=dot(q,u),deep=along<0?Heave::NEAR:Heave::FAR,a=along/deep,b=dot(q,v)/Heave::WIDE,h=heave.high*expf(-a*a-b*b),x=-2*a/deep*h,y=-2*b/Heave::WIDE*h;
+        return {u.x*x+v.x*y,u.y*x+v.y*y,h};
+    }
     float swell(P p)const{                        // the height alone
         if(roll<=0)return 0;
         float h=0;
         for(int i=0;i<5;i++){const float s=.5f+.5f*sinf(phase(p,i));h+=rollers[i].tall*(1.9f*s*sqrtf(s)-.78f);}       // its mean is 0
-        return h*share(p);
+        return h*share(p)+heaves(p).z;
     }
     V rolling(P p)const{                          // slope in x and z, and height
         V r;if(roll<=0)return r;
@@ -46,7 +66,7 @@ struct Ocean {
             r.z+=tall*(1.9f*s*q-.78f);
             const float g=tall*1.9f*1.5f*q*.5f*cosf(a)*run.k[i];r.x+=g*run.c[i];r.y+=g*run.s[i];
         }
-        return r*share(p);
+        return r*share(p)+heaves(p)+lapping(p);
     }
     bool ready()const{return !mip.empty();}
     void load(const vector<V>& raw,float t){
@@ -116,7 +136,7 @@ struct Ocean {
             const Layer& L=layers[k];P q=along(p,k)/L.tile;
             h+=tap(tile(k),foot.level[k],q.x+L.du,q.y+L.dv).h;
         }
-        return h*LIFT+swell(p);
+        return h*LIFT+swell(p)+(foot.level[1]<3?laps(p):0);
     }
     float height(P p,float foot)const{return height(p,Foot(foot));}
     // Two neighbouring mip levels, blended, for each layer.
@@ -215,6 +235,32 @@ struct Caustics {
     }
 };
 
+// Where something stands out of the water: its outline there. Foam hangs on it, and ripples go out from it.
+struct Skirt {
+    struct Edge {P a,b;};
+    vector<Edge> edge;P lo={1e9f,1e9f},hi={-1e9f,-1e9f};
+    static constexpr float REACH=16;
+    struct Wake {P at;float age;};                                       // where he was, and how many seconds ago
+    vector<Wake> wake;
+    float churned(P p)const{float c=0;for(const Wake& w:wake){const P q=p-w.at;c=max(c,(1-w.age/LASTS)*expf(-dot(q,q)/sq(2.4f+1.7f*w.age)));}return c;}
+    static constexpr float LASTS=2.6f;
+    // `out` takes a point of the mesh to the world.
+    template<class Out> void add(const Mesh& m,const Ocean& sea,Out out){
+        for(const auto& f:m.face){
+            const V p[3]={out(f.a),out(f.a+f.e),out(f.a+f.f)};float g[3];for(int k=0;k<3;k++)g[k]=p[k].y-SEA-sea.height({p[k].x,p[k].z},3);
+            P q[2];int n=0;for(int k=0;k<3&&n<2;k++){const int l=(k+1)%3;if((g[k]<0)!=(g[l]<0)){const V e=mix(p[k],p[l],g[k]/(g[k]-g[l]));q[n++]={e.x,e.z};}}
+            if(n<2)continue;
+            edge.push_back({q[0],q[1]});for(P e:q){lo={min(lo.x,e.x),min(lo.y,e.y)};hi={max(hi.x,e.x),max(hi.y,e.y)};}
+        }
+    }
+    // The way from the nearest of it to here, and how far that is.
+    float off(P p,P& way)const{
+        if(p.x<lo.x-REACH||p.x>hi.x+REACH||p.y<lo.y-REACH||p.y>hi.y+REACH)return 1e9f;
+        float best=1e9f;for(const Edge& e:edge){const P u=e.b-e.a,q=p-e.a-u*clamp(dot(p-e.a,u)/(dot(u,u)+1e-9f));const float d=dot(q,q);if(d<best){best=d;way=q;}}
+        best=sqrtf(best);way=way*(1/(best+1e-4f));return best;
+    }
+};
+
 struct Plate : Canvas {
     Cut c;
     float shutterScale=1;
@@ -292,6 +338,22 @@ struct Plate : Canvas {
     // How high the sea runs. The lens stays above it.
     void toss(float roll){ocean.roll=roll;ocean.lens={cam.eye.x,cam.eye.z};ocean.calm=clamp((c.height()-9)/(roll*Ocean::HIGH));ocean.crest+=1.15f*roll*Ocean::HIGH;}
     vector<float> deep;            // how far ahead the sea is in each pixel, or 1e9
+    // What else water() leaves behind for what is seen through it, dip.h: how clear it is there, and the light of the water itself.
+    struct Below {
+        vector<V> body;vector<float> clear;int w=0,h=0;float s=1,level=0;View cam;
+        int at(V d)const{                // the pixel that looks that way, or -1
+            const V l=cam.local(d);if(l.z<.05f)return -1;
+            const int i=int(floorf((960+cam.F*l.x/l.z)*s)),j=int(floorf((level-cam.F*l.y/l.z)*s));return i<0||j<0||i>=w||j>=h?-1:j*w+i;
+        }
+    } below;
+    Skirt skirt;                   // his outline on the water
+    struct Dip {V at,way,body;float t=1e9f,clear=0;};       // where a look goes into it, which way it goes on, the light of the water there, how far that is, and how much gets out
+    bool dip(V eye,V d,float fine,Dip& o)const;
+    V sunken(V from,V p)const;
+    // What a thing under water with the light `col` at `p` changes: its own light, and that of the water behind it, which it hides.
+    V lift(const Dip& w,V col,V p)const{return col*sunken(w.at,p)*w.clear-w.body*expf(-.05f*apart(p,w.at));}
+    template<class See> void sunk(const View& view,float x0,float y0,float x1,float y1,int spp,See see);
+    void patter();                 // the drops that strike the water: weather.h
     bool drowned(float far,float x,float y)const{         // a wave stands before what is this far ahead
         if(deep.empty())return false;
         const int i=std::clamp(int(x*s),0,w-1),j=std::clamp(int(y*s),0,h-1);return deep[j*w+i]<far-25;}

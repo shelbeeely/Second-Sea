@@ -84,9 +84,11 @@ inline const Debris& sinking(){static const Debris d{[](Builder& b){pistol(b);}}
 constexpr float LEVEL=596;                         // the row of the horizon: one looks up out of the trough
 // The bolts of the painting.
 constexpr Fork FORKS[]={{.80f,.55f,{1690,500},{1545,185},3.4f,6,.05f,31},{1.85f,1.f,{1190,330},{1085,20},4.2f,8,-.05f,23},{1.85f,.8f,{1265,410},{1205,60},2.4f,6,.06f,41},{3.05f,.85f,{1745,560},{1590,120},4.4f,7,-.05f,17}};
+constexpr uint32_t SWIMMER=30001;
 struct Storm {
     static constexpr float CLOCK=31.8f,FAR=730,SIZE=1120/FAR;
     static constexpr float BACK=52,UP=5;           // from outside: 5 m behind the lens that is with him, and half a metre higher (owner, 2026-12-30)
+    Mesh man;                                      // Jack as the other two see him, as he lies there
     Plate night;float ride=0,flash=0;              // the lens rides the swell: how high just now
     View home;V o{0,10,0};                         // the lens of the two that are with him; and this one, from there
     Storm(Plate& p,float t,float level):night((CLOCK+t)*FPS,p.w,p.cache,p.oy!=0){
@@ -113,10 +115,20 @@ struct Storm {
         });
         for(const Fork& f:FORKS)night.fork(f,t,level);
         night.kindle(t);
-        night.mirror();night.shaft(false);night.water();for(size_t i=night.blazes.size();i-->1;)night.burn(night.blazes[i]);night.lighthouse();      // the near one comes last, with the wreck in it
+        night.mirror();night.shaft(false);swims(p,t);night.water();night.patter();for(size_t i=night.blazes.size();i-->1;)night.burn(night.blazes[i]);night.lighthouse();      // the near one comes last, with the wreck in it
         foot(t,level);night.spray();night.shaft(true);night.glare();
         p.img=night.img;
     }
+    // He floats a few metres before the lens of the follow film, and the same swell lifts him that lifts the lens: a crest of it runs under him.
+    void swims(const Plate& p,float t){
+        const P h=Afloat::him(t);const V w=home.eye+home.right*h.x-home.fwd*h.y;const float water=height(h.x,h.y,5),line=6.9f+1.18f*tanhf(water*.24f);
+        night.ocean.heave={{w.x,w.z},{home.fwd.x,home.fwd.z},line-water};night.ocean.crest+=max(0.f,line-water)+.8f;night.ocean.lap={{w.x,w.z},.55f,night.c.now};
+        if(p.pov==Plate::JACK)return;                          // he sees himself in his own place: hand()
+        Builder b(man);b.id=SWIMMER;const auto look=afloat(b,t);b.O={h.x,line-4.4f+.6f*sinf(4*t),h.y};
+        Jack::rig().draw(b,Jack::Motion::Surface,t,Jack::View::Body,look);
+        night.skirt.add(man,night.ocean,[&](V q){return V{0,home.eye.y-10,0}+V{home.eye.x,0,home.eye.z}+out(q);});
+    }
+    V out(V q)const{return home.right*q.x+V{0,q.y,0}-home.fwd*q.z;}          // a direction, from the lens to the world
     // Spray and haze round its foot only: over that it stands clear and black.
     void foot(float t,float level){
         night.box(850,level-260,WIDTH,level+30,[&](V& o,float x,float y){
@@ -156,63 +168,64 @@ inline void draw(Plate& p,float t){
         Builder b(m);const float a=.5f+.10f*t+.08f*sinf(1.7f*t),x=Afloat::box(t).x,z=Afloat::box(t).y;
         b.X={cosf(a),.10f*sinf(2.1f*t),-sinf(a)};b.X=norm(b.X);b.Z=norm(cross(b.X,{0,1,0}));b.Y=cross(b.Z,b.X);b.O={x,storm.height(x,z,5)+.2f,z};b.X=b.X*.6f;b.Y=b.Y*.6f;b.Z=b.Z*.6f;gift(b);
     }
-    constexpr uint32_t swimmerId=30001;
-    float waterline=0;
-    if(p.pov!=Plate::JACK){
-        Builder jack(m);
-        jack.id=swimmerId;
-        const auto look=afloat(jack,t);
-        const float x=Afloat::him(t).x,z=Afloat::him(t).y;
-        // Follow a foreground crest with a limited heave relative to the bobbing lens.
-        waterline=6.9f+1.18f*tanhf(storm.height(x,z,5)*.24f);
-        jack.O={x,waterline-4.4f+.6f*sinf(4*t),z};
-        Jack::rig().draw(jack,Jack::Motion::Surface,t,Jack::View::Body,look);
-    }
+    for(size_t i=0;i<storm.man.face.size();i++){m.face.push_back(storm.man.face[i]);m.skin.push_back(storm.man.skin[i]);}
     m.build();
     vector<unsigned char> front(p.img.size());    // what stands before the sign
+    // From where the lens is that is with him to the world, and back.
+    const V root=V{storm.home.eye.x,storm.home.eye.y-10,storm.home.eye.z};
+    const auto world=[&](V q){return root+storm.out(q);};const auto local=[&](V q){q=q-root;return V{dot(q,storm.home.right),q.y,-dot(q,storm.home.fwd)};};
     p.box(0,0,WIDTH,HEIGHT,[&](V& out,float x,float y){
         float u=(x-960)/1120,v=(LEVEL+bob-y)/1120;
-        V d=norm({u,v,-1}),o=storm.o;
-        Hit h;
-        bool solid=m.cast<false>(o,d,h);
-        V col;
-        const float wave=field.f(x*.74f+t*68,y*4-t*102);
-        col=out;
-        if(solid&&m.skin[h.tri].id==swimmerId){
-            if(o.y+d.y*h.t<waterline+.32f*wave)solid=false;
-        }else if(solid&&storm.night.drowned(25-h.t*d.z,x,y))solid=false;
-        if((solid&&-h.t*d.z<Hoist::AWAY)||storm.night.drowned(Hoist::AWAY,x,y))front[size_t(clamp(y*p.s+(p.oy?p.oy*p.s:0),0,p.h-1))*p.w+size_t(clamp(x*p.s,0,p.w-1))]=1;
-        if(solid){
-            auto& k=m.skin[h.tri];
-            V n=norm(k.n[0]*(1-h.u-h.v)+k.n[1]*h.u+k.n[2]*h.v);
+        const V d=norm({u,v,-1}),o=storm.o;const Plate& night=storm.night;
+        // The light of what a look meets.
+        const auto light=[&](V from,V d,const Hit& h){
+            auto& k=m.skin[h.tri];V col;
+            V n=norm(k.n[0]*(1-h.u-h.v)+k.n[1]*h.u+k.n[2]*h.v);const V q=from+d*h.t;
             float rim=sq(1-fabsf(dot(n,d)));
             float albedo=k.mat==STONE?1.f:k.mat==IRON?.22f:.55f;
-            const View& c=storm.night.cam;const auto out_=[&](V q){return c.right*q.x+V{0,q.y,0}-c.fwd*q.z;};
-            const V burns=storm.night.fires.on(c.eye+out_(d*h.t),out_(dot(n,d)>0?n*-1:n));
-            if(k.id==swimmerId){
+            const V burns=night.fires.on(world(q),storm.out(dot(n,d)>0?n*-1:n));
+            if(k.id==SWIMMER){
                 // The storm from above, the burning fuel on his left, the lamp before him; and what is wet shines at its edges.
-                const V paint=Jack::Rig::dress(k,h.u,h.v,h.t/1700).ink;const float fire=max(0.f,dot(n,norm(V{-.80f,.22f,-.45f}))+.15f),lamp=max(0.f,dot(n,norm(V{.30f,.30f,-.90f})));
+                const V paint=Jack::Rig::dress(k,h.u,h.v,apart(q,o)/1700).ink;const float fire=max(0.f,dot(n,norm(V{-.80f,.22f,-.45f}))+.15f),lamp=max(0.f,dot(n,norm(V{.30f,.30f,-.90f})));
                 col=paint*(V{.10f,.165f,.20f}*((.55f+.45f*n.y)*(1+5*storm.flash))+V{1,.33f,.075f}*(1.5f*fire*(.85f+.3f*field.n(t*6,5)))+V{1,.72f,.38f}*(.25f*lamp))
                     +V{1,.33f,.08f}*(rim*.30f*fire)+V{.32f,.46f,.55f}*(rim*(.030f+.45f*storm.flash)*(.6f+.4f*n.y));
+                // Where the water has just run off him he is darker, and shines.
+                const V at=world(q);const float film=ss(1.8f,.1f,at.y-SEA-night.ocean.height({at.x,at.z},3));
+                col=col*(1-.45f*film)+(V{.32f,.46f,.55f}*(.03f+.4f*storm.flash)+V{1,.33f,.08f}*(.5f*fire))*(film*(.25f+rim)*(.5f+field.f(at.x*6,at.z*6)));
             }
             else if(k.mat==BEACON)col+=V{9,.035f,.006f}*(.34f+.66f*sq(cosf(t*3.5f)));
             else if(k.mat==PILOT)col+=V{.04f,3,.95f};
             else if(k.mat==PLATE || k.mat==DOOR){
                 float metal=.38f+.48f*fabsf(n.z)+.14f*field.n(x*.3f,y*.25f);
-                float seam=ss(.46f,.497f,fabsf(fract((o.y+d.y*h.t)*.115f)-.5f));
+                float seam=ss(.46f,.497f,fabsf(fract(q.y*.115f)-.5f));
                 static const V ink[]={{.19f,.23f,.32f},{.020f,.065f,.25f},{.40f,.25f,.035f},{.004f,.008f,.03f},{.10f,.20f,.38f},{.10f,.13f,.21f}};
-                V tint=ink[min(k.id/4,5u)]*(metal*(1-.42f*seam)*(.25f+.75f*ss(95,15,o.y+d.y*h.t)));
+                V tint=ink[min(k.id/4,5u)]*(metal*(1-.42f*seam)*(.25f+.75f*ss(95,15,q.y)));
                 col=k.mat==DOOR?V{.004f,.006f,.009f}:tint*(.075f+.33f*storm.flash)+burns*(tint+V{.06f,.06f,.06f}*rim);
             }else col=burns*(albedo*.5f)+V{.30f,.42f,.50f}*(albedo*(.14f+.3f*storm.flash)*(.6f+.4f*n.y));
+            return col;
+        };
+        V col,sum,under;float cover=0,near=1e9f;constexpr int N=4;
+        for(int k=0;k<N;k++){
+            const float jx=(k&1?.25f:-.25f)*p.px,jy=(k&2?.25f:-.25f)*p.px;const V e=norm({u+(jx+.4f*jy)/1120,v-(jy-.4f*jx)/1120,-1});
+            Hit h;Plate::Dip w;const bool hit=m.cast<false>(o,e,h);
+            // What is nearer than the water is dry. Into the water the look goes on as the wave bends it.
+            if(night.dip(night.cam.eye,storm.out(e),p.px/1120,w)&&(!hit||h.t>w.t+.004f*h.t)){
+                if(!Scatter::on)continue;
+                const V a=local(w.at),b=V{dot(w.way,storm.home.right),w.way.y,-dot(w.way,storm.home.fwd)};Hit g;g.t=90;
+                if(m.cast<false>(a,b,g))under+=night.lift(w,light(a,b,g),world(a+b*g.t));
+            }else if(hit){cover++;near=min(near,h.t);sum+=light(o,e,h);}
         }
+        const bool solid=cover>0;
+        if((solid&&-near*d.z<Hoist::AWAY)||night.drowned(Hoist::AWAY,x,y))front[size_t(clamp(y*p.s+(p.oy?p.oy*p.s:0),0,p.h-1))*p.w+size_t(clamp(x*p.s,0,p.w-1))]=1;
+        col=out+under/N;col={max(0.f,col.x),max(0.f,col.y),max(0.f,col.z)};if(solid)col=mix(col,sum/cover,cover/N);
         {
             const float horizon_=(storm.height(-.43f*TAIL,-TAIL,60)-10)/TAIL;
             float chop=field.f(x*1.5f+t*70,y*4-t*121);
             float spray=bell((u+.43f)/.125f)*bell((v-horizon_+.020f-.024f*chop)/.022f);
             if(storm.o.z<1)col+=V{.51f,.58f,.77f}*(spray*ss(-.31f,.45f,chop+.2f));
             // The fuel burns before, round and behind what floats there.
-            const Plate& night=storm.night;const float level=night.deep[size_t(clamp((y+p.oy)*p.s,0,p.h-1))*p.w+size_t(clamp(x*p.s,0,p.w-1))]/-d.z;
-            if(!night.blazes.empty())night.blazes[0].over(col,night.cam.eye,night.cam.right*d.x+V{0,d.y,0}-night.cam.fwd*d.z,solid?min(h.t,level):level,.13f,p.px/1120);
+            const float level=night.deep[size_t(clamp((y+p.oy)*p.s,0,p.h-1))*p.w+size_t(clamp(x*p.s,0,p.w-1))]/-d.z;
+            if(!night.blazes.empty())night.blazes[0].over(col,night.cam.eye,night.cam.right*d.x+V{0,d.y,0}-night.cam.fwd*d.z,solid?min(near,level):level,.13f,p.px/1120);
         }
         out=col;
     });

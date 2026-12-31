@@ -49,8 +49,8 @@ int main(int argc,char** argv){
     auto t0=std::chrono::steady_clock::now();
     // One frame to a core. Each worker takes the next frame as soon as it is
     // free, and frames leave in the order they were asked for.
-    // A worker needs up to 95 bytes a pixel. Leave a third of the memory alone.
-    const double room=double(sysconf(_SC_PHYS_PAGES))*sysconf(_SC_PAGESIZE)*.66/(95.*w*h);
+    // A worker needs up to 115 bytes a pixel. Leave a third of the memory alone.
+    const double room=double(sysconf(_SC_PHYS_PAGES))*sysconf(_SC_PAGESIZE)*.66/(115.*w*h);
     int jobs=max(1,min({frames,omp_get_max_threads(),int(min(room,1e6))})),done=0;bool failed=false;
     #pragma omp parallel for num_threads(jobs) schedule(dynamic,1) ordered
     for(int i=0;i<frames;i++){

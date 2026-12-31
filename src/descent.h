@@ -9,7 +9,7 @@
 #include "weather.h"
 #include "under.h"
 // The wide shot, layer by layer: the open sea with the lighthouse, and under it the second sea.
-void Plate::scene(){sky();tempest();kindled();mirror();shaft(false);water();wreck(false);lighthouse();swimmer();wreck(true);mist();}
+void Plate::scene(){sky();tempest();kindled();mirror();shaft(false);water();patter();wreck(false);lighthouse();swimmer();wreck(true);mist();}
 // The second sea, in depth order.
 void Plate::split(const Scene* directed,float recoveryTime){
     scene();birds();spray();shaft(true);glare();

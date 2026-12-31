@@ -67,11 +67,16 @@ inline void look(Plate& p,V eye,float yaw,float lens,float row){
     p.set=Scene{};p.rig=Rig{};p.stage();
 }
 // He is in the traced world, for the shadows he throws on the steps and the landing. Every camera has them.
-inline void cast(Plate& p){
+inline void cast(Plate& p){                                             // and the water knows where he stands in it
     const float s=p.c.t-FROM;const Man m=man(p,s);p.jack=Mesh{};Builder b(p.jack);
     b.O=m.hip;b.X=m.side*-1;b.Y=m.up;b.Z=m.fwd;
     Jack::rig().draw(b,Jack::Motion::Travel,s-CLIP,Jack::View::Body,m.look);p.jack.build();
     Instance i;i.mesh=&p.jack;i.shade=true;p.set.all.push_back(i);p.rig.him=&p.jack;
+    if(s<LANDS+1.2f){
+        p.ocean.lap={{m.hip.x,m.hip.z},.55f*(1-upright(s)),p.c.now};p.ocean.crest+=.8f;
+        p.skirt.add(p.jack,p.ocean,[](V v){return v;});
+        for(float ago=0;ago<Skirt::LASTS;ago+=.12f){const V q=way(s-ago);p.skirt.wake.push_back({{q.x,q.z},ago});}
+    }
 }
 inline void frame(Plate& p){
     const float s=p.c.t-FROM,stands=upright(s);
@@ -129,7 +134,8 @@ struct Own {
             const vector<V> was=p.img;const View c=p.cam;
             p.trace(p.set,view,p.rig,0,0,WIDTH,HEIGHT,8,[&](V q,float,float){
                 const V l=c.local(q-c.eye);const float a=max(1.f,l.z);const int i=std::clamp(int((960+wide*l.x/a)*ls),0,lw-1),j=std::clamp(int((row-wide*l.y/a+loy)*ls),0,lh-1);
-                return deep.empty()||deep[size_t(j)*lw+i]>=l.z-25||q.y>SEA+p.ocean.height({q.x,q.z},4)+3;},1.7f);           // his eyes have got used to the lamps
+                const float dry=q.y-SEA-p.ocean.height({q.x,q.z},4);                       // what is under water is there already, seen through it
+                return dry>-1&&(deep.empty()||deep[size_t(j)*lw+i]>=l.z-25||dry>3);},1.7f);           // his eyes have got used to the lamps
             for(size_t i=0;i<was.size();i++)p.img[i]=mix(was[i],p.img[i],steep);
         }
         p.him(view);
@@ -143,18 +149,17 @@ struct Own {
 void Plate::swimmer(){
     if(!Swim::on(c)||c.size<=0)return;
     const float s=c.t-Swim::FROM,wet=1-Swim::upright(s);
-    // Foam round him and behind him, and what his hands throw up.
+    // What his hands throw up: drops, each as long as it flies while the shutter is open. The foam is in the water.
     if(wet>.05f){
-        const V along=Swim::ahead(s,.35f);RNG r{uint32_t(1907)};
-        for(int i=0;i<520;i++){
-            const float life=r(.5f,2.2f),born=s-fract(s/life+r())*life,age=s-born,arm=i%2?1.f:-1.f;const V was=Swim::way(born),side=norm(cross(along,V{0,1,0}));
-            const bool thrown=i%5==0;const float a=r(-1.f,1.f),b=r(-1.f,1.f);
-            V q=was+along*(thrown?10+3*b:4*b-2)+side*((thrown?arm*4.2f:0)+(2.5f+2.2f*age)*a);
-            q.y=SEA+ocean.height({q.x,q.z},5)+.25f;float light=.085f*ss(life,.3f*life,age)*min(1.f,age*8),size=r(.25f,.8f)*(1+.5f*age);
-            if(thrown){if(age>.6f||born<0)continue;q.y+=r(6.f,17.f)*age-40*age*age;q+=side*(a*7*age);size=r(.12f,.34f);light=.5f*(1-age/.6f);}
-            const float far=dot(q-cam.eye,cam.fwd);if(far<9)continue;
-            const P at=cam.project(q);const float w=size*c.lens/far;if(w<.25f)continue;
-            disc(at,w*(thrown?1.f:1.9f),w*(thrown?1.f:.45f),V{.30f,.38f,.41f}*(.55f+3*squall),light*wet*ss(9,30,far));
+        const V along=Swim::ahead(s,.35f);
+        for(uint32_t i=0;i<150;i++){
+            RNG r{i*7919+1907};const float life=.6f,born=s-fract(s/life+r())*life,age=s-born,arm=i%2?1.f:-1.f;if(born<0)continue;
+            // Only where a hand goes in: not all the time.
+            const float beat=fract(born/Swim::STROKE+.25f*arm);if(beat>.30f)continue;
+            const V was=Swim::way(born),side=norm(cross(along,V{0,1,0})),out=along*r(-6.f,9.f)+side*(arm*r(-3.f,10.f))+V{0,r(5.f,19.f),0};
+            const V from=was+along*r(8.f,12.f)+side*(arm*r(3.f,5.5f));const auto at=[&](float t){return V{from.x+out.x*t,SEA+ocean.height({from.x,from.z},5)+out.y*t-49*t*t,from.z+out.z*t};};
+            const V q=at(age),b=at(max(0.f,age-.02f));const float far=dot(q-cam.eye,cam.fwd);if(far<9||q.y<SEA+ocean.height({q.x,q.z},5))continue;
+            const float wide=r(.05f,.16f)*cam.F/far;line(cam.project(q),cam.project(b),max(.9f,wide),V{.30f,.38f,.41f}*(.55f+3*squall),.75f*min(1.f,wide/.9f)*wet*(1-age/life),true,.8f);
         }
     }
     if(pov!=JACK)him(cam);
@@ -167,21 +172,27 @@ void Plate::him(const View& view){
     const Mesh& m=mine?own:jack;
     const P mid=view.project(man.hip+man.up*2);const float far=dot(man.hip-view.eye,view.fwd),r=17*view.F/max(20.f,far);
     const V lampward=norm(V{58,-325,0}-man.hip);
-    Shader light{set,rig,1};
+    Shader light{set,rig,1};const bool swims=s<Swim::LANDS+1.2f;
     box(mine?0:mid.x-r,mine?0:mid.y-r,mine?WIDTH:mid.x+r,mine?HEIGHT:mid.y+r,[&](V& out,float x,float y){
-        V sum;float cover=0;constexpr int N=6;Shader local=light;local.seed=hash32(uint32_t(x*8)*73856093u^uint32_t(y*8)*19349663u^uint32_t(c.tick)*83492791u);
+        V sum,below_;float cover=0;constexpr int N=6;Shader local=light;local.seed=hash32(uint32_t(x*8)*73856093u^uint32_t(y*8)*19349663u^uint32_t(c.tick)*83492791u);
         for(int k=0;k<N;k++){
-            const float jx=(fract(.7548777f*(k+1))-.5f)*px,jy=(fract(.5698403f*(k+1))-.5f)*px;const V d=view.ray(x+jx,y+jy);Hit h;
-            if(!m.cast<false>(view.eye,d,h))continue;
-            const V q=view.eye+d*h.t;if(q.y<SEA+ocean.height({q.x,q.z},3)-.2f&&s<Swim::LANDS+1.2f)continue;
+            const float jx=(fract(.7548777f*(k+1))-.5f)*px,jy=(fract(.5698403f*(k+1))-.5f)*px;V d=view.ray(x+jx,y+jy),from=view.eye;Hit h;Dip w;
+            // In the water the look goes on as the wave bends it, and meets what of him is under it.
+            bool hit=m.cast<false>(from,d,h);const bool wet=swims&&dip(from,d,px/view.F,w)&&(!hit||h.t>w.t);
+            if(wet){from=w.at;d=w.way;h=Hit{};h.t=60;hit=Scatter::on&&m.cast<false>(from,d,h);}
+            if(!hit)continue;
+            const V q=from+d*h.t;const float film=swims?ss(1.8f,.1f,q.y-SEA-ocean.height({q.x,q.z},3)):0;      // it has just run off him there
             const Mesh::Skin& t=m.skin[h.tri];V n=norm(t.n[0]*(1-h.u-h.v)+t.n[1]*h.u+t.n[2]*h.v);
             const V flat=norm(cross(m.face[h.tri].e,m.face[h.tri].f));const V off=dot(flat,d)>0?flat*-1:flat;
             const float rim=sq(1-fabsf(dot(n,d))),glow=max(0.f,dot(n,lampward)),sky=.5f+.5f*n.y;
             const auto worn=Jack::Rig::dress(t,h.u,h.v,h.t*px/view.F);const V paint=worn.ink;
-            cover++;sum+=paint*(V{.12f,.215f,.29f}*(.25f+sky*(.8f+4*squall))+V{2.4f,1.86f,.90f}*(.10f*glow+.22f*rim*max(0.f,.3f-n.z)))+V{.30f,.42f,.50f}*(rim*(.05f+1.6f*squall));
-            sum+=local.landing(q+off*.10f,n)*paint;if(rig.fires)sum+=rig.fires->on(q,n)*paint;
-            if(worn.shine>.05f)sum+=local.lamps(q+off*.10f,d-n*(2*dot(n,d)),.16f)*(worn.shine*(.05f+.6f*rim));        // wet skin and leather
+            V col=paint*(V{.12f,.215f,.29f}*(.25f+sky*(.8f+4*squall))+V{2.4f,1.86f,.90f}*(.10f*glow+.22f*rim*max(0.f,.3f-n.z)))+V{.30f,.42f,.50f}*(rim*(.05f+1.6f*squall));
+            col+=local.landing(q+off*.10f,n)*paint;if(rig.fires)col+=rig.fires->on(q,n)*paint;
+            if(wet){below_+=lift(w,col,q);continue;}
+            if(worn.shine>.05f)col+=local.lamps(q+off*.10f,d-n*(2*dot(n,d)),.16f)*(worn.shine*(.05f+.6f*rim));        // wet skin and leather
+            cover++;sum+=col*(1-.45f*film)+V{.30f,.42f,.50f}*(film*(.03f+.5f*squall)*(.25f+rim)*(.5f+field.f(q.x*6,q.z*6)));
         }
+        out+=below_/N;out={max(0.f,out.x),max(0.f,out.y),max(0.f,out.z)};
         if(cover>0)out=mix(out,sum/cover,cover/N);
     });
 }

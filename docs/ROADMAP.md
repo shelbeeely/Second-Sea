@@ -64,7 +64,7 @@ The order is on purpose. Smooth edges and motion help every later step and are n
 
 ## 6. High-resolution fluid and ocean simulations
 
-- **Today:** Blender's ocean bakes one field of 256 × 256 points on a 58 m square, 24 times a second. Over it lies a wind sea of two fields of 512 × 512 points, 51 m and 6.4 m wide, worked out for each picture ([chop.h](../src/chop.h)); its foam comes from where its waves fold. Spray, the splash of the sign and the drops from it are drawn by rule.
+- **Today:** Blender's ocean bakes one field of 256 × 256 points on a 58 m square, 24 times a second. Over it lies a wind sea of two fields of 512 × 512 points, 51 m and 6.4 m wide, worked out for each picture ([chop.h](../src/chop.h)); its foam comes from where its waves fold. Every drop of the rain makes a ring in it ([patter.h](../src/patter.h)), and what lies under it is seen bent through the waves ([dip.h](../src/dip.h)). Spray, the splash of the sign and the drops from it are drawn by rule.
 - **Next:**
   1. A finer field, 1024 × 1024 or more, in several sizes that repeat at different distances, so that swell and ripples are both real.
   2. A baked fluid simulation where water meets something solid: surf on the rock, the bathysphere going under, the sign coming up.
