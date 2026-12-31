@@ -40,7 +40,7 @@ void Plate::patter(){
             const P at=rot(P{i*q.cell,j*q.cell}+d.at,-turn);const V p={at.x,SEA+ocean.height(at,3),at.y};const float far=dot(p-cam.eye,cam.fwd),unit=cam.F/far;
             const P b=cam.project(p);if(b.x<-20||b.x>WIDTH+20||b.y>HEIGHT+20||b.y<0||deep.empty()||deep[size_t(std::clamp(int(b.y*s),0,h-1))*w+std::clamp(int(b.x*s),0,w-1)]<.93f*far-2)continue;
             const float size=mix(.35f,1.f,sq(rnd(d.id+9))),burst=d.age/.06f,stalk=(d.age-.05f)/.14f,faint=ss(FAR,.4f*FAR,far);
-            const V light=(sky+fires.on(p+V{0,.4f,0},norm(cam.eye-p))*.5f+V{1,.62f,.28f}*(c.power*.10f*230000/(dot(p,p)+130000)))*(.55f*faint);
+            const V light=(sky+fires.on(p+V{0,.4f,0},norm(cam.eye-p))*.5f+V{1,.62f,.28f}*(c.power*.10f*230000/(dot(p,p)+130000)))*(.9f*faint);
             // Thinner than a pixel is fainter.
             if(burst<1){const float r=.30f*size*(.4f+burst)*unit,up=.17f*size*unit;glow(b-P{0,.4f*up},max(1.f,r),max(.8f,up),light*(1.3f*(1-burst)*min(1.f,r)*min(1.f,up/.8f)));}
             if(stalk>0&&stalk<1){const float high=.30f*size*4*stalk*(1-stalk),wide=.05f*size*unit;line(b,b+P{.25f*high*unit*(rnd(d.id+11)-.5f),-high*unit},max(.8f,wide),light,.8f*min(1.f,wide/.8f),true,.4f);}

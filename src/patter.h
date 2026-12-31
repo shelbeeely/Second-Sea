@@ -9,7 +9,7 @@ struct Patter {
     // one another, the side of a cell, which has one drop at a time, how long its ring lasts, how fast that runs, how steep it is, and
     // how close its waves are, 3.7 and 2.4 cm. That is where waves on water are slowest: 23 cm in a second.
     struct Kind {int sheets;float cell,life,pace,steep,tight;};
-    static constexpr Kind KINDS[2]={{3,4.2f,.75f,1.75f,.62f,17},{4,2.1f,.41f,2.1f,.34f,26}};
+    static constexpr Kind KINDS[2]={{3,4.2f,.75f,1.75f,1.3f,17},{4,2.1f,.41f,2.1f,.68f,26}};
     static constexpr float turned(int kind,int sheet){return .4f+1.13f*sheet+.61f*kind;}                // no two sheets lie alike
     // It comes in gusts, which the wind drives over the water. From afar they are dull patches.
     static float gust(P at,P wind,float now){at=at-wind*(90*now);return mix(.45f,1.f,ss(-.45f,.5f,field.f(at.x*.16f,at.y*.16f)+.5f*field.f(at.x*.05f+70,at.y*.05f)));}
