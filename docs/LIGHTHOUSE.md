@@ -117,9 +117,9 @@ The December 28 edit uses the supplied 3840 × 2160 underwater clip for the appe
 |---|---|---|
 | 0–143 | City below | Extended shows the lighthouse, waterline and Rapture together, the cabin of DF-0301 going down and Jack coming out of it. Follow stays behind him, first in the cabin. Jack sees his own legs and arms. |
 | 144–251 | Burning wreck and lighthouse at water level | Check Jack from behind in wide and his reaching hand in first person. |
-| 252–359 | The call | Cut straight to the storm at 10.5 seconds. Keep the entire tower in view until the third bolt. Check lightning at 270, 288 and 324. Jack is on his way to the steps. |
+| 252–359 | The call | Cut straight to the storm at 10.5 seconds. Keep the entire tower in view until the third bolt. Check lightning at 270, 288 and 324. Jack is on his way to the steps. Tower and burning tail hold still in the picture, and at 344 it cuts to the steps. |
 | 360–503 | At the steps | He climbs out, goes up the western flight past the lamps and stands at the door on the east landing. |
-| 504 onward | The second sea | Continue the storm move into the descent. Preserve the city whale and calf, their camera locks and the later bathysphere route. |
+| 504 onward | The second sea | Cut to the whole city under the water line, which holds still from there on. Preserve the city whale and calf, their camera locks and the later bathysphere route. |
 
 The opening has no whale insert, iris reflection, beacon close-up or transition flash. The three offscreen notes and thunder remain on their existing cues. No soundtrack, boarding, ascent or duration changes. The reference comparison pairs similar actions, so the two columns use different timestamps. The skyline needs more irregular building heights.
 

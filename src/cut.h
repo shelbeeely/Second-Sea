@@ -54,6 +54,7 @@ struct Cut {
     float arch[5]={.8f,.8f,.8f,.8f,1};                // the words on the four arches of the entrance; its lamps and its chamber
     View town;
     vector<Whale> whales;
+    static constexpr float STEPS=29.32f;             // frame 344 of the film: the cut to the steps
     static constexpr float STAYS=1.f;                // how much of the storm stands over the wide shot to the end: it is to look like the owner's painting
     float note(float onset,float sustain=.35f)const{
         return ss(onset-.09f,onset+.025f,beat)*ss(onset+sustain+.25f,onset+sustain-.11f,beat);
@@ -104,14 +105,12 @@ struct Cut {
             glow=mix(.85f,1.f,city);                        // on from there over the cut, until the city itself takes over
             break;}
         case 6:{
-            // Open on the farewell above the surface, then sink the lens until
-            // the waterline divides the frame.
+            // The water line divides the picture, and the whole city is under it from the first frame on.
             const float u=drift(t);
-            float k=smooth(clamp((t-36.15f)/3.45f)),lift=356*(1-k);
-            horizon=286+lift;line=352+lift*1.42f;
-            size=.565f+.10f*(1-k);lens=1500;yaw=-.20f+.03f*u;
-            lamp={610-8*u,horizon-52*(size/.565f)-(316-52)*size};
-            skyX=41*u;skyY=lift*.35f;
+            horizon=286;line=352;
+            size=.565f;lens=1500;yaw=-.20f+.03f*u;
+            lamp={610-8*u,horizon-52-(316-52)*size};
+            skyX=41*u;
             power=.62f+flash*1.7f+.55f*bell((late-42)/.13f);turn=swung();beam=-.05f+.02f*cosf(5*u);
             gate=ss(39.2f,40.6f,t);
             // The city glimpsed through the wreckage is alight down there from
@@ -123,7 +122,7 @@ struct Cut {
             // Each arch lights as it comes to it, a beat apart, and stays: at the end the whole sentence stands there.
             for(int k=0;k<4;k++){const float on=55.5f+.75f*k-.12f;arch[k]=t<on?0:(t<on+.08f||(t>on+.15f&&t<on+.19f)?.45f:1.f)*(1+.5f*expf(-(t-on)/.35f))*mix(1.f,.8f,ss(60,63,t));}
             arch[4]=.16f+.30f*ss(52.8f,55.2f,t)+.54f*ss(56.8f,57.7f,t)+.30f*bell((t-59)/.45f);
-            town.F=1500;town.eye={40,735,1750};town.center={960,330+lift*1.42f};
+            town.F=1500;town.eye={40,735,1750};town.center={960,330};
             // The one time she is seen whole. She goes right across the frame behind
             // the bathysphere, turning from her back to her belly, and the city
             // lights up under her. She is gone behind the near rank before the sign
@@ -137,37 +136,25 @@ struct Cut {
                 .10f+.10f*sinf(on*.45f),.42f-.26f*down,.16f-.14f*down,0,.07f,-1010,ss(62.8f,65.6f,t)});
             cover=veiled(now);                                            // the moon comes and goes in the cloud
             day=0;wind=.62f*ss(61.f,55.f,t);
-            // Before that it was a storm. The lens stands higher and closer to the tower, with the open sea on
-            // its left, and drifts over to where it will go down. The storm goes off while it does.
+            // The lamp of the storm goes over to that of the wait.
             if(t<37){
                 const float a=ss(36.9f,31.2f,t),v=t-30;
-                horizon=mix(horizon,508-v,a);line=mix(line,1500.f,a);
-                size*=powf((.90f+.014f*v)/.665f,a);lens=mix(lens,1650.f,a);
-                lamp=mix(lamp,P{1395-28*v,246-2.4f*v},a);
-                skyX=mix(skyX,8.7f*v,a);skyY=mix(skyY,1.7f*v,a);
                 turn=mix(turn,-1.36f+.45f*v,a);power=mix(power,.8f+.22f*cosf(.83f*v),a);
                 cover=max(cover,ss(36.6f,33.4f,t));
-                // Stay wide through all three lightning cues.
                 if(opens)power+=flash*1.75f;
             }
-            // Seen from outside: the whole tower under its three strokes of lightning, then in over the water to the
-            // steps, where he swims in and climbs out. Once he is inside, the lens draws back to where it waits for him.
-            const float out=t<36?0:passed<0?1:ss(36.6f,52,now);
-            if(out<1){
-                const float in=ss(28.45f,32.f,t);
-                auto way=[&](float a,float b,float c){return mix(mix(a,b,in),c,out);};
-                const float far=expf(way(logf(1000.f),logf(142.f),logf(lens/size))),H=expf(way(logf(64.f),logf(25.f),logf(height())));
-                horizon=way(600,560,horizon);lens=way(1290,1330,lens);yaw=way(-.17f,-.10f,yaw);lamp.x=way(1260,470,lamp.x);line=mix(1500.f,line,out);
-                size=lens/far;lamp.y=horizon-(368-H)*size;
-                // The wreck lies across its way in and back (slick.h), so it goes round it on the west. On the long way back the sky turns with it.
-                const float round=.66f*ss(0,.26f,out)*ss(1.02f,.5f,out);yaw-=round+.18f*ss(34.8f,28.45f,t);skyX+=lens*tanf(round);
-            }
-            // It begins turned to the tail in its fire, and from the cut on it turns to the tower, slowly and evenly, 3.8 degrees
-            // a second. The beams stay where they are.
-            const float left=clamp(29.65f-t,0,4.15f),a=out>0?0:.067f*(left>1.25f?left-.625f:left*left/2.5f);
-            if(a>0){
-                const V eye=view().eye;yaw-=a;turn+=a;size=lens/(eye.x*sinf(yaw)+eye.z*cosf(yaw));
-                lamp={960-(eye.x*cosf(yaw)-eye.z*sinf(yaw))*size,horizon+eye.y*size};
+            // Before that come two pictures that hold still, with a cut between them and one to the city (owner, 2026-12-31: no
+            // pans, no dead space). First the tower with the tail in its fire, under three strokes of lightning. When the third
+            // has gone, the steps, where he swims in, climbs out and goes inside.
+            if(t<36){
+                const bool steps=t>=STEPS;const float far=steps?142:1000,H=steps?25:64;
+                horizon=steps?450:600;line=1500;lens=steps?1330:1290;yaw=steps?-.10f:-.35f;size=lens/far;
+                lamp={steps?470.f:1260.f,horizon-(368-H)*size};
+                if(!steps){                                 // turned to the right round its own eye, so that the tail is in the picture
+                    const V eye=view().eye;yaw-=.236f;size=lens/(eye.x*sinf(yaw)+eye.z*cosf(yaw));
+                    lamp={960-(eye.x*cosf(yaw)-eye.z*sinf(yaw))*size,horizon+eye.y*size};
+                }
+                turn+=mix(-.35f,-.20f,ss(28.45f,35.9f,t))-yaw;                 // a cut turns the lens and not the beams
             }
             moonrise();
             break;}

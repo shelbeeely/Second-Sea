@@ -21,12 +21,12 @@ Each film keeps one point of view from start to finish (the owner, 2026-12-28). 
 |---|---|---|---|
 | 0–143 | From the water line: the fire on the sea, the cabin going down under it, Jack coming out of it over the city | Over the seats, his legs before him, the fire past the torn end; then the city between his knees | In the cabin behind him, then below him against the fire, then over the city |
 | 144–251 | Up in the burning water as the words are written | The same, with his hand | The same, from behind |
-| 252–503 | The whole tower under three bolts. Then in to the steps, where he climbs out | His arms stroke. The steps, the lamps, his hand on the door | 5 m behind him, up to the door |
+| 252–503 | The whole tower and the burning tail under three bolts. At 344 a cut to the steps, where he swims in and climbs out | His arms stroke. The steps, the lamps, his hand on the door | 5 m behind him, up to the door |
 | 504–1079 | Back out into the long wait | Over the sill, the lever, on one knee at the window, the shaft; once he looks at his hands | He goes in. Then behind the craft down the shaft |
 | 1080–3942 | The split view, the ride | The slides, the city through the hatch | Behind the craft to the ring. It goes in alone |
 | 3943–4278 | Ring, tunnel from outside, the tail coming to rest beyond the tunnel Jack stands in | The landing, the tunnel, the tail coming to rest through the glass | Ring, then behind Jack in both tunnels |
 
-The shot cards below describe the wide view. Frame 144 is a hard cut from the city to the surface, where he comes up, and 252 another to the wide storm. Frame 360 continues the same camera move. The mother and calf appear during the city descent. See the [opening review](LIGHTHOUSE.md#underwater-reveal-and-wide-storm) for the reference and checks.
+The shot cards below describe the wide view. Frame 144 is a hard cut from the city to the surface, where he comes up, and 252 another to the wide storm. Frame 344 is a cut to the steps and 504 one to the city; the lens itself holds still. The mother and calf appear during the city descent. See the [opening review](LIGHTHOUSE.md#underwater-reveal-and-wide-storm) for the reference and checks.
 
 ## Shot cards
 
@@ -62,8 +62,8 @@ The view does not change. The lens never follows the bathysphere and never goes 
 
 | Time | Frames | Picture | Sound |
 |---|---|---|---|
-| 0:15–0:21 | 360–503 | At the steps. Jack swims in, climbs out at 0:16, goes up past the lamps and stands at the gilded door ([swim.h](../src/swim.h)). The lens then draws back, 15 seconds long | Rain and wind that die away, swell, buoy bell, one quiet violin, solo cello. Thunder at 0:19.6, a second after its bolt |
-| 0:21–1:32 | 504–2207 | The wait. The lens comes in at the pace it had, slows down within a few seconds, and sinks so slowly that it is hardly noticed, until the water line divides the frame. The light of the city shows under the line, faint at first. At 0:22.5, 0:23.3 and 0:24.8 small bolts stand on the horizon, each weaker, and one last flicker at 0:42. Ships pass behind the ice | Surf, air, far thunder. A chord every ten beats, and a solo cello now and then. The mother calls once from far below at 0:53 |
+| 0:15–0:21 | 360–503 | At the steps. Jack swims in, climbs out at 0:16, goes up past the lamps and stands at the gilded door ([swim.h](../src/swim.h)). The lens stands at the steps from 0:14.3, frame 344, and holds still | Rain and wind that die away, swell, buoy bell, one quiet violin, solo cello. Thunder at 0:19.6, a second after its bolt |
+| 0:21–1:32 | 504–2207 | The wait. A cut to the whole city under the water line, which is there at once and holds still (owner, 2026-12-31). Until then the lens drew back for 15 seconds and sank for 40. A school of herring comes in from the right with saithe after it, and a basking shark crosses. At 0:22.5, 0:23.3 and 0:24.8 small bolts stand on the horizon, each weaker, and one last flicker at 0:42. Ships pass behind the ice | Surf, air, far thunder. A chord every ten beats, and a solo cello now and then. The mother calls once from far below at 0:53 |
 | 0:26–1:32 | 624–2207 | The dock under the tower opens at 0:26. The bathysphere goes down the shaft from 0:27.7 and swims out to the right of the tower, its searchlight ahead of it | Hydraulics let go, a heavy clunk, and a motor that dies away down the shaft |
 | 1:32–1:46 | 2208–2543 | On the way. Two depth plates light up: 10 FATHOMS (1:38), 18 FATHOMS (1:44) | Low strings count time. The hum of the screw, bubbles, a small bell for each plate. One violin, close, while the bass sinks by half steps |
 | 1:41–1:51 | 2419–2678 | A giant squid comes up out of the dark ahead of it, looks it over and swirls away, tail first | Claws on stone. Skin over wet glass |

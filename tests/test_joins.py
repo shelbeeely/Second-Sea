@@ -1,5 +1,5 @@
-"""Where one scene goes over into the next: he comes up out of the water into the storm, and the storm sea
-goes down to the city in one take. See `EDIT` in src/core.h."""
+"""Where one scene goes over into the next: he comes up out of the water into the storm, and from the
+wide storm it is a cut to the steps and one to the city. See `EDIT` in src/core.h and `STEPS` in src/cut.h."""
 import subprocess as sp
 import unittest
 
@@ -12,7 +12,7 @@ import film
 import score
 from tests.test_film import render_raw
 
-UP, CUT = 144, 252
+UP, CUT, STEPS = 144, 252, 344
 
 
 def of_the_film(first, end, width=160):
@@ -43,19 +43,27 @@ class Picture(unittest.TestCase):
             self.assertLess(shot["lamp_xy"][1]+375*shot["tower_scale"], 816)
             self.assertTrue(800 < shot["lamp_xy"][0] < 1500, shot["lamp_xy"])        # left of the middle at first, for the tail in its fire is on the right
 
-    def test_one_take_from_the_storm_to_the_city(self):
-        # As the film has it: the way back from the steps goes by the time that passes.
-        step = [np.abs(np.diff(of_the_film(a, b, 160), axis=0)).mean(axis=(1, 2, 3)).max() for a, b in ((362, 440), (463, 540))]
-        self.assertLess(max(step), 8)
+    def test_three_pictures_that_hold_still(self):
+        # The owner on 2026-12-31: no pan by the lighthouse, no dead space, and the whole city at once. The storm, the steps and
+        # the city are a cut apart, and between the cuts the lamp stands where it stood.
+        for a, b in ((CUT, STEPS), (STEPS, deliver.CUT.opening)):
+            lamps = np.array([film.describe(n)["lamp_xy"] for n in range(a, b, 6)])
+            self.assertLess(np.ptp(lamps, axis=0).max(), 1, (a, b))
+        for cut in (STEPS, deliver.CUT.opening):
+            step = np.abs(np.diff(of_the_film(cut-3, cut+3, 160), axis=0)).mean(axis=(1, 2, 3))
+            self.assertGreater(step[2], 2*max(step[:2].max(), step[3:].max()), (cut, step))
+        first, last = (of_the_film(n, n+1)[0].astype(float) for n in (deliver.CUT.opening, deliver.CUT.departs))
+        rows = first.shape[0]
+        for picture in (first, last):                        # the line stands at 352 of 816, and what is under it is green
+            low = picture[int(rows*.5):]
+            self.assertGreater((low[..., 1]-low[..., 0]).mean(), 8)
 
-    def test_the_lens_comes_to_rest_without_a_cut(self):
-        # The storm sea runs on into the long wait, and that into the way down. Nothing jumps
-        # there, and the waves go on as fast as they did.
-        journey = deliver.CUT
-        for join in (journey.opening, journey.departs):
-            step = np.abs(np.diff(of_the_film(join-8, join+8), axis=0)).mean(axis=(1, 2, 3))
-            self.assertLess(step.max(), 1.35*np.median(step), (join, step))
-            self.assertGreater(step.min(), .6*np.median(step), (join, step))
+    def test_the_wait_runs_on_into_the_way_down(self):
+        # Nothing jumps there, and the waves go on as fast as they did.
+        join = deliver.CUT.departs
+        step = np.abs(np.diff(of_the_film(join-8, join+8), axis=0)).mean(axis=(1, 2, 3))
+        self.assertLess(step.max(), 1.35*np.median(step), (join, step))
+        self.assertGreater(step.min(), .6*np.median(step), (join, step))
 
     def test_the_sea_goes_round_without_a_seam(self):
         # The baked waves are used again after a while: frames 603+1000 of the clock and the 48 after it.
