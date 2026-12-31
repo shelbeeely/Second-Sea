@@ -19,6 +19,8 @@ A push starts nothing, neither a film nor the tests. Start a film by hand under 
 
 **Title** defaults to `words`: “Would you kindly” alone, from 0:06.8 to 0:08.7. `sign` raises SECOND SEA out of the sea and writes the words under it. On your own machine set `SECOND_SEA_TITLE=sign` for `film.py bake`, which makes the matching sound, and for every render after it.
 
+**Scenes that have not changed are not drawn again** (owner, 2026-12-31; `keep.py`). Each part of a `fast` or `master` film stays on GitHub for 14 days, with the checksum of each of its frames drawn 160 wide. The next film of the same camera, title and preset draws all frames that small, some ten minutes on one machine, and takes over the parts in which every one is the same. Up to four whole frames are drawn too and held against the old ones, and if one differs, all is drawn. Parts of a film that failed count as well. `Render.json` lists what was taken under `kept_from_earlier`. **Fresh** draws everything, and a release always does. If the sea is baked anew it differs in the last bit, so every scene with the sea in it is drawn again.
+
 **Run full tests** defaults to off for manual renders. Enable it to require the [regression workflow](../.github/workflows/test.yml) before packaging. A release runs them once, with the `extended` film.
 
 In a render the suite runs once alongside the frame workers and reuses their bake. It covers the delivery plans, C++ and Python checks, and native 60 fps motion. A failed requested suite blocks packaging. Every movie still goes through frame, timing, stream and duration checks, plus HDR metadata and variable timestamp checks where applicable.

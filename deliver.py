@@ -24,6 +24,7 @@ import subprocess
 import tempfile
 
 import film
+import keep
 import review
 from director.delivery import Cut
 from director import vfr
@@ -108,14 +109,18 @@ def costs():
     return [4*(960/1280)**2*each for each in seconds]
 
 
-def plan(quality):
-    """Contiguous parts of equal work. Only `proofs`, which has no film, draws stills."""
+def plan(quality, kept=()):
+    """Contiguous parts of equal work, round those that are `kept`. Only `proofs`, which has no film, draws stills."""
     if quality == "proofs":
         return ["stills"]
     cost = costs()
     timing = schedule(quality)
     if timing:
         cost = [weight*(timing.index(i+1)-timing.index(i)) for i, weight in enumerate(cost)]
+    have = {i for first, end in kept for i in range(first, end)}
+    if len(have) == FRAMES:
+        return []
+    cost = [0 if i in have else each for i, each in enumerate(cost)]
     total = sum(cost)
     work = total*(PRESETS[quality][1]/960)**2
     if quality == "pixel60":
@@ -126,19 +131,22 @@ def plan(quality):
         count = max(1, min(most(quality), round(work/4/1800)))
     # The smallest longest part that `count` parts can have.
     def cut(most_):
-        edges, done = [0], 0
+        parts, done = [], 0
         for i, c in enumerate(cost):
-            if done and done+c > most_:
-                edges.append(i)
+            if i in have:
+                continue
+            if not parts or parts[-1][1] < i or done and done+c > most_:
+                parts.append([i, i])
                 done = 0
+            parts[-1][1] = i+1
             done += c
-        return edges
+        return parts
+    count = max(count, len(cut(total)))         # each gap is a part at least
     low, high = max(max(cost), total/count), total
     for _ in range(40):
         middle = (low+high)/2
         low, high = (low, middle) if len(cut(middle)) <= count else (middle, high)
-    edges = cut(high)
-    return [f"{a}-{b}" for a, b in zip(edges, edges[1:]+[FRAMES])]
+    return [f"{a}-{b}" for a, b in cut(high)]
 
 
 def blender():
@@ -169,19 +177,19 @@ def output_tick(frame, rate):
     return (frame * rate + film.FPS - 1) // film.FPS
 
 
-def part(quality, name):
+def part(quality, name, folder=PARTS):
     width, internal = PRESETS[quality]
     pixel_shape = quality.startswith("pixel")
     if name == "stills":
-        stills(PARTS/"proofs", width, internal, pixel_shape)
+        stills(folder/"proofs", width, internal, pixel_shape)
         return
     first, end = map(int, name.split("-"))
     if not 0 <= first < end <= FRAMES:
         raise SystemExit("Choose a part inside the film, such as 0-91")
-    PARTS.mkdir(parents=True, exist_ok=True)
+    folder.mkdir(parents=True, exist_ok=True)
     rate = 60 if quality == "pixel60" else film.FPS
     timing = schedule(quality)
-    out = PARTS/(f"{timing.index(first):05d}.mkv" if timing else f"{output_tick(first, rate):04d}.mkv")
+    out = folder/(f"{timing.index(first):05d}.mkv" if timing else f"{output_tick(first, rate):04d}.mkv")
     # The delivery-size pictures exactly, with the checksums film.py takes of them.
     # Encoding the film here would leave a keyframe and a dip in quality at every
     # join. Ut Video is lossless and quick to read back, which the encoder needs.
@@ -206,13 +214,17 @@ def part(quality, name):
               "-map", "[scene]", "-c:v", "utvideo", "-pix_fmt", "gbrp", out,
               "-map", "[checks]", "-c:v", "rawvideo", "-f", "framehash", "-hash", "sha256",
               out.with_suffix(".frames")]
-    with subprocess.Popen([str(v) for v in render], stdout=subprocess.PIPE) as renderer:
-        try:
-            film.run(*encode, stdin=renderer.stdout)
-        finally:
-            renderer.stdout.close()
-    if renderer.returncode:
-        raise RuntimeError(f"Renderer exited with {renderer.returncode}")
+    with ThreadPoolExecutor(1) as beside:               # most shots leave cores free
+        small = quality in keep.QUALITIES and folder == PARTS and beside.submit(keep.note, CUT, quality, first, end)
+        with subprocess.Popen([str(v) for v in render], stdout=subprocess.PIPE) as renderer:
+            try:
+                film.run(*encode, stdin=renderer.stdout)
+            finally:
+                renderer.stdout.close()
+        if renderer.returncode:
+            raise RuntimeError(f"Renderer exited with {renderer.returncode}")
+        if small:
+            out.with_suffix(".small").write_text(small.result()+"\n")
 
 
 def part_manifest(expected):
@@ -538,7 +550,7 @@ def assemble(folder, quality, joined=False):
                 "height": width*816//1920, "internal_width": internal, "samples": SAMPLES if quality == "proofs" else (),
                 "films": [m.name for m in (*movies.values(), *homes) if m.exists()],
                 "frames_verified": len(frames or {}), "fps": film.FPS, "parts": machines,
-                "blender": baked["blender"],
+                "blender": baked["blender"], "kept_from_earlier": baked.get("kept", []),
                 "ffmpeg": subprocess.check_output(["ffmpeg", "-version"], text=True).splitlines()[0]}
     (folder/"Render.json").write_text(json.dumps(metadata, indent=2)+"\n")
     lines = [f"{checksum(p)}  {p.relative_to(folder)}\n"
@@ -563,13 +575,17 @@ def main():
     step.add_argument("--limit", action="store_true", help="Print the minutes a part may take")
     step.add_argument("--part", metavar="FIRST-END", help="Render one part, or `stills`")
     step.add_argument("--join", action="store_true", help="Package the parts in build/parts")
+    parser.add_argument("--keep", metavar="FOLDER", type=Path, help="With --plan: take over the parts there that have not changed")
     args = parser.parse_args()
     if args.limit:
         print(limit(args.quality))
         return
     if args.plan:
-        parts = plan(args.quality)
-        PLAN.write_text(json.dumps({"revision": revision(), "blender": blender(), "parts": parts})+"\n")
+        kept = args.keep and args.quality in keep.QUALITIES and keep.keep(
+            CUT, args.quality, args.keep, PARTS, lambda first, end, folder: part(args.quality, f"{first}-{end}", folder)) or []
+        parts = plan(args.quality, kept)
+        PLAN.write_text(json.dumps({"revision": revision(), "blender": blender(), "parts": parts,
+                                    "kept": [f"{first}-{end}" for first, end in kept]})+"\n")
         print(json.dumps(parts))
         return
     if args.part:

@@ -100,6 +100,7 @@ A movie of 63 or 143 seconds, or one that opens on the lighthouse, is an old ren
 | Sound, and from where each film hears it (`Ear`) | `score.py`, `acoustics.py`, `director/acoustics.hpp`; [how](docs/ACOUSTICS.md) |
 | Several agents at once: who is at work, the way to `main` | `agents.py`, `.claude/settings.json`, `.codex/config.toml`, `.githooks/pre-push`; `tests/test_agents.py` |
 | Render parts, formats, checks of a movie | `deliver.py`, `.github/workflows/render.yml` |
+| Scenes that have not changed, taken from the last film (owner, 2026-12-31) | `keep.py`; `tests/test_keep.py` |
 | Why it is as it is | `docs/STORYBOARD.md`, `docs/VISUAL_BIBLE.md`, `docs/RAPTURE_MAP.md`, `docs/REVIEW_LOG.md` (history, not rules) |
 | What is being worked on | `docs/ACTIVE_CHECKLIST.md`, section 0 |
 

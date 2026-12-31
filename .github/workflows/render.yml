@@ -1,5 +1,5 @@
 name: Render film
-run-name: The Second Sea · ${{ inputs.cut }}${{ inputs.title == 'sign' && ' with the sign' || '' }} · ${{ inputs.quality }}
+run-name: The Second Sea · ${{ inputs.cut }}${{ inputs.title == 'sign' && ' with the sign' || '' }} · ${{ inputs.quality }}${{ inputs.machine == 'pixel10' && ' · on the Pixel 10' || '' }}
 # Only by hand, or started by release.yml. A push starts nothing, neither a film nor the tests.
 on:
   workflow_dispatch:
@@ -26,6 +26,10 @@ on:
         description: Run full tests
         type: boolean
         default: false
+      fresh:
+        description: Draw every frame again. Otherwise scenes that are as they were in the last fast or master film are taken from it
+        type: boolean
+        default: false
       machine:
         description: github draws the film. pixel10 draws none, it shows what the owner's phone has and how fast it is
         type: choice
@@ -46,6 +50,8 @@ env:
   SECOND_SEA_TITLE: ${{ inputs.title }}
   DEBIAN_FRONTEND: noninteractive
   QUALITY: ${{ inputs.quality }}
+  # Days that the drawn parts stay for the next film (keep.py). 3 GB a film, which is free while the repository is public.
+  DAYS: ${{ !github.event.repository.private && contains(fromJSON('["fast", "master"]'), inputs.quality) && 14 || 1 }}
   PYTHONUNBUFFERED: '1'
 
 # bake ─┬─ render × up to 250 parts ── missing ── again ──┬─ package ── tidy
@@ -58,7 +64,10 @@ jobs:
   bake:
     runs-on: ubuntu-24.04
     container: debian:13-slim
-    timeout-minutes: 30
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      actions: read                     # to fetch the parts of an earlier film
     outputs:
       parts: ${{ steps.plan.outputs.parts }}
       limit: ${{ steps.plan.outputs.limit }}
@@ -83,14 +92,40 @@ jobs:
         if: steps.solved.outputs.cache-hit != 'true'
         run: apt-get -o Acquire::Retries=3 install -y --no-install-recommends blender
       - name: Bake simulations, clouds and soundtrack
-        id: plan
         run: |
           grep "  assets/welcome.opus$" assets/SHA256SUMS | sha256sum -c -
           python3 assets/unpack.py
           make director ARCH=
           python3 film.py bake
           python3 director/trailer.py
-          echo "parts=$(python3 deliver.py "$QUALITY" --plan)" >> "$GITHUB_OUTPUT"
+      # What has not changed is not drawn again: see keep.py. If any of this goes wrong, all is drawn.
+      - name: Look for an earlier film
+        id: earlier
+        if: ${{ !inputs.fresh && env.DAYS != '1' && inputs.machine != 'pixel10' }}
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NAME: The Second Sea · ${{ inputs.cut }}${{ inputs.title == 'sign' && ' with the sign' || '' }} · ${{ inputs.quality }}
+        run: |
+          run=$(python3 keep.py "$NAME")
+          echo "Earlier film: ${run:-none}"
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v8
+        if: steps.earlier.outputs.run
+        continue-on-error: true
+        with:
+          run-id: ${{ steps.earlier.outputs.run }}
+          github-token: ${{ github.token }}
+          pattern: part-*
+          path: earlier
+          merge-multiple: true
+      - name: Plan the parts
+        id: plan
+        run: |
+          mkdir -p earlier
+          parts=$(python3 deliver.py "$QUALITY" --plan --keep earlier) || parts=$(rm -rf build/parts; python3 deliver.py "$QUALITY" --plan)
+          rm -rf earlier
+          echo "parts=$parts" >> "$GITHUB_OUTPUT"
           echo "limit=$(python3 deliver.py "$QUALITY" --limit 2>/dev/null || echo 60)" >> "$GITHUB_OUTPUT"
       - name: Share solved physics
         if: steps.solved.outputs.cache-hit != 'true'
@@ -101,7 +136,7 @@ jobs:
       # Everything but the solver output, packed with its timestamps so nothing is
       # rebuilt elsewhere. The clouds come along because the renderer draws them.
       - run: |
-          tar -cf /tmp/film.tar --exclude=./.git --exclude=./assets --exclude=./build/cache .
+          tar -cf /tmp/film.tar --exclude=./.git --exclude=./assets --exclude=./build/cache --exclude=./build/parts .
           tar -rf /tmp/film.tar ./build/cache/sky.bin
           mv /tmp/film.tar .
       - uses: actions/upload-artifact@v7
@@ -110,6 +145,14 @@ jobs:
           path: film.tar
           compression-level: 1
           retention-days: 1
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: part-kept
+          path: build/parts/
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: ${{ env.DAYS }}
 
       # PixelVFR workers restore the simulation cache separately and never use audio.
       - name: Pack PixelVFR frame inputs
@@ -153,7 +196,7 @@ jobs:
 
   render:
     needs: bake
-    if: inputs.machine != 'pixel10'
+    if: inputs.machine != 'pixel10' && needs.bake.outputs.parts != '[]'
     name: render ${{ matrix.part }}
     runs-on: ubuntu-24.04
     container: debian:13-slim
@@ -191,7 +234,7 @@ jobs:
           if-no-files-found: error
           overwrite: true
           compression-level: 0
-          retention-days: 1
+          retention-days: ${{ env.DAYS }}
 
   missing:
     needs: [bake, render]
@@ -255,7 +298,7 @@ jobs:
           if-no-files-found: error
           overwrite: true
           compression-level: 0
-          retention-days: 1
+          retention-days: ${{ env.DAYS }}
 
   package:
     needs: [bake, test, missing, again]
@@ -423,7 +466,8 @@ jobs:
           else echo "The files are under **Artifacts**, below."; fi >> "$GITHUB_STEP_SUMMARY"
 
   # The jobs hand their work to one another as artifacts. Once the film is saved
-  # they are only in the way. After a failure they stay a day, for a re-run.
+  # they are only in the way, but for the parts that the next film may take over.
+  # After a failure they stay a day, for a re-run.
   tidy:
     needs: package
     if: ${{ !cancelled() && needs.package.result == 'success' }}
@@ -438,7 +482,7 @@ jobs:
           RUN: repos/${{ github.repository }}/actions
         run: |
           gh api "$RUN/runs/$GITHUB_RUN_ID/artifacts?per_page=100" \
-            --jq '.artifacts[] | select(.name == "work-film" or .name == "work-vfr" or (.name | startswith("part-"))) | .id' |
+            --jq '.artifacts[] | select(.name == "work-film" or .name == "work-vfr" or (env.DAYS == "1" and (.name | startswith("part-")))) | .id' |
           while read -r id; do
             gh api -X DELETE "$RUN/artifacts/$id" ||
               echo "::notice::Artifact $id could not be removed. It expires tomorrow."

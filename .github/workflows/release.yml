@@ -18,6 +18,6 @@ jobs:
           TAG: ${{ github.event.release.tag_name }}
         run: |
           for cut in extended jack follow; do                 # the tests are the same for all three, so once is enough
-            gh workflow run render.yml --ref "$TAG" -f cut="$cut" -f quality=fast -f title=words \
+            gh workflow run render.yml --ref "$TAG" -f cut="$cut" -f quality=fast -f title=words -f fresh=true \
               -f full_tests="$([ "$cut" = extended ] && echo true || echo false)"
           done

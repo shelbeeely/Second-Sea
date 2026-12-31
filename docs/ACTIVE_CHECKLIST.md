@@ -28,6 +28,10 @@ This is the live execution checklist. [Creative Direction V2](CREATIVE_DIRECTION
   - [x] Up to 504 timed again, 24 frames, after the new sea came to `main`: the swim costs 1.3 to 2 times as much, the steps the same.
   - [ ] The other two cameras have that sea too, for longer. Their costs in `deliver.py` are from before it.
   - [ ] A whole `fast` run of his film with this plan.
+- [~] **Scenes that have not changed are not drawn again** (owner, 2026-12-31): `keep.py`, see [Delivery](DELIVERY.md).
+  - [x] Tried from end to end at 1280 with the renderer of the failed run, `e9feb94`, and today's: of five short parts the one in the swim was drawn again and four were taken over. With a whole frame made false, all was drawn again.
+  - [x] What it would have saved: of 71 frames of Jack's film, one in 60, only those from 200 to 500 differ between the two, and at the edges it is 144 to 503 exactly. That is a third of the work of drawing it.
+  - [ ] On GitHub. The first film with it draws everything, because older parts have no small frames. The one after that is the test.
 - [~] **The owner's Pixel 10 as a runner** (owner, 2026-12-31): `machine=pixel10` in the render workflow. It draws no film. It shows what the phone has and how fast it draws six frames (`director/speed.sh`), beside the same six on GitHub.
   - [x] The renderer builds for ARM. In an emulator the cabin (640) and the ride (3000) gave the same picture as on Intel, value for value.
   - [ ] A run on the phone itself.
