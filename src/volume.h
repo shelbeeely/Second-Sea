@@ -107,7 +107,7 @@ struct Cloud {
     struct Flash {V a,b,light;};                                                    // a bolt: where it leaves the cloud, and where it strikes
     struct Look {V light;float through;};
     // The moon, and where its light comes from inside the cloud: from higher up, for much of it has been thrown about on the way.
-    V moon=moonwards(),from=norm(moon+V{0,.29f,0}),shines=V{.64f,.88f,1.0f}*4.4f,dome=V{.026f,.072f,.086f}*.5f,sea=V{.004f,.010f,.013f};
+    V moon=moonwards(),from=norm(moon+V{0,.29f,0}),shines=V{.48f,.84f,1.04f}*4.4f,dome=V{.026f,.072f,.086f}*.5f,sea=V{.004f,.010f,.013f};
     static constexpr float THICK=.060f,WET=1/4200.f,AIR=1/11000.f;                  // how much a metre of cloud, of rain and of wet air hides
     static float lobe(float c,float g){return (1-g*g)/powf(1+g*g-2*g*c,1.5f)*.25f/PI;}
     // How much of what stands `far` metres off that way gets through.
@@ -121,7 +121,7 @@ struct Cloud {
         const float ahead[3]={.75f*lobe(c,.58f)+.25f*lobe(c,-.2f),.75f*lobe(c,.34f)+.25f*lobe(c,-.1f),lobe(c,.1f)};
         auto thick=[&](V p,V way,std::initializer_list<float> far){float sum=0,was=0;for(float f:far){sum+=(f-was)*at(p+way*(.5f*(f+was)),t,false);was=f;}return sum*THICK;};
         auto flash=[&](V p,bool deep){V all;for(const auto& b:bolts)for(int k=0;k<2;k++){const V s=mix(b.a,b.b,.12f+.5f*k),w=s-p;const float r=sqrtf(dot(w,w)),tau=deep?thick(p,w/r,{min(150.f,.3f*r),min(700.f,.8f*r)}):0;all+=b.light*((k?.35f:.65f)*(.7f/(1+.25f*tau)+.3f*expf(-.4f*tau))*1e6f/(r*r+160000));}return all;};
-        const V fog=V{.068f,.112f,.130f};
+        const V fog=V{.050f,.112f,.138f};
         float s=0;const float end=d.y>0?min(FAR,(HIGH-eye.y)/d.y):FAR;const float first=d.y>0?(LOW-eye.y)/d.y:FAR;
         bool in=false;s=20;
         while(s<end&&through>.012f){
@@ -137,7 +137,7 @@ struct Cloud {
                 if(a>.002f){
                     if(!in){in=true;continue;}
                     const float tm=thick(p,from,{60,260,900,2200}),up=thick(p,{0,1,0},{90,400,1300}),down=ss(0,500,p.y-500);
-                    V light=shines*mix(.22f,1.f,ss(600,1700,p.y))*(.16f*expf(-tm)*ahead[0]+.36f*expf(-.20f*tm)*ahead[1]+.22f*expf(-.08f*tm)*ahead[2])+dome*(1/(1+.25f*up))*.8f+sea*(1.2f-down)+V{.135f,.196f,.226f}*(gap*(.45f*ss(4200,6500,sqrtf(p.x*p.x+p.z*p.z))+.55f*ss(800,2600,p.y))/(1+.05f*up));
+                    V light=shines*mix(.22f,1.f,ss(600,1700,p.y))*(.16f*expf(-tm)*ahead[0]+.36f*expf(-.20f*tm)*ahead[1]+.22f*expf(-.08f*tm)*ahead[2])+dome*(1/(1+.25f*up))*.8f+sea*(1.2f-down)+V{.090f,.188f,.238f}*(gap*(.45f*ss(4200,6500,sqrtf(p.x*p.x+p.z*p.z))+.55f*ss(800,2600,p.y))/(1+.05f*up));
                     if(!bolts.empty())light+=flash(p,true);
                     const float hide=1-expf(-THICK*a*go);sum+=light*(through*hide);through*=1-hide;in=true;
                 }else in=false;

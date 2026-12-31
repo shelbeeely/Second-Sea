@@ -91,7 +91,7 @@ struct Storm {
     Mesh man;                                      // Jack as the other two see him, as he lies there
     Plate night;float ride=0,flash=0;              // the lens rides the swell: how high just now
     View home;V o{0,10,0};                         // the lens of the two that are with him; and this one, from there
-    Storm(Plate& p,float t,float level):night((CLOCK+t)*FPS,p.w,p.cache,p.oy!=0){
+    Storm(Plate& p,float t,float level):night((CLOCK+t)*FPS,p.w,p.cache,p.shape()){
         Cut& c=night.c;
         c.lens=1120;c.size=SIZE;c.horizon=level;c.line=1500;c.yaw=.62f;c.lamp={1335,level};
         c.skyX+=700;c.gale=c.rain=1;c.cover=1;c.clear=.12f;c.moonrise();           // the moon is behind the cloud
@@ -147,7 +147,7 @@ inline void title(Plate& p,const Storm& storm,const vector<unsigned char>& front
         return LEVEL+bob-1120*(storm.height((x-960)/1120*G::AWAY,-G::AWAY,8)-10)/G::AWAY;
     };
     vector<float> line(p.w);for(int i=0;i<p.w;i++)line[i]=row((i+.5f)*p.px);
-    p.air.build(p.img,p.w,p.h,p.s,8);
+    p.air.build(p.img,p.w,p.h,p.s,8,p.oy);
     const Cut kept=p.c;
     p.c.sun=storm.night.c.sun;p.c.cover=.75f;p.c.city=0;p.c.horizon=LEVEL+bob;p.c.lens=1120;p.c.lamp=storm.night.c.lamp;
     p.hoist(G::OPENS+t,LEVEL+bob+11200/G::AWAY,line,         // it hangs over still water, however the swell runs under it
@@ -217,7 +217,7 @@ inline void draw(Plate& p,float t){
             }else if(hit){cover++;near=min(near,h.t);sum+=light(o,e,h);}
         }
         const bool solid=cover>0;
-        if((solid&&-near*d.z<Hoist::AWAY)||night.drowned(Hoist::AWAY,x,y))front[size_t(clamp(y*p.s+(p.oy?p.oy*p.s:0),0,p.h-1))*p.w+size_t(clamp(x*p.s,0,p.w-1))]=1;
+        if((solid&&-near*d.z<Hoist::AWAY)||night.drowned(Hoist::AWAY,x,y))front[p.spot(x,y)]=1;
         col=out+under/N;col={max(0.f,col.x),max(0.f,col.y),max(0.f,col.z)};if(solid)col=mix(col,sum/cover,cover/N);
         {
             const float horizon_=(storm.height(-.43f*TAIL,-TAIL,60)-10)/TAIL;
@@ -225,7 +225,7 @@ inline void draw(Plate& p,float t){
             float spray=bell((u+.43f)/.125f)*bell((v-horizon_+.020f-.024f*chop)/.022f);
             if(storm.o.z<1)col+=V{.51f,.58f,.77f}*(spray*ss(-.31f,.45f,chop+.2f));
             // The fuel burns before, round and behind what floats there.
-            const float level=night.deep[size_t(clamp((y+p.oy)*p.s,0,p.h-1))*p.w+size_t(clamp(x*p.s,0,p.w-1))]/-d.z;
+            const float level=night.deep[p.spot(x,y)]/-d.z;
             if(!night.blazes.empty())night.blazes[0].over(col,night.cam.eye,night.cam.right*d.x+V{0,d.y,0}-night.cam.fwd*d.z,solid?min(near,level):level,.13f,p.px/1120);
         }
         out=col;

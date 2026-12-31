@@ -59,14 +59,14 @@ void Plate::stage(){
 }
 
 template<class Keep> void Plate::trace(const Scene& scene,const View& view,const Rig& g,float x0,float y0,float x1,float y1,int spp,Keep keep,float most){
-    int a=max(0,int(x0*s)),b=min(w,int(x1*s)+1),top=max(0,int(y0*s)),bot=min(h,int(y1*s)+1);
+    int a=max(0,int(x0*s)),b=min(w,int(x1*s)+1),top=max(0,int((y0+oy)*s)),bot=min(h,int(((y1==HEIGHT?y1+oy:y1)+oy)*s)+1);
     for(int j=top;j<bot;j++)for(int i=a;i<b;i++){
         V sum;float cover=0;
         for(int k=0;k<spp;k++){
             // R2 sequence, rotated per pixel. No two workers share a stream.
             uint32_t seed=hash32(i*73856093u^j*19349663u^uint32_t(c.tick)*83492791u)+k*4099u;
             float jx=fract(rnd(hash32(i+j*w))+.7548777f*(k+1)),jy=fract(rnd(hash32(i+j*w)+7)+.5698403f*(k+1));
-            float x=(i+jx)*px,y=(j+jy)*px;
+            float x=(i+jx)*px,y=(j+jy)*px-oy;
             V d=view.ray(x,y);Hit hit;
             if(!scene.nearest(view.eye,d,hit)){if(k==2&&cover==0)break;continue;}
             V p=view.eye+d*hit.t;
@@ -201,12 +201,12 @@ void Plate::drowned(){
         b=max(b,min(w,int((x+radius)*s)+1));
     }
     for(int j=top;j<h;j++)for(int i=a;i<b;i++){
-        if((j+.5f)*px<lap((i+.5f)*px))continue;
-        V sum,mist=behind.tap(6,(i+.5f)*px,(j+.5f)*px);float cover=0;
+        if((j+.5f)*px-oy<lap((i+.5f)*px))continue;
+        V sum,mist=behind.tap(6,(i+.5f)*px,(j+.5f)*px-oy);float cover=0;
         for(int q=0;q<spp;q++){
             uint32_t seed=hash32(i*73856093u^j*19349663u^uint32_t(c.tick)*83492791u)+q*4099u;
             float jx=fract(rnd(hash32(i+j*w))+.7548777f*(q+1)),jy=fract(rnd(hash32(i+j*w)+7)+.5698403f*(q+1));
-            V d=cam.ray((i+jx)*px,(j+jy)*px);Hit hit;
+            V d=cam.ray((i+jx)*px,(j+jy)*px-oy);Hit hit;
             if(!set.nearest(cam.eye,d,hit)){if(q==2&&cover==0)break;continue;}
             V p=cam.eye+d*hit.t;
             if(p.y>SEA)continue;
@@ -243,9 +243,9 @@ void Plate::drowned(){
 // mirror image, so wide blurs near the horizon do not pull in black.
 void Plate::mirror(){
     vector<V> copy=img;
-    int level=std::clamp(int(c.horizon*s),1,h);
+    int level=std::clamp(int((c.horizon+oy)*s),1,h);
     for(int j=level;j<h;j++)for(int i=0;i<w;i++)copy[j*w+i]=img[max(0,2*level-1-j)*w+i];
-    air.build(copy,w,h,s,9);
+    air.build(copy,w,h,s,9,oy);
 }
 
 // Two beams, one to each side of the lens, that open into broad fans. Integrate the medium around the optical axis in three

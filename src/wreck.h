@@ -55,7 +55,7 @@ void Plate::burn(const Blaze& b,const vector<float>& solid){
     }
     const float mid=max(60.f,dot(b.world({0,0,.5f*Blaze::DEEP})-cam.eye,cam.fwd)),step=clamp(1.5f*mid/cam.F*px/Blaze::M,.20f,1.2f),air=expf(-mid/mix(15000.f,8200.f,c.gale));
     box(max(0.f,x0),max(0.f,y0),min(float(WIDTH),x1),min(c.shot==6?c.line:HEIGHT,y1),[&](V& out,float x,float y){
-        const int n=std::clamp(int(y*s),0,h-1)*w+std::clamp(int(x*s),0,w-1);float far=deep.empty()?1e9f:deep[n];if(!solid.empty())far=min(far,solid[n]);
+        const size_t n=spot(x,y);float far=deep.empty()?1e9f:deep[n];if(!solid.empty())far=min(far,solid[n]);
         const V ray=cam.ray(x,y);b.over(out,cam.eye,ray,far/max(.1f,dot(ray,cam.fwd)),step,px/cam.F,air);
     });
 }
@@ -81,7 +81,7 @@ void Plate::wreck(bool front){
                 p=w.at+w.way*hit.t;Shader sh{each,g,1};col=sh.shade(w.at,w.way,hit,1);return p.y<SEA+ocean.height({p.x,p.z},4);});
             trace(each,cam,g,q.x-r,q.y-r,q.x+r,q.y+r,4,[&](V v,float x,float y){
                 const float z=dot(v-cam.eye,cam.fwd);if(drowned(z,x,y)||v.y<=SEA+ocean.height({v.x,v.z},4)-1)return false;
-                float& d=solid[std::clamp(int(y*s),0,h-1)*w+std::clamp(int(x*s),0,w-1)];d=min(d,z);return true;});
+                float& d=solid[spot(x,y)];d=min(d,z);return true;});
         }
         // The lamps still burn: red on the hull, white on the cone.
         auto lamp=[&](V q,V light){const V v=i.at+i.x*q.x+i.y*q.y+i.z*q.z;const float z=dot(v-cam.eye,cam.fwd);if(v.y>SEA+2&&z>40){const P e=cam.project(v);if(drowned(z,e.x,e.y))return;glow(e,2.2f,2.2f,light*1.6f);glow(e,9,9,light*.12f);}};

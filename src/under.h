@@ -102,7 +102,7 @@ struct Below {
 constexpr float LENS=1300;
 // What he looks down on is the city itself, with its own lamps, windows and water, as every other shot has it.
 inline vector<V> city(Plate& p,const Sight& l,float t){
-    Plate deep(39.65f*FPS,p.w,p.cache,p.oy!=0,-1,true,60+t);
+    Plate deep(39.65f*FPS,p.w,p.cache,p.shape(),-1,true,60+t);
     if(p.bindSplit)p.bindSplit(deep);
     deep.citySamples=p.citySamples;deep.c.whales.clear();deep.c.line=-100;
     auto& v=deep.c.town;v.eye=placed(l.eye)+Dive::CITY;v.fwd=wayOut(l.ahead);v.right=wayOut(l.right);v.up=wayOut(l.up);v.F=LENS;v.center={960,408};

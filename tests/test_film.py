@@ -234,6 +234,19 @@ class Edit(unittest.TestCase):
                 self.assertGreater(image[0].max(), 0)
                 self.assertGreater(image[-1].max(), 0)
 
+    def test_a_taller_picture_is_the_same_picture(self):
+        # The wallpapers in the README look higher and lower than the film. What both show stands in the same place in both.
+        cinema = render_raw([222], 1, 320, pov="jack")[0].astype(float)
+        for shape, height, left, width in (("desktop", 180, 0, 320), ("phone", 374, 136, 166)):
+            with self.subTest(shape):
+                raw = sp.check_output([str(film.RENDERER), str(film.CACHE), "320", "--crash-pov", "jack", "--shape", shape, "222"], stderr=sp.DEVNULL)
+                tall = np.frombuffer(raw, np.uint8).reshape(height, width, 3).astype(float)
+                top = (height-136)//2
+                off = [np.abs(tall[top+d:top+d+136]-cinema[:, left:left+width]).mean() for d in (-2, -1, 0, 1, 2)]
+                self.assertLess(1.4*off[2], min(off[:2]+off[3:]), off)
+                self.assertGreater(tall[:top].std(), 3)
+                self.assertGreater(tall[top+136:].std(), 3)
+
     def test_pixel_internal_widths_are_simd_aligned(self):
         for quality in ("pixel24", "pixel60"):
             self.assertEqual(deliver.PRESETS[quality][1] % 8, 0)

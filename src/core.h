@@ -218,10 +218,14 @@ struct Canvas {
     int w,h;
     float s,px,oy=0;
     vector<V> img;
-    explicit Canvas(int width,bool pixel=false):w(width),
-        h(int(roundf(width*(pixel?1080.f/2424.f:float(HEIGHT)/WIDTH)))),
+    // `shape` is the height for a width of one, or 0 for that of the film. A taller picture shows more above and below, in the same place.
+    static int tall(int width,float shape){return shape>0?int(roundf(width*shape)):width*HEIGHT/WIDTH;}
+    explicit Canvas(int width,float shape=0):w(width),h(tall(width,shape)),
         s(width/float(WIDTH)),px(1/s),oy((h*px-HEIGHT)*.5f),img(size_t(w)*h){}
     V& pix(int x,int y){return img[y*w+x];}
+    float shape()const{return oy!=0?h/float(w):0;}
+    int row(float y)const{return std::clamp(int((y+oy)*s),0,h-1);}                       // the row of pixels at a height in units
+    size_t spot(float x,float y)const{return size_t(row(y))*w+std::clamp(int(x*s),0,w-1);}
     V sample(float x,float y)const{
         x=clamp(x*s-.5f,0,w-1.01f); y=clamp((y+oy)*s-.5f,0,h-1.01f);
         int i=int(x),j=int(y); float u=x-i,v=y-j;

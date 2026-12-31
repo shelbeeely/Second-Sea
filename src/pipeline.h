@@ -24,7 +24,7 @@ void Plate::draw(){
     case 4:
         if(pov==WIDE){
             // Hold the established split camera. Waves advance at real speed.
-            Plate wide(39.65f*FPS,w,cache,h!=int(roundf(w*float(HEIGHT)/WIDTH)),-1,true,60+c.local);
+            Plate wide(39.65f*FPS,w,cache,shape(),-1,true,60+c.local);
             wide.c.ride=c.local-92;                                     // the sea has its own clock there. The wreck has the film's
             wide.shutterScale=shutterScale;
             if(bindSplit)bindSplit(wide);

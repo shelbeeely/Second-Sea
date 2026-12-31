@@ -67,6 +67,10 @@ void Plate::span(int k,P& top,P& foot)const{
     auto at=[&](P p){return k==3?c.lamp+p*c.size:P{p.x-c.skyX-c.local*5,c.horizon-p.y};};
     top=at(q.top);foot=at(q.foot);
 }
+// Where the lens is in the air of volume.h, in metres.
+inline V Plate::aloft()const{return V{cam.eye.x,cam.eye.y-SEA,cam.eye.z}*.1f;}
+// A bolt leaves the cloud where that hangs, some 640 metres up, so how high it looks tells how far off it is.
+inline float Plate::afar(P top)const{return clamp(640/max(.02f,cam.ray(top.x,top.y).y),500.f,9000.f);}
 // The channel of strike k and nothing else, for cloud, lens and air to do as they will with.
 // It is never drawn thinner than a pixel, but dimmer instead, so it is as bright at any size.
 void Plate::channel(int k){
@@ -80,7 +84,7 @@ void Plate::channel(int k){
         float on=x<0?max(f,.14f+.5f*ss(come-.12f,come,z.to)):z.trunk?trunk:twig;
         if(k!=3){const P m=top+side*(.5f*(z.a.x+z.b.x))+d*(.5f*(z.a.y+z.b.y));on*=cloud.clear(eye,cam.ray(m.x,min(m.y,c.horizon-1)),far,c.now);if(on<.002f)continue;}      // the cloud hides where it comes from
         const float r=.5f*q.wide*z.wide*s*(k==3?c.size/8.85f:1),m=max(r,.5f),hot=q.hot*z.hot*on*min(1.f,2*r);
-        const P a=(top+side*z.a.x+d*z.a.y)*s,b=(top+side*z.b.x+d*z.b.y)*s,e=(b-a)*part;
+        const P up={0,oy},a=(top+side*z.a.x+d*z.a.y+up)*s,b=(top+side*z.b.x+d*z.b.y+up)*s,e=(b-a)*part;
         const float inv=1/(dot(e,e)+1e-9f),n=m+1;
         for(int j=max(0,int(min(a.y,a.y+e.y)-n)),J=min(h,int(max(a.y,a.y+e.y)+n)+1);j<J;j++)
             for(int i=max(0,int(min(a.x,a.x+e.x)-n)),I=min(w,int(max(a.x,a.x+e.x)+n)+1);i<I;i++){
@@ -88,7 +92,7 @@ void Plate::channel(int k){
                 V& o=lit[size_t(j)*w+i];if(g>o.x)o={g,g,g};
             }
     }
-    arc.build(lit,w,h,s,9);
+    arc.build(lit,w,h,s,9,oy);
     // What cloud and rain make of it: a glow in three widths, worked out on a coarse grid,
     // the same for every size of picture.
     constexpr int W=WIDTH/8,H=HEIGHT/8,N=28;vector<V> soft(W*H);
@@ -121,9 +125,10 @@ void Plate::fork(const Fork& f,float t,float level,float x0){
     for(const Bolt::Step& z:path->step){
         if(z.from>come)continue;
         const P a=top+side*z.a.x+d*z.a.y,b=top+side*z.b.x+d*z.b.y,m=mix(a,b,.5f);
-        const float seen=on*cloud.clear(eye,cam.ray(m.x,min(m.y,level-1)),far,c.now);if(seen<.002f)continue;      // the cloud hides where it comes from
+        const float along=dot(m-top,d)/dot(d,d);                               // it comes out of the cloud, and is a glow in there before it is a line
+        const float seen=on*mix(.015f,1.f,ss(-.02f,.24f,along))*cloud.clear(eye,cam.ray(m.x,min(m.y,level-1)),far,c.now);if(seen<.002f)continue;
         line(a,b,f.wide*z.wide*1.5f,V{1.f,.78f,1.f}*(6*seen*z.hot),1,true);
-        if(z.trunk)glow(m,34,34,V{.62f,.36f,.72f}*(.075f*seen));
+        if(z.trunk)glow(m,34,34,V{.62f,.36f,.72f}*(.075f*max(seen,.45f*on*ss(-.02f,.10f,along))));
     }
     glow(mix(top,foot,.55f),260,.62f*len(d),V{.60f,.42f,.70f}*(.07f*on*f.power));
 }
@@ -133,7 +138,7 @@ void Plate::tempest(){
     for(const Fork& f:WILD)if(const float on=f.power*burns(f,c.now);on>.004f){
         struckBy=on;struck={c.lamp.x+f.foot.x,c.horizon-f.foot.y};
         V sum;int n=0;
-        for(int j=max(0,int((c.horizon-104)*s));j<min(h,int(c.horizon*s));j++)for(int i=int(870*s);i<min(w,int(1050*s));i++){sum+=img[size_t(j)*w+i];n++;}
+        for(int j=max(0,int((c.horizon-104+oy)*s));j<min(h,int((c.horizon+oy)*s));j++)for(int i=int(870*s);i<min(w,int(1050*s));i++){sum+=img[size_t(j)*w+i];n++;}
         if(n)calm=sum/float(n);
         fork(f,c.now,c.horizon,c.lamp.x);
     }

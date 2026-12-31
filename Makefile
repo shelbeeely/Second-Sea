@@ -15,6 +15,18 @@ bake: director
 movie:
 	python3 film.py movie
 
+# The banner of the README and the two wallpapers: Jack's view, the words just written. Up to ten minutes.
+PICTURES = banner desktop phone
+.PHONY: pictures $(PICTURES:%=picture-%)
+pictures: $(PICTURES:%=picture-%)
+picture-banner: SHAPE = 5760 5760x2448 3840:1632
+picture-desktop: SHAPE = 5760 5760x3240 3840:2160 --shape desktop
+picture-phone: SHAPE = 5120 2666x5985 2160:4848 --shape phone
+$(PICTURES:%=picture-%): picture-%: bake
+	mkdir -p docs/pictures
+	build/renderer build/cache $(word 1,$(SHAPE)) --crash-pov jack $(wordlist 4,9,$(SHAPE)) 222 | ffmpeg -v error -y -f rawvideo -pix_fmt rgb24 -s $(word 2,$(SHAPE)) -i - \
+		-vf scale=$(word 3,$(SHAPE)):flags=lanczos+accurate_rnd,format=yuvj444p -q:v 2 -update 1 docs/pictures/$*.jpg
+
 preview:
 	python3 film.py movie --width 960 -o build/preview.mp4
 

@@ -127,7 +127,7 @@ void Plate::hoist(float t,float level,const vector<float>& shore,V fire){
     vector<V> ink(img.size());vector<float> mask(img.size());
     const int spp=s>1.4f?2:s>.7f?3:4;const float SWELL=1.10f;       // water magnifies what is in it
     box(SX-600*SK*SWELL,0,SX+600*SK*SWELL,HEIGHT,[&](V& back,float cx,float cy){
-        const int i=std::clamp(int(cx*s),0,w-1),j=std::clamp(int(cy*s),0,h-1);
+        const int i=std::clamp(int(cx*s),0,w-1),j=row(cy);
         const bool wet=cy>edge[i];
         if(!wet&&cy>shore[i]+8)return;
         const Sign::Light A=lit((cx-SX)/SK);

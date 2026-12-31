@@ -2,7 +2,7 @@
 #include "plate.h"
 // Shallow depth of field: everything away from the subject falls off softly.
 void Plate::focus(P at,float sharp,float soft,float blur){
-    Pyramid lens;lens.build(img,w,h,s,6);
+    Pyramid lens;lens.build(img,w,h,s,6,oy);
     // A sunflower of taps. Only its radius changes from pixel to pixel.
     const int n=14;P arm[n];float out[n];
     for(int k=0;k<n;k++){float a=k*2.39996f;arm[k]={cosf(a),sinf(a)};out[k]=sqrtf((k+.5f)/n);}
@@ -16,7 +16,8 @@ void Plate::focus(P at,float sharp,float soft,float blur){
 }
 // Pyramid glare is computed before the sensor curve. Each octave gets a
 // progressively broader point-spread function with less energy in its tail.
-void Plate::print(unsigned char* buf){
+void Plate::print(unsigned char* buf,int x0,int wide){
+    if(!wide)wide=w;
     // Bloom. Every level is handed up to the next through a tent, so no wide
     // level is stretched straight over the plate, and levels are matched to the
     // design grid, which keeps the glow the same size at any render width.
@@ -54,8 +55,8 @@ void Plate::print(unsigned char* buf){
         }
     }
     const float fade=c.fade()*out;
-    for(int j=0;j<h;j++)for(int i=0;i<w;i++){
-        float u=(i+.5f)/w-.5f,v=(j+.5f)/h-.5f;
+    for(int j=0;j<h;j++)for(int i=x0;i<x0+wide;i++){
+        float u=(i-x0+.5f)/wide-.5f,v=(j+.5f)/h-.5f;
         float dist=2.6f*u*u+1.54f*v*v;
         int id=j*w+i;
         V p=img[id]*(1.06f-.45f*dist);
@@ -68,6 +69,6 @@ void Plate::print(unsigned char* buf){
             float q=x*(1.34f*x+.76f)/(x*(1.34f*x+1.05f)+.66f);
             return (unsigned char)(255*clamp((sqrtf(q+.0003f)+grain)*fade)+.5f);
         };
-        buf[3*id]=byte(p.x);buf[3*id+1]=byte(p.y);buf[3*id+2]=byte(p.z);
+        unsigned char* o=buf+3*(size_t(j)*wide+i-x0);o[0]=byte(p.x);o[1]=byte(p.y);o[2]=byte(p.z);
     }
 }

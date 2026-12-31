@@ -1,13 +1,10 @@
 #pragma once
 #include "bolt.h"
 // The clouds stand in the world (volume.h), and this looks up into them from where the lens is.
-V Plate::aloft()const{return V{cam.eye.x,cam.eye.y-SEA,cam.eye.z}*.1f;}
-// A bolt leaves the cloud where that hangs, some 640 metres up, so how high it looks tells how far off it is.
 void Plate::strikes(P top,P foot,float power,float lift){
     const V up=cam.ray(top.x,top.y),down=cam.ray(foot.x,min(foot.y,c.horizon-1)),eye=aloft();const float far=afar(top);
     bolts.push_back({eye+up*far+V{0,lift,0},eye+down*far+V{0,lift,0},V{.80f,.68f,1.f}*(.30f*power)});
 }
-float Plate::afar(P top)const{return clamp(640/max(.02f,cam.ray(top.x,top.y).y),500.f,9000.f);}
 void Plate::sky(){
     const int now=striking(c.beat);P arm[14];
     if(now>=0){

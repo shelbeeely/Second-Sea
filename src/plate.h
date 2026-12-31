@@ -170,9 +170,9 @@ struct Ocean {
 // Box-filtered copies of an image, for glossy reflection and water blur.
 struct Pyramid {
     struct Level {int w,h;vector<V> p;};
-    vector<Level> level;float s=1;
-    void build(const vector<V>& img,int w,int h,float scale,int count=8){
-        s=scale;level.assign(1,{w,h,{}});
+    vector<Level> level;float s=1,oy=0;            // oy: how much more there is above the film's own picture
+    void build(const vector<V>& img,int w,int h,float scale,int count=8,float above=0){
+        s=scale;oy=above;level.assign(1,{w,h,{}});
         level[0].p.reserve(img.size()+1);level[0].p=img;level[0].p.push_back({});   // room for a four-lane read
         while(int(level.size())<count&&level.back().w>4&&level.back().h>4){
             const Level& a=level.back();Level b{(a.w+1)/2,(a.h+1)/2,{}};b.p.resize(b.w*b.h+1);
@@ -187,7 +187,7 @@ struct Pyramid {
         // Small previews have fewer levels than a master, so stop at the last.
         l=min(l,int(level.size())-1);
         const Level& a=level[l];float k=s/(1<<l);
-        x=clamp(x*k-.5f,0,a.w-1.01f);y=clamp(y*k-.5f,0,a.h-1.01f);
+        x=clamp(x*k-.5f,0,a.w-1.01f);y=clamp((y+oy)*k-.5f,0,a.h-1.01f);
         int i=int(x),j=int(y);float u=x-i,v=y-j;const V* p=&a.p[j*a.w+i];
         F4 q,r,t,o;memcpy(&q,p,16);memcpy(&r,p+1,16);memcpy(&t,p+a.w,16);memcpy(&o,p+a.w+1,16);
         const F4 m=q+(r-q)*u,n=t+(o-t)*u,c=m+(n-m)*v;
@@ -296,7 +296,7 @@ struct Plate : Canvas {
     V calm;P struck;float struckBy=0;  // see tempest: the sky low over the horizon but for the bolt, where that comes down, and how brightly it burns
     float squall;                 // how much light the storm throws on everything just now
     Pyramid arc,halo;             // the channel of the strike that burns now, alone, and its glow in the cloud
-    Plate(float sample,int width,const std::string& dir,bool pixel=false,int as=-1,bool caustics=true,float passed=-1):Canvas(width,pixel),c(sample,as,passed),cache(dir),dive(c.t){
+    Plate(float sample,int width,const std::string& dir,float shape=0,int as=-1,bool caustics=true,float passed=-1):Canvas(width,shape),c(sample,as,passed),cache(dir),dive(c.t){
         const float phase=c.part;
         char buf[64];
         if(!c.under()){
@@ -356,7 +356,7 @@ struct Plate : Canvas {
     void patter();                 // the drops that strike the water: weather.h
     bool drowned(float far,float x,float y)const{         // a wave stands before what is this far ahead
         if(deep.empty())return false;
-        const int i=std::clamp(int(x*s),0,w-1),j=std::clamp(int(y*s),0,h-1);return deep[j*w+i]<far-25;}
+        return deep[spot(x,y)]<far-25;}
     void stage();
     bool moored()const{return c.shot==6&&c.t<36;}      // the buoy: the lens has left it behind by then
     void scene();                  // sky, sea and tower
@@ -403,6 +403,6 @@ struct Plate : Canvas {
     void tagline(const struct Tagline& words,float q,float left,P middle,float wide);     // the words under it, tagline.h
     void hoist(float t,float level,const vector<float>& shore,V fire);     // the sign, and the water coming off it
     void focus(P at,float sharp,float soft,float blur);
-    void print(unsigned char* buf);
+    void print(unsigned char* buf,int x0=0,int wide=0);      // or only `wide` columns of it from `x0` on
     void draw();
 };
