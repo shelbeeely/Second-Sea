@@ -7,14 +7,36 @@ from director.trailer import trailer
 
 
 class Cut:
-    """Every camera shares the edit and sources. The listener follows the chosen cut."""
+    """Every camera shares the edit and sources. The listener follows the chosen cut.
+
+    It is one of the three films, or what one of the ten passengers sees ("gown"), or a cut of the director's own, who may
+    change the eyes at any point: "jack gown@0:40 extended@62.5", each with the second of the film from which it holds."""
     VIEWS = {"extended": "film", "jack": "passenger", "follow": "follow"}     # and what the director calls them
+    PASSENGERS = ("suit", "dinner", "rocker", "sport", "worker", "shirtwaist", "gown", "costume", "bobbysoxer", "capri")
+
+    @classmethod
+    def cues(cls, name):
+        """[(second of the film, whose eyes), ...]"""
+        cues = []
+        for word in name.replace(",", " ").split():
+            who, _, at = word.partition("@")
+            who = {"wide": "extended"}.get(who, who)
+            if who not in cls.VIEWS and who not in cls.PASSENGERS:
+                raise ValueError(f"Unknown cut: {who}")
+            at = sum(float(part)*60**k for k, part in enumerate(reversed(at.split(":")))) if at else 0.
+            if cues and at <= cues[-1][0] or not cues and at:
+                raise ValueError("The first pair of eyes opens the film, and each of the others comes later than the last")
+            cues.append((at, who))
+        if not cues:
+            raise ValueError("A cut needs somebody's eyes")
+        return cues
+
     def __init__(self, name=None):
         self.name = os.environ.get("SECOND_SEA_CUT", "extended") if name is None else name
-        if self.name not in self.VIEWS:
-            raise ValueError(f"Unknown cut: {self.name}")
-        view = self.VIEWS[self.name]
-        self.shot = Path("shots/arrival.json") if view == "passenger" else trailer(view=view)
+        self.eyes = self.cues(self.name)
+        view = self.VIEWS.get(self.name, "film")
+        self.shot = (trailer(povs=self.eyes) if self.name not in self.VIEWS else
+                     Path("shots/arrival.json") if view == "passenger" else trailer(view=view))
         config = json.loads(self.shot.read_text())
         ride = config["production"]["ride"]
         if ride["view"] != view:
@@ -29,6 +51,10 @@ class Cut:
         self.joins = self.departs + round(ride["follow"]["from"]*film.FPS)              # where the lens that follows takes over
         self.leaves = self.departs + round(ride["follow"]["to"]*film.FPS)
         self.audio = film.BUILD / "film"
+
+    def who(self, second):
+        """Whose eyes these are then."""
+        return [name for at, name in self.eyes if at <= second+1e-6 or not at][-1]
 
     def raw(self, first, end, width):
         if not 0 <= first < end <= self.frames:

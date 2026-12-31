@@ -1,5 +1,5 @@
 name: Render film
-run-name: The Second Sea · ${{ inputs.cut }}${{ inputs.title == 'sign' && ' with the sign' || '' }} · ${{ inputs.quality }}
+run-name: The Second Sea · ${{ inputs.povs || inputs.cut }}${{ inputs.title == 'sign' && ' with the sign' || '' }} · ${{ inputs.quality }}
 # Only by hand, or started by release.yml. A push starts nothing, neither a film nor the tests.
 on:
   workflow_dispatch:
@@ -7,9 +7,13 @@ on:
       cut:
         description: Camera after the shared 21-second opening
         type: choice
-        options: [extended, jack, follow]
+        options: [extended, jack, follow, suit, dinner, rocker, sport, worker, shirtwaist, gown, costume, bobbysoxer, capri]
         default: extended
         required: true
+      povs:
+        description: Or your own cut. Change the eyes at any second, for example  jack gown@0:40 extended@1:02
+        type: string
+        default: ''
       quality:
         description: fast is 720p, master 1080p, uhd 4K; Pixel presets make native HDR phone editions
         type: choice
@@ -31,13 +35,13 @@ permissions:
   contents: read
 
 concurrency:
-  group: second-sea-${{ inputs.cut }}-${{ inputs.title }}-${{ inputs.quality }}-${{ github.ref }}
+  group: second-sea-${{ inputs.povs || inputs.cut }}-${{ inputs.title }}-${{ inputs.quality }}-${{ github.ref }}
   cancel-in-progress: false
 
 env:
   SECOND_SEA_LIGHTHOUSE: local-assets/coast.tri
   SECOND_SEA_NEON: local-assets/neon.bin
-  SECOND_SEA_CUT: ${{ inputs.cut }}
+  SECOND_SEA_CUT: ${{ inputs.povs || inputs.cut }}
   SECOND_SEA_TITLE: ${{ inputs.title }}
   DEBIAN_FRONTEND: noninteractive
   QUALITY: ${{ inputs.quality }}

@@ -237,6 +237,7 @@ struct Shader {
                 past+=h.t;o=p+d*.05f;h=Hit{};if(!scene.nearest(o,d,h))return glare+tint*env(d);
                 continue;
             }
+            if(I.mesh->made)return glare+tint*sunken(p,d,flat,I,h,past+h.t);
             return glare+tint*surface(p,q,d,n,flat,uv,m,s.id,I,past+h.t,depth);
         }
         return glare;
@@ -278,6 +279,27 @@ struct Shader {
             }
         }
         return shade;
+    }
+    // What sank with the plane, on the sand before the city: the water round it, the glow of the streets and the bell from
+    // where they are, and the light of the bathysphere when it goes by.
+    V sunken(V p,V d,V flat,const Instance& I,const Hit& h,float dist){
+        const auto in=[&](V v){return V{dot(v,I.x),dot(v,I.y),dot(v,I.z)};};
+        const Made k=I.mesh->made(*I.mesh,h.tri,h.u,h.v,in(d),dist);V n=norm(I.out(k.n));if(dot(n,d)>0)n=norm(n-d*(1.02f*dot(n,d)));
+        const V from=p+flat*.03f;const float rim=sq(1-fabsf(dot(n,d)));
+        // Every ray that finds the open water brings the light of the water over there. In the cabin few do.
+        V light,spec;const int rays=max(ambient,4);
+        for(int i=0;i<rays;i++){const V o=hemisphere(n,r(),r());light+=scene.blocked(from,o,130)?V{.0016f,.0050f,.0046f}:env(o)*.8f+V{.006f,.017f,.018f};}
+        light=light/float(rays);
+        // The city is wide: a place on it, another for every ray.
+        const V to=V{World::HEART.x+900*(r()-.5f),60+420*r(),World::HEART.y+500*(r()-.5f)}-p;const float far=sqrtf(dot(to,to));const V l=to/far;const float c=dot(l,n);
+        if((c>0||k.flesh)&&!scene.blocked(p+flat*(dot(flat,l)>0?.03f:-.03f),l,140)){
+            const V glow=(V{.10f,.52f,.36f}*1.1f+V{1,.66f,.30f}*(.55f*(1+.85f*g.song)))*(g.city*expf(-far/1500));
+            light+=glow*(k.flesh?clamp(.12f+.88f*c):max(0.f,c)+.35f*rim);spec+=glow*(powf(clamp(dot(d-n*(2*dot(d,n)),l)),k.power)*(k.power+8)*.04f);}
+        if(g.spot.y>0){
+            const V w=g.at-p;const float l2=dot(w,w),r=sqrtf(l2);const V b=w/r;const float on=dot(b*-1,g.beam),cone=.70f*ss(.950f,.985f,on)+.30f*ss(.35f,.98f,on)+.010f,face=dot(n,b);
+            if(l2<sq(1100.f)&&face>0&&!scene.blocked(from,b,r-6)){const V s=g.spot*(g.beamPower*cone*150000/(l2+5200)*expf(-r/420));light+=s*face;spec+=s*(powf(clamp(dot(d-n*(2*dot(d,n)),b)),k.power)*(k.power+8)*.05f);}
+        }
+        return k.ink*light+spec*k.gloss;
     }
     V surface(V p,V q,V d,V n,V flat,P uv,Mat m,uint32_t id,const Instance& I,float dist,int depth){
         const bool stepped=(m==DECO_WALL||m==FACADE_GLASS)&&g.floorPitch>0;

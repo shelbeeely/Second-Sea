@@ -79,6 +79,8 @@ inline void hand(Builder& b,float t){
 }
 // What sinks round him before: see under.h for how that is drawn.
 inline const Debris& sinking(){static const Debris d{[](Builder& b){pistol(b);}};return d;}
+// The same, on down to the sand: for whoever still looks at it after the opening.
+inline const Debris& settling(){static const Debris d{[](Builder& b){pistol(b);},Debris::LIES};return d;}
 // The night round it, after the owner's painting (37192): low in a high sea, the black tower over us on the right with its
 // entrance alight, pale violet haze and bolts behind it, rain on the slant, and the tail burning on the left.
 constexpr float LEVEL=596;                         // the row of the horizon: one looks up out of the trough

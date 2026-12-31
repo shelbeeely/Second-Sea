@@ -77,15 +77,21 @@ struct Below {
         for(int e=0;e<8;e++){const int s=n+(e>>2);if(s<0)continue;r+=air[(size_t(j+(e>>1&1))*GX+i+(e&1))*SLICES+s]*((e&1?a:1-a)*(e&2?b:1-b)*(e&4?c:1-c));}
         return r;
     }
+    // What it is made of there. `q`: the place in the cabin.
+    static V coat(const Mesh::Skin& k,const Hit& h,V q,const Wardrobe::Stuff& s,bool worn,bool flesh){
+        V paint=worn?s.ink*(flesh?.92f:.62f):k.uv[0].x>0&&k.id<BARE?Jack::Rig::dress(k,h.u,h.v,h.t/1700).ink:k.mat==SKIN?V{.42f,.24f,.17f}:ink(k.id,k.mat);
+        // The sheets of the hull lap over each other every half metre along it and every metre round it.
+        if(k.id==BARE){const float lap=max(ss(.44f,.49f,fabsf(fract(q.x/5.1f)-.5f)),ss(.475f,.495f,fabsf(fract(atan2f(q.z,q.y)*1.9f)-.5f)));paint=paint*((1-.55f*lap)*(.86f+.14f*field.n(q.x*.4f,atan2f(q.z,q.y)*6)))*1.5f;}
+        return paint;
+    }
+    static bool shiny(const Mesh::Skin& k){return k.id==STEEL||k.id==GLASSY||k.id==PEARL||k.id==LEATHER||k.mat==IRON||k.mat==PLATE;}
     // A place on something solid. `d` is the ray that found it.
     V shade(const Hit& h,V eye,V d)const{
         const auto& k=solid.skin[h.tri];const V p=eye+d*h.t;V n=norm(k.n[0]*(1-h.u-h.v)+k.n[1]*h.u+k.n[2]*h.v);if(dot(n,d)>0)n=n*-1;
         // The people of the wardrobe say themselves what they are made of. Wet cloth is dark, and in water, which is nearly as dense, little shines.
         const bool worn=Wardrobe::worn(k.id);Wardrobe::Stuff s;if(worn){s=Wardrobe::made(k,solid.face[h.tri],h.u,h.v,d,h.t/1300);n=s.n;}const bool flesh=worn?s.free.x>0:k.mat==SKIN||k.id==0;
-        V paint=worn?s.ink*(flesh?.92f:.62f):k.uv[0].x>0&&k.id<BARE?Jack::Rig::dress(k,h.u,h.v,h.t/1700).ink:k.mat==SKIN?V{.42f,.24f,.17f}:ink(k.id,k.mat);const bool wet=k.id==STEEL||k.id==GLASSY||k.id==PEARL||k.id==LEATHER||k.mat==IRON||k.mat==PLATE;
         const float rim=sq(1-fabsf(dot(n,d)));const V q=hull.in(p);const float in=ss(1,-3,q.x)*ss(-Hull::LONG-1,-Hull::LONG+3,q.x)*ss(Hull::R,Hull::R-.5f,sqrtf(q.y*q.y+q.z*q.z));
-        // The sheets of the hull lap over each other every half metre along it and every metre round it.
-        if(k.id==BARE){const float lap=max(ss(.44f,.49f,fabsf(fract(q.x/5.1f)-.5f)),ss(.475f,.495f,fabsf(fract(atan2f(q.z,q.y)*1.9f)-.5f)));paint=paint*((1-.55f*lap)*(.86f+.14f*field.n(q.x*.4f,atan2f(q.z,q.y)*6)))*1.5f;}
+        const V paint=coat(k,h,q,s,worn,flesh);const bool wet=shiny(k);
         // Dark water, a little of the night through the surface, and the green of the streets from below.
         V out=paint*V{.011f,.029f,.031f}*(.55f+.45f*n.y)+paint*V{.21f,.40f,.40f}*(max(0.f,dot(n,norm(V{-.35f,.55f,.76f})))*(.10f+.9f*expf(-sq(h.t/13))))*(flesh?.4f:1.f);
         out+=V{.05f,.20f,.16f}*((1-in)*(rim*.55f+.16f)*sq(max(0.f,.15f-n.y+.18f*n.x))*luma(paint)*2.2f);
@@ -122,13 +128,13 @@ inline void school(Mesh& mesh,float t){
         b.tri({-2.7f,0,0},{-4,1,wag},{-4,-1,wag});b.tri({-1.6f,.38f,0},{-.9f,1.35f,0},{.38f,.60f,0});b.tri({-.85f,0,.58f},{-1.4f,-.94f,1.35f},{.35f,0,.7f});
     }
 }
-// All that is solid there. `own`: through his own eyes there is no head.
-inline Mesh gathered(float t,bool own,const std::string& cache){
+// All that is solid there. `own`: through his own eyes there is no head. `who`: nor through theirs.
+inline Mesh gathered(float t,bool own,const std::string& cache,int who=-1){
     Mesh m;school(m,t);
     const Section s=section(t);const Mesh& cabin=Hull::cabin();
     for(size_t i=0;i<cabin.face.size();i++){auto f=cabin.face[i];const auto way=[&](V d){return s.x*d.x+s.y*d.y+s.z*d.z;};f.a=s.out(f.a);f.e=way(f.e);f.f=way(f.f);m.face.push_back(f);auto k=cabin.skin[i];for(V& n:k.n)n=way(n);m.skin.push_back(k);}
-    {Builder b(m);b.O=s.at;b.X=s.x;b.Y=s.y;b.Z=s.z;aboard(cache).draw(b,t);}
-    sinking().draw(m,t);
+    {Builder b(m);b.O=s.at;b.X=s.x;b.Y=s.y;b.Z=s.z;aboard(cache).draw(b,t,who);}
+    (t>Debris::ENDS?settling():sinking()).draw(m,t);
     Builder jack(m);body(jack,t);Jack::rig().draw(jack,Jack::Motion::Recovery,t,own?Jack::View::Own:Jack::View::Body,BELOW);
     m.build();return m;
 }
@@ -150,7 +156,7 @@ inline void air(Plate& p,const Sight& l,const vector<float>& depth,float t){
     }
 }
 inline void dive(Plate& p,float t){
-    const Sight l=p.pov==Plate::JACK?eyes(t):after(t);const Mesh m=gathered(t,p.pov==Plate::JACK,p.cache);
+    const Sight l=p.who>=0?Passengers::sight(passengers().called(p.who),t):p.pov==Plate::JACK?eyes(t):after(t);const Mesh m=gathered(t,p.who<0&&p.pov==Plate::JACK,p.cache,p.who);
     const vector<V> deep=l.ahead.y<.42f?city(p,l,t):vector<V>{};
     const auto ray=[&](float x,float y){return norm(l.right*((x-960)/LENS)+l.up*((408-y)/LENS)+l.ahead);};
     Below water(m,p.cache,t);water.shafts(ray,l.eye);

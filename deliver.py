@@ -83,6 +83,8 @@ def costs():
     at = [0, *(end for end, _ in MEASURED)]
     assert at[-1] == FRAMES
     seconds = [each for (end, each), first in zip(MEASURED, at) for _ in range(first, end)]
+    if CUT.name not in CUT.VIEWS:
+        return [30 if k < 11*24 else 15 for k in range(FRAMES)]         # a cut of the director's own, or a passenger's
     if CUT.name != "extended":
         seconds[0:144] = [17]*144                        # Jack in the cabin and over the city itself
     if CUT.name == "jack":

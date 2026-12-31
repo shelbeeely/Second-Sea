@@ -46,7 +46,7 @@ struct Shot {
         }
         if (production.riding() && production.ride.contains("boarding")) {
             cabin.cues = production.ride.at("boarding");
-            if (production.chase()) cabin.cues["leaves"] = cabin.cues.at("duration").get<double>() + production.ride.at("follow").at("from").get<double>();
+            if (production.ride.contains("follow")) cabin.cues["leaves"] = cabin.cues.at("duration").get<double>() + production.ride.at("follow").at("from").get<double>();
             const auto &b = cabin.cues;
             require(b.at("duration").is_number_integer() && b.at("duration")<=600 &&
                     b.at("gate")>0 && b.at("gate")<b.at("shaft") && b.at("shaft")<b.at("screen") &&
@@ -428,12 +428,160 @@ struct Shot {
         if(req.contains("sound")) info["sound"]=acoustics(production,req,info,t);
         return info;
     }
-    J execute(const J &req, bool live = false) {
+    // ---- whose eyes ------------------------------------------------------
+    // The director looks from wherever they like, at any moment: `wide`, `jack` and `follow` are the three films, and each of
+    // the ten passengers has a lens of their own ("the director should be able to change the POV at any point and all its
+    // doing is changing the POV", the owner, 2026-12-31). It changes nothing else: check_pov.py.
+    struct Pov { string view; int who=-1; };
+    static Pov whose(const string &name) {
+        if (name=="wide" || name=="extended" || name=="film") return {"film"};
+        if (name=="jack" || name=="passenger") return {"passenger"};
+        if (name=="follow") return {"follow"};
+        return {"film",Crash::passengers().named(name)};
+    }
+    string chosen;                                         // for the rest of a session
+    // Which one the shot itself asks for then: `povs` in its ride, a list of times and names.
+    string cue(double time) const {
+        string name;
+        if (production.riding() && production.ride.contains("povs"))
+            for (const auto &c : production.ride.at("povs"))
+                if (name.empty() || c.at("time").get<double>()<=time+1e-6) name=c.at("pov").get<string>();
+        return name;
+    }
+    // For as long as this lasts the lens is theirs.
+    struct Borrowed {
+        Production &p; J view; int who;
+        Borrowed(Production &p, const Pov &pov) : p(p), view(p.ride.at("view")), who(p.who) { p.ride["view"]=pov.view; p.who=pov.who; }
+        ~Borrowed() { p.ride["view"]=view; p.who=who; }
+        Borrowed(const Borrowed &)=delete;
+    };
+    double film(double time) const { return time+lead+opening()/double(FPS); }     // the seconds since its first frame
+    void ready() {
+        if (cloud.data.empty()) cloud.data=readData<V>("build/cache/sky.bin", Cloud::W*Cloud::H);
+    }
+    Camera sees(int who, double time) {
+        ready();
+        const auto &them=Crash::passengers();
+        const auto l=Crash::Passengers::sight(them.called(who),float(film(time)));
+        const V eye=Crash::placed(l.eye)+Dive::CITY, ahead=Crash::wayOut(l.ahead), up=Crash::wayOut(l.up);
+        Camera c(J{{"position",xyz(eye)},{"target",xyz(eye+ahead*100)},{"fov",360*atan(.5*HEIGHT/Crash::LENS)/PI}});
+        const V side=norm(cross(ahead,abs(ahead.y)>.99999f ? V{0,0,1} : V{0,1,0}));
+        c.roll=atan2f(-dot(side,up),dot(cross(side,ahead),up))*180/PI;
+        return c;
+    }
+    // What is drawn by the film's own plate: the story before the wait at the lighthouse. `time`: in frames of the film.
+    void early(double frame, int w, float shutterScale, vector<unsigned char> &rgb) {
+        ready();
+        const int who=production.who;
+        const double at=frame/FPS;
+        auto print=[&](Plate &p){ rgb.resize(size_t(p.w)*p.h*3); p.print(rgb.data()); };
+        const auto dress=[&](Plate &p){
+            p.shutterScale=shutterScale; p.who=who;
+            p.pov=!lead ? Plate::WIDE : who>=0 || production.chase() ? Plate::FOLLOW : production.filmRide() ? Plate::WIDE : Plate::JACK;
+            if (production.riding()) production.bindOpening(p,at);
+        };
+        if (who<0 || frame<EDIT[0].count) {
+            Plate plate(sampleClock(frame), w, "build/cache");
+            dress(plate); plate.draw(); print(plate);
+        } else {                                               // the cut to the surface is not theirs: they go on down
+            const float clock=EDIT[0].from+EDIT[0].count-1;
+            Plate plate(clock, w, "build/cache", false, -1, true, EDIT[0].from/float(FPS)+at);
+            dress(plate); Crash::dive(plate,float(at)); print(plate);
+        }
+    }
+    // From here to there the light of the fire has gone, and they are among the things of the city.
+    static constexpr double DARK=11, DEEP=14;
+    double dilated() const { return 1.5*production.ride.at("follow").at("exposure").get<double>(); }     // eyes that have been in the dark for a while
+    J through(int who, const string &name, const J &asked, bool live) {
+        const string op=asked.at("op");
+        const double t=asked.value("time",0.), at=film(t);
+        require(at>=0 && at<film(ascent.start+ascent.duration)+1e-6,"outside the film");
+        J req=asked;
+        req.erase("pov");
+        req["camera"]=sees(who,t).json();
+        if (op=="sample") {
+            J info=t<-lead ? req["camera"] : perform(req,live);
+            info["view"]=name; info["exterior"]=true; info["exposure"]=dilated(); info["shutter"]=1;
+            if (t<-lead) {
+                info["vehicle"]=craft(-lead).json();
+                if (asked.contains("sound")) info["sound"]=acoustics(production,asked,info,t);
+            }
+            return info;
+        }
+        if (op!="preview" && op!="raw" && op!="live") return perform(req,live);
+        const int w=scene.at("render").at("width"), h=scene.at("render").at("height");
+        vector<unsigned char> rgb, below;
+        if (at<DEEP) early(at*FPS,w,asked.value("shutterScale",1.f),rgb);
+        if (at>DARK) {
+            J quiet=req;
+            quiet["op"]="hold";
+            perform(quiet,live);
+            below.swap(held);
+        }
+        if (rgb.empty()) rgb.swap(below);
+        else if (!below.empty()) {
+            const float u=ss(DARK,DEEP,at);
+            for (size_t i=0;i<rgb.size();i++) rgb[i]=(unsigned char)(mix(float(rgb[i]),float(below[i]),u)+.5f);
+        }
+        return give(op,rgb,w,h,asked,{{"renderer","passenger"},{"pov",name}});
+    }
+    vector<unsigned char> held;                                // a picture that is not shown yet
+    J give(const string &op, const vector<unsigned char> &rgb, int w, int h, const J &req, J stats) {
+        if (op=="raw") std::cout.write(reinterpret_cast<const char*>(rgb.data()),rgb.size());
+        else {
+            std::ofstream file;
+            if (op!="live") file.open(req.at("output").get<string>(),std::ios::binary);
+            std::ostream &out=op=="live" ? std::cout : file;
+            out<<"P6\n"<<w<<' '<<h<<"\n255\n";
+            out.write(reinterpret_cast<const char*>(rgb.data()),rgb.size());
+            out.flush();
+        }
+        require(bool(std::cout),"encoder closed");
+        return stats;
+    }
+    J execute(const J &asked, bool live = false) {
+        const string op=asked.at("op");
+        // The passengers turn their heads to the bathysphere, whoever looks.
+        if (!Crash::Passengers::craft && lead) Crash::Passengers::craft=[this](float t){
+            return craft(std::clamp(double(t)-lead-opening()/double(FPS),-double(lead),scene.at("keys").back().at("time").get<double>())).eye; };
+        if (op=="povs") {
+            J list=J::array({"wide","jack","follow"});
+            for (const auto &m : Crash::passengers().all) list.push_back(Crash::Passengers::name(m));
+            return {{"povs",list},{"pov",chosen}};
+        }
+        if (op=="pov") {
+            const string name=asked.at("pov");
+            require(production.riding() && lead,"only the film has other eyes");
+            whose(name);
+            chosen=name;
+            return {{"pov",chosen}};
+        }
+        if (!production.riding()) return perform(asked,live);
+        J req=asked;
+        if (lead) req["film"]=film(asked.value("time",0.));
+        const string name=asked.contains("camera") ? "" : asked.contains("pov") ? asked.at("pov").get<string>() : !chosen.empty() ? chosen : cue(asked.value("time",0.));
+        std::unique_ptr<Borrowed> eyes;
+        if (!name.empty()) {
+            require(lead,"only the film has other eyes");
+            eyes=std::make_unique<Borrowed>(production,whose(name));
+        }
+        if (production.who>=0) return through(production.who,name,req,live);
+        const double t=asked.value("time",0.);
+        if (lead && t<-lead && !asked.contains("camera") && (op=="preview" || op=="raw" || op=="live")) {
+            require(film(t)>=0,"before the film");
+            vector<unsigned char> rgb;
+            early(std::round(film(t)*FPS),scene.at("render").at("width"),asked.value("shutterScale",1.f),rgb);
+            return give(op,rgb,scene.at("render").at("width"),scene.at("render").at("height"),asked,{{"renderer","opening"}});
+        }
+        return perform(req,live);
+    }
+    J perform(const J &req, bool live = false) {
         string op = req.at("op");
         if(op=="sample" && production.riding() && lead && !req.contains("camera") && req.value("time",0.)<-lead) return opening(req);
         Camera cam = req.contains("camera") ? Camera(req.at("camera")) : sample(req.value("time", 0.));
         // One craft for every camera. The passenger is in the one that the others see, and looks out over its bow.
-        const Camera vehicle = !production.riding() ? cam : production.ride.contains("film") ? craft(req.value("time", 0.)) : sample(req.value("time", 0.));
+        const double since = lead ? std::max(req.value("time", 0.),-double(lead)) : req.value("time", 0.);      // before that it waits
+        const Camera vehicle = !production.riding() ? cam : production.ride.contains("film") ? craft(since) : sample(since);
         double seconds=req.value("time",0.);
         // An explicit camera overrides the lens only. Jack rides on the same hull.
         if (production.riding() && !req.contains("camera")) {
@@ -552,7 +700,7 @@ struct Shot {
                 }
             throw std::runtime_error("unknown id");
         }
-        require(op == "preview" || op == "pick" || op == "live" || op == "raw", "unknown operation");
+        require(op == "preview" || op == "pick" || op == "live" || op == "raw" || op == "hold", "unknown operation");
         Frame frame(world, stream, scene, cam);
         J stats;
         if (production.mode != "layout") {
@@ -563,18 +711,24 @@ struct Shot {
                 stats={{"renderer","ascent"}};
             } else if (lift) {
                 // The lens that waits before the ring keeps its light.
-                const float light=production.chase()&&!production.flightView(t) ? production.ride.at("follow").at("exposure").get<float>() : .31f;
-                stats=production.draw(frame,1187,Framing(J::object()),req,light,1,&vehicle,false,ascent.fade(t)*production.flightFade(t));
+                const float light=production.who>=0 ? dilated() : production.chase()&&!production.flightView(t) ? production.ride.at("follow").at("exposure").get<float>() : .31f;
+                stats=production.draw(frame,1187,Framing(J::object()),req,light,1,&vehicle,false,ascent.fade(t)*(production.who>=0 ? 1.f : production.flightFade(t)));
             } else if (t<0 && lead && !observer && !outside) {
                 require(op!="pick","boarding insert has no depth buffer");
                 cabin.behind=production.chase();
                 cabin.draw(t+lead,frame.w,frame.h,frame.image);
                 stats={{"renderer","boarding"}};
             } else if (production.riding()) {
-                const double source = curve(t, "sourceFrame", 0);
-                stats = production.draw(frame, source,
-                                        Framing(J::object()), req, follows ? production.ride.at("follow").at("exposure").get<double>()*ss(-.05f,1.1f,t-production.ride.at("follow").at("from").get<double>()) : curve(t, "exposure", 1),
-                                        follows ? 1 : curve(t, "shutter", 1), outside || observer ? &vehicle : nullptr, observer);
+                const double source = curve(lead ? std::max(t,-double(lead)) : t, "sourceFrame", 0);
+                // The shutter belongs to the film. Before the passengers and before a free lens it stays open, and the
+                // light of the film's own shots only comes to a free one with the ride.
+                const auto &behind = production.ride.contains("follow") ? production.ride.at("follow") : J::object();
+                const bool theirs = production.who>=0, free = outside && lead;
+                const double own = curve(std::max(t,0.), "exposure", 1), steady = behind.value("exposure", .42);
+                const double light = follows ? steady*ss(-.05f,1.1f,t-behind.at("from").get<double>()) : theirs ? dilated()
+                    : free ? mix(steady, own, double(ss(0,8,t))) : curve(t, "exposure", 1);
+                stats = production.draw(frame, source, Framing(J::object()), req, light,
+                                        follows || theirs || free ? 1 : curve(t, "shutter", 1), outside || observer ? &vehicle : nullptr, observer);
             } else {
                 require(t >= 0 && t < FRAMES / double(FPS), "invalid film time");
                 stats =
@@ -597,6 +751,10 @@ struct Shot {
         } else {
             frame.render(!live);
             stats = frame.stats();
+        }
+        if (op == "hold") {
+            held.swap(frame.image);
+            return stats;
         }
         if (op == "raw") {
             std::cout.write(reinterpret_cast<const char *>(frame.image.data()), frame.image.size());
@@ -671,15 +829,15 @@ int main(int argc, char **argv) {
             for (int f=first, i=0; f<end; f=variable ? ticks[++i] : f+1) {
                 const float shutterScale = variable ? (ticks[i+1]-f)*FPS/120.f : 1.f;
                 const double authored = double(f)*FPS/rate;
-                if ((shot.lead && authored<boards) || (!shot.lead && prod.riding() && authored<begin)) {
+                const string name = shot.lead ? shot.cue((authored-begin)/FPS) : "";
+                std::unique_ptr<Shot::Borrowed> eyes;
+                if (!name.empty()) eyes=std::make_unique<Shot::Borrowed>(shot.production,Shot::whose(name));
+                if (prod.who>=0) {
+                    shot.execute({{"op","raw"},{"native60",native},{"shutterScale",shutterScale},{"time",(authored-begin)/FPS},{"pov",name}});
+                } else if ((shot.lead && authored<boards) || (!shot.lead && prod.riding() && authored<begin)) {
                     // The story itself, before the ride has begun.
-                    Plate plate(sampleClock(shot.lead ? authored-earliest : authored), w, "build/cache");
-                    plate.shutterScale = shutterScale;
-                    plate.pov = !shot.lead ? Plate::WIDE : prod.chase() ? Plate::FOLLOW : prod.filmRide() ? Plate::WIDE : Plate::JACK;
-                    if (prod.riding()) prod.bindOpening(plate);
-                    plate.draw();
-                    vector<unsigned char> pixels(w * h * 3);
-                    plate.print(pixels.data());
+                    vector<unsigned char> pixels;
+                    shot.early(shot.lead ? authored-earliest : authored, w, shutterScale, pixels);
                     std::cout.write(reinterpret_cast<const char *>(pixels.data()), pixels.size());
                     require(bool(std::cout),"encoder closed");
                 } else if (shot.lead && !prod.filmRide() && authored<begin) {

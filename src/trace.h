@@ -31,7 +31,10 @@ struct Box3 {
 };
 inline float axis(const V& p,int k){return k==0?p.x:k==1?p.y:p.z;}
 
+// What a place on some mesh is made of, where the mesh itself says so: Mesh::made.
+struct Made {V n,ink;float gloss=.05f,power=14;bool flesh=false;};
 struct Mesh {
+    Made (*made)(const Mesh&,int tri,float u,float v,V d,float far)=nullptr;     // in its own axes; what sank with DF-0301: castaways.h
     float facadeScale=0; // positive on nearby director geometry only
     struct Face {V a,e,f;};                 // corner and two edges
     struct Skin {V n[3];P uv[3];Mat mat;uint32_t id;};

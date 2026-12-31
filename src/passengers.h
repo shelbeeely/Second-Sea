@@ -3,12 +3,15 @@
 #include <sys/file.h>
 #include <unistd.h>
 #include <filesystem>
+#include "bodies.h"
 #include "cloth.h"
 #include "fabric.h"
 #include "luggage.h"
+#include "plunge.h"
 // The passengers of DF-0301, strapped into the seats of the cabin the film begins in, as in the trailer (the owner,
 // 2026-12-30): the ten people of wardrobe.h ("Swap the plane passengers for these", 2026-12-31), in the clothes they came
 // aboard in. director/passengers.py poses them. The water moves them a little, and their hair and skirts more.
+// Each of them has eyes one can look through ("select every individual characters pov", 2026-12-31): `sight`.
 namespace Crash {
 struct Passengers {                                                     // who sits where, and how
     using Pose=Jack::Rig::Pose;
@@ -24,17 +27,61 @@ struct Passengers {                                                     // who s
         if(!f)throw std::runtime_error("shots/passengers.bin is cut short");
     }
     static float sway(const Man& m,float t){return .5f+.5f*sinf(.9f*t+2.1f*m.row+1.3f*m.side+m.seat);}
-    static Pose at(const Man& m,float t){
+    static Pose sways(const Man& m,float t){
         const float w=sway(m,t);Pose p;
         for(size_t j=0;j<p.size();j++){const auto &a=m.pose[0][j],&b=m.pose[1][j];Quat q=b.q;if(a.q.inner(q)<0)q=q*-1;p[j]={(a.q*(1-w)+q*w).unit(),mix(a.t,b.t,w)};}
         return p;
     }
     // Where the bones are of somebody of that size, for whatever strikes them.
-    static Pose bones(const Man& m,float t){Pose p=Wardrobe::own(m.her(),at(m,t));for(auto& j:p)j.t=j.t*m.scale();return p;}
+    static Pose bones(const Man& m,float t){Pose p=Wardrobe::own(m.her(),sways(m,t));for(auto& j:p)j.t=j.t*m.scale();return p;}
     // The pelvis on the cushion: their left, up and ahead. `b` is the cabin.
     static Builder sits(const Builder& b,const Man& m){
         const Builder w=Hull::stands(b,Hull::row(m.row,m.side));Builder o=w;o.O=w.to({-.15f,HIPS,4.75f*m.seat});o.X=w.Z*-1;o.Y=w.Y;o.Z=w.X;return o;
     }
+
+    // ---- what they see ---------------------------------------------------
+    // Jack, as long as he is there; then Rapture, and the bathysphere in it as soon as that is before them.
+    static inline std::function<V(float)> craft;                       // where that is, in the city's own frame: the director knows
+    static V watch(float t){
+        const V city=within(V{-60,300,-100}-Dive::CITY);V to=mix(eyes(min(t,7.f)).eye,city,ss(6.5f,13,t));
+        if(t>30&&craft){const V c=within(craft(t)-Dive::CITY),here=section(t).at;to=mix(to,c,.8f*ss(.45f,.75f,dot(norm(c-here),norm(city-here)))*ss(145,130,t));}
+        return to;
+    }
+    // The way there from an eye: out through the open end, for there is no other. What is behind them they do not see.
+    static V way(V eye,V ahead,float t){
+        const Section s=section(t);const V o=s.in(eye),d=s.in(watch(t))-o;V out{1,0,0};
+        if(d.x>1){const float u=-o.x/d.x;V q=o+d*u;const float r=sqrtf(sq(q.y)+sq(q.z));if(u<1&&r>10){q.y*=10/r;q.z*=10/r;}out=norm(u<1?q-o:d);}
+        const V to=s.x*out.x+s.y*out.y+s.z*out.z;return norm(mix(to,s.x,ss(1.1f,1.7f,acosf(clamp(dot(to,ahead),-1,1)))));
+    }
+    static V dir(const Builder& b,V d){return b.X*d.x+b.Y*d.y+b.Z*d.z;}
+    // Their heads hang at first. As the cabin levels out they come up, turn to what there is to see and keep level, as far as
+    // a neck goes: half of it in the neck and half where the skull sits on it, as with Jack (Rig::turn).
+    static Pose at(const Man& m,float t){
+        using Rig=Jack::Rig;Pose p=sways(m,t);if(t<=LEVELS)return p;
+        const auto in=[&,o=stool(m,t)](V d){return V{dot(d,o.X),dot(d,o.Y),dot(d,o.Z)};};const int top=Jack::rig().head;const auto chest=p[13],was=p[top],low=p[14];
+        const Builder o=stool(m,t);const V z=in(way(o.to(was.q.rotate(Rig::BROW)+was.t),dir(o,was.q.rotate({0,0,1})),t)),x=norm(cross(in({0,1,0}),z));
+        const auto part=[](Quat a,Quat b,float u){if(a.inner(b)<0)b=b*-1;return (a*(1-u)+b*u).unit();};
+        Quat to=Bodies::facing(x,cross(z,x));const float bent=2*acosf(clamp(fabsf(to.inner(chest.q)),0,1));if(bent>.95f)to=part(chest.q,to,.95f/bent);
+        const Quat full=part(was.q,to,ss(LEVELS,20,t)),half=part(low.q,full,.5f);const V neck=low.q.rotate(Rig::NECK)+low.t,skull=half.rotate(Rig::SKULL-Rig::NECK)+neck;
+        p[top-1]={half,neck-half.rotate(Rig::NECK)};p[top]={full,skull-full.rotate(Rig::SKULL)};return p;
+    }
+    static Builder stool(const Man& m,float t){static Mesh none;const Section s=section(t);Builder c(none);c.O=s.at;c.X=s.x;c.Y=s.y;c.Z=s.z;return sits(c,m);}
+    // The bone of the head, and how far an eye turns in it.
+    static constexpr float TURNS=.61f;
+    struct Head {V at,right,up,ahead;};
+    static Head head(const Man& m,float t){
+        const Pose p=Wardrobe::own(m.her(),at(m,t));const auto& h=p[Jack::rig().head];const Builder o=stool(m,t);const float s=m.scale();
+        return {o.to((h.q.rotate({0,Wardrobe::EYE_AT.y-(m.her()?Wardrobe::NECK:0),Wardrobe::EYE_AT.z+.12f})+h.t)*s),dir(o,h.q.rotate({-1,0,0})),dir(o,h.q.rotate({0,1,0})),dir(o,h.q.rotate({0,0,1}))};
+    }
+    static V looks(const Head& h,float t){
+        const V to=way(h.at,h.ahead,t);const float off=acosf(clamp(dot(to,h.ahead),-1,1));if(off<1e-4f)return h.ahead;
+        const V side=norm(to-h.ahead*dot(to,h.ahead)+h.up*1e-5f);const float turn=TURNS*tanhf(off/TURNS);return h.ahead*cosf(turn)+side*sinf(turn);
+    }
+    // The lens of one of them: on the bone of the head, as Jack's is, and it looks where the eyes do.
+    static Sight sight(const Man& m,float t){const Head h=head(m,t);return Sight(h.at,looks(h,t),h.up);}
+    const Man& called(int look)const{for(const Man& m:all)if(m.look==look)return m;throw std::runtime_error("nobody like that is aboard");}
+    static const std::string& name(const Man& m){return Wardrobe::closet().looks[m.look].name;}
+    int named(const std::string& who)const{for(const Man& m:all)if(name(m)==who)return m.look;throw std::runtime_error("nobody called "+who+" is aboard");}
 };
 inline const Passengers& passengers(){static const Passengers p;return p;}
 
@@ -145,13 +192,24 @@ struct Aboard {
         for(size_t i=0;i<all.size();i++){for(auto& h:all[i].hangs)h.clear();settle(all[i]);}
         std::error_code failed;if(save(part,made)){std::filesystem::rename(part,path,failed);open(path,made);}     // so that it is the same to the last bit, worked out or read
     }
-    void draw(const Builder& cabin,float t)const{
+    // `own`: through whose eyes this is, if it is one of them. There is all of them but the head.
+    // `cabin` may stand anywhere: what they see is worked out where it really is.
+    void draw(const Builder& cabin,float t,int own=-1)const{
+        const Section is=section(t);const auto here=[&](V d){return Passengers::dir(cabin,{dot(d,is.x),dot(d,is.y),dot(d,is.z)});};
         for(const One& o:all){
             Builder b=Passengers::sits(cabin,*o.m);const float w=Passengers::sway(*o.m,t);const Wardrobe::Sea sea{{dot(b.X,{0,1,0}),dot(b.Y,{0,1,0}),dot(b.Z,{0,1,0})},t+7*o.m->look};
             const auto hangs=[&](int piece,int side){const auto &p=o.hangs[0][2*piece+side],&q=o.hangs[1][2*piece+side];vector<V> d(p.size());for(size_t i=0;i<d.size();i++)d[i]=mix(p[i],q[i],w);return d;};
-            // Their eyes are closed, and there is nothing in their faces.
-            Wardrobe::Glance shut;shut.shut=1;shut.face={0,0,0,1,0,.1f,0};
-            Wardrobe::draw(b,o.look,Passengers::at(*o.m,t),1,hangs,shut,{},{},&sea);
+            // Their eyes are open and look where their lens does. There is nothing else in their faces.
+            const auto head=Passengers::head(*o.m,t);const V to=Passengers::looks(head,t);const bool self=o.m->look==own;
+            Wardrobe::Glance eyes;eyes.look=Wardrobe::toward({-dot(to,head.right),dot(to,head.up),dot(to,head.ahead)});eyes.shut=.25f;eyes.face={0,0,0,1,0,.1f,0};
+            Wardrobe::Hidden gone;gone.bald=self;const size_t from=b.m.face.size();
+            Wardrobe::draw(b,o.look,Passengers::at(*o.m,t),1,hangs,eyes,gone,{},&sea);
+            if(self){                                                    // what is over the chin and near it goes
+                const V up=here(head.up),chin=cabin.O+here(head.at-is.at)-up*(1.02f*o.look.scale());size_t n=from;
+                for(size_t i=from;i<b.m.face.size();i++){
+                    const auto f=b.m.face[i];const V p=f.a+(f.e+f.f)/3.f-chin;if(dot(p,up)>0&&dot(p,p)<sq(4))continue;
+                    b.m.face[n]=f;b.m.skin[n++]=b.m.skin[i];}
+                b.m.face.resize(n);b.m.skin.resize(n);}
             b.mat=STONE;b.id=STRAP;Luggage::strip(b,o.belt,WIDE,{0,1,-.7f});
             const V front=o.belt[o.belt.size()/2];b.mat=IRON;b.id=STEEL;b.box(-.3f,.3f,front.y-.23f,front.y+.23f,front.z,front.z+.10f,.03f);
         }

@@ -213,23 +213,35 @@ SHUT = {"extended": [(0, 0)],
         "jack": [(20.8, 0), (21.2, .6), (22.5, .7), (24, 1), (168.3, 1), (168.5, .9)],
         "follow": [(20.8, 0), (21.2, .6), (26, .6), (27.7, .35), (40, .35), (46, 0), (168.3, 0), (168.5, .9)]}
 SINKS = [(21, 0), (26, 0), (27.7, 1)]
+# A passenger of DF-0301 is under water from the first frame to the last, in a cabin that is torn open.
+ABOARD = [(0, .25)]
 
 
 class Ear:
     """Where a film is heard from: how much of its lens is in the water, how much is shut out there, and how deep it is."""
     def __init__(self, cut):
-        self.cut = cut
-        self.times = np.arange(BOARDS - 71, DURATION - .1, .5)
+        self.cut = Cut(cut)
+        drowned = any(who in Cut.PASSENGERS for _, who in self.cut.eyes)
+        self.times = np.arange(0 if drowned else BOARDS - 71, DURATION - .1, .5)
         self.deep = acoustics.depths(self.times, BOARDS)
 
     def __call__(self, film):
         film = np.asarray(film, float)
+        wet, shut = self.of(self.cut.eyes[0][1], film)
+        for at, who in self.cut.eyes[1:]:
+            wet, shut = (np.where(film + 1e-6 < at, before, after) for before, after in zip((wet, shut), self.of(who, film)))
+        return wet, shut, np.interp(film, self.times, self.deep, left=3)
+
+    @staticmethod
+    def of(who, film):
+        if who in Cut.PASSENGERS:
+            return np.ones_like(film), curve(ABOARD, film)
         wet = curve(UNDER, story(film))
-        if self.cut == "extended":                             # at the water line from the start, and by it again at the end
+        if who == "extended":                                  # at the water line from the start, and by it again at the end
             wet = np.where(film < 6, .72, wet)
         else:
             wet = np.where(film < SINKS[0][0], wet, curve(SINKS, film))
-        return wet, curve(SHUT[self.cut], film), np.interp(film, self.times, self.deep, left=3)
+        return wet, curve(SHUT[who], film)
 
     def storm(self, film):
         """The storm is over the sea from the first frame to the last. This much of it gets here as it is, and this much
@@ -419,8 +431,7 @@ def render(cache, output, welcome=WELCOME):
     beneath = lambda at: float(curve(UNDER, story(film_time(at) + .1)))
     events = []
     stems = []
-    cut = Cut().name
-    ear = Ear(cut)
+    ear = Ear(Cut().name)
     water_, shut, deep_ = ear(film)
     clear, dull = ear.storm(film)
     route = json.loads(Path("shots/arrival.json").read_text())["production"]["ride"]
@@ -437,6 +448,7 @@ def render(cache, output, welcome=WELCOME):
             return
         clip = signal[begin:end] * gain
         dest = slice(k + begin, k + end)
+        cut = ear.cut.who(max(0, start))
         if name == "Heartbeat" and cut != "jack":
             return                                     # nobody else hears his heart
         if name == "He comes up" and cut != "jack":

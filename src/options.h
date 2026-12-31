@@ -4,6 +4,7 @@
 // pictures are the film's own: 1920 x 816 units, 24 a second, eight bits.
 struct Options {
     int pov=0;                    // --crash-pov: whose picture of the wreck and the swim, as in Plate::Pov
+    std::string who;              // or which of the passengers it is
     bool pixel=false;              // --shape pixel: the phone's taller frame
     int rate=FPS;                  // --rate 24, 60 or 120: frames are then counted at this rate
     int shutter=1;                 // --shutter N: moments averaged over a 180 degree shutter
@@ -18,7 +19,7 @@ struct Options {
             if(args[i].compare(0,2,"--")){rest.push_back(args[i]);continue;}
             if(i+1>=args.size())return false;
             const std::string key=args[i],value=args[++i];
-            if(key=="--crash-pov"){pov=value=="wide"?0:value=="jack"?1:value=="follow"?2:-1;if(pov<0)return false;continue;}
+            if(key=="--crash-pov"){pov=value=="wide"?0:value=="jack"?1:value=="follow"?2:-1;if(pov<0){pov=2;who=value;}continue;}
             if(key=="--shape"){if(value!="pixel")return false;pixel=true;}
             else if(key=="--rate"){rate=whole(value);if(rate!=24&&rate!=60&&rate!=120)return false;}
             else if(key=="--shutter"){shutter=whole(value);if(shutter<1||shutter>64)return false;}

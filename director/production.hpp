@@ -6,6 +6,7 @@
 #include "district.hpp"
 #include "cabin.hpp"
 #include "breach.h"
+#include "castaways.h"
 
 namespace city {
 // Compose after all authored layers have been drawn, before the optical print.
@@ -53,6 +54,12 @@ struct Production {
     ::Mesh bridge, frontage, rooms[2], station, poster, mounted[4];
     vector<FacadeWall> districtWalls;
     int samples;
+    // The passengers of DF-0301 on their way down and before the city, in every picture of it; and whose eyes this is, if theirs.
+    mutable Crash::Castaways castaways;
+    int who=-1;
+    void settle(Scene &s, const Plate &plate, double film) const {
+        castaways.put(s.all, plate.cache, float(film), plate.c.town.eye, plate.c.town.F*plate.s, who);
+    }
     bool riding() const { return !ride.is_null(); }
     // From outside, on the craft's own route: from afar, or close behind it for the part of the ride given to that lens.
     bool chase() const { return riding() && ride.value("view", "passenger") == "follow"; }
@@ -232,10 +239,12 @@ struct Production {
 
     // The split lens is created inside Plate::draw. Bind the same station there
     // and on the opening plate before either traces its first ray.
-    void bindOpening(Plate &plate) const {
-        plate.bindSplit=[this](Plate &split){ bindOpening(split); };
-        plate.dressCity=[this,&plate](Scene &s){
+    // `film`: the seconds since its first frame.
+    void bindOpening(Plate &plate, double film) const {
+        plate.bindSplit=[this,film](Plate &split){ bindOpening(split,film); };
+        plate.dressCity=[this,&plate,film](Scene &s){
             populate(s);
+            if(plate.who<0) settle(s,plate,film);          // through their own eyes it is drawn with all that is near, under.h
             if(plate.c.shot==4 && !station.face.empty()){
                 s.all.push_back(::Instance::turned(station,Dive::CITY));
                 if(!poster.face.empty())s.all.push_back(::Instance::turned(poster,Dive::CITY));
@@ -588,6 +597,7 @@ struct Production {
             plate.c.neon = 1;
             plate.dressCity = [&](Scene &s) {
                 populate(s);
+                settle(s, plate, req.value("film", -1.));
                 if (ride.contains("flight")) {
                     const auto &f = ride.at("flight");
                     const float t = req.value("time", 0.f), sinks = f.at("sinks"), strikes = f.at("strikes");

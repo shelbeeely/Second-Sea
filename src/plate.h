@@ -265,6 +265,7 @@ struct Plate : Canvas {
     Cut c;
     float shutterScale=1;
     enum Pov {WIDE,JACK,FOLLOW} pov=WIDE;                 // whose picture it is: from outside, with his own eyes, or from behind him
+    int who=-1;                                           // or that of one of the passengers, by their place in the wardrobe
     void swimmer();void him(const View& view);              // swim.h
     float out=1;                 // how far the picture has gone out at the very end of the film
     std::string cache;

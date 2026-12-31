@@ -10,7 +10,7 @@
 // where he is (plunge.h).
 namespace Crash {
 struct Debris : Bodies {
-    static constexpr float BEGINS=-1.2f,ENDS=6.2f;
+    static constexpr float BEGINS=-1.2f,ENDS=6.2f,LIES=75;                // the opening; and until all of it is on the sand
     size_t seats_=0,limbs=0,pistol=0,own=0;                            // the rows of the cabin, his limbs, what he lost, the passengers' things
     struct Limb {unsigned joint;V a,b;float r;};vector<Limb> limb;
 
@@ -52,12 +52,14 @@ struct Debris : Bodies {
     Section hull{};V sweeps,turns;
     // Its wall, from inside and from outside, and its floor. Both ends are open.
     Touch around(V p,float r)const override{
-        const V q=hull.in(p);Touch t;if(q.x>r||q.x<-Hull::LONG-r)return t;
+        Touch t;
+        if(p.y<-700){const V c=placed(p)+Dive::CITY;const float in=Rapture::ground({c.x,c.z})+r-c.y;if(in>0){t.deep=in;t.n={0,1,0};t.what=1;}}      // the sea bed
+        const V q=hull.in(p);if(q.x>r||q.x<-Hull::LONG-r)return t;
         const float out=sqrtf(q.y*q.y+q.z*q.z);const V off=(hull.y*q.y+hull.z*q.z)*(1/max(out,1e-3f));
-        const auto meet=[&](float deep,V n){if(deep>t.deep){t.deep=deep;t.n=n;}};
+        const auto meet=[&](float deep,V n){if(deep>t.deep){t.deep=deep;t.n=n;t.what=4;t.move=sweeps+cross(turns,p-hull.at);}};
         if(out<Hull::R-.6f){meet(out+r-(Hull::R-1.1f),off*-1);if(q.y>Hull::FLOOR-.2f)meet(Hull::FLOOR+r-q.y,hull.y);else meet(r+q.y-Hull::FLOOR+1.9f,hull.y*-1);}
         else if(out<Hull::R+r)meet(Hull::R+r-out,off);
-        t.what=4;t.move=sweeps+cross(turns,p-hull.at);return t;
+        return t;
     }
     // The cabin takes part of the water in it along, and the rest is not still either.
     V stream(V p,float)const override{
@@ -144,7 +146,7 @@ struct Debris : Bodies {
         if(around(p,size).deep>0)return false;
         for(const Body& b:bodies){const V d=p-b.at;if(sqrtf(dot(d,d))<size+.8f*(b.size+b.r))return false;}return true;
     }
-    template<class Gun> explicit Debris(Gun&& gun){
+    template<class Gun> explicit Debris(Gun&& gun,float ends=ENDS){
         sleeps=false;loud=2.5f;fit();furnish();lead(BEGINS-FRAME/STEPS,FRAME/STEPS);
         // In the cabin, on their way past him.
         own=bodies.size();
@@ -183,7 +185,7 @@ struct Debris : Bodies {
             V at;for(int k=0;k<20;k++){at=i<34?aboard({r(-14,46),r(-6,6),r(-14,14)}):V{r(-90,90),r(-70,-8),r(-150,-8)};if(clear(at,w))break;}
             piece(std::move(b),board({w,thin,w*.48f}),at,any(),{r(-1.5f,1.5f),r(-1.5f,1.5f),r(-1.5f,1.5f)});
         }
-        run(BEGINS,ENDS);
+        run(BEGINS,ends);
     }
 };
 

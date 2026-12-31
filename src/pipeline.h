@@ -11,6 +11,7 @@
 #include "options.h"
 #include "storm.h"
 #include "crash.h"
+#include "castaways.h"
 #include "swim.h"
 #include <omp.h>
 #include <unistd.h>
