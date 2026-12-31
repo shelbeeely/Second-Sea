@@ -78,11 +78,8 @@ FONT-01, the typeface Federo, set the line "An unofficial fan film" and was remo
 | PROC-15 | Lightning | `src/storm.h`, `src/bolt.h` | Computed channels with branches. No picture or recording of real lightning is used |
 | PROC-16 | Ten people of the nineteen-fifties: outfits, shoes, hair, eyes | `director/wardrobe.py` and what it calls, `src/wardrobe.h`; packed in `assets/wardrobe.bin.xz` | Cut from code after what people wore then; no pattern, picture or model of a garment is used. Heads are that of Jack's published rig, reshaped and made up; hands are MODEL-02. Not in the film yet |
 | PROC-17 | Thirty-five masks, hats, wigs, glasses and props for them | `director/masks.py`, `director/hats.py`, `director/props.py`, `director/accessories.py`, `src/things.h`; packed in `assets/things.bin.xz` | Every surface is computed by our own code. They are **meant to resemble** the kinds of things in REF-28; no emblem or name of the games is on them. Not in the film yet |
-<<<<<<< HEAD
 | PROC-18 | Storm clouds, rain curtains and moon | `src/volume.h`, `src/sky.h` | Computed: noise with a fixed seed, and light followed through it. No picture of a cloud is used; held beside REF-31 |
-=======
 | PROC-19 | Banner of the README and two wallpapers | `docs/pictures/` | Frame 222 of Jack's film, drawn by the film's own renderer with `make pictures`. The wallpapers show more above and below, drawn as well and not stretched |
->>>>>>> origin/main
 | PROC-10 | Title sign | `src/sign.h` after OWNER-01. Lift, light and water in `src/title.h` | Reads SECOND SEA only |
 
 ## Required metadata for any new reference
