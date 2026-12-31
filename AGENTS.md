@@ -62,7 +62,8 @@ A movie of 63 or 143 seconds, or one that opens on the lighthouse, is an old ren
 - From outside he is seen coming up from farther back: 5 m behind the lens of the other two and half a metre higher, so that the tail stands whole in its fire and he is small before it ("Farther", 2026-12-30; `Storm::BACK` and `UP` in `src/crash.h`). With the sign it stays where it was.
 - The title comes as soon as he is up, at 0:06.8, in all three films, and nowhere else. By default it is "Would you kindly" alone. SECOND SEA over it is a choice, `SECOND_SEA_TITLE=sign` or `title` in the render workflow (2026-12-29).
 - The words are the owner's own animation, `shots/stacked.gif`: “Would” over “you”, then “kindly”, and the lighthouse stands in the gap (2026-12-29). Under the sign it is `shots/tagline.gif`, side by side. That starts when the sign is out of the water and still, and is itself clear of the waves.
-- No GPU for now. No render and no tests on a push, only for a release or by hand. Fast renders by default. `tv*`, `pixel*`, `archive` and `all` only when the owner asks for them.
+- The renderer is to use the processor, and a graphics card too where there is one ("make it to where it can use CPU and GPU if needed", 2026-12-31; until then it was "No GPU for now"). The processor alone always draws the whole film and is the reference: GitHub's free machines have no card. Nothing is drawn on a card yet: [the plan](docs/ROADMAP.md#9-a-graphics-card-for-the-film-itself).
+- No render and no tests on a push, only for a release or by hand. Fast renders by default. `tv*`, `pixel*`, `archive` and `all` only when the owner asks for them.
 
 ## Two clocks: the usual way to break it
 

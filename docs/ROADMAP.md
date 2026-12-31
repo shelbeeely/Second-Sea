@@ -16,7 +16,7 @@ The film stays fully computed: no footage, no textures, no image generator. Ever
 | [6. High-resolution fluid and ocean simulations](#6-high-resolution-fluid-and-ocean-simulations) | One wave field of 256 × 256 points; spray and splashes are drawn | Open |
 | [7. Real-time browser rendering](#7-real-time-browser-rendering) | Offline CPU renderer and prerecorded browser inspector | Open |
 | [8. Subsurface scattering](#8-subsurface-scattering) | Skin, waves and leaves are lit on their surface only | In the film |
-| [9. A graphics card for the film itself](#9-a-graphics-card-for-the-film-itself) | Everything runs on processors | Open, the owner decided: not yet |
+| [9. A graphics card for the film itself](#9-a-graphics-card-for-the-film-itself) | Everything runs on processors | Open. The owner wants both, 2026-12-31 |
 
 The order is on purpose. Smooth edges and motion help every later step and are nearly there. Light transport comes before bounced light, because the second builds on the first. The sea comes last among the six image-quality improvements, because a finer one only shows once light and reflections can do something with it.
 
@@ -104,8 +104,9 @@ The order is on purpose. Smooth edges and motion help every later step and are n
 ## 9. A graphics card for the film itself
 
 - **Today:** the renderer runs on ordinary processors only. A graphics card stays unused.
-- **Next:** move the ray tracing first (city and tower), which takes most of the time, and keep the processor version as the reference.
-- **Needs:** a machine with a graphics card. The free GitHub machines have none, and the owner chose to stay on them for now. Goal 7 needs much of the same work, so its shaders should be written to serve both.
+- **Decided:** both, and the card only where there is one (owner, 2026-12-31). Without one, or if it fails, the processor draws the frame.
+- **Next:** move the ray tracing first (city and tower), which takes most of the time, and keep the processor version as the reference. The dearest frames are Jack's on the steps, 378 to 428.
+- **Needs:** a machine with a graphics card. The free GitHub machines have none. The owner asked about a GTX 970: 4 GB, no cores for ray tracing, and driver branch 580 is its last. Goal 7 needs much of the same work, so its shaders should be written to serve both.
 - **Done when:** the same frames come out within a set tolerance, several times as fast.
 
 ## Rules for every step

@@ -54,6 +54,12 @@ MACHINES, WORTHWHILE = 18, 240          # machines at a time, and core-seconds t
 MEASURED = ((144, 13), (252, 18), (330, 9), (620, 15), (800, 11.8), (1030, 12),
             (1362, 12), (1863, 12.3), (2075, 12), (2440, 12.7), (2652, 8.2), (2885, 13.9), (3278, 11.7), (3439, 8.6),
             (3899, 14.8), (4030, 16), (4156, 14), (4279, 10))
+# Jack's own film, by the 32 parts that run 52835005785 finished and by 85 frames timed on another machine and scaled to them (2026-12-31).
+# On the steps, 350 to 504, his hands and the stone are close before his eyes, and one core of the four does all the work. So it is with the tail at rest.
+JACK = ((60, 5), (144, 11.5), (252, 20), (350, 33), (362, 42), (378, 86), (428, 185), (440, 88), (466, 57), (488, 110), (504, 65),
+        (532, 25), (612, 12), (690, 21.6), (720, 4.5), (820, 7.8), (1080, 4), (2208, 1.1),
+        (2441, 12.5), (2651, 17), (2774, 18), (3191, 16.5), (3359, 18), (3508, 16), (3740, 14.5), (3856, 12), (3943, 17),
+        (4015, 14), (4060, 21), (4160, 33), (4279, 71))
 
 
 def schedule(quality):
@@ -73,25 +79,21 @@ def limit(quality):
     large sizes. One machine in a hundred or so is several times slower than the others."""
     if quality.startswith("pixel"):
         # The longest parts of `pixel60` need 75 on a usual machine, and 88 from behind the bathysphere: 250 parts are all there can be.
-        return 120 if CUT.name == "follow" else 105 if quality == "pixel60" else 90
-    return 45 if PRESETS[quality][1] > 3000 else 60
+        # Jack's longest needs 79 at 24 fps. At 60 fps it needs 111, too near the limit, until his steps are drawn on all cores.
+        return 120 if CUT.name != "extended" else 105 if quality == "pixel60" else 90
+    if PRESETS[quality][1] > 3000:
+        return 90 if CUT.name == "jack" else 45         # his longest needs 50, and 67 on the slowest machines
+    return 60
 
 
 def costs():
     """What each frame costs, in core-seconds at 960 pixels, by the measured times."""
-    at = [0, *(end for end, _ in MEASURED)]
+    measured = JACK if CUT.name == "jack" else MEASURED
+    at = [0, *(end for end, _ in measured)]
     assert at[-1] == FRAMES
-    seconds = [each for (end, each), first in zip(MEASURED, at) for _ in range(first, end)]
-    if CUT.name != "extended":
-        seconds[0:144] = [11]*144                        # Jack over the city itself, some .6 of a frame of the ride
-    if CUT.name == "jack":
-        # The cabin and the shaft, the slides, the city from close by, and the landing. Timed on another machine and scaled.
-        for first, end, each in ((252, CUT.opening, 15.5), (CUT.opening, 690, 6), (690, 1080, 1.6), (1080, CUT.departs, .3), (FRAMES-CUT.ascent, FRAMES, 3),
-                                 (FRAMES-209, FRAMES, 11)):                 # the tail on the tunnel, and at rest
-            seconds[first:end] = [each]*(end-first)
-        city = slice(CUT.departs, FRAMES-CUT.ascent)
-        seconds[city] = [1.3*each for each in seconds[city]]
+    seconds = [each for (end, each), first in zip(measured, at) for _ in range(first, end)]
     if CUT.name == "follow":
+        seconds[0:144] = [11]*144                        # Jack over the city itself, some .6 of a frame of the ride
         # Behind Jack to the door and aboard, and behind the craft down the shaft.
         for first, end, each in ((252, CUT.opening, 15.5), (CUT.opening, 594, 15), (594, CUT.joins, 22)):
             seconds[first:end] = [each]*(end-first)
