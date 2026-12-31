@@ -202,9 +202,10 @@ struct Debris : Bodies {
         run(BEGINS,ENDS);
         tears();
     }
-    // The string goes among all that, too light to move any of it.
-    void tears(){
-        string.begin(aboard({23,3.8f,3.0f}),euler(.35f,.9f,.6f));const vector<Body> kept=bodies;
+    // The string goes among all that, too light to move any of it. Where it tears and how hard it was shaken are looked for, so
+    // that he sees it as in the clip, by the owner's table of its tracks: an open loop close by, as large, that lasts.
+    void tears(V place={21.3f,2.7f,7.7f},Quat turn=euler(1.04f,.57f,1.55f),float shaken=.67f){
+        string.begin(aboard(place),turn,shaken);const vector<Body> kept=bodies;
         for(float t=Necklace::BEGINS;t<ENDS;t+=FRAME){
             string.keep();V mid;for(auto& b:string.beads)mid+=b.at/float(Necklace::BEADS);
             const float dt=FRAME/Necklace::STEPS;

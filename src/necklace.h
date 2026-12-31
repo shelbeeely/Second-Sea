@@ -5,19 +5,19 @@
 // and go down by themselves. The fifties wore them of glass filled with wax, and those sink slowly. Everything in decimetres.
 namespace Crash {
 struct Necklace {
-    static constexpr float LONG=6.6f,STEP=.11f,SINKS=1.13f,THREAD=.013f,BEGINS=-.35f,FRAME=1/24.f;static constexpr int NODES=61,BEADS=36,STEPS=20;
+    static constexpr float LONG=6.6f,STEP=.11f,SINKS=1.13f,THREAD=.013f,BEGINS=-.35f,RUBS=6.7f,FRAME=1/24.f;static constexpr int NODES=61,BEADS=36,STEPS=20;
     struct Bead {float s,ds,r;bool on;V at,move;float left=1e9f;};     // how far along the thread, how fast that goes, and when it came off
     vector<V> x,v;vector<Bead> beads;vector<V> track;
     static float heavy(float r){return 4.18879f*r*r*r;}                // the water it takes the place of
     V along(float s)const{const float f=clamp(s/STEP,0.f,NODES-1.001f);const int i=int(f);return mix(x[i],x[i+1],f-i);}
     V way(float s)const{const int i=int(clamp(s/STEP,0.f,NODES-1.001f));return norm(x[i+1]-x[i]);}
-    void begin(V at,Quat turn){
+    void begin(V at,Quat turn,float shaken){
         for(int i=0;i<NODES;i++)x.push_back(at+turn.rotate(Luggage::pearl(i)));
         for(int n=0;n<60;n++)taut();
         v.assign(NODES,{});RNG r{37243};float s=.30f;
         for(int i=0;i<BEADS;i++){                                      // the largest in the middle; they were shaken into groups when it tore
-            const float size=mix(.060f,.090f,sinf(PI*(i+.5f)/BEADS));s+=size;const float end=min(s,LONG-s),group=.35f*sinf(2.3f*(i/7)+1);
-            beads.push_back({s,(s<LONG/2?-1:1)*1.2f*expf(-end/2.0f)+group+r(-.12f,.12f),size,true,{},{}});s+=size+.004f;
+            const float size=mix(.060f,.090f,sinf(PI*(i+.5f)/BEADS));s+=size;const float end=min(s,LONG-s),group=.35f*shaken*sinf(2.3f*(i/7)+1);
+            beads.push_back({s,(s<LONG/2?-1:1)*shaken*expf(-end/2.0f)+group+r(-.1f,.1f)*shaken,size,true,{},{}});s+=size+.004f;
         }
     }
     void taut(){
@@ -47,12 +47,13 @@ struct Necklace {
         for(Bead& b:beads){const V d=meets(b.at,b.r);if(dot(d,d)==0)continue;shove(b,d);if(!b.on){const V n=norm(d);b.move=b.move-n*min(0.f,dot(b.move,n));}}
         for(int i=0;i<NODES;i+=2)x[i]+=meets(x[i],THREAD);
         for(int i=0;i<NODES;i++)v[i]=(x[i]-was[i])/dt;
-        // Along the thread nothing holds them but a little rubbing, the next one, and the water, which a row of them parts once.
+        // Along the thread nothing holds them but the rubbing of a tight hole on waxed silk, a little less than they weigh there,
+        // the next one, and the water, which a row of them parts once.
         for(Bead& b:beads){
             if(!b.on)continue;
             const int i=int(clamp(b.s/STEP,0.f,NODES-1.001f));const V e=way(b.s),u=v[i]+e*b.ds-flow(b.at,t);const float m=heavy(b.r)*(SINKS+.5f);
             const V pull=down*(heavy(b.r)*(SINKS-1)*G/m)-u*(.25f*HOLDS*b.r*b.r/m*sqrtf(dot(u,u)))-(v[i]-before[i])/dt;
-            b.ds+=clamp(dot(pull,e),-30.f,30.f)*dt;const float rub=.10f*dt;b.ds=fabsf(b.ds)>rub?b.ds-std::copysign(rub,b.ds):0;b.s+=b.ds*dt;
+            b.ds+=clamp(dot(pull,e),-30.f,30.f)*dt;const float rub=RUBS*dt;b.ds=fabsf(b.ds)>rub?b.ds-std::copysign(rub,b.ds):0;b.s+=b.ds*dt;
         }
         for(int n=0;n<4;n++)for(size_t i=1;i<beads.size();i++){Bead &a=beads[i-1],&b=beads[i];if(!a.on||!b.on)continue;const float deep=a.r+b.r-(b.s-a.s);if(deep<=0)continue;a.s-=deep/2;b.s+=deep/2;if(a.ds>b.ds)std::swap(a.ds,b.ds);}
         for(Bead& b:beads)if(b.on&&(b.s<0||b.s>LONG)){b.on=false;b.left=t;const V e=way(b.s);b.at=along(b.s)+e*(b.s<0?b.s:b.s-LONG);b.move=v[b.s<0?0:NODES-1]+e*b.ds;}

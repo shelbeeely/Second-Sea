@@ -67,7 +67,13 @@ int main(){
             for(int i=0;i<g.BEADS;i++){const V p=g.at(g.NODES+i,t);const float r=g.beads[i].r;in=max(in,s.around(p,r).deep);for(auto& b:s.bodies)in=max(in,Bodies::within(b,p,r).deep);
                 for(int j=0;j<i;j++){const V v=p-g.at(g.NODES+j,t);close=max(close,r+g.beads[j].r-sqrtf(dot(v,v)));}}}
         printf("The string has %d pearls at the beginning, %d at 1.5 s and %d in the end, never more than %d off at once. They are %.0f mm deep in things at most and %.0f mm in one another.\n",on(0),on(1.5f),on(6),most,100*in,100*close);
-        assert(on(0)-on(1.5f)>=6&&on(6)<on(0)/2+4&&on(6)>6&&most<=3&&in<.12f&&close<.06f&&longest<g.LONG*1.04f&&longest>g.LONG*.8f);}
+        assert(on(0)-on(1.5f)>=6&&on(6)<on(0)/2+4&&on(6)>6&&most<=3&&in<.12f&&close<.06f&&longest<g.LONG*1.04f&&longest>g.LONG*.8f);
+        // And he sees it as in the owner's clip, by the table of its tracks: from one pearl to the next .016 to .028 of the width of the picture.
+        int sees=0,as=0;
+        for(float t=0;t<3;t+=1/24.f){const Sight l=eyes(t);vector<float> gap;P was;int k=-9;for(int i=0;i<g.BEADS;i++){if(g.beads[i].left<=t)continue;const V v=g.at(g.NODES+i,t)-l.eye;const float z=dot(v,l.ahead);const P p{dot(v,l.right)*Crash::LENS/z,dot(v,l.up)*Crash::LENS/z};if(z<1||fabsf(p.x)>960||fabsf(p.y)>408)continue;if(k==i-1)gap.push_back(len(p-was)/1920);was=p;k=i;}
+            if(gap.size()<9)continue;
+            sees++;std::sort(gap.begin(),gap.end());const float mid=gap[gap.size()/2];as+=mid>.012f&&mid<.032f;}
+        printf("He has most of it before him for %d frames, and for %d it is as large as in the clip.\n",sees,as);assert(sees>=36&&as>=10);}
     {   // The engine hangs until it tears, then goes down before his eyes, nose first and no faster than 2.8 tonnes do.
         const int e=d.engine_;const auto y=[&](float t){return d.pose(e,t).at.y;};int sees=0,follows=0;float fast=0;
         assert(fabsf(y(0)-y(d.SWINGS))<.5f&&y(d.TEARS+1.5f)<y(d.TEARS)-35);

@@ -100,10 +100,12 @@ struct Below {
         V out=paint*V{.011f,.029f,.031f}*(.55f+.45f*n.y)+paint*V{.21f,.40f,.40f}*(max(0.f,dot(n,norm(V{-.35f,.55f,.76f})))*(.10f+.9f*expf(-sq(h.t/13))))*(k.mat==SKIN||k.id==0?.4f:1.f);
         out+=V{.05f,.20f,.16f}*((1-in)*(rim*.55f+.16f)*sq(max(0.f,.15f-n.y+.18f*n.x))*luma(paint)*2.2f);
         const uint32_t id=hash32(uint32_t(int(p.x*91))*73856093u^uint32_t(int(p.y*87))*19349663u^uint32_t(int(p.z*83))*83492791u);
+        // A pearl lets the light in and glows with it, and its skin throws the brightest of it back.
+        if(k.id==PEARL)for(size_t l=0;l<lamps.size()&&l<4;l++){const V to=norm(lamps[l].at-p),light=falls(p,lamps[l]);out+=light*paint*(.20f+.16f*dot(to,n))+light*(.9f*powf(max(0.f,dot(norm(to-d),n)),90.f)+.12f*rim);}
         constexpr int LOOKS=3;                                          // a fire is wide, and so is the edge of its shadow
         for(size_t l=0;l<lamps.size()&&l<4;l++)for(int e=0;e<LOOKS;e++){
             const uint32_t die=id+l*3+e*977;const V at=lamps[l].at+V{rnd(die)-.5f,.3f*(rnd(die+1)-.5f),rnd(die+2)-.5f}*26,to=norm(at-p);const float c=dot(to,n);
-            const float thin=k.id==PAPER||k.id==BLUE||k.id==COVER||k.id==PEARL?.30f*max(0.f,-c):0;                          // light comes through cloth, paper and wax
+            const float thin=k.id==PAPER||k.id==BLUE||k.id==COVER?.30f*max(0.f,-c):0;                          // light comes through cloth and paper
             if(c<=0&&thin<=0)continue;
             if(dark(p,c>0?n:n*-1,at))continue;
             const V light=falls(p,lamps[l])*(ripples(p,lamps[l])/LOOKS);const V half=norm(to-d);
