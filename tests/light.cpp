@@ -14,6 +14,7 @@ int main(int argc,char** argv){
         float was=-1;
         for(float t=2;t<60;t+=(t<12?1/24.f:.9f)){
             const Blaze b(f,q,t,SEA);const auto all=b.lights();float sum=0;assert(all.size()<=5);
+            const auto pools=b.pools();for(size_t i=1;i<pools.size();i++)assert(pools[i].light.x<=pools[i-1].light.x);      // the water takes the first of them
             for(const auto& e:all){
                 sum+=e.light.x;V p=b.local(e.at);float hot=0;for(int i=0;i<27;i++)hot=max(hot,b.fuel.gas(p.x+2.5f*(i%3-1),max(.3f,p.y+2.5f*(i/3%3-1)),p.z+2.5f*(i/9-1),b.t).x);
                 lamps++;cold+=hot<.4f;left+=p.y;}

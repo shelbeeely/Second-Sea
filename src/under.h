@@ -9,7 +9,7 @@ struct Below {
     static constexpr float CLEAR=95;                                   // how far that light comes through this water
     const Mesh& solid;float t;Blaze fire;vector<Lamp> lamps;Section hull;V glare;
     Below(const Mesh& m,const std::string& cache,float now):solid(m),t(now),fire(fuel(cache),Slick::PLACES[Slick::HIS],now-6,SEA,[](P){return 0.f;}),hull(section(now)){
-        for(const auto& e:fire.embers){lamps.push_back({within(e.at),e.light});glare+=e.light;}
+        for(const auto& e:fire.pools()){lamps.push_back({within(e.at),e.light});glare+=e.light;}
     }
     static float slope(P q,float t,float dx,float dz){                 // the sea over them, from under it
         const auto high=[&](float x,float z){return 6*field.n(x*.017f+.3f*t,z*.021f)+2.0f*field.n(x*.066f-.5f*t,z*.058f+.4f*t)+.62f*field.n(x*.24f+.9f*t,z*.27f-.7f*t);};

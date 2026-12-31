@@ -27,7 +27,7 @@ void Plate::driven(float t,float flash,P lamp,float floor){
         if(y>=floor)continue;
         // A drop streaks over as much of the picture as it is near: this one is some two metres away for each z.
         const V d=cam.ray(x-.23f*length,y+.5f*length);
-        line({x,y},{x-.46f*length,y+length},.7f+.9f/z,(V{.80f,.84f,.88f}*light+V{.95f,.82f,.62f}*lit)*seen+sparkles(cam.eye+d*(18.5f*z),d)*.085f,1,true,.6f);
+        line({x,y},{x-.46f*length,y+length},.7f+.9f/z,(V{.80f,.84f,.88f}*light+V{.95f,.82f,.62f}*lit)*seen+sparkles(cam.eye+d*(18.5f*z),d)*.075f,1,true,.6f);
     }
 }
 // Where the drops strike the sea near the lens: a crown of water, then a stalk with a drop on it. The rings are in water().

@@ -3,7 +3,7 @@
 // What the rain and the wet air of the storm do with light on its way. Every drop throws a little of it aside, most of it
 // nearly straight on. So the air round a fire glows, more the nearer to it one looks, and most of all before it; a beam has a
 // body; and the rain between us and a flame burns with it. All of that is worked out from where the lights are in the world.
-constexpr float BEAM=3200;                                              // how the lens is set for it
+constexpr float BEAM=2800;                                              // how the lens is set for it
 struct Wet {
     static constexpr float HAZE=1/7500.f;                              // how much of it a decimetre of this air throws aside
     static float phase(float c){return .72f*Cloud::lobe(c,.78f)+.28f*Cloud::lobe(c,.1f);}
@@ -28,11 +28,11 @@ void Plate::aglow(bool front){
             const float from=atan2f(by,b),to=far>1e8f?PI:atan2f(by,b-far),lo=front?from:max(from,PI/2),hi=front?min(to,PI/2):to;
             if(hi>lo)sum+=e.light*((Wet::upto(hi)-Wet::upto(lo))/by*expf(-Wet::HAZE*sqrtf(r2)));
         }
-        out+=sum*(1500*PI*Wet::HAZE);
+        out+=sum*(1200*PI*Wet::HAZE);
     });
 }
 // The light of the fires that a drop at `p` throws to an eye that looks along `d`.
-V Plate::sparkles(V p,V d)const{V sum;for(const auto& e:fires.all){const V q=e.at-p;const float r2=dot(q,q);sum+=e.light*(1900*4*PI/(r2+Fires::WALL)*Wet::phase(dot(q,d)/sqrtf(r2)));}return sum;}
+V Plate::sparkles(V p,V d)const{V sum;for(const auto& e:fires.all){const V q=e.at-p;const float r2=dot(q,q);sum+=e.light*(2.2f*Fires::falls(r2)*Wet::phase(dot(q,d)/sqrtf(r2)));}return sum;}
 // Two beams, one to each side of the lens, that open into broad fans. They stand in the world and are followed along each
 // look: how much of the look lies in the beam, how near the lamp, and what the rain makes of it.
 void Plate::shaft(bool front){

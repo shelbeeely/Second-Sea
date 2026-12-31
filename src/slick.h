@@ -65,20 +65,27 @@ struct Blaze {
         for(int k=0;k<GZ;k++)for(int i=0;i<GX;i++){float h=0;for(int e=-1;e<=1;e++)for(int f=-1;f<=1;f++)h=max(h,top[std::clamp(k+e,0,GZ-1)*GX+std::clamp(i+f,0,GX-1)]);tops[k*GX+i]=h;}
         embers=lights();
     }
-    // Its light: as much as there is burning, and from where the flames are, which the wind blows off the fuel they rise from.
+    // Its light. What goes into the water comes from where the fuel burns on it: a lamp over each pool.
+    static constexpr int BX=5,BZ=2,LOTS=BX*BZ;
+    static int lot(float x,float z){return min(BZ-1,int(z/DEEP*BZ))*BX+min(BX-1,int((x+HALF)/Fuel::WIDE*BX));}
+    vector<Ember> pools()const{
+        float area[LOTS]{};V sum[LOTS];vector<Ember> embers;
+        for(float z=.4f;z<DEEP;z+=.8f)for(float x=.4f-HALF;x<HALF;x+=.8f){const float lit=fuel.at(x,z,t).lit*.64f;const int l=lot(x,z);area[l]+=lit;sum[l]+=V{x,0,z}*lit;}
+        for(int l=0;l<LOTS;l++)if(area[l]>3){V p=sum[l]/area[l];p.y=wave(p.x,p.z)+2.4f;
+            embers.push_back({world(p),V{1.f,.37f,.07f}*(9*min(2.2f,area[l]*size*size/32)*ss(3,5,area[l])*(1+.2f*field.n(6*t,9.f*((l+4)%LOTS))))});}      // the largest is the seventh, and flickers as it always has
+        std::sort(embers.begin(),embers.end(),[](const Ember& a,const Ember& b){return a.light.x>b.light.x;});        // the largest first: the water has the light of three or four
+        return embers;
+    }
+    // What goes through the air is as much, and comes from the flames, which the wind blows off the fuel they rise from.
     vector<Ember> lights()const{
-        constexpr int BX=5,BZ=2,N=BX*BZ;struct Lot {float area=0,hot=0;V sum;};Lot lots[N];float burns=0,hot=0;
-        const auto lot=[&](float x,float z)->Lot&{return lots[min(BZ-1,int(z/DEEP*BZ))*BX+min(BX-1,int((x+HALF)/Fuel::WIDE*BX))];};
-        for(float z=.4f;z<DEEP;z+=.8f)for(float x=.4f-HALF;x<HALF;x+=.8f)lot(x,z).area+=fuel.at(x,z,t).lit*.64f;
-        for(const Lot& l:lots)burns+=min(2.2f,l.area*size*size/32);
-        if(burns<.1f)return {};
+        struct Lot {float hot=0;V sum;};Lot lots[LOTS];float burns=0;for(const auto& e:pools())burns+=e.light.x;
+        if(burns<.9f)return {};
         constexpr float D=1.5f;
         for(float z=.5f*D;z<DEEP;z+=D)for(float x=.5f*D-HALF;x<HALF;x+=D)for(float y=.5f*D;y<14;y+=D){
-            const P g=fuel.gas(x,y,z,t);if(g.x<.4f||g.y<.01f)continue;const float w=min(8.f,luma(glows(g.x)))*min(1.f,D*THICK*g.y);Lot& l=lot(x,z);l.hot+=w;l.sum+=V{x,y,z}*w;hot+=w;}
-        vector<Ember> embers;float part[N];for(int i=0;i<N;i++)part[i]=lots[i].hot;std::sort(part,part+N);const float rest=part[N-6];      // five are enough, and none comes or goes at once
+            const P g=fuel.gas(x,y,z,t);if(g.x<.4f||g.y<.01f)continue;const float w=min(8.f,luma(glows(g.x)))*min(1.f,D*THICK*g.y);Lot& l=lots[lot(x,z)];l.hot+=w;l.sum+=V{x,y,z}*w;}
+        vector<Ember> embers;float part[LOTS];for(int i=0;i<LOTS;i++)part[i]=lots[i].hot;std::sort(part,part+LOTS);const float rest=part[LOTS-6];      // five are enough, and none comes or goes at once
         float kept=0;for(const Lot& l:lots)kept+=max(0.f,l.hot-rest);
-        for(int i=0;i<N;i++)if(const float own=lots[i].hot-rest;own>0){V p=lots[i].sum/lots[i].hot;V w=world(p);w.y+=m*wave(p.x,p.z);
-            embers.push_back({w,V{1.f,.37f,.07f}*(9*burns*own/kept*(1+.2f*field.n(6*t,9.f*i)))});}
+        for(const Lot& l:lots)if(const float own=l.hot-rest;own>0){V p=l.sum/l.hot;V w=world(p);w.y+=m*wave(p.x,p.z);embers.push_back({w,V{1.f,.37f,.07f}*(burns*own/kept)});}
         return embers;
     }
     static V middle(const Slick::Place& q,float now){const P d=Slick::drift(now);const V f=Slick::ahead(q.yaw)*(.5f*DEEP*M*q.size);return{q.at.x+d.x+f.x,SEA,q.at.y+d.y+f.z};}
