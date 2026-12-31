@@ -74,7 +74,7 @@ This is the live execution checklist. [Creative Direction V2](CREATIVE_DIRECTION
   - [x] Looked at again: the wide film, 252, 296, 318, 324, 330, 442, 448, 480, 534, 540, 588 to 596, 1002 and 1008, Jack's 222, the follow film, 48 to 92 and 222.
   - [x] The flank of the smoke was as straight as a board where one looks along it, at 0:11.9 in the wide film. It sways in eddies of some metres now, which the cells of the simulation are too large for.
   - [x] Looked at with both: the wide film, 244 to 387 in motion and 560 and 1008, the follow film, 235.
-  - [ ] The whole suite on the state with these repairs.
+  - [x] The whole suite with all of it, on `36e14ac`: 88 jobs, all passed.
   - [ ] The owner's word on clouds, light and smoke.
 - [~] **The lighthouse stood too far out of the water** ("I feel like the lighthouse is taking too much out of the water. Some of the stairs should be covered in water and underneath it", 2026-12-31).
   - [x] The rollers fell up to 3.4 m under the mean sea at the steps and bared the whole flight and its rock. Now the storm piles the water up 0.8 m round the island and the bottom flattens the rollers there, as on a real shore (`Ocean::shoal`), for every camera. The sea stands 0.1 to 1.2 m over its mean at the foot of the map's steps, and on average a quarter of the flight is under it, at most nearly half.
@@ -92,7 +92,7 @@ This is the live execution checklist. [Creative Direction V2](CREATIVE_DIRECTION
   - [x] The wide film shows the tail again at 0:10.5: it had stood just outside the picture, and only its fire was seen. The lens begins turned 14 degrees to it and turns to the tower from the cut on, evenly, by 3.8 degrees a second, until 0:14.7. (At first it turned by up to 13 degrees a second under the third stroke, and `make check-blocking`, which wants it calm there, could not see it.)
   - [x] `make check-debris`: nothing goes into anything, on the water from the crash to 115 s; the field keeps its size and stays with the slick; the pearls come off one or two at a time; he sees the engine for 27 frames.
   - [x] Looked at: Jack's film, 4 to 98 and 270 to 310, the follow film, 16 to 98, 235, 262, 270 and 285, the wide one, 70, 80, 90, 200 and 254 to 350.
-  - [ ] The whole suite.
+  - [x] The whole suite, on `36e14ac`: 88 jobs, all passed.
   - [ ] In the clip what is fast is smeared by the shutter; here every picture is sharp. That is the shutter of the [roadmap](ROADMAP.md), for the whole film.
   - [ ] The owner's word on it in motion.
 - [~] **Debris with real collision, under water too** (owner's clip 5feaa0e6, "We need to make sure debris actually has collision. We need all this debris underwater too", 2026-12-30). [debris.h](../src/debris.h), on the solver of the tunnel, now shared ([bodies.h](../src/bodies.h); the tunnel moves bit for bit as before).
