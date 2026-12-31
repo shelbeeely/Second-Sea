@@ -105,8 +105,9 @@ struct Fuel {
     // And a large one for the smoke, which goes on with the wind when the flames are over. It has the flames from the others.
     static constexpr Air ALOFT{136,64,56,1.25f,0,ENDS,12,3,-136.4f,-17.5f};
     static float wind(float y){return -1.f-4.6f*powf(clamp(y/10,.02f,8.f),.35f);}
-    // It never comes from quite the same side for long. In the first ten seconds it keeps the smoke off the tower, for him and for the lens that sees the bolt strike it.
-    static float swings(float t){return -2.1f*cosf(TAU*(t-5)/47)+.5f*sinf(TAU*t/17);}
+    // It never comes from quite the same side for long. For the first half minute it keeps the smoke out of the line
+    // from any lens to the lighthouse: in the wide storm the tower has to stand clear.
+    static float swings(float t){return -2.f+3.3f*ss(31,50,t)*(.5f-.5f*cosf(TAU*(t-31)/44))+.4f*sinf(TAU*t/17);}
     // How much of what is there comes from the box of the flames, and not from that of the smoke.
     static float within(float x,float y,float z){const float s=FAR.tall();return ss(0,5,min({x+33.5f,33.5f-x,z,DEEP-z}))*ss(s-.6f,s-7,y);}
     // The air on a staggered grid: speeds on the sides of the cells, the rest in their middle. Heat 1 is 1000 degrees.
@@ -161,7 +162,7 @@ struct Fuel {
                     P s;for(int e=0;e<8;e++)s=s+film.fire(p.x+(e&1?.3f:-.3f),p.y+(e&2?.3f:-.3f),p.z+(e&4?.3f:-.3f),t)*.125f;
                     heat[n]=mix(heat[n],s.x,w);soot[n]=mix(soot[n],s.y,w);}});
         }
-        void step(float t){
+        void step(float t,float side=0){
             if(h>1)follows(t);else{
             // Vapour off the film, in puffs. It is warm already.
             #pragma omp parallel for schedule(static)
@@ -192,7 +193,7 @@ struct Fuel {
             #pragma omp parallel for schedule(static)
             for(int j=0;j<Y;j++)for(int k=0;k<Z;k++){
                 const float y=(j+.5f)*h,blows=wind(y)*(1+.30f*field.n(.10f*k*h+.7f*t,.16f*y+.3f*t));
-                for(int i=0,n=(j*Z+k)*X;i<X;i++,n++){const int rim=min({i,X-1-i,k,Z-1-k});u[n]+=(blows-u[n])*(rim<5?(5-rim)*.12f:.25f*dt);if(h>1)w[n]+=(swings(t)-w[n])*(rim<5?(5-rim)*.12f:.25f*dt);else if(rim<5)w[n]*=1-(5-rim)*.12f;}
+                for(int i=0,n=(j*Z+k)*X;i<X;i++,n++){const int rim=min({i,X-1-i,k,Z-1-k});u[n]+=(blows-u[n])*(rim<5?(5-rim)*.12f:.25f*dt);if(h>1)w[n]+=(side-w[n])*(rim<5?(5-rim)*.12f:.25f*dt);else if(rim<5)w[n]*=1-(5-rim)*.12f;}
             }
             // No air is made or lost but by the heat. The sides are open, the sea is not.
             each([&](int i,int j,int k,int n){div[n]=(i<X-1?u[n+1]:u[n])-u[n]+(j<Y-1?v[n+U]:v[n])-(j?v[n]:0)+(k<Z-1?w[n+W]:w[n])-w[n]-div[n]*h;});
@@ -226,7 +227,7 @@ struct Fuel {
         Flames f(*this,g);const int every=g.steps/g.kept,last=(g.pictures()-1)*every;
         const int early=g.size>1?24:4;                                 // the smoke has a long way to go before he sees it
         for(int s=-early*g.steps;s<=last;s++){
-            const float t=g.from+s*f.dt;f.step(g.size>1&&t<0?early+t:t);if(s<0||s%every)continue;
+            const float t=g.from+s*f.dt;f.step(g.size>1&&t<0?early+t:t,swings(max(0.f,t)));if(s<0||s%every)continue;
             const size_t head=out.size();memcpy(&out[index+size_t(s/every)*8],&head,8);out.resize(head+size_t(g.z)*4+size_t(g.x)*g.z*sizeof(Row));
             for(int k=0;k<g.z;k++){
                 const uint32_t start=uint32_t(out.size()-head);memcpy(&out[head+k*4],&start,4);
@@ -270,7 +271,7 @@ struct Fuel {
         const float w=within(x,y,z);if(w<=0)return gas(SMOKE,x,y,z,t);const P v=fire(x,y,z,t);return w<1?mix(gas(SMOKE,x,y,z,t),v,w):v;}
 
     // ---- once for all ----------------------------------------------------
-    static constexpr uint32_t MADE=0x46553134;                         // change it with anything above
+    static constexpr uint32_t MADE=0x46553135;                         // change it with anything above
     static constexpr size_t FIRES=(4+size_t(FILMS)*L*3+7)/8*8,HEAD=FIRES+size_t(NEAR.pictures()+FAR.pictures()+ALOFT.pictures())*8;      // the film, then where each picture is
     const uint8_t* data=nullptr;
     bool open(const std::string& path){

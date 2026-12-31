@@ -154,8 +154,8 @@ struct Blaze {
             const float u=.62f*(p.x+8.2f*t),v=.62f*(p.y-1.6f*t),w=.62f*p.z,n0=field.n(.42f*u+.3f*w,.42f*v+.2f*w),n1=field.n(1.15f*u+.5f*w+n0,1.05f*v),n2=field.n(1.15f*w-.4f*u+17,1.05f*v+5-n0);
             const float n3=fine>0?fine*field.n(2.7f*u+1.3f*w+n1,2.4f*v+1.2f*n2):0,n4=finer>0?finer*field.n(6.3f*u+2.9f*w+n3,5.6f*v+1.4f*n2):0;
             bulge=fabsf(n0)+.6f*fabsf(n1)+.40f*fabsf(n3)+.24f*fabsf(n4);
-            const P g=fuel.gas(p.x+1.9f*n1+.9f*n0,max(0.f,p.y+1.7f*n0+.8f*n2),p.z+1.9f*n2,t);const float eat=.30f*(.52f-bulge);
-            return P{g.x,(.9f*g.y+.22f*ss(.01f,.09f,g.y))*ss(eat,eat+.022f,g.y)*(.6f+.8f*bulge)};
+            const P g=fuel.gas(p.x+1.9f*n1+.9f*n0,max(0.f,p.y+1.7f*n0+.8f*n2),p.z+1.9f*n2,t);const float eat=.30f*max(0.f,.52f-bulge);
+            return P{g.x,(.9f*g.y*ss(.01f,.06f,g.y)+.22f*ss(.06f,.16f,g.y))*ss(eat,eat+.022f,g.y)*(.6f+.8f*bulge)};
         };
         const auto look=[&](float s,V& shine,float& soot){
             V p=o+d*s;p.z-=veer*max(0.f,-p.x-25);if(p.z<FRONT||p.z>BACK)return;
