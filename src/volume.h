@@ -59,7 +59,7 @@ struct Cloud {
     float billow(V p)const{return tap(data.data(),N,p);}
     float fray(V p)const{return tap(data.data()+N*N*N,M,p);}
     static constexpr float LOW=230,HIGH=4600,FAR=26000;
-    static constexpr P WIND{13,-9};                                                 // metres a second
+    static constexpr P WIND{-13,9};                                                 // metres a second
     static float yaw(V d){return atan2f(-d.x,-d.z);}
     static float open(float x,float z){                                             // where the deck has its edge: north of the tower the sky is open, and one sees far
         const float r=sqrtf(x*x+z*z)+1,yaw=atan2f(-x,-z)-.12f;return ss(1700,2700,r)*ss(1.05f,.45f,fabsf(yaw));

@@ -1,6 +1,7 @@
 #pragma once
 #include "bolt.h"
 #include "dip.h"
+#include "air.h"
 // Set dressing and light rigs for the traced world, one per shot.
 void Plate::stage(){
     rig.seconds=c.now;rig.story=c.t;rig.lamp=c.power;rig.gate=c.gate;rig.berth=c.berth;rig.city=c.city;

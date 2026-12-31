@@ -25,6 +25,20 @@ int main(){
             for(int k=0;k<3;k++){const float y=1+3*k,g=f.gas(x,y,z,t).x;at[k]+=g*x;all[k]+=g;}}
         printf("%.0f s: %.0f places burn over the water, %.0f of them off the fuel. 6 m up the fire is %.1f m down wind\n",t,low,off,at[0]/all[0]-at[2]/all[2]);assert(low>100&&off<.02f*low&&all[2]>0&&all[2]<all[0]);
     }
+    {   // Its smoke goes on when the flames are over: up, and away with the wind. On the way it spreads, but none is made: only its thinnest haze goes, which is not kept.
+        constexpr float WAY[]={-46,-66,-86};float much[3]{},high[3]{},side=0,all=0;int n=0;
+        for(float t=2;t<112;t+=5.5f,n++)for(int k=0;k<3;k++)for(float z=-16;z<61;z+=1.5f)for(float y=.7f;y<68;y+=1.5f){const float g=f.gas(WAY[k],y,z,t).y;much[k]+=g*2.25f*-Fuel::wind(y);high[k]+=g*2.25f*-Fuel::wind(y)*y;}
+        for(int k=0;k<3;k++)printf("%.0f m down wind the smoke is %.0f m up, and %.0f of it goes by\n",-WAY[k]-16,high[k]/much[k],much[k]/n);
+        assert(high[0]/much[0]>12&&high[2]>1.25f*much[2]/much[0]*high[0]&&much[2]>.6f*much[0]&&much[2]<1.3f*much[0]);
+        // Where it leaves the flames for the open air the two go over into each other.
+        for(float t=2;t<112;t+=3)for(float z=8;z<40;z+=2)for(float y=9;y<19;y+=2)for(float x=-33;x<-18;x+=3){const float w=Fuel::within(x,y,z);if(w<.2f||w>.8f)continue;const float a=f.fire(x,y,z,t).y,b=f.gas(Fuel::SMOKE,x,y,z,t).y;side+=fabsf(a-b);all+=.5f*(a+b);}
+        printf("Where it leaves them the two boxes are %.0f%% apart\n",100*side/all);assert(side<.45f*all);
+        // One wind for all of them, for the waves and for the clouds.
+        const P wind=Chop::WIND;
+        for(auto& q:Slick::PLACES){V sum;for(float t=20;t<100;t+=4){const Blaze b(f,q,t,SEA);const auto way=[&](float x){V o;float a=0;for(float z=-16;z<61;z+=3)for(float y=6;y<66;y+=3){const float g=f.gas(x,y,z,b.t).y;o+=b.world({x,y,z+b.veer*max(0.f,-x-25)})*g;a+=g;}return a>0?o/a:V{};};const V a=way(-40),c=way(-85);if(a.x&&c.x)sum+=c-a;}
+            const float off=fabsf(atan2f(sum.x*wind.y-sum.z*wind.x,sum.x*wind.x+sum.z*wind.y));printf("The smoke of the one of size %.2f goes %.0f degrees off the wind\n",q.size,off*57.3f);assert(off<.2f);}
+        assert((Cloud::WIND.x*wind.x+Cloud::WIND.y*wind.y)/len(Cloud::WIND)>.99f);
+    }
     // One place for every camera, and nobody goes through it: not Jack as he swims, nor the lens of the wide film.
     auto near=[&](V eye,float t){float n=1e9f;for(auto& q:Slick::PLACES){const Blaze b(f,q,t,SEA,[](P){return 0.f;});const V p=b.local(eye);for(float z=.3f;z<b.DEEP;z+=.6f)for(float x=-33;x<33;x+=.6f)if(f.at(x,z,b.t).lit>.3f)n=min(n,q.size*len(P{x-p.x,z-p.z}));}return n;};
     float man=1e9f,lens=1e9f,tail=1e9f;

@@ -1,5 +1,5 @@
 #pragma once
-#include "lighthouse.h"
+#include "plate.h"
 // What the rain and the wet air of the storm do with light on its way. Every drop throws a little of it aside, most of it
 // nearly straight on. So the air round a fire glows, more the nearer to it one looks, and most of all before it; a beam has a
 // body; and the rain between us and a flame burns with it. All of that is worked out from where the lights are in the world.

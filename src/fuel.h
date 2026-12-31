@@ -19,7 +19,7 @@
 // In metres and seconds; x to the right and z away from him, as he sees it from the water. The time is that of the shot he
 // comes up in. Worked out once and kept with the other caches, so every camera and every process has the same.
 // A box of air over it, in cells.
-struct Air {int x,z,y;float size,from,to;int steps,kept;              // steps and pictures a second
+struct Air {int x,z,y;float size,from,to;int steps,kept;float left,front;       // steps and pictures a second; where its corner is
     constexpr int n()const{return x*z*y;}constexpr int pictures()const{return int((to-from)*kept+.5f)+1;}
     constexpr float tall()const{return y*size;}};
 struct Fuel {
@@ -101,8 +101,14 @@ struct Fuel {
 
     // ---- the fire --------------------------------------------------------
     // Small cells while he is in the midst of it, larger ones for the two minutes after, when it is seen from far off.
-    static constexpr Air NEAR{224,150,64,.3f,0,8,48,24},FAR{134,90,40,.5f,6,ENDS,24,12};
-    static float wind(float y){return -1.f-4.6f*powf(clamp(y/10,.02f,2.f),.35f);}
+    static constexpr Air NEAR{224,150,64,.3f,0,8,48,24,-33.6f,0},FAR{134,90,40,.5f,6,ENDS,24,12,-33.5f,0};
+    // And a large one for the smoke, which goes on with the wind when the flames are over. It has the flames from the others.
+    static constexpr Air ALOFT{136,64,56,1.25f,0,ENDS,12,3,-136.4f,-17.5f};
+    static float wind(float y){return -1.f-4.6f*powf(clamp(y/10,.02f,8.f),.35f);}
+    // It never comes from quite the same side for long. In the first ten seconds it keeps the smoke off the tower, for him and for the lens that sees the bolt strike it.
+    static float swings(float t){return -2.1f*cosf(TAU*(t-5)/47)+.5f*sinf(TAU*t/17);}
+    // How much of what is there comes from the box of the flames, and not from that of the smoke.
+    static float within(float x,float y,float z){const float s=FAR.tall();return ss(0,5,min({x+33.5f,33.5f-x,z,DEEP-z}))*ss(s-.6f,s-7,y);}
     // The air on a staggered grid: speeds on the sides of the cells, the rest in their middle. Heat 1 is 1000 degrees.
     struct Flames {
         const Fuel& film;const Air g;const int X,Z,Y,N,W,U;const float h,dt;
@@ -135,11 +141,32 @@ struct Fuel {
             where(b,[&](int i,int j,int k,int n){float lo,hi;const float there=tap(q,i-dx[n],j-dy[n],k-dz[n],&lo,&hi);return hi<=0?0:clamp(there+.5f*(q[n]-tap(tmp,i+dx[n],j+dy[n],k+dz[n])),lo,hi);});
             q.swap(b);
         }
+        // Carrying it that way makes a little soot out of nothing, half a percent a step, and over a hundred metres that is as much again.
+        // So it is counted before and after, and what is too much, but for what has blown out of the box, is taken off again.
+        double all(const vector<float>& q)const{double sum=0;
+            #pragma omp parallel for schedule(static) reduction(+:sum)
+            for(int n=0;n<N;n++)sum+=q[n];
+            return sum;}
+        double leaves(const vector<float>& q)const{double sum=0;const float c=dt/h;
+            for(int j=0;j<Y;j++)for(int k=0;k<Z;k++){const int n=(j*Z+k)*X;sum+=q[n]*max(0.f,-u[n])+q[n+X-1]*max(0.f,u[n+X-1]);}
+            for(int j=0;j<Y;j++)for(int i=0;i<X;i++){const int n=j*U+i,m=n+(Z-1)*X;sum+=q[n]*max(0.f,-w[n])+q[m]*max(0.f,w[m]);}
+            for(int n=N-U;n<N;n++)sum+=q[n]*max(0.f,v[n]);
+            return sum*c;}
+        void keeps(vector<float>& q){const double was=all(q)-leaves(q);carry(q);const double is=all(q);if(is>1&&was>0){const float part=clamp(float(was/is),.95f,1.05f);each([&](int,int,int,int n){q[n]*=part;});}}
+        // Smoke has no fire of its own: where the flames are it is as they are, and past them it only cools and thins.
+        void follows(float t){
+            each([&](int i,int j,int k,int n){
+                heat[n]*=1-dt*(.05f+.85f*heat[n]*heat[n]*heat[n]);soot[n]*=1-.01f*dt;div[n]=0;
+                const V p{g.left+(i+.5f)*h,(j+.5f)*h,g.front+(k+.5f)*h};if(const float w=within(p.x,p.y,p.z);w>0){
+                    P s;for(int e=0;e<8;e++)s=s+film.fire(p.x+(e&1?.3f:-.3f),p.y+(e&2?.3f:-.3f),p.z+(e&4?.3f:-.3f),t)*.125f;
+                    heat[n]=mix(heat[n],s.x,w);soot[n]=mix(soot[n],s.y,w);}});
+        }
         void step(float t){
+            if(h>1)follows(t);else{
             // Vapour off the film, in puffs. It is warm already.
             #pragma omp parallel for schedule(static)
             for(int k=0;k<Z;k++)for(int i=0;i<X;i++){
-                const float x=(i+.5f-.5f*X)*h,z=(k+.5f)*h,lit=film.at(x,z,t).lit;if(lit<.02f)continue;
+                const float x=g.left+(i+.5f)*h,z=g.front+(k+.5f)*h,lit=film.at(x,z,t).lit;if(lit<.02f)continue;
                 const float puff=clamp(.72f+.6f*field.n(.33f*x+.9f*t,.33f*z-1.7f*t)+.45f*field.n(1.1f*x,1.1f*z+4*t),.05f,1.5f);
                 for(int j=0;j*h<.55f;j++){const int n=(j*Z+k)*X+i;gas[n]=max(gas[n],lit*puff);heat[n]=max(heat[n],.46f*lit);if(j)v[n]=max(v[n],1.3f*lit*puff);}
             }
@@ -147,9 +174,9 @@ struct Fuel {
             each([&](int,int,int,int n){
                 const float air=max(0.f,1-1.35f*gas[n]);float T=heat[n];const float burns=min(gas[n],dt*gas[n]*(4.5f*air*ss(.12f,.4f,T)+.35f));
                 gas[n]-=burns;T+=2.05f*burns;heat[n]=max(0.f,T-dt*(.30f*T+.85f*T*T*T*T));div[n]=1.35f*burns/dt;
-                soot[n]=min(2.5f,(soot[n]+1.15f*burns+.5f*dt*gas[n]*ss(.3f,.8f,T))*(1-dt*(.10f+1.5f*air*ss(.75f,1.1f,T))));});
+                soot[n]=min(2.5f,(soot[n]+1.15f*burns+.5f*dt*gas[n]*ss(.3f,.8f,T))*(1-dt*(.10f+1.5f*air*ss(.75f,1.1f,T))));});}
             #pragma omp parallel for schedule(static)
-            for(int n=U;n<N;n++){const float T=.5f*(heat[n]+heat[n-U]);v[n]+=dt*9.8f*(3*T/(1+1.2f*T)-.02f*(soot[n]+soot[n-U]));}
+            for(int n=U;n<N;n++){const float T=.5f*(heat[n]+heat[n-U]);v[n]+=dt*9.8f*((h>1?1.6f:1.f)*3*T/(1+1.2f*T)-.02f*(soot[n]+soot[n-U]));}       // the flames lose more heat on their way here than real ones
             // The small eddies that the grid swallows are given back, and the wind that comes to the flames is never even.
             each([&](int i,int j,int k,int n){
                 if(!i||!j||!k||i==X-1||j==Y-1||k==Z-1){curl[n]=0;return;}
@@ -159,13 +186,13 @@ struct Fuel {
             for(int j=2;j<Y-2;j++)for(int k=2;k<Z-2;k++)for(int i=2;i<X-2;i++){
                 const int n=(j*Z+k)*X+i;const float on=min(1.f,1.6f*heat[n]+.5f*soot[n]);if(on<.02f)continue;
                 V e{curl[n+1]-curl[n-1],curl[n+U]-curl[n-U],curl[n+W]-curl[n-W]};e=e*(6*h*dt*on/(sqrtf(dot(e,e))+1e-4f));
-                const float x=.55f*i*h,y=.42f*j*h-1.9f*t,z=.55f*k*h,s=9*dt*on;
+                const float q=h>1?.4f:1.f,x=.55f*q*i*h,y=.42f*q*j*h-1.9f*q*t,z=.55f*q*k*h,s=9*dt*on;
                 u[n]+=e.y*cz[n]-e.z*cy[n]+s*field.n(y+.31f*x,z+.2f*x);v[n]+=e.z*cx[n]-e.x*cz[n]+.5f*s*field.n(x+.41f*z+90,z-.38f*x+1.1f*t);w[n]+=e.x*cy[n]-e.y*cx[n]+s*field.n(x-.27f*z+50,y+.33f*z);
             }
             #pragma omp parallel for schedule(static)
             for(int j=0;j<Y;j++)for(int k=0;k<Z;k++){
                 const float y=(j+.5f)*h,blows=wind(y)*(1+.30f*field.n(.10f*k*h+.7f*t,.16f*y+.3f*t));
-                for(int i=0,n=(j*Z+k)*X;i<X;i++,n++){const int rim=min({i,X-1-i,k,Z-1-k});u[n]+=(blows-u[n])*(rim<5?(5-rim)*.12f:.25f*dt);if(rim<5)w[n]*=1-(5-rim)*.12f;}
+                for(int i=0,n=(j*Z+k)*X;i<X;i++,n++){const int rim=min({i,X-1-i,k,Z-1-k});u[n]+=(blows-u[n])*(rim<5?(5-rim)*.12f:.25f*dt);if(h>1)w[n]+=(swings(t)-w[n])*(rim<5?(5-rim)*.12f:.25f*dt);else if(rim<5)w[n]*=1-(5-rim)*.12f;}
             }
             // No air is made or lost but by the heat. The sides are open, the sea is not.
             each([&](int i,int j,int k,int n){div[n]=(i<X-1?u[n+1]:u[n])-u[n]+(j<Y-1?v[n+U]:v[n])-(j?v[n]:0)+(k<Z-1?w[n+W]:w[n])-w[n]-div[n]*h;});
@@ -177,7 +204,7 @@ struct Fuel {
             // Everything goes with the air.
             each([&](int i,int j,int k,int n){
                 const float c=dt/h,x=i-.25f*c*(u[n]+(i<X-1?u[n+1]:u[n])),y=j-.25f*c*(v[n]+(j<Y-1?v[n+U]:v[n])),z=k-.25f*c*(w[n]+(k<Z-1?w[n+W]:w[n]));dx[n]=c*tap(u,x+.5f,y,z);dy[n]=c*tap(v,x,y+.5f,z);dz[n]=c*tap(w,x,y,z+.5f);});
-            look();carry(heat);carry(soot);carry(gas);
+            look();carry(heat);if(h>1)keeps(soot);else carry(soot);carry(gas);
             each([&](int i,int j,int k,int n){
                 const auto side=[&](const vector<float>& q,int m){return tap(q,i-.5f*(dx[n]+dx[m]),j-.5f*(dy[n]+dy[m]),k-.5f*(dz[n]+dz[m]));};b[n]=side(u,i?n-1:n);tmp[n]=j?side(v,n-U):0;cx[n]=side(w,k?n-W:n);});
             u.swap(b);v.swap(tmp);w.swap(cx);
@@ -197,8 +224,9 @@ struct Fuel {
     void burn(const Air& g,size_t index,vector<uint8_t>& out)const{
         nothing(true);
         Flames f(*this,g);const int every=g.steps/g.kept,last=(g.pictures()-1)*every;
-        for(int s=-4*g.steps;s<=last;s++){
-            f.step(g.from+s*f.dt);if(s<0||s%every)continue;
+        const int early=g.size>1?24:4;                                 // the smoke has a long way to go before he sees it
+        for(int s=-early*g.steps;s<=last;s++){
+            const float t=g.from+s*f.dt;f.step(g.size>1&&t<0?early+t:t);if(s<0||s%every)continue;
             const size_t head=out.size();memcpy(&out[index+size_t(s/every)*8],&head,8);out.resize(head+size_t(g.z)*4+size_t(g.x)*g.z*sizeof(Row));
             for(int k=0;k<g.z;k++){
                 const uint32_t start=uint32_t(out.size()-head);memcpy(&out[head+k*4],&start,4);
@@ -222,24 +250,28 @@ struct Fuel {
                 for(int j=u;j<u+2;j++)if(j>=o.from&&j<o.to){const float l=w*(j>u?q:1-q);v.x+=l*c[2*j];v.y+=l*c[2*j+1];}}
         }
     };
-    static const Air& box(bool far){return far?FAR:NEAR;}
-    Picture picture(bool far,int k)const{const Air& g=box(far);const uint64_t* at=(const uint64_t*)(data+FIRES)+(far?NEAR.pictures():0);return{data+at[std::clamp(k,0,g.pictures()-1)],g};}
+    enum Box {CLOSE,WHOLE,SMOKE};
+    static const Air& box(int b){return b==SMOKE?ALOFT:b?FAR:NEAR;}
+    Picture picture(int b,int k)const{const Air& g=box(b);const uint64_t* at=(const uint64_t*)(data+FIRES)+(b?NEAR.pictures():0)+(b==SMOKE?FAR.pictures():0);return{data+at[std::clamp(k,0,g.pictures()-1)],g};}
     // Heat and soot there. y counts from the water. Between two pictures it goes on its way from the one and to the other.
-    P gas(bool far,float x,float y,float z,float t)const{
-        const Air& g=box(far);const float f=clamp((t-g.from)*g.kept,0.f,g.pictures()-1.001f);const int n=int(f+.004f);const float past=max(0.f,f-n);P v;
-        const float fade=ss(0,2.4f,min({x+.5f*g.x*g.size,.5f*g.x*g.size-x,z,g.z*g.size-z}))*ss(g.tall()-.6f,g.tall()-5,y);if(fade<=0)return{};
-        const float gx=.8f*wind(y)/g.kept,gy=6*ss(0,3,y)/g.kept;
+    P gas(int b,float x,float y,float z,float t)const{
+        const Air& g=box(b);const bool aloft=b==SMOKE;const float f=clamp((t-g.from)*g.kept,0.f,g.pictures()-1.001f);const int n=int(f+.004f);const float past=max(0.f,f-n);P v;
+        // At the end of the last box the smoke comes apart; the flames give theirs to it before they get to the end of theirs.
+        const float fade=aloft?ss(0,45,x-g.left)*ss(0,6,min(z-g.front,g.front+g.z*g.size-z))*ss(g.tall()-1,g.tall()-14,y):1;if(fade<=0)return{};
+        const float gx=(aloft?.9f:.8f)*wind(y)/g.kept,gy=(aloft?1.2f+4.8f*expf(-y/22):6)*ss(0,3,y)/g.kept;
         for(int s=0;s<(past>.004f?2:1);s++){
-            const float by=s?past-1:past,i=(x-by*gx)/g.size+.5f*g.x-.5f,j=max(0.f,(y-by*gy)/g.size-.5f),k=z/g.size-.5f;if(!(i>=0&&k>=0&&i<g.x-1&&k<g.z-1&&j<g.y-1))continue;
-            picture(far,n+s).add(i,j,k,s?past:past>.004f?1-past:1,v);}
+            const float by=s?past-1:past,i=(x-by*gx-g.left)/g.size-.5f,j=max(0.f,(y-by*gy)/g.size-.5f),k=(z-g.front)/g.size-.5f;if(!(i>=0&&k>=0&&i<g.x-1&&k<g.z-1&&j<g.y-1))continue;
+            picture(b,n+s).add(i,j,k,s?past:past>.004f?1-past:1,v);}
         return{v.x*(HOT/255)*fade,2.5f*sq(v.y/255)*fade};
     }
+    P fire(float x,float y,float z,float t)const{
+        const float far=ss(NEAR.to-1.6f,NEAR.to-.2f,t);if(far<=0)return gas(CLOSE,x,y,z,t);const P v=gas(WHOLE,x,y,z,t);return far<1?mix(gas(CLOSE,x,y,z,t),v,far):v;}
     P gas(float x,float y,float z,float t)const{
-        const float far=ss(NEAR.to-1.6f,NEAR.to-.2f,t);if(far<=0)return gas(false,x,y,z,t);const P v=gas(true,x,y,z,t);return far<1?mix(gas(false,x,y,z,t),v,far):v;}
+        const float w=within(x,y,z);if(w<=0)return gas(SMOKE,x,y,z,t);const P v=fire(x,y,z,t);return w<1?mix(gas(SMOKE,x,y,z,t),v,w):v;}
 
     // ---- once for all ----------------------------------------------------
-    static constexpr uint32_t MADE=0x46553130;                         // change it with anything above
-    static constexpr size_t FIRES=(4+size_t(FILMS)*L*3+7)/8*8,HEAD=FIRES+size_t(NEAR.pictures()+FAR.pictures())*8;      // the film, then where each picture is
+    static constexpr uint32_t MADE=0x46553134;                         // change it with anything above
+    static constexpr size_t FIRES=(4+size_t(FILMS)*L*3+7)/8*8,HEAD=FIRES+size_t(NEAR.pictures()+FAR.pictures()+ALOFT.pictures())*8;      // the film, then where each picture is
     const uint8_t* data=nullptr;
     bool open(const std::string& path){
         const int f=::open(path.c_str(),O_RDONLY);if(f<0)return false;
@@ -250,8 +282,8 @@ struct Fuel {
         const int lock=::open((path+".lock").c_str(),O_CREAT|O_RDWR,0644);if(lock>=0)flock(lock,LOCK_EX);      // several may start at once: one works it out
         struct Done {int f;~Done(){if(f>=0)::close(f);}} done{lock};if(open(path))return;
         fprintf(stderr,"The fuel on the water, once: %s\n",path.c_str());
-        static vector<uint8_t> all;all.reserve(size_t(1)<<29);all.resize(HEAD);data=all.data();const uint32_t made=MADE;memcpy(all.data(),&made,4);
-        spill(all.data()+4);burn(NEAR,FIRES,all);burn(FAR,FIRES+NEAR.pictures()*8,all);data=all.data();
+        static vector<uint8_t> all;all.reserve(size_t(1)<<30);all.resize(HEAD);data=all.data();const uint32_t made=MADE;memcpy(all.data(),&made,4);
+        spill(all.data()+4);burn(NEAR,FIRES,all);burn(FAR,FIRES+NEAR.pictures()*8,all);burn(ALOFT,FIRES+(NEAR.pictures()+FAR.pictures())*8,all);data=all.data();
         {std::ofstream f(part,std::ios::binary);f.write((const char*)all.data(),all.size());if(!f)return;}
         std::error_code failed;std::filesystem::rename(part,path,failed);
     }

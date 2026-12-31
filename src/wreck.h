@@ -39,7 +39,7 @@ void Plate::kindle(float t){
         const auto lit=Blaze(fuel(cache),q,t,SEA).lights();fires.all.insert(fires.all.end(),lit.begin(),lit.end());
         const V o=Blaze::middle(q,t)-cam.eye;if(dot(o,cam.fwd)<-300)continue;                                   // behind the lens
         blazes.emplace_back(fuel(cache),q,t,SEA,[&](P p){return ocean.height(p,60);});
-        const auto& all=blazes.back().embers;if(all.empty())continue;
+        blazes.back().lightens(bolts);const auto& all=blazes.back().embers;if(all.empty())continue;
         if(&q==Slick::PLACES||dot(o,o)<700*700)embers.insert(embers.end(),all.begin(),all.end());
         else{Blaze::Ember one=all[0];for(size_t i=1;i<all.size();i++)one.light+=all[i].light;embers.push_back(one);}      // so far off it is one light
     }
@@ -50,13 +50,13 @@ void Plate::kindled(){if(c.shot==6)kindle(Wreck::when(c));}
 void Plate::burn(const Blaze& b,const vector<float>& solid){
     float x0=1e9f,y0=1e9f,x1=-1e9f,y1=-1e9f;
     for(int k=0;k<8;k++){
-        const V e=b.world({k&1?Blaze::HALF:-Blaze::HALF,k&2?Blaze::HIGH+5:-6,k&4?Blaze::DEEP:0})-cam.eye;const float z=dot(e,cam.fwd);
+        const float x=k&1?Blaze::HALF:Blaze::LEFT;const V e=b.world({x,k&2?Blaze::TOP:-6,(k&4?Blaze::BACK:Blaze::FRONT)+b.veer*max(0.f,-x-25)})-cam.eye;const float z=dot(e,cam.fwd);
         if(z<20){x0=y0=0;x1=WIDTH;y1=HEIGHT;break;}
         const P p=cam.project(e+cam.eye);x0=min(x0,p.x);y0=min(y0,p.y);x1=max(x1,p.x);y1=max(y1,p.y);
     }
     const float mid=max(60.f,dot(b.world({0,0,.5f*Blaze::DEEP})-cam.eye,cam.fwd)),step=clamp(1.5f*mid/cam.F*px/Blaze::M,.20f,1.2f),air=expf(-mid/mix(15000.f,8200.f,c.gale));
     box(max(0.f,x0),max(0.f,y0),min(float(WIDTH),x1),min(c.shot==6?c.line:HEIGHT,y1),[&](V& out,float x,float y){
-        const size_t n=spot(x,y);float far=deep.empty()?1e9f:deep[n];if(!solid.empty())far=min(far,solid[n]);
+        const size_t n=spot(x,y);float far=deep.empty()?1e9f:deep[n];if(!solid.empty())far=min(far,solid[n]);if(stands.size()==img.size())far=min(far,stands[n]);
         const V ray=cam.ray(x,y);b.over(out,cam.eye,ray,far/max(.1f,dot(ray,cam.fwd)),step,px/cam.F,air);
     });
 }
