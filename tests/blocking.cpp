@@ -16,15 +16,13 @@ void continuous(const Cut& a,const Cut& b){
         else assert(len(step)<46);
         assert(fabsf(b.whales[i].pitch-a.whales[i].pitch)<.08f);
     }
-    // Without the time of the ride there is no way back from the steps, only a cut. test_joins.py looks at the way itself.
-    if(a.t<36&&b.t>=36)return;
+    // Two cuts of the wide film: from the storm to the steps, and from there to the city.
+    if((a.t<Cut::STEPS&&b.t>=Cut::STEPS)||(a.t<36&&b.t>=36))return;
     if(a.shot==6)assert(fabsf(b.line-a.line)<14&&fabsf(b.horizon-a.horizon)<10);
-    // The storm sea and the descent are one take: neither the tower nor the light on it may jump.
-    // Under the three strokes the lens stays in its place and only turns, slowly. Then it goes in to the steps, where Jack climbs out, and rests there.
+    // Before the city the lens holds still between the cuts (owner, 2026-12-31), and the light on the tower does not jump.
     const bool back=a.shot==6&&b.t<36;
-    if(back&&b.t<28.4f){const V go=b.view().eye-a.view().eye;assert(dot(go,go)<sq(.1f));}
-    if(back)assert(fabsf(b.size/a.size-1)<.036f && fabsf(b.lens-a.lens)<2 && fabsf(b.horizon-a.horizon)<2
-                   && fabsf(b.yaw-a.yaw)<.003f && b.rain>.95f && fabsf(b.cover-a.cover)<.03f);
+    if(back){const V go=b.view().eye-a.view().eye;assert(dot(go,go)<sq(.1f));}
+    if(back)assert(b.size==a.size && b.lens==a.lens && b.horizon==a.horizon && b.yaw==a.yaw && b.rain>.95f && fabsf(b.cover-a.cover)<.03f);
     if(a.shot==6&&!back&&a.t>=36&&b.t<39)assert(len(b.lamp-a.lamp)<12&&fabsf(b.size/a.size-1)<.006f&&fabsf(b.lens-a.lens)<4&&
         fabsf(b.rain-a.rain)<.02f&&fabsf(b.gale-a.gale)<.02f&&fabsf(b.skyX-a.skyX)<2&&fabsf(b.cover-a.cover)<.03f);
 }
@@ -78,7 +76,7 @@ void edit(){
 void answer(){
     const Cut city(EDIT[0].from+EDIT[0].count-1),storm(Cut::marks[1]);
     assert(city.whales.empty() && city.city>.99f);
-    assert(storm.opens && storm.lamp.x>800 && storm.lamp.x<1500);         // left of the middle at first: the lens is turned to the tail in its fire
+    assert(storm.opens && storm.lamp.x>800 && storm.lamp.x<1500);         // beside the tail in its fire
     // The whole tower stands in the picture until the last stroke has struck.
     for(int i=252;i<=324;i++){const Cut c(onClock(i));assert(c.lamp.y>100&&c.lamp.y+375*c.size<HEIGHT);}
 }
@@ -92,6 +90,8 @@ void swim(){
         if(i>252)assert(sqrtf(dot(eye-was,eye-was))*FPS<75);
         assert(eye.y>m.water+.5f);
         was=eye;
+        // By the island it is one sea, whichever lens looks. Until 2026-12-31 it was held down before his own, by up to 25 cm.
+        if(i>=280&&i%8==0){Swim::look(plate,eye,0,900,400);assert(fabsf(SEA+plate.ocean.height({m.hip.x,m.hip.z},9)-m.water)<.1f);}
     }
     const V door=Swim::way(10.4f);assert(fabsf(door.y+342.1f)<1&&hypotf(door.x-56.5f,door.z+2)<1);
 }

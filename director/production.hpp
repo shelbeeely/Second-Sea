@@ -673,6 +673,9 @@ struct Production {
                 if (req.contains("around")) {
                     // How much room there is about each of these places, looking every way from it.
                     // Three numbers for each: the way to the nearest thing.
+                    // What stands there, that is. All these places are asked at one moment, and the fish are elsewhere by then: tests/shoal.cpp.
+                    auto &all = extra.all;
+                    all.erase(std::remove_if(all.begin(), all.end(), [&](const ::Instance &one) { return one.mesh == &plate.fry || one.mesh == &plate.gels; }), all.end());
                     J room = J::array();
                     for (const auto &place : req.at("around")) {
                         const V o = vec(place);

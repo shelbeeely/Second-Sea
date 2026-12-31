@@ -159,25 +159,23 @@ class Edit(unittest.TestCase):
             self.assertEqual(first(voice) is not None and first(voice) < 10.5, sign, voice)
 
     def test_the_way_down(self):
-        # The city seen below the swimmer is there when the lens sinks
-        # to the water: green light in the water under the lens, then the lamps themselves, all the way down.
+        # The city seen below the swimmer is there in full as soon as it is cut to (owner, 2026-12-31): green light in the water
+        # and the lamps themselves, and so it stays all the way down.
         ids = [114, 522, 595, 680, 840, 1060]
         reveal, first, town_, lock, whale, all_ = render_raw(ids, 4).astype(float)
         green = lambda f, box: f[box][..., 1].mean()-f[box][..., 2].mean()
-        under, near = (slice(150, 200), slice(20, 460)), (slice(196, 204), slice(200, 340))
         # Sample submerged towers below the split, away from the orange signs.
         for patch in (reveal[120:142, 220:310], reveal[143:165, 315:405]):
             self.assertGreater(patch[..., 1].mean(), 1.02*patch[..., 0].mean())
         self.assertGreater(green(reveal, (slice(120, 142), slice(220, 310))), 10)
-        self.assertGreater(green(first, near), green(first, (slice(166, 172), slice(200, 340)))+3)
         town = (slice(120, 200), slice(200, 470))
-        lamps = [(f[town][..., 0] > 110).mean() for f in (town_, lock, all_)]
-        for f, lit in zip((town_, lock, all_), lamps):
+        lamps = [(f[town][..., 0] > 110).mean() for f in (first, town_, lock, all_)]
+        for f, lit in zip((first, town_, lock, all_), lamps):
             self.assertGreater(green(f, town), 5)
             self.assertGreater(lit, .01)
         # It comes up a little more behind her, when the names in it go on.
         self.assertGreater(all_[town].mean(), 1.1*lock[town].mean())
-        self.assertGreater(lamps[2], lamps[1])
+        self.assertGreater(lamps[3], lamps[2])
 
     def test_she_passes_behind_the_names(self):
         # The letters of FLEET HALL are as bright with her behind them as without her.

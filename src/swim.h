@@ -54,7 +54,7 @@ inline void look(Plate& p,V eye,float yaw,float lens,float row){
     c.yaw=yaw;c.lens=lens;c.size=lens/max(20.f,-dot(eye,fwd));c.horizon=row;c.line=1500;
     c.lamp={960-dot(eye,right)*c.size,row+eye.y*c.size};c.moonrise();
     p.ocean.crest-=1.15f*p.ocean.roll*Ocean::HIGH;                     // toss() adds it again
-    p.cam=c.view();p.toss(mix(.42f,1.8f,c.gale));p.ocean.calm=max(p.ocean.calm,.35f);
+    p.cam=c.view();p.toss(mix(.42f,1.8f,c.gale));p.ocean.calm=max(p.ocean.calm,mix(.35f,1.f,p.ocean.shoal(p.ocean.lens).z));   // by the island the sea is the same for all
     p.set=Scene{};p.rig=Rig{};p.stage();
 }
 // He is in the traced world, for the shadows he throws on the steps and the landing. Every camera has them.

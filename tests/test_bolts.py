@@ -52,12 +52,11 @@ class Bolts(unittest.TestCase):
     # The first stands over the open sea beside the steps, where Jack has come up.
     # The second is out of focus, the seventh stays in the cloud, the eighth is a flicker. The
     # big one has forks side by side, and lights the sky next to it nearly white.
-    # The box of the big one goes with the tower, which the lens brings in from the left. That of 594 is the open cloud beside the smoke.
-    # At 288 the wide tower lamp is near x=1480. Measure only the channel to its right.
+    # The big one comes down from the left to the lamp in the middle, and that of 448 stands on the horizon at 450. That of 594 is the open cloud beside the smoke.
     # The box of 558 ends where the high sea of the storm begins, and that of 1008 over a slick that burns far off.
-    BOXES = {448: ((1220, 1480, 60, 480), .85), 270: ((60, 380, 60, 640), 0), 288: ((1570, 1900, 20, 465), .85),
-             324: ((932, 1172, 20, 150), .6), 540: ((930, 1140, 340, 510), .8), 558: ((210, 400, 280, 352), .7),
-             594: ((1440, 1740, 50, 220), 0), 1008: ((1000, 1160, 215, 254), .5)}
+    BOXES = {448: ((1220, 1480, 60, 390), .85), 270: ((60, 380, 60, 640), 0), 288: ((1570, 1900, 20, 465), .85),
+             324: ((620, 900, 20, 190), .6), 540: ((930, 1140, 70, 250), .8), 558: ((210, 400, 120, 232), .7),
+             594: ((1440, 1740, 90, 200), 0), 1008: ((1000, 1160, 205, 266), .5)}
 
     def test_every_strike_is_seen(self):
         self.assertEqual(STRIKES, list(self.BOXES))
@@ -73,33 +72,24 @@ class Bolts(unittest.TestCase):
                 self.assertLess((line(before, a, b, c, d)[1] > .12).mean(), .1, f)
 
     def test_sea_and_stone_answer(self):
-        # The first lies in the water under itself. The big one lights the wing it strikes.
+        # The first lies in the water under itself. The big one lights the tower it strikes.
         frames = luminance(render_raw([442, 448, 318, 324], 4, 480))
         path, beside = (slice(145, 190), slice(320, 350)), (slice(145, 190), slice(400, 450))
         gain = lambda box: frames[1][box].mean()/frames[0][box].mean()
         self.assertGreater(gain(path), 1.5)
         self.assertGreater(gain(path), 1.15*gain(beside))
-        self.assertGreater(frames[3][60:75, 344:359].mean(), 1.6*frames[2][60:75, 344:359].mean())
+        self.assertGreater(frames[3][60:80, 234:242].mean(), 1.6*frames[2][60:80, 234:242].mean())
 
     def test_flicker_on_the_same_path(self):
         # Where the trunk stands alone after the second flash, the first one burned too, and a
-        # little to the side of it the sky was darker. The clouds drift, and the first strike with
-        # them; the big one holds on to the statue, which grows as the lens goes in.
+        # little to the side of it the sky was darker. The lens holds still, and so does the path.
         width = 960
         s = width/1920
-        for f, later, box in ((448, 454, self.BOXES[448][0]), (324, 330, (941, 1151, 50, 150))):
+        for f, later, box in ((448, 454, self.BOXES[448][0]), (324, 330, self.BOXES[324][0])):
             first, second = render_raw([f, later], 2, width)
             x, _ = line(second, *box)
             y = box[2]+(np.arange(len(x))+.5)/s
-            if f == 448:
-                a, b = film.describe(f), film.describe(later)
-                x, y = x+b["clouds_x"]-a["clouds_x"], y+a["horizon"]-b["horizon"]
-            else:
-                (a, b), k = film.describe(later)["lamp_xy"], film.describe(later)["tower_scale"]
-                (u, v), n = film.describe(f)["lamp_xy"], film.describe(f)["tower_scale"]
-                x, y = u+(x-a)*n/k, v+(y-b)*n/k
-            on = (y > 6) & (x > 6)
-            i, j = (x[on]*s).astype(int), (y[on]*s).astype(int)
+            i, j = (x*s).astype(int), (y*s).astype(int)
             bright = luminance(first)
             near = np.max([bright[j, i+d] for d in range(-2, 3)], axis=0)
             self.assertGreater((near > .85).mean(), .9, f)

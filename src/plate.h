@@ -23,7 +23,7 @@ struct Ocean {
     float seconds=0,crest=0;                      // crest: no wave stands higher
     // The rollers of a storm. The baked sea has no wave longer than 69 m. These are 19 to 130 m from crest to crest, each at
     // the pace deep water gives its length, with sharp crests and long troughs. `roll` is how much of them there is, 1 a storm with
-    // waves of some 6 m. `calm` is what is left of them close to the lens, which must not go under.
+    // waves of some 6 m. `calm` is what is left of them close to the lens, which must not go under. By the island they are low as it is.
     struct Roller {float length,way,tall,start;};
     static constexpr Roller rollers[]={{1300,.50f,13,.0f},{870,.12f,8.5f,2.1f},{560,.96f,8.f,4.4f},{330,.28f,5.2f,1.2f},{190,1.25f,2.8f,3.3f}};
     static constexpr float HIGH=13+8.5f+8+5.2f+2.8f;
@@ -346,7 +346,7 @@ struct Plate : Canvas {
     }
     template<class Keep> void trace(const Scene& scene,const View& view,const Rig& g,float x0,float y0,float x1,float y1,int spp,Keep keep,float most=22);
     // How high the sea runs. The lens stays above it.
-    void toss(float roll){ocean.roll=roll;ocean.lens={cam.eye.x,cam.eye.z};ocean.calm=clamp((c.height()-9)/(roll*Ocean::HIGH));ocean.crest+=1.15f*roll*Ocean::HIGH;}
+    void toss(float roll){ocean.roll=roll;ocean.lens={cam.eye.x,cam.eye.z};ocean.calm=clamp((c.height()-9)/(roll*Ocean::HIGH*(1-Ocean::FLAT*ocean.shoal(ocean.lens).z)));ocean.crest+=1.15f*roll*Ocean::HIGH;}
     vector<float> deep;            // how far ahead the sea is in each pixel, or 1e9
     // What else water() leaves behind for what is seen through it, dip.h: how clear it is there, and the light of the water itself.
     struct Below {
