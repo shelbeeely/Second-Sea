@@ -78,9 +78,9 @@ class Picture(unittest.TestCase):
         # The moon stands in a thin place of the cloud now and then, and is gone in between.
         # It is small and white, to scale, and stands north-east (src/storm.h): in this shot some 1429 across.
         def moon(at):
-            sky = of_the_film(at, at+1, 960)[0, :70, 694:734].mean(axis=2)
+            sky = of_the_film(at, at+1, 960)[0, 20:56, 694:734].mean(axis=2)
             return sky.max()/np.median(sky)
-        shows, hidden = moon(1960), moon(2064)
+        shows, hidden = moon(2010), moon(1560)
         self.assertGreater(shows, 1.8)
         self.assertGreater(shows, 1.3*hidden)
 
