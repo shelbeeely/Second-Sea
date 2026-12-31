@@ -26,12 +26,17 @@ on:
         description: Run full tests
         type: boolean
         default: false
+      machine:
+        description: github draws the film. pixel10 draws none, it only tells what the owner's phone has
+        type: choice
+        options: [github, pixel10]
+        default: github
 
 permissions:
   contents: read
 
 concurrency:
-  group: second-sea-${{ inputs.cut }}-${{ inputs.title }}-${{ inputs.quality }}-${{ github.ref }}
+  group: second-sea-${{ inputs.machine }}-${{ inputs.cut }}-${{ inputs.title }}-${{ inputs.quality }}-${{ github.ref }}
   cancel-in-progress: false
 
 env:
@@ -51,6 +56,7 @@ env:
 # physics travels through the cache, which is several times faster than artifacts.
 jobs:
   bake:
+    if: inputs.machine != 'pixel10'      # and with it all the rest, but the phone
     runs-on: ubuntu-24.04
     container: debian:13-slim
     timeout-minutes: 30
@@ -419,3 +425,22 @@ jobs:
             gh api -X DELETE "$RUN/artifacts/$id" ||
               echo "::notice::Artifact $id could not be removed. It expires tomorrow."
           done
+
+  # The owner's Pixel 10, Linux in proot on Android (2026-12-31). There is no Docker, so no `container:`, and nothing
+  # is installed on it unasked. The log is public: print what the machine is, and nothing of whose it is.
+  phone:
+    if: inputs.machine == 'pixel10'
+    runs-on: [self-hosted, pixel10]
+    timeout-minutes: 60
+    steps:
+      - name: What it has
+        run: |
+          . /etc/os-release; echo "$PRETTY_NAME, $(uname -m), $(nproc) cores"
+          grep -E '^(CPU part|CPU implementer)' /proc/cpuinfo | sort | uniq -c || true
+          cat /sys/devices/system/cpu/cpu*/cpufreq/cpuinfo_max_freq 2>/dev/null | sort | uniq -c || true
+          free -m | sed -n 1,3p; df -h . | awk '{print $2, $4, $5}'
+          for tool in g++ clang++ make git python3 zstd xz ffmpeg vulkaninfo; do
+            command -v "$tool" >/dev/null && echo "has $tool" || echo "no  $tool"
+          done
+          python3 -c 'import sys, numpy; print("python", sys.version.split()[0], "numpy", numpy.__version__)' || true
+          ls /dev/dri /dev/mali0 /dev/pvr* /vendor/lib64/hw/vulkan.*.so /vendor/lib64/egl/libGLES_*.so 2>/dev/null || echo "no graphics driver in sight"
