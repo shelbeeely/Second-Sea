@@ -133,8 +133,10 @@ Keep generated media, binaries and simulation caches in the ignored `build/` dir
 
 Every frame of the trailer is computed by the source in this repository. A small C++ program on the CPU ray traces the lighthouse and the city, rasterises the whales, marches the sea and the murk, and writes raw pixels to FFmpeg. NumPy and SciPy synthesise the music and sound. Blender supplies simulation data only: waves, rain and a buoy. It never renders a picture.
 
-A language model helped write the source. The build uses no image, video, speech or music generation model, and reads no footage, textures, samples or recordings. The title is the project owner's own logo, drawn by the renderer from its outlines and formulas. The build bundles one third-party asset, the figure of the statue in the city, credited below. After dependencies are installed, rendering works offline.
+A language model helped write the source. The build uses no image, video, speech or music generation model, and reads no footage. The title is the project owner's own logo, drawn by the renderer from its outlines and formulas. What it reads of others, such as Jack's figure and the approved cue of music, is in the [asset register](docs/ASSET_REGISTER.md). After dependencies are installed, rendering works offline.
 
 The figure of the statue in the city is the 3D model ["BioShock statue"](https://cults3d.com/en/3d-model/gadget/bioshock-statue) by JlJ, used under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). It was stood upright, scaled, shaded smoothly and lit, and given a plinth and a fan of light of our own.
+
+The passengers of the plane wear scans of cloth and leather by [Poly Haven](https://polyhaven.com/textures/fabric), [CC0](https://creativecommons.org/publicdomain/zero/1.0/), dyed in our colours.
 
 The film is set in the BioShock universe. The [asset register](docs/ASSET_REGISTER.md) describes the prepared game-derived and user-supplied assets. The original game packages and reference recordings remain outside the repository.

@@ -1,6 +1,6 @@
 # The wardrobe
 
-Ten people of the nineteen-fifties on the one rig the film has (owner, 2026-12-30): "10 1950's outfits, 5 of each gender that fit our human character model" with hairstyles, "cloth sim and photo real textures", one of them in corduroy, "subsurface scattering", "light reactive pupils and more expressive eyes". **They are not in the film yet.**
+Ten people of the nineteen-fifties on the one rig the film has (owner, 2026-12-30): "10 1950's outfits, 5 of each gender that fit our human character model" with hairstyles, "cloth sim and photo real textures", one of them in corduroy, "subsurface scattering", "light reactive pupils and more expressive eyes". In the film they are the [passengers of DF-0301](#the-passengers-of-df-0301) (2026-12-31).
 
 | Name | Wears | Hair |
 |---|---|---|
@@ -18,7 +18,7 @@ Ten people of the nineteen-fifties on the one rig the film has (owner, 2026-12-3
 ## See them
 
 ```sh
-python3 assets/unpack.py --wardrobe        # 130 MB into local-assets/
+python3 assets/unpack.py --wardrobe        # the people come with the film; this adds what they can put on
 make fitting
 build/fitting out.ppm 960 1200 gown pose=travel:7.4 view=.05,.9,8.6,20
 build/fitting out.ppm 960 700 capri view=.02,-.05,15.1,.95 light=0:1,1:.02,3:4 film=5     # her pupils as the lamps go down and up
@@ -31,13 +31,26 @@ All the choices are at the top of `src/fitting.cpp`.
 ## How they are made
 
 - **Cut.** `director/wardrobe.py` cuts each garment as a sheet of cloth on the body (`garments.py`, `tailor.py`), drapes it once and gives it the weights of the bones (`fit.py`). Hair is combed lock by lock in `heads.py`. A woman is the same rig at 93 % with narrower shoulders (`own` in `src/wardrobe.h`).
-- **Hands.** "Rigged hand" by Elena FF, CC BY-SA 4.0 (MODEL-02), 28,994 triangles, for him as for her. `director/hands.py` puts it on the bones of the rig: slim for her, for him longer, broader and with thicker fingers. The fingers bend at joints of their own. Of the skin only its light and dark, its blood and the place of the nails are kept, so each of the ten has a hand in the colour of the face; those who paint their lips do their nails to match. Jack in the film keeps his own hands.
+- **Hands.** "Rigged hand" by Elena FF, CC BY-SA 4.0 (MODEL-02), 28,994 triangles, for him as for her. `director/hands.py` puts it on the bones of the rig: slim for her, for him longer, broader and with thicker fingers. The fingers bend at joints of their own. Of the skin only its light and dark, its blood and the place of the nails are kept, so each of the ten has a hand in the colour of the face; those who paint their lips do their nails to match. The film does not draw these hands: Jack has his own, and the passengers have his, made slimmer.
 - **Cloth.** `src/cloth.h` lets what hangs loose fall, swing and lie on the body, twenty steps a picture. It holds on to the body where it is sewn or belted. The same motion always gives the same folds, so parts of a film can be drawn apart, if each begins early enough: a second and a half ahead is what the fitting room takes.
 - **Fabrics.** Scans of real cloth and leather from Poly Haven, CC0 (FABRIC-01 in the [register](ASSET_REGISTER.md)), dyed in our colours: `director/fabric_scans.py`, `src/scan.h`, `src/fabric.h`. Thin cloth lets light through.
 - **Skin.** Light goes in, wanders and comes out somewhere else, red farther than blue, with the distances measured by Jensen (2001).
 - **Eyes.** A white with veins, an iris three millimetres behind a cornea that bends the light, a film of tears, a wet edge to the lid, and lashes. What they mirror is the room itself.
 - **Pupils.** From the light that really falls on the face: 7.5 mm in the dark, 2 in the sun (Moon and Spencer 1944). They close in well under a second and take seconds to open, both alike, and the iris folds up as they do. A lamp that flares up makes them squint.
 - **Looks.** `mood` gives each of the ten brows, lids and a smile of their own. They look at you, let their eyes wander for a moment, and blink.
+
+## The passengers of DF-0301
+
+"Swap the plane passengers for these" (owner, 2026-12-31): all ten, in clean clothes, for none of them has seen Rapture.
+`director/passengers.py` says who sits where and in what pose, `src/passengers.h` does the rest.
+
+- **Clothes.** They are dressed in the air, sit down on their skirts, the belt is drawn tight and the water takes the cloth.
+  That is worked out once, for both ends of the sway, in under a minute on four cores: `build/cache/passengers.bin`, made by the bake and
+  made again when the poses, the cut or the code change.
+- **Hair** has no weight in water. It spreads from the head in strands and goes where the water goes (`Sea` in `src/wardrobe.h`).
+- **Hands** are those of Jack's rig, slimmer. The finer ones are under a share-alike licence that a strictly non-commercial
+  film cannot simply take on, and in that light, from a metre away, the difference is not seen (MODEL-02 in the [register](ASSET_REGISTER.md)).
+- **Threads and locks.** Every second one is drawn; nobody comes nearer than a metre. The ten are 1.4 million triangles.
 
 ## The splicer's version of each outfit
 

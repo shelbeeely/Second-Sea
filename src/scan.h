@@ -25,7 +25,7 @@ struct Tile {
     }
 };
 inline vector<Tile> load(const char* path="local-assets/cloth.bin"){
-    const auto stop=[]{throw std::runtime_error("Missing or invalid cloth: run python3 assets/unpack.py --wardrobe");};
+    const auto stop=[]{throw std::runtime_error("Missing or invalid cloth: run python3 assets/unpack.py");};
     std::ifstream f(path,std::ios::binary);char id[4];uint32_t head[2]={};
     if(!f.read(id,4)||memcmp(id,"SST1",4)||!f.read((char*)head,8)||head[0]!=COUNT||head[1]!=1024)stop();
     const int N=int(head[1]),B=N/8;const size_t blocks=size_t(B)*B,total=size_t(COUNT)*3*blocks*64;

@@ -51,7 +51,8 @@ MACHINES, WORTHWHILE = 18, 240          # machines at a time, and core-seconds t
 # Seconds a frame takes at 1280 pixels on the machines of GitHub Actions, up to each of these frames.
 # From 1030 on as measured in run 52205861770. Before that timed on another machine and scaled to it.
 # The wide view opens on the split of city and storm. From 144 on it stands in the storm sea with the lighthouse, timed on another machine.
-MEASURED = ((144, 13), (252, 18), (330, 9), (620, 15), (800, 11.8), (1030, 12),
+# Up to 144 the ten passengers cost some 6 core-seconds at any size.
+MEASURED = ((144, 19), (252, 18), (330, 9), (620, 15), (800, 11.8), (1030, 12),
             (1362, 12), (1863, 12.3), (2075, 12), (2440, 12.7), (2652, 8.2), (2885, 13.9), (3278, 11.7), (3439, 8.6),
             (3899, 14.8), (4030, 16), (4156, 14), (4279, 10))
 
@@ -83,7 +84,7 @@ def costs():
     assert at[-1] == FRAMES
     seconds = [each for (end, each), first in zip(MEASURED, at) for _ in range(first, end)]
     if CUT.name != "extended":
-        seconds[0:144] = [11]*144                        # Jack over the city itself, some .6 of a frame of the ride
+        seconds[0:144] = [17]*144                        # Jack in the cabin and over the city itself
     if CUT.name == "jack":
         # The cabin and the shaft, the slides, the city from close by, and the landing. Timed on another machine and scaled.
         for first, end, each in ((252, CUT.opening, 15.5), (CUT.opening, 690, 6), (690, 1080, 1.6), (1080, CUT.departs, .3), (FRAMES-CUT.ascent, FRAMES, 3),

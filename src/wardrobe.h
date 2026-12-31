@@ -29,6 +29,7 @@ struct Piece {
 struct Thing;
 struct Look {
     const Thing* thing=nullptr;                                         // or it is no person but a thing, in one of its colours
+    int id=-1;bool plain=false;                                         // its place in the closet, which a copy keeps; and whether it has the hands of the film's own rig
     std::string name;bool her=false,spliced=false;int face=0;float heel=0;Pose stance[2];       // `face`: which of the faces is theirs
     vector<Material> stuff;vector<Piece> pieces;
     int locks=0,steps=0,tress=2;vector<V> hair;vector<float> wide;         // `tress`: which of the stuffs hair is
@@ -44,7 +45,7 @@ inline int swap(int j){return j>=3&&j<7?j+4:j>=7&&j<11?j-4:j>=15&&j<41?j+26:j>=4
 struct Hands {
     int texels=0;V turns[2][20];Piece skin[2];vector<uint8_t> map;      // `turns`: where the bones from the root of the thumb to the end of the little finger do
     Hands(const char* path="local-assets/hand.bin"){
-        const auto stop=[]{throw std::runtime_error("Missing or invalid hands: run python3 assets/unpack.py --wardrobe");};
+        const auto stop=[]{throw std::runtime_error("Missing or invalid hands: run python3 assets/unpack.py");};
         std::ifstream f(path,std::ios::binary);char id[4];uint32_t head[3];
         if(!f.read(id,4)||memcmp(id,"SSH1",4)||!f.read((char*)head,12)||head[0]<100||head[0]>65535||head[1]<100||head[1]>200000||head[2]<64||head[2]>4096)stop();
         const auto take=[&](auto kind,size_t n){vector<decltype(kind)> v(n);if(!f.read((char*)v.data(),std::streamsize(n*sizeof(kind))))stop();return v;};
@@ -106,7 +107,7 @@ struct Closet {
     static constexpr int LOOKS=10,JOINTS=Jack::Rig::joints;
     std::deque<Look> looks;Piece body[2];                                    // and what cloth in motion lies on, his and hers
     Closet(const char* path="local-assets/wardrobe.bin"){
-        Unpack in(path,"SSW2","Missing or invalid wardrobe: run python3 assets/unpack.py --wardrobe");
+        Unpack in(path,"SSW2","Missing or invalid wardrobe: run python3 assets/unpack.py");
         const auto stop=[&]{in.stop();};const auto word=[&]{return in.word();};const auto whole=[&](int lo,int hi){return in.whole(lo,hi);};const auto real=[&]{return in.real();};const auto line=[&](int count,int across){return in.line(count,across);};
         const auto grid=[&](int rows,int columns){
             vector<int> v(size_t(rows)*columns);
@@ -198,9 +199,10 @@ struct Closet {
         looks.resize(2*LOOKS);
         #pragma omp parallel for schedule(dynamic)
         for(int i=0;i<LOOKS;i++)looks[LOOKS+i]=spliced(looks[i],i,body[looks[i].her]);
+        for(int i=0;i<2*LOOKS;i++)looks[i].id=i;
     }
     const Look& find(const std::string& name)const{for(const auto& l:looks)if(l.name==name)return l;throw std::runtime_error("No "+name+" in the wardrobe");}
-    int number(const Look& l)const{for(size_t i=0;i<looks.size();i++)if(&looks[i]==&l)return int(i);throw std::runtime_error(l.name+" is not of this wardrobe");}
+    int number(const Look& l)const{if(!l.thing&&l.id>=0)return l.id;throw std::runtime_error(l.name+" is not of this wardrobe");}
     // Which rows of a sheet have weights of their own, as knots() in fit.py: how many, and which one is `k`.
     static int knots(int n){return n<9?n:(n-1)/3+1;}
     static int knot(int k,int n){return n<9?k:int(std::nearbyint(double(k)*(n-1)/(knots(n)-1)));}
@@ -242,17 +244,19 @@ inline bool headdress(const Look& l,const Piece& c){
 // ---- Posed ---------------------------------------------------------------------------------------------------------
 
 // A pose of the rig as one of them stands in it: fingers bend where their own joints are. Her shoulders are nearer to her spine too, and her neck is shorter.
-inline Pose own(const Look& l,const Pose& p){
+// `turns`: where those joints are, if they are not those of the rig.
+inline Pose own(bool her,const Pose& p,const V* turns=nullptr){
     Pose o=p;
     for(int side=0;side<2;side++){
-        const int collar=side?41:15,palm=collar+5;const float s=side?-1.f:1.f;const V in{l.her?-s*NARROW:0,0,0};
+        const int collar=side?41:15,palm=collar+5;const float s=side?-1.f:1.f;const V in{her?-s*NARROW:0,0,0};
         const V moved=p[collar].q.rotate(in);
-        for(int j=collar+1;j<=palm;j++)o[j].t=p[j].t+moved-p[j].q.rotate(in);
-        for(int i=0;i<20;i++){V at=hands().turns[l.her][i];at.x*=s;const auto& on=o[i%4?palm+i:palm];o[palm+1+i].t=on.q.rotate(at)+on.t-p[palm+1+i].q.rotate(at);}
+        for(int j=collar+1;j<=(turns?palm:palm+20);j++)o[j].t=p[j].t+moved-p[j].q.rotate(in);
+        if(turns)for(int i=0;i<20;i++){V at=turns[i];at.x*=s;const auto& on=o[i%4?palm+i:palm];o[palm+1+i].t=on.q.rotate(at)+on.t-p[palm+1+i].q.rotate(at);}
     }
-    if(l.her){const V low{0,-NECK,0};o[68].t=p[68].t+p[67].q.rotate(low)-p[68].q.rotate(low);}
+    if(her){const V low{0,-NECK,0};o[68].t=p[68].t+p[67].q.rotate(low)-p[68].q.rotate(low);}
     return o;
 }
+inline Pose own(const Look& l,const Pose& p){return own(l.her,p,l.plain?nullptr:hands().turns[l.her]);}
 // ---- Eyes that see ----
 
 constexpr V EYE_AT{.352f,7.315f,.285f};constexpr float EYE_R=.208f;       // his left one, before her neck is made shorter
@@ -398,8 +402,9 @@ inline void pupils(Mesh& m,const Look& l,float half){
     for(auto& k:m.skin)if((k.id&0xff00ffff)==id)k.id=id|w<<16;}
 inline float pupil(uint32_t id){const int w=id>>16&255;return w?mix(Pupil::LEAST,Pupil::MOST,(w-1)/254.f):.016f;}
 struct Hidden {bool bald=false,neat=false;vector<std::pair<V,V>> press;};      // what of theirs goes for it
-inline void tresses(Builder& b,const Look& l,const Pose::value_type& h,int strands,const Hidden& gone={});
-inline void draw(Builder& b,const Look& l,const Pose& given,int strands=3,const Moved& moved={},Glance eyes={},const Hidden& gone={},const std::string& outfit={}){
+struct Sea {V up;float t;};                                             // they are under water: which way is up there, from the pelvis, and the time in seconds
+inline void tresses(Builder& b,const Look& l,const Pose::value_type& h,int strands,const Hidden& gone={},const Sea* sea=nullptr);
+inline void draw(Builder& b,const Look& l,const Pose& given,int strands=3,const Moved& moved={},Glance eyes={},const Hidden& gone={},const std::string& outfit={},const Sea* sea=nullptr){
     const Pose pose=own(l,given);const uint32_t id=ID|uint32_t(closet().number(l))<<8;
     const auto was=b.id;const Mat mat=b.mat;b.mat=STONE;
     const bool changed=!outfit.empty();
@@ -499,10 +504,10 @@ inline void draw(Builder& b,const Look& l,const Pose& given,int strands=3,const 
                 b.smoothTri(to(was-x0),to(was+x0),to(now+x1),n,n,n,{float(i),g},{float(i)+.9f,g},{float(i)+.9f,f});b.smoothTri(to(was-x0),to(now+x1),to(now-x1),n,n,n,{float(i),g},{float(i)+.9f,f},{float(i),f});was=now;}
         }
     }
-    tresses(b,l,h,strands,gone);
+    tresses(b,l,h,strands,gone,sea);
     b.id=was;b.mat=mat;
 }
-inline void tresses(Builder& b,const Look& l,const Pose::value_type& h,int strands,const Hidden& gone){
+inline void tresses(Builder& b,const Look& l,const Pose::value_type& h,int strands,const Hidden& gone,const Sea* sea){
     if(gone.bald)return;
     const float s_=l.scale(),low=l.her?NECK:0;const auto to=[&](V p){return (h.q.rotate(p)+h.t)*s_;};
     // Hair: each lock is some hairs side by side, flat to the head.
@@ -510,6 +515,19 @@ inline void tresses(Builder& b,const Look& l,const Pose::value_type& h,int stran
     const int S=l.steps;vector<V> at(S),along(S),side(S),pressed(S);
     vector<std::pair<V,float>> skin;                                    // the scalp from within: which way, and how far
     if(!gone.press.empty())for(const Piece& c:l.pieces)if(l.stuff[c.stuff].kind==SCALP)for(V p:c.p){p=p+V{0,low,0}-SKULL;const float d=sqrtf(dot(p,p));skin.push_back({p/d,d});}
+    const auto dry=[&](V p){const V o=V{p.x,p.y+low,p.z}-SKULL;const float round=1/sqrtf(sq(o.x/.93f)+sq(o.y/1.19f)+sq(o.z/1.12f));if(round>.98f&&p.y+low>6.3f){p=SKULL+o*(round*1.02f);p.y-=low;}return p;};   // never into the head
+    const auto afloat=[&](const V* g){                                  // the farther from its root, the more a lock goes where the water does
+        const V up=h.q.conj().rotate(sea->up),out=norm(V{g[0].x,g[0].y+low,g[0].z}-SKULL);const float t=.5f*sea->t;V p=g[0];float all=0;vector<V> o(S);o[0]=p;
+        for(int k=1;k<S;k++){
+            const V d=g[k]-g[k-1];const float step=sqrtf(dot(d,d));all+=step;const float go=.92f*ss(.15f,1.3f,all),w=2.6f*all-2.2f*t+3*g[0].x+2*g[0].y;
+            const V flow{field.n(p.y*.5f+t,p.z*.5f+.2f*p.x),field.n(p.x*.5f+31,p.z*.5f-t),field.n(p.x*.5f-t,p.y*.5f+63)},wave=cross(out,V{.3f,.5f,.8f})*(.55f*sinf(w))+cross(out,V{.8f,-.3f,.2f})*(.4f*cosf(.8f*w));
+            const V way=out*(1.1f-.5f*min(1.f,all*.5f))+up*.3f+flow*1.9f+wave;
+            o[k]=p=dry(p+norm(d*(1/max(step,1e-5f))*(1-go)+norm(way)*go+V{0,1e-5f,0})*step);}
+        return o;};
+    vector<int> tuft;vector<V> drift;                                   // which strand each lock is in, and how those lie
+    if(sea){const int many=min(l.locks,56);vector<V> root(many);
+        for(int i=0;i<many;i++){const V* g=&l.hair[size_t(int64_t(i)*l.locks/many)*S];root[i]=g[0];const auto o=afloat(g);drift.insert(drift.end(),o.begin(),o.end());}
+        for(int i=0;i<l.locks;i++){const V g=l.hair[size_t(i)*S];int best=0;for(int j=1;j<many;j++)if(dot(root[j]-g,root[j]-g)<dot(root[best]-g,root[best]-g))best=j;tuft.push_back(best);}}
     for(int i=0;i<l.locks;i++){
         const V* g=&l.hair[size_t(i)*S];uint32_t r=hash32(uint32_t(i)*977+13);
         // Under a hat or a mask it lies flat on the skull.
@@ -519,7 +537,12 @@ inline void tresses(Builder& b,const Look& l,const Pose::value_type& h,int stran
                 for(auto [way,r]:skin)if(const float c=dot(o,way)/d;c>.93f){const float w=expf(160*(c-1));sum+=w*r;all+=w;}
                 const float bone=all>.01f?max(round*d,sum/all+.012f):round*d;if(d>bone){p=SKULL+o*mix(1.f,(bone+.02f*min(1.f,d-bone))/d,in);p.y-=low;}}
             pressed[k]=p;}
-            g=pressed.data();}const auto any=[&]{return rnd(r=hash32(r))-.5f;};
+            g=pressed.data();}
+        // In water hair has no weight: it spreads from the head, and what grows together goes together, narrower to its end.
+        if(sea){const V* lead=&drift[size_t(tuft[i])*S];float all=0;pressed=afloat(g);
+            for(int k=1;k<S;k++){const V d=g[k]-g[k-1];all+=sqrtf(dot(d,d));const float f=float(k)/(S-1);pressed[k]=dry(mix(pressed[k],lead[k]+(g[0]-lead[0])*(1-.8f*f),.9f*f*ss(.2f,1.f,all)));}
+            g=pressed.data();}
+        const auto any=[&]{return rnd(r=hash32(r))-.5f;};
         for(int k=0;k<S;k++){const V d=g[min(k+1,S-1)]-g[max(k-1,0)];along[k]=dot(d,d)>1e-12f?norm(d):k?along[k-1]:V{0,1,0};}
         V x=cross(along[0],norm(g[0]-SKULL));if(dot(x,x)<.03f)x=cross(along[0],V{.3f,.2f,1});
         for(int k=0;k<S;k++){

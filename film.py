@@ -82,7 +82,7 @@ def bake():
         sky = CACHE / "sky.bin"
         if not sky.is_file() or sky.stat().st_size != 2432*1280*12 or newer(sky, "src/core.h", "src/volume.h"):
             run(RENDERER, "--clouds", sky)
-        run(RENDERER, "--fuel", CACHE)                # two minutes once; it sees by itself whether what is there will do
+        run(RENDERER, "--fuel", CACHE)                # the slick and the clothes of the passengers: three minutes once; it sees by itself whether what is there will do
 
     def score(buoy):
         buoy.result()

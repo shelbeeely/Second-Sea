@@ -213,6 +213,8 @@ inline Stuff made(const Mesh::Skin& k,const Mesh::Face& f,float u,float v,V d,fl
         break;}
     case HAND:{                                                         // the skin of the arms, with the light and dark of the hand and its blood
         s.free=SKIN;s.oil=.10f;s.gloss=.34f;s.rough=.55f;s.mirror={.028f,.028f,.028f};
+        if(l.plain||q.x>=1){                                            // the hand of the rig itself, which the film's passengers have, by its own map
+            const V c=Jack::Rig::diffuse().sample(q,px);const V tone=Faces::calm(faces().tone)*m.a*faces().light;s.ink=mix(tone*(luma(c)/luma(faces().palm)),c*(luma(tone)/luma(faces().palm)),.35f);break;}
         const auto& h=hands();const V c=h.sample(q);const float st=.75f/h.texels,w=ss(.012f,.004f,px)*(l.her?.8f:1.3f);
         if(w>0&&det*det>1e-24f){                                        // the creases over the joints and the lines of the palm
             const float x=h.sample({q.x+st,q.y}).x-h.sample({q.x-st,q.y}).x,y=h.sample({q.x,q.y+st}).x-h.sample({q.x,q.y-st}).x;

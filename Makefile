@@ -76,7 +76,7 @@ check-jack:
 	$(CXX) $(CXXFLAGS) $(ARCH) -Isrc tests/jack.cpp -o build/jack
 	build/jack
 
-# The ten people of src/wardrobe.h, after `python3 assets/unpack.py --wardrobe`. The film does not draw them yet, so `test` leaves them out.
+# The ten people of src/wardrobe.h by themselves: how their cloth, eyes and hands move, and what they put on. After `python3 assets/unpack.py --wardrobe`.
 .PHONY: check-wardrobe fitting
 check-wardrobe:
 	mkdir -p build

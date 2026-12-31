@@ -5,7 +5,7 @@
 // under it, and on what is worn under it. Small steps, one round each (Macklin et al. 2019), in one fixed order: the same
 // beginning gives the same folds, whoever looks and however many threads of the machine there are.
 namespace Wardrobe {
-struct Air {V weight{0,-98.1f,0},wind;float drag=.9f;};                 // dm/s2, dm/s, and how much of the air a cloth takes with it. Water: a tenth of the weight, forty times the drag.
+struct Air {V weight{0,-98.1f,0},wind;float drag=.9f,rub=1,reach=1;};   // dm/s2, dm/s, how much of the air a cloth takes with it, how much of its rub it has, and how far a wide skirt may go from the legs. Water: a tenth of the weight, forty times the drag.
 struct Hang {float slant,fold,drag,rub;};                               // how a cloth is: 1 gives nothing in one small step
 inline Hang hang(int kind){
     switch(kind){
@@ -42,7 +42,7 @@ class Cloth {
                 for(int i:it->second){const float d=dot(p[i]-q,p[i]-q);if(d<best||(d==best&&i<at)){best=d;at=i;}}}
             return at;}
     };
-    const Piece* fitted;
+    float taken=1;const Piece* fitted;
     const Look& l;Air air;vector<Net> nets;Wall walls[2],under;vector<std::pair<int,int>> from;   // whose point each one of `under` is
     struct Follow {float out=1;vector<std::array<int,3>> at;vector<std::array<float,3>> w;bool stiff=false;};
     Pose posed;std::map<std::pair<int,int>,Follow> follow;struct Hard {int piece,side;bool inner;};vector<Hard> hard;   // walls: her body in her shoes, and in her shirt and belt, for a jacket
@@ -119,7 +119,7 @@ class Cloth {
             const V push=d*(t.firm*(now-t.rest)/(now*(wa+wb)));g.x[t.a]+=push*wa;g.x[t.b]+=push*(-wb);}
         for(size_t i=0;i<N;i++)if(g.loose[i]>0){
             V& x=g.x[i];
-            if(g.loose[i]<50){const V home=mix(g.now[i],g.next[i],f),off=(x-home)*(1-g.keep);const float d=sqrtf(dot(off,off));x=home+off*(d>g.loose[i]?g.loose[i]/d:1.f);}
+            if(g.loose[i]<50){const V home=mix(g.now[i],g.next[i],f),off=(x-home)*(1-g.keep);const float d=sqrtf(dot(off,off)),most=g.loose[i]*(g.keep>0?1:air.reach);x=home+off*(d>most?most/d:1.f);}
             for(int k=1;k>=0;k--){                                      // the cloth under it first, the body last: that one gives nothing
                 const int at=g.near[k][i].at;if(at<0)continue;V p,n,moved;
                 if(k){const Net& u=nets[at>>24];p=u.x[at&0xffffff];n=u.normal[at&0xffffff];moved=p-u.was[at&0xffffff];}
@@ -127,7 +127,8 @@ class Cloth {
                 const V away=x-p;if(dot(away,away)>Wall::SIZE*Wall::SIZE*2)continue;
                 const float deep=g.gap[k][i]-dot(away,n);if(deep<=0)continue;
                 x+=n*deep;V slip=(x-g.was[i])-moved;slip=slip-n*dot(slip,n);const float s=sqrtf(dot(slip,slip));
-                if(s>1e-7f)x=x-slip*min(1.f,g.how.rub*(k?.2f:1.f)*deep/s+(k?0:.02f));}
+                if(s>1e-7f)x=x-slip*min(1.f,air.rub*(g.how.rub*(k?.2f:1.f)*deep/s+(k?0:.02f)));}
+            if(bound)bound(x,g.layer,taken);
             if(x.y<floor){x.y=floor;const V slip=x-g.was[i];x=x-V{slip.x,0,slip.z}*.5f;}
             V v=(x-g.was[i])/dt;const float fast=sqrtf(dot(v,v));if(fast>250)v=v*(250/fast);g.v[i]=v;}
         normals(g);
@@ -181,8 +182,10 @@ public:
         for(int i:g.vertex)result.push_back(g.seen[i]-g.next[i]);
         return result;
     }
+    using Bound=std::function<void(V&,int layer,float taken)>;Bound bound;   // what else there is that it lies on: puts a point of it where it can be. `taken`: how far they have taken up their first pose
+    void into(Air a){air=a;}                                            // from the air into the water
     float floor=-1e9f;                                                  // where the ground is under her pelvis, if there is one to lie on
-    Cloth(const Look& look_,const Pose& first,Air a={},const Piece* garment=nullptr,int kind=COTTON,bool skirt=false):fitted(garment),l(look_),air(a){
+    Cloth(const Look& look_,const Pose& first,Air a={},const Piece* garment=nullptr,int kind=COTTON,bool skirt=false,Bound on={}):fitted(garment),l(look_),air(a),bound(std::move(on)){
         Pose still;for(auto& j:still)j={Quat{1,{}},{}};
         if(fitted)triangulate(*fitted,kind,skirt);
         else for(size_t k=0;k<l.pieces.size();k++){
@@ -220,7 +223,7 @@ public:
         for(Net& g:nets){for(auto* v:{&g.x,&g.was,&g.now,&g.next})for(V& p:*v)put(p);for(V& n:g.normal)n=root.q.rotate(n);}
         for(Wall& w:walls){for(auto* v:{&w.p,&w.p0,&w.p1})for(V& p:*v)put(p);for(auto* v:{&w.n,&w.n0,&w.n1})for(V& n:*v)n=root.q.rotate(n);}
         for(int f=1;f<=30;f++){
-            const float t=min(1.f,f/18.f),s=t*t*(3-2*t);Pose p;
+            const float t=min(1.f,f/18.f),s=t*t*(3-2*t);Pose p;taken=s;
             for(int j=0;j<Closet::JOINTS;j++){Quat q=root.q.conj()*first[j].q;if(q.w<0)q=q*-1.f;const V at=root.q.conj().rotate(first[j].t-root.t);
                 q=(Quat{1,{}}*(1-s)+q*s).unit();p[j]={(root.q*q).unit(),root.q.rotate(at*s)+root.t};}
             to(f==30?first:p,1/24.f);}

@@ -47,7 +47,7 @@ struct Debris : Bodies {
         const V turned=(cross(hull.x,next.x)+cross(hull.y,next.y)+cross(hull.z,next.z))*(.5f/dt);turns=turned;size_t i=seats_;
         for(int k=0;k<Hull::ROWS;k++)for(int e:{-1,1}){const auto r=Hull::row(k,e);if(!r.there)continue;for(bool back:{false,true}){Body& b=bodies[i++];const V at=next.out(r.at+(back?V{-2.7f,7.5f,0}:V{0,2.3f,0}));b.move=(at-b.at)/dt;b.at=at;b.turn=facing(next.x,next.y);}}
         Builder c(none);c.O=next.at;c.X=next.x;c.Y=next.y;c.Z=next.z;
-        for(const auto& m:passengers().all){const Builder o=Passengers::sits(c,m);const auto his=Passengers::at(m,max(0.f,now));for(const Limb& l:limb)if(l.r>HAND)goes(bodies[i++],l,his[l.joint],o);}
+        for(const auto& m:passengers().all){const Builder o=Passengers::sits(c,m);const auto his=Passengers::bones(m,max(0.f,now));for(const Limb& l:limb)if(l.r>HAND)goes(bodies[i++],l,his[l.joint],o);}
     }
     Section hull{};V sweeps,turns;
     // Its wall, from inside and from outside, and its floor. Both ends are open.

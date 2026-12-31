@@ -80,20 +80,23 @@ struct Below {
     // A place on something solid. `d` is the ray that found it.
     V shade(const Hit& h,V eye,V d)const{
         const auto& k=solid.skin[h.tri];const V p=eye+d*h.t;V n=norm(k.n[0]*(1-h.u-h.v)+k.n[1]*h.u+k.n[2]*h.v);if(dot(n,d)>0)n=n*-1;
-        V paint=k.uv[0].x>0&&k.id<BARE?Jack::Rig::dress(k,h.u,h.v,h.t/1700).ink:k.mat==SKIN?V{.42f,.24f,.17f}:ink(k.id,k.mat);const bool wet=k.id==STEEL||k.id==GLASSY||k.id==PEARL||k.id==LEATHER||k.mat==IRON||k.mat==PLATE;
+        // The people of the wardrobe say themselves what they are made of. Wet cloth is dark, and in water, which is nearly as dense, little shines.
+        const bool worn=Wardrobe::worn(k.id);Wardrobe::Stuff s;if(worn){s=Wardrobe::made(k,solid.face[h.tri],h.u,h.v,d,h.t/1300);n=s.n;}const bool flesh=worn?s.free.x>0:k.mat==SKIN||k.id==0;
+        V paint=worn?s.ink*(flesh?.92f:.62f):k.uv[0].x>0&&k.id<BARE?Jack::Rig::dress(k,h.u,h.v,h.t/1700).ink:k.mat==SKIN?V{.42f,.24f,.17f}:ink(k.id,k.mat);const bool wet=k.id==STEEL||k.id==GLASSY||k.id==PEARL||k.id==LEATHER||k.mat==IRON||k.mat==PLATE;
         const float rim=sq(1-fabsf(dot(n,d)));const V q=hull.in(p);const float in=ss(1,-3,q.x)*ss(-Hull::LONG-1,-Hull::LONG+3,q.x)*ss(Hull::R,Hull::R-.5f,sqrtf(q.y*q.y+q.z*q.z));
         // The sheets of the hull lap over each other every half metre along it and every metre round it.
         if(k.id==BARE){const float lap=max(ss(.44f,.49f,fabsf(fract(q.x/5.1f)-.5f)),ss(.475f,.495f,fabsf(fract(atan2f(q.z,q.y)*1.9f)-.5f)));paint=paint*((1-.55f*lap)*(.86f+.14f*field.n(q.x*.4f,atan2f(q.z,q.y)*6)))*1.5f;}
         // Dark water, a little of the night through the surface, and the green of the streets from below.
-        V out=paint*V{.011f,.029f,.031f}*(.55f+.45f*n.y)+paint*V{.21f,.40f,.40f}*(max(0.f,dot(n,norm(V{-.35f,.55f,.76f})))*(.10f+.9f*expf(-sq(h.t/13))))*(k.mat==SKIN||k.id==0?.4f:1.f);
+        V out=paint*V{.011f,.029f,.031f}*(.55f+.45f*n.y)+paint*V{.21f,.40f,.40f}*(max(0.f,dot(n,norm(V{-.35f,.55f,.76f})))*(.10f+.9f*expf(-sq(h.t/13))))*(flesh?.4f:1.f);
         out+=V{.05f,.20f,.16f}*((1-in)*(rim*.55f+.16f)*sq(max(0.f,.15f-n.y+.18f*n.x))*luma(paint)*2.2f);
         const uint32_t id=hash32(uint32_t(int(p.x*91))*73856093u^uint32_t(int(p.y*87))*19349663u^uint32_t(int(p.z*83))*83492791u);
         for(size_t l=0;l<lamps.size()&&l<4;l++){
             const V at=lamps[l].at+V{rnd(id+l*3)-.5f,.3f*(rnd(id+l*3+1)-.5f),rnd(id+l*3+2)-.5f}*26,to=norm(at-p);const float c=dot(to,n);
-            const float thin=k.id==PAPER||k.id==BLUE||k.id==COVER?.30f*max(0.f,-c):0;                          // light comes through cloth and paper
+            const float thin=k.id==PAPER||k.id==BLUE||k.id==COVER?.30f*max(0.f,-c):worn&&s.through>0?max(0.f,-c):0;                          // light comes through cloth and paper
             if(c<=0&&thin<=0)continue;
             if(dark(p,c>0?n:n*-1,at))continue;
-            const V light=falls(p,lamps[l])*ripples(p,lamps[l]);const V half=norm(to-d);
+            const V light=falls(p,lamps[l])*ripples(p,lamps[l]);
+            if(worn){out+=light*(s.soft(to,d*-1)*(flesh?.51f:.34f)+s.shine(to,d*-1)*.35f+V{1,1,1}*(.30f*rim*max(0.f,c)*(flesh?1.4f:1.f)));continue;}const V half=norm(to-d);
             out+=light*paint*(max(0.f,c)*.55f+thin);if(c>0)out+=light*((wet?.55f:.05f)*powf(max(0.f,dot(half,n)),wet?46.f:14.f)+.30f*rim*c*(k.mat==SKIN?1.4f:1.f));
         }
         return out;
@@ -120,11 +123,11 @@ inline void school(Mesh& mesh,float t){
     }
 }
 // All that is solid there. `own`: through his own eyes there is no head.
-inline Mesh gathered(float t,bool own){
+inline Mesh gathered(float t,bool own,const std::string& cache){
     Mesh m;school(m,t);
     const Section s=section(t);const Mesh& cabin=Hull::cabin();
     for(size_t i=0;i<cabin.face.size();i++){auto f=cabin.face[i];const auto way=[&](V d){return s.x*d.x+s.y*d.y+s.z*d.z;};f.a=s.out(f.a);f.e=way(f.e);f.f=way(f.f);m.face.push_back(f);auto k=cabin.skin[i];for(V& n:k.n)n=way(n);m.skin.push_back(k);}
-    {Builder b(m);b.O=s.at;b.X=s.x;b.Y=s.y;b.Z=s.z;passengers().draw(b,t);}
+    {Builder b(m);b.O=s.at;b.X=s.x;b.Y=s.y;b.Z=s.z;aboard(cache).draw(b,t);}
     sinking().draw(m,t);
     Builder jack(m);body(jack,t);Jack::rig().draw(jack,Jack::Motion::Recovery,t,own?Jack::View::Own:Jack::View::Body,BELOW);
     m.build();return m;
@@ -147,7 +150,7 @@ inline void air(Plate& p,const Sight& l,const vector<float>& depth,float t){
     }
 }
 inline void dive(Plate& p,float t){
-    const Sight l=p.pov==Plate::JACK?eyes(t):after(t);const Mesh m=gathered(t,p.pov==Plate::JACK);
+    const Sight l=p.pov==Plate::JACK?eyes(t):after(t);const Mesh m=gathered(t,p.pov==Plate::JACK,p.cache);
     const vector<V> deep=l.ahead.y<.42f?city(p,l,t):vector<V>{};
     const auto ray=[&](float x,float y){return norm(l.right*((x-960)/LENS)+l.up*((408-y)/LENS)+l.ahead);};
     Below water(m,p.cache,t);water.shafts(ray,l.eye);
@@ -188,7 +191,7 @@ inline void dive(Plate& p,float t){
 }
 // The same from the lens at the water line, under the line.
 inline void recovery(Plate& p,float t){
-    const Mesh m=gathered(t,false);const V eye=SPLIT;const auto ray=[&](float x,float y){return norm(V{x-960,408-y,-p.c.lens});};
+    const Mesh m=gathered(t,false,p.cache);const V eye=SPLIT;const auto ray=[&](float x,float y){return norm(V{x-960,408-y,-p.c.lens});};
     Below water(m,p.cache,t);water.shafts(ray,eye);
     p.box(0,p.c.line-40,WIDTH,HEIGHT,[&](V& out,float x,float y){
         if(y<p.lap(x))return;

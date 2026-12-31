@@ -99,7 +99,7 @@ KNOCK = 38.8                        # ice against the lighthouse
 # What falls from the bay the tail breaks and strikes something hard: seconds after the strike, of what it is, how hard, and
 # how far to the side. The pieces themselves say so (src/breach.h), and tests/breach.cpp compares.
 # In the same way what knocks as it goes down round Jack: src/debris.h, tests/debris.cpp.
-KNOCKS = [(0.47, "box", 0.53, -3), (0.93, "box", 0.96, 11), (1.61, "box", 1.01, -13), (2.40, "box", 0.60, -1), (2.86, "box", 0.67, -9), (3.54, "box", 0.93, -13), (4.14, "box", 0.98, -27), (4.99, "box", 0.40, -47), (5.49, "box", 0.40, -53)]
+KNOCKS = [(0.47, "box", 0.53, -3), (0.93, "box", 0.96, 11), (1.61, "box", 1.01, -13), (2.23, "box", 1.03, 6), (2.86, "box", 0.67, -9), (3.54, "box", 0.93, -13), (4.14, "box", 0.98, -27), (4.99, "box", 0.40, -47), (5.49, "box", 0.40, -53)]
 CLANKS = [(0.37, "iron", 2.7, -6), (0.66, "iron", 2.3, 40), (1.13, "iron", 2.5, 22), (1.48, "iron", 3.3, -32), (1.60, "stone", 1.7, 21),
           (1.78, "iron", 2.7, 23), (2.88, "iron", 3.0, 50)]
 STRIKES = [(33.65, .62, 34.62), (6.75, .45, 7.35), (7.5, .70, 7.80), (9, 1.15, 9.04), (37.5, .30, 38.40),

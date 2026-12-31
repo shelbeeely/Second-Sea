@@ -72,7 +72,7 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: build/cache
-          key: solved-debian13-${{ hashFiles('physics.py', 'buoy.py', 'splash.py') }}-${{ hashFiles('src/fuel.h') }}
+          key: solved-debian13-${{ hashFiles('physics.py', 'buoy.py', 'splash.py') }}-${{ hashFiles('src/fuel.h', 'src/cloth.h', 'src/wardrobe.h', 'src/passengers.h', 'shots/passengers.bin', 'assets/wardrobe.bin.xz') }}
           restore-keys: solved-debian13-${{ hashFiles('physics.py', 'buoy.py', 'splash.py') }}
       - name: Install Blender and Bullet runtime
         if: steps.solved.outputs.cache-hit != 'true'

@@ -4,9 +4,9 @@
 // end that is up, y is up in it and z to the right. The middle of the round is 0, the upper end at 0.
 namespace Crash {
 // What the things of the passengers are made of. Over 4 a number means its colour, whatever the material.
-enum Paint:uint32_t {BARE=600,LINING,CLOTH,COVER,CARPET,STEEL,GREEN,BLUE,STRAP,LEATHER,PEARL,PAPER,GLASSY,TWEED,SOCKET,NAVY,BROWN,ASH,ROSE,WHITE,DARK,FAIR,PAINTS};
+enum Paint:uint32_t {BARE=600,LINING,CLOTH,COVER,CARPET,STEEL,GREEN,BLUE,STRAP,LEATHER,PEARL,PAPER,GLASSY,TWEED,SOCKET,PAINTS};
 inline V ink(uint32_t id,Mat mat){
-    static constexpr V INK[]={{.36f,.38f,.40f},{.42f,.39f,.32f},{.44f,.055f,.040f},{.62f,.56f,.40f},{.10f,.075f,.06f},{.62f,.66f,.68f},{.20f,.23f,.115f},{.045f,.12f,.34f},{.17f,.045f,.03f},{.14f,.075f,.04f},{.82f,.76f,.62f},{.66f,.62f,.50f},{.05f,.16f,.15f},{.26f,.25f,.19f},{.05f,.05f,.05f},{.040f,.050f,.085f},{.12f,.075f,.045f},{.17f,.17f,.16f},{.34f,.10f,.11f},{.58f,.56f,.52f},{.035f,.026f,.020f},{.30f,.20f,.09f}};
+    static constexpr V INK[]={{.36f,.38f,.40f},{.42f,.39f,.32f},{.44f,.055f,.040f},{.62f,.56f,.40f},{.10f,.075f,.06f},{.62f,.66f,.68f},{.20f,.23f,.115f},{.045f,.12f,.34f},{.17f,.045f,.03f},{.14f,.075f,.04f},{.82f,.76f,.62f},{.66f,.62f,.50f},{.05f,.16f,.15f},{.26f,.25f,.19f},{.05f,.05f,.05f}};
     if(id>=BARE&&id<PAINTS)return INK[id-BARE];
     return mat==STONE?V{.30f,.31f,.32f}:mat==IRON?V{.085f,.09f,.095f}:mat==BRASS?V{.30f,.21f,.09f}:mat==BRONZE?V{.17f,.10f,.055f}:V{.20f,.20f,.21f};
 }
