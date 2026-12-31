@@ -63,7 +63,7 @@ struct Blaze {
         {   // The smoke aloft: from where to where there is any.
             const Air& g=Fuel::ALOFT;const int f=int(clamp(t,0.f,g.to-.4f)*g.kept);const auto from=[&](int s){return fuel.picture(Fuel::SMOKE,f+s);};
             for(int s=0;s<2;s++){const auto p=from(s);for(int k=0;k<g.z;k++)for(int i=0;i<g.x;i++){const auto& r=p.row(i,k);if(r.to<=r.from)continue;
-                for(int e=-1;e<=1;e++)for(int h=-1;h<=1;h++){Reach& o=aloft[std::clamp(k/2+e,0,AZ-1)*AX+std::clamp(i/2+h,0,AX-1)];o.from=min(o.from,r.from*g.size-3);o.to=max(o.to,r.to*g.size+3);}}}
+                for(int e=-2;e<=2;e++)for(int h=-2;h<=2;h++){Reach& o=aloft[std::clamp(k/2+e,0,AZ-1)*AX+std::clamp(i/2+h,0,AX-1)];o.from=min(o.from,r.from*g.size-3);o.to=max(o.to,r.to*g.size+3);}}}
         }
         {   // What glows, in lumps, and how much of it comes to each place in the smoke.
             const bool far=t>Fuel::NEAR.to-1;const Air& g=Fuel::box(far);const auto p=fuel.picture(far,int((t-g.from)*g.kept+.004f));const int n=int(S/g.size+.5f),X=(g.x+n-1)/n,Z=(g.z+n-1)/n,Y=(g.y+n-1)/n;vector<V> lumps(X*Y*Z);vector<Ember> hot;
@@ -155,7 +155,9 @@ struct Blaze {
             const float u=.62f*(p.x+8.2f*t),v=.62f*(p.y-1.6f*t),w=.62f*p.z,n0=field.n(.42f*u+.3f*w,.42f*v+.2f*w),n1=field.n(1.15f*u+.5f*w+n0,1.05f*v),n2=field.n(1.15f*w-.4f*u+17,1.05f*v+5-n0);
             const float n3=fine>0?fine*field.n(2.7f*u+1.3f*w+n1,2.4f*v+1.2f*n2):0,n4=finer>0?finer*field.n(6.3f*u+2.9f*w+n3,5.6f*v+1.4f*n2):0;
             bulge=fabsf(n0)+.6f*fabsf(n1)+.40f*fabsf(n3)+.24f*fabsf(n4);
-            const P g=fuel.gas(p.x+1.9f*n1+.9f*n0,max(0.f,p.y+1.7f*n0+.8f*n2),p.z+1.9f*n2,t);const float eat=.30f*max(0.f,.52f-bulge);
+            // Its flanks sway in eddies of some metres, which the cells of the simulation are too large for. Without them a flank seen from end to end is as straight as a board.
+            const float n5=field.n(.33f*v+.10f*u+41,.21f*w-.06f*u),n6=field.n(.29f*v-.08f*u-23,.23f*w+.07f*u+11),calm=ss(6,20,p.y);
+            const P g=fuel.gas(p.x+1.9f*n1+.9f*n0+3.f*calm*n6,max(0.f,p.y+1.7f*n0+.8f*n2),p.z+1.9f*n2+3.f*calm*n5,t);const float eat=.30f*max(0.f,.52f-bulge);
             return P{g.x,(.9f*g.y*ss(.01f,.06f,g.y)+.22f*ss(.06f,.16f,g.y))*ss(eat,eat+.022f,g.y)*(.6f+.8f*bulge)};
         };
         const auto look=[&](float s,V& shine,float& soot){

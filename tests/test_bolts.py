@@ -56,7 +56,7 @@ class Bolts(unittest.TestCase):
     # At 288 the wide tower lamp is near x=1480. Measure only the channel to its right.
     # The box of 558 ends where the high sea of the storm begins, and that of 1008 over a slick that burns far off.
     BOXES = {448: ((1220, 1480, 60, 480), .85), 270: ((60, 380, 60, 640), 0), 288: ((1570, 1900, 20, 465), .85),
-             324: ((800, 1040, 20, 150), .6), 540: ((930, 1140, 340, 510), .8), 558: ((210, 400, 280, 352), .7),
+             324: ((932, 1172, 20, 150), .6), 540: ((930, 1140, 340, 510), .8), 558: ((210, 400, 280, 352), .7),
              594: ((1440, 1740, 50, 220), 0), 1008: ((1000, 1160, 215, 254), .5)}
 
     def test_every_strike_is_seen(self):
@@ -87,7 +87,7 @@ class Bolts(unittest.TestCase):
         # them; the big one holds on to the statue, which grows as the lens goes in.
         width = 960
         s = width/1920
-        for f, later, box in ((448, 454, self.BOXES[448][0]), (324, 330, (863, 1073, 50, 150))):
+        for f, later, box in ((448, 454, self.BOXES[448][0]), (324, 330, (941, 1151, 50, 150))):
             first, second = render_raw([f, later], 2, width)
             x, _ = line(second, *box)
             y = box[2]+(np.arange(len(x))+.5)/s

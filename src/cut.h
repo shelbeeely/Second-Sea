@@ -162,8 +162,10 @@ struct Cut {
                 // The wreck lies across its way in and back (slick.h), so it goes round it on the west. On the long way back the sky turns with it.
                 const float round=.66f*ss(0,.26f,out)*ss(1.02f,.5f,out);yaw-=round+.18f*ss(34.8f,28.45f,t);skyX+=lens*tanf(round);
             }
-            // It begins turned a little to the tail in its fire, and goes on with Jack. The beams stay where they are.
-            if(const float a=out>0?0:.27f*ss(29.4f,27.6f,t);a>0){
+            // It begins turned to the tail in its fire, and from the cut on it turns to the tower, slowly and evenly, 3.8 degrees
+            // a second. The beams stay where they are.
+            const float left=clamp(29.65f-t,0,4.15f),a=out>0?0:.067f*(left>1.25f?left-.625f:left*left/2.5f);
+            if(a>0){
                 const V eye=view().eye;yaw-=a;turn+=a;size=lens/(eye.x*sinf(yaw)+eye.z*cosf(yaw));
                 lamp={960-(eye.x*cosf(yaw)-eye.z*sinf(yaw))*size,horizon+eye.y*size};
             }
