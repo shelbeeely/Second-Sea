@@ -7,6 +7,7 @@
 #include "flight.h"
 #include "fuselage.h"
 #include "patina.h"
+#include "stone.h"
 #include "model.h"
 #include "jack.h"
 #include "hull.h"
@@ -355,6 +356,9 @@ struct Shader {
             float fy=fract(y/course),fx=fract(a/12.5f+shift);
             float px=foot(dist);                    // rough footprint of a pixel
             float joint=wall?max(ss(.05f+px*.2f,0,min(fy,1-fy)),ss(.022f+px*.1f,0,min(fx,1-fx)))*ss(2.4f,.5f,px):0;
+            // What one sees of it from nearer: stone.h.
+            const bool ice=m==STONE&&(id==790||id==791),open_=m==STONE&&!g.under;Stone::Face cut;
+            if(open_){cut=Stone{ice?Stone::ICE:Stone::BLOCK,px,wall&&!ice?min(min(fy,1-fy)*course,min(fx,1-fx)*12.5f):1e3f,k}.face(q,norm(I.dir(flat)));joint=mix(joint,cut.joint,ss(.20f,.05f,px));}
             const Four wear=fbm3(q*.9f,q*V{.05f,.022f,.05f}+V{3,1,7},V{q.x*.42f,q.y*.017f,q.z*.42f},V{q.x*.31f+9,q.y*.013f,q.z*.31f});
             float grain=wear.at[0],broad=wear.at[1],run=wear.at[2];
             base=V{.235f,.232f,.215f}*(1+.34f*(rnd(k)-.5f)+.45f*grain+.5f*broad);
@@ -380,8 +384,9 @@ struct Shader {
             }
             n=bump(n,q,.85f,.10f);
             gloss=(.035f+.11f*ss(.05f,.4f,run))*g.wet;power=26;
-            if(m==STONE&&!g.under&&id!=790&&id!=791&&dist<300){     // close by one sees its grain, and the water that stands on it
-                const float near_=ss(300,70,dist),fine=fbm3(q*3.7f,4),pit=ss(.20f,.42f,fbm3(q*5.1f+V{7,3,1},3)),pool=ss(-.02f,.22f,fbm3(V{q.x*.20f,q.y*.05f,q.z*.20f},3)+.25f*fine)*ss(.75f,.97f,up);
+            if(open_){base*=cut.ink;n=norm(n+I.out(cut.tilt));}
+            if(open_&&!ice&&(dist<300||px<.16f)){     // close by one sees its grain, and the water that stands on it
+                const float near_=max(ss(300,70,dist),ss(.16f,.0375f,px)),fine=fbm3(q*3.7f,4),pit=ss(.20f,.42f,fbm3(q*5.1f+V{7,3,1},3)),pool=ss(-.02f,.22f,fbm3(V{q.x*.20f,q.y*.05f,q.z*.20f},3)+.25f*fine)*ss(.75f,.97f,up);
                 base*=mix(1.f,(1+.70f*fine)*(1-.30f*pit),near_);base*=1-.45f*pool*near_;
                 n=norm(mix(bump(n,q,3.1f,.13f*near_),n,pool));gloss=mix(gloss,mix(.13f,.30f,pool),near_);power=mix(26.f,mix(40.f,420.f,pool),near_);
             }
@@ -469,6 +474,7 @@ struct Shader {
                 float weed=fbm3(q*.045f,4),fur=rock.at[2];
                 base=mix(base*1.6f,V{.050f,.092f,.066f}*(1+.9f*fur),ss(-.25f,.35f,weed+.5f*up));
             }  // silt and growth
+            if(!g.under){const auto cut=Stone{Stone::ROCK,foot(dist)}.face(q,norm(I.dir(flat)));base*=cut.ink;n=norm(n+I.out(cut.tilt));}
             if(id==90||id==91)base=(id==90?V{.52f,.13f,.17f}:V{.56f,.46f,.37f})*(1+.6f*fine);   // coral
             gloss=.17f*g.wet;power=30;n=bump(n,q,.55f,.16f);
             break;}
