@@ -75,13 +75,13 @@ This is the live execution checklist. [Creative Direction V2](CREATIVE_DIRECTION
   - [x] The flank of the smoke was as straight as a board where one looks along it, at 0:11.9 in the wide film. It sways in eddies of some metres now, which the cells of the simulation are too large for.
   - [x] Looked at with both: the wide film, 244 to 387 in motion and 560 and 1008, the follow film, 235.
   - [x] The whole suite with all of it, on `36e14ac`: 88 jobs, all passed.
-  - [ ] The owner's word on clouds, light and smoke.
+  - [x] On `main` at `dee41bc`, on the owner's yes of 2027-01-01.
 - [~] **The lighthouse stood too far out of the water** ("I feel like the lighthouse is taking too much out of the water. Some of the stairs should be covered in water and underneath it", 2026-12-31).
   - [x] The rollers fell up to 3.4 m under the mean sea at the steps and bared the whole flight and its rock. Now the storm piles the water up 0.8 m round the island and the bottom flattens the rollers there, as on a real shore (`Ocean::shoal`), for every camera. The sea stands 0.1 to 1.2 m over its mean at the foot of the map's steps, and on average a quarter of the flight is under it, at most nearly half.
   - [x] Jack climbs out where the sea now ends, ten steps higher, and his motion is packed again. `make check-blocking`: the lowest steps are covered from 252 to 503, nine boots within 0.4 cm of theirs, palms within 0.5 cm, and he keeps 0.8 m from the rock.
   - [x] White water comes down the wall in threads and no longer in patches like paint, and there is a thin white seam where steps, ice and wreck come out of the sea.
   - [x] Looked at: the follow film, 200, 330, 384, 400 and 430, the wide one, 300, 336, 360, 430, 560, 1348 and 2010, Jack's, 366 to 400 and 450.
-  - [ ] The owner's word on it.
+  - [x] On `main` at `dee41bc`, on the owner's yes of 2027-01-01.
 - [~] **Wreckage of a whole 707, with the passengers' things** ("We need to make sure an appropriate area is covered in wreckage for a 707", "all of the items passengers would have like the ones in the footage", "A Pearl necklace that is losing it's pearls like in the video and the engine cutting thru the water", 2026-12-31; clip 37243, REF-34).
   - [x] On the water there had been 72 pieces, 3 to 16 m before one lens, and they were gone at the cut to the storm. Now 2,931 lie along the way she came in ([flotsam.h](../src/flotsam.h)), half of them within 54 m and nearly all within 150: sheets of the skin, floor, lining, seats, cushions, vests, cases, bags, hats, shoes, books, papers, bottles. They drift with the slick past the lighthouse, strike one another, the rock and the ice, and make way for Jack. What sinks, such as pearls, cutlery and the camera, is only under water.
   - [x] In the cabin a pipe, a hat, a camera, a yellow case and a life vest came to the bags, shoes and flask, as in the clip.
@@ -94,12 +94,12 @@ This is the live execution checklist. [Creative Direction V2](CREATIVE_DIRECTION
   - [x] Looked at: Jack's film, 4 to 98 and 270 to 310, the follow film, 16 to 98, 235, 262, 270 and 285, the wide one, 70, 80, 90, 200 and 254 to 350.
   - [x] The whole suite, on `36e14ac`: 88 jobs, all passed.
   - [ ] In the clip what is fast is smeared by the shutter; here every picture is sharp. That is the shutter of the [roadmap](ROADMAP.md), for the whole film.
-  - [ ] The owner's word on it in motion.
+  - [x] On `main` at `dee41bc`, on the owner's yes of 2027-01-01.
 - [~] **No pan by the lighthouse, and the whole city at once** ("After the first shot it does a weird pan to the left of the lighthouse that isn't needed", "it doesn't show the full city under the water immediately cut out the dead space", 2026-12-31). In the wide film.
   - [x] It had begun turned to the tail and swung to the tower, swung again on its way back from the steps, drew back for 15 seconds, and the line then rose until 1:04. Now three pictures that hold still ([cut.h](../src/cut.h)): tower and burning tail from 0:10.5, the steps from 0:14.3, the whole city from 0:21. The film keeps its length, because Jack and the follow camera are in the cabin and the shaft in that time.
   - [x] So one sees the dock open at 0:26 and the bathysphere go down, and Jack swim in to the steps.
   - [x] The cut showed that the swell was held down near a low lens, so that the water under Jack stood 30 cm lower in one picture than in the next, and up to 25 cm lower in his own films. By the island the rollers are low as it is, so nothing is held down there any more: one sea for all three cameras, checked in `tests/blocking.cpp`.
-  - [ ] The owner's word on it in motion.
+  - [x] On `main` at `dee41bc`, on the owner's yes of 2027-01-01.
 - [~] **Fish and other sea life** ("We need fish and other sea life as well", 2026-12-31). [The kinds](../src/fauna.h), [how they swim](../src/shoal.h), [how they stand in the city](../src/life.h).
   - [x] There had been 54 tubes with a tail in the opening and strokes of a brush over the wide shot, each for one lens only. Now 6,462 animals of the North Atlantic live in the city, the same for all three cameras: four schools of herring, saithe that hunt the largest and a troop of them in the streets, cod, redfish, a basking shark of 7 m, 11 lion's manes and 100 moon jellies.
   - [x] They are to scale and swim in real time. Each fish keeps its distance from those next to it, goes the way they go, turns only so fast, and shies at what hunts it, at the shark and at what stings. Its tail beats as fast as its way through the water asks for.
@@ -107,7 +107,8 @@ This is the live execution checklist. [Creative Direction V2](CREATIVE_DIRECTION
   - [x] Light: a fish has the light of the water round it, a silver side mirrors what is there and flashes in the lamp of the bathysphere, and the bell of a jellyfish lets light through.
   - [x] Looked at: Jack's film, 0:04.6 to 0:05.6 and 1:39 to 2:09; the follow film, 0:52 to 2:22; the wide one, 0:50 to 1:44.
   - [ ] The herring at the window of the shaft (`director/boarding.hpp`) are still the drawn ones.
-  - [ ] The owner's word on it in motion.
+  - [x] On `main` at `dee41bc`, on the owner's yes of 2027-01-01.
+  - [ ] The owner sees the fish in motion, in the next preview of the whole film.
   - [x] The whole suite passed on `dee41bc`, with the fish and the cuts of 2026-12-31: 89 of 89 parts.
 - [~] **Light that stands in the water, and bounces** ("Vulumetric lighting and ray tracing", 2026-12-31). [aura.h](../src/aura.h), [searchlight.h](../src/searchlight.h).
   - [x] The glow in the water was five painted pools. Now every lamp, sign and window lights the water round it, houses throw shadows into it, and walls take light from what is round them. The trench keeps its blue, which is no lamp's.
