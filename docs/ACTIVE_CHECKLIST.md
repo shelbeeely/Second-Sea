@@ -120,6 +120,12 @@ This is the live execution checklist. [Creative Direction V2](CREATIVE_DIRECTION
   - [x] The film camera on 65 mm of 1960, with three published lenses. `make check-lens` holds focal length, stop, colour and blur beside the books. Without it six frames were the same byte for byte as before.
   - [x] Looked at with and without: Jack's film at 0:12, 0:23, 2:13 and 2:55, the follow film at 0:09, 0:14 and 2:01. His view is so wide that it takes the fisheye.
   - [ ] Shutter and film grain; a modern cinema camera and an action camera; the shaft in the follow film.
+- [ ] **Detail that holds when one goes close** ("I want to be able to zoom in and keep it detailed", 2027-01-01). Looked at in the desktop wallpaper, eight times enlarged: the stone, the rings of the rain and the waves hold; what does not is below.
+  - [ ] The renderer draws a part of a picture as closely as one likes, so that it can be looked at, and made, at any size.
+  - [ ] The wreckage near the lens: cases are plain boxes with smooth straps, panels are flat plates. They need seams, locks, wear, torn edges.
+  - [ ] The bolt looks like a string of beads at its thin ends. The streaks of rain are cut off square.
+  - [ ] Fine grain in the stone of the tower and of the rocks, from near.
+  - [ ] Then the banner and the wallpapers again, larger.
 - [~] **Better level of detail** ("Better lod?", 2026-12-31). Far things are clean: no dark blocks on the waves, torn streaks on the crests or glitter of snow.
   - [x] The blocks were ice floes, drawn with too few faces and lit as the tower is, black against the sky. Now they have broken sides, drifts and a foot under water (`winter` in [model.h](../src/model.h)), and what floats has the light of its place (`Plate::pale`).
   - [x] The streaks were steps along the look that were longer than the waves. [sea.h](../src/sea.h) takes shorter ones before a low lens, asks where a look only grazes a crest, and finds the place of the hit more closely.

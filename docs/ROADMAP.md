@@ -11,9 +11,9 @@ The film stays fully computed: no footage, no textures, no image generator. Ever
 | [1. Supersampled antialiasing](#1-supersampled-antialiasing) | 2 to 6 samples a pixel; 1080p is drawn a third larger and scaled down | Next step in progress |
 | [2. Physically accurate motion blur](#2-physically-accurate-motion-blur) | Only the rain has a trail | Next step in progress |
 | [3. Physically accurate light transport and reflections](#3-physically-accurate-light-transport-and-reflections) | Director shots support one reflected bounce and roughness sampling | In progress |
-| [4. Ray-traced global illumination and caustics](#4-ray-traced-global-illumination-and-caustics) | Ambient light with traced occlusion; caustics as a computed pattern | Open |
-| [5. Volumetric clouds, fog and underwater scattering](#5-volumetric-clouds-fog-and-underwater-scattering) | Clouds computed once in depth; haze and glow in the water along each ray | Open |
-| [6. High-resolution fluid and ocean simulations](#6-high-resolution-fluid-and-ocean-simulations) | One baked wave field and two computed ones; spray and splashes are drawn | Open |
+| [4. Ray-traced global illumination and caustics](#4-ray-traced-global-illumination-and-caustics) | Ambient light with traced occlusion; in the city each wall gets light from its lamps, signs and windows ([aura.h](../src/aura.h)); caustics as a computed pattern | In progress |
+| [5. Volumetric clouds, fog and underwater scattering](#5-volumetric-clouds-fog-and-underwater-scattering) | The storm is one body of air, and the beams of the lamp end at what is solid; in the water the searchlights throw shadows and red goes first | In progress |
+| [6. High-resolution fluid and ocean simulations](#6-high-resolution-fluid-and-ocean-simulations) | One baked wave field and two computed ones, with refraction and the rings of the rain; spray and splashes are drawn | In progress |
 | [7. Real-time browser rendering](#7-real-time-browser-rendering) | Offline CPU renderer and prerecorded browser inspector | Open |
 | [8. Subsurface scattering](#8-subsurface-scattering) | Skin, waves and leaves are lit on their surface only | In the film |
 | [9. A graphics card for the film itself](#9-a-graphics-card-for-the-film-itself) | Everything runs on processors | Open, the owner decided: not yet |
