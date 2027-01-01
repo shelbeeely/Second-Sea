@@ -1,4 +1,5 @@
 """Tests run after the solver bake. No network services or GPU required."""
+from concurrent.futures import ThreadPoolExecutor
 import json
 import os
 from pathlib import Path
@@ -251,9 +252,24 @@ class Edit(unittest.TestCase):
             self.assertEqual(deliver.PRESETS[quality][1] % 8, 0)
         self.assertEqual(deliver.PRESETS["pixel60"][1], 3640)
 
+    def test_a_part_is_cut_from_the_whole(self):
+        # Three times as close: what is drawn is the same place in a picture three times as wide, with the light that comes from outside it.
+        def draw(width, *more):
+            raw = sp.check_output([str(film.RENDERER), str(film.CACHE), str(width), "--crash-pov", "jack", *more, "222"], stderr=sp.DEVNULL)
+            return np.frombuffer(raw, np.uint8).reshape(-1, width, 3).astype(float)
+        places = (1280, 620), (720, 420)                    # water and tower; the tail, the fire and the sky, and no sea
+        with ThreadPoolExecutor(3) as pool:
+            whole = pool.submit(draw, 480); parts = [pool.submit(draw, 160, "--part", f"{x}:{y}:3") for x, y in places]
+            whole, parts = whole.result(), [p.result() for p in parts]
+        for (x, y), part in zip(places, parts):
+            left, top = x//4-80, y//4-34
+            same = whole[top:top+68, left:left+160]
+            self.assertLess(np.abs(part-same).mean(), 6); self.assertLess(np.abs((part-same).mean((0, 1))).max(), 3)
+            self.assertGreater(np.corrcoef(part.ravel(), same.ravel())[0, 1], .97)
+
     def test_renderer_options(self):
         # An option that is misspelt or has no value draws nothing.
-        for wrong in (("--shape", "square"), ("--rate", "25"), ("--grade", "cinema"), ("--shutter", "0"), ("--rate", "24junk"), ("--shutter", "1x"), ("--rate",)):
+        for wrong in (("--shape", "square"), ("--rate", "25"), ("--grade", "cinema"), ("--shutter", "0"), ("--rate", "24junk"), ("--shutter", "1x"), ("--part", "960:408"), ("--part", "960:408:1"), ("--part", "960:408:4:4"), ("--part", "960:408:4"), ("--rate",)):
             done = sp.run([str(film.RENDERER), str(film.CACHE), "160", *wrong, "0"], capture_output=True)
             self.assertEqual((done.returncode, done.stdout), (2, b""), wrong)
 

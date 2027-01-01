@@ -15,7 +15,7 @@ void Plate::scene(){sky();tempest();kindled();mirror();shaft(false);water();patt
 void Plate::split(const Scene* directed,float recoveryTime){
     scene();birds();spray();aglow(true);shaft(true);glare();
     if(c.line<HEIGHT){rain();driven(c.now,min(1.f,squall),c.lamp,c.line+20);}                                    // above the line only: the water comes over it
-    skyline(directed);behind.build(img,w,h,s,8,oy);
+    skyline(directed);stack(behind,img,8);
     // The far one behind the rock and the bathysphere. The near one swims between them and the lens.
     auto pass=[&](bool near){if(!animalHit)for(int k=int(c.whales.size())-1;k>=0;k--)if((c.whales[k].among>0)==near)whale(c.whales[k]);};
     pass(false);drowned();pass(true);

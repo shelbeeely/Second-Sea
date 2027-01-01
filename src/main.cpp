@@ -26,7 +26,7 @@ int main(int argc,char** argv){
     }
     vector<std::string> wanted(argv+min(argc,3),argv+argc);Options ask;
     if(!ask.take(wanted)||wanted.empty()){
-        fprintf(stderr,"Usage: renderer CACHE WIDTH [--crash-pov wide|jack|follow] [--shape pixel|desktop|phone] [--rate 24|60|120] [--shutter N] [--grade tv|pixel|archive] [--light FILE] FRAME [FRAME ...]\n");
+        fprintf(stderr,"Usage: renderer CACHE WIDTH [--crash-pov wide|jack|follow] [--shape pixel|desktop|phone] [--part X:Y:N] [--rate 24|60|120] [--shutter N] [--grade tv|pixel|archive] [--light FILE] FRAME [FRAME ...]\n");
         return 2;
     }
     if(ask.rate!=FPS){fprintf(stderr,"--rate is not built yet\n");return 2;}
@@ -34,11 +34,13 @@ int main(int argc,char** argv){
     if(!ask.grade.empty()||!ask.light.empty()){fprintf(stderr,"--grade is not built yet\n");return 2;}
     int w=atoi(argv[2]),h=Canvas::tall(w,ask.shape),x0=int(w*ask.left+.5f)&~1,wide=ask.right<1?int(w*(ask.right-ask.left))&~1:w,frames=int(wanted.size());
     if(w<160||w>7680||w%8)return 2;
+    const bool part=ask.part.near!=1;if(part&&(ask.right<1||Cine::on()||Opening::sign())){fprintf(stderr,"--part is not built yet for phones, real lenses or the sign\n");return 2;}
     // Build what the shots need before the workers start, on every core.
     vector<int> order(frames);bool coast=false,city=false,title=false;
     for(int i=0;i<frames;i++){
         const int f=atoi(wanted[i].c_str());
         if(f<0||f>=FRAMES)return 2;
+        if(part&&(f<144||f>=(ask.pov==Plate::JACK?252:504))){fprintf(stderr,"--part is not built yet for frame %d\n",f);return 2;}
         Cut c(order[i]=onClock(f));coast|=c.size>0||c.shot==4;city|=c.shot==6||c.shot==4;title|=c.shot==2&&Opening::sign();
     }
     // Fail before rendering any bytes, never enter workers without the required rig.
@@ -57,7 +59,12 @@ int main(int argc,char** argv){
     #pragma omp parallel for num_threads(jobs) schedule(dynamic,1) ordered
     for(int i=0;i<frames;i++){
         vector<unsigned char> buf(size_t(wide)*h*3);
-        if(!failed){Plate plate(order[i],w,argv[1],ask.shape);plate.pov=Plate::Pov(ask.pov);plate.draw();plate.print(buf.data(),x0,wide);}
+        if(!failed){
+            Look look=ask.shape;Tape tape;const auto draw=[&](int wide){Plate p(order[i],wide,argv[1],look);p.pov=Plate::Pov(ask.pov);p.draw();return p;};
+            if(part){                                  // first all of it, small, for what shines and mirrors into the part from outside
+                look.tape=&tape;Plate all=draw(std::clamp(w,480,960));tape.img.swap(all.img);tape.w=all.w;tape.h=all.h;tape.s=all.s;tape.oy=all.oy;tape.made=true;
+                look=ask.part;look.shape=ask.shape;look.tape=&tape;}
+            Plate plate=draw(w);plate.print(buf.data(),x0,wide);}
         #pragma omp ordered
         {
             if(!failed&&fwrite(buf.data(),1,buf.size(),stdout)!=buf.size())failed=true;

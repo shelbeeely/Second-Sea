@@ -13,14 +13,43 @@ namespace Crash {
 // The tail stays at the surface while the piece of the cabin goes down.
 // At 02:03 in the gameplay the lettering reads from the tip towards the water.
 // What Jack was given to carry, with a note: the box, its ribbon undone, and what was in it. Nobody says so here.
+// A sheet of wet paper from `o` along `u` and `v`, creased, with its far edge torn. `loose` is how far it stands off.
+inline void sheet(Builder& b,V o,V u,V v,float loose,float torn,int nx,int ny,float seed){
+    const V out=norm(cross(u,v));const float lu=sqrtf(dot(u,u)),lv=sqrtf(dot(v,v));
+    const auto at=[&](float x,float y){
+        const float X=x*lu+seed,Y=y*lv,edge=1+torn*(.6f*field.f(X*1.7f,seed)+.4f*field.f(X*6,seed+4)),crease=1-2*fabsf(field.n(X*1.1f+.5f*Y,Y*1.3f+seed)),fine=field.f(X*5,Y*5+seed);
+        return o+u*x+v*(y*edge)+out*(loose*(.6f*sinf(PI*x)*sinf(PI*min(1.f,y))+.55f*crease+.16f*fine));};
+    const auto n=[&](float x,float y){const float e=.25f/nx,g=.25f/ny;return norm(cross(at(x+e,y)-at(x-e,y),at(x,y+g)-at(x,y-g)));};
+    for(int i=0;i<nx;i++)for(int j=0;j<ny;j++){const float x0=i/float(nx),x1=(i+1)/float(nx),y0=j/float(ny),y1=(j+1)/float(ny);const V p=at(x0,y0),q=at(x1,y0),r=at(x1,y1),t=at(x0,y1);
+        b.smoothTri(p,q,r,n(x0,y0),n(x1,y0),n(x1,y1));b.smoothTri(p,r,t,n(x0,y0),n(x1,y1),n(x0,y1));}
+}
+// A flat ribbon through some places, `wide` to each side there, a little hollow as satin is.
+inline void ribbon(Builder& b,const vector<V>& path,const vector<V>& wide){
+    const int last=int(path.size())-1,fine=8,across=4;
+    const auto curve=[&](const vector<V>& p,float t){const int i=min(last-1,int(t));const float f=t-i;const V &p1=p[i],&p2=p[i+1],p0=i?p[i-1]:p1*2-p2,p3=i+2<=last?p[i+2]:p2*2-p1;
+        return (p1*2+(p2-p0)*f+(p0*2-p1*5+p2*4-p3)*(f*f)+(p1*3-p0-p2*3+p3)*(f*f*f))*.5f;};
+    const auto at=[&](float t,float u){const V way=curve(path,min(last-.001f,t+.02f))-curve(path,max(0.f,t-.02f)),s=curve(wide,t);return curve(path,t)+s*u+norm(cross(s,way))*(.22f*sqrtf(dot(s,s))*(u*u-.5f)*(1+.5f*sinf(9*t)));};
+    const auto n=[&](float t,float u){return norm(cross(at(min(last-.001f,t+.03f),u)-at(max(0.f,t-.03f),u),at(t,u+.1f)-at(t,u-.1f)));};
+    for(int i=0;i<last*fine;i++)for(int k=0;k<across;k++){const float t0=float(i)/fine,t1=min(last-.001f,float(i+1)/fine),u0=2.f*k/across-1,u1=2.f*(k+1)/across-1;const V p=at(t0,u0),q=at(t1,u0),r=at(t1,u1),e=at(t0,u1);
+        b.smoothTri(p,q,r,n(t0,u0),n(t1,u0),n(t1,u1));b.smoothTri(p,r,e,n(t0,u0),n(t1,u1),n(t0,u1));}
+}
 inline void gift(Builder& b){
-    b.mat=PLATE;b.id=4*Flight::NAVY;
-    b.quad({-3,0,-2},{-3,0,2},{3,0,2},{3,0,-2});
-    for(int e:{-1,1}){b.quad({-3.f*e,0,2.f*e},{3.f*e,0,2.f*e},{3.f*e,1.7f,2.f*e},{-3.f*e,1.7f,2.f*e});b.quad({3.f*e,0,2.f*e},{3.f*e,0,-2.f*e},{3.f*e,1.7f,-2.f*e},{3.f*e,1.7f,2.f*e});}
+    b.mat=PLATE;constexpr float T=.10f;                                 // the board is a centimetre thick where it is folded over
+    for(int e:{-1,1}){
+        const float E=float(e);
+        b.id=4*Flight::NAVY;sheet(b,{-3*E,0,2*E},{6*E,0,0},{0,1.78f,0},.055f,.10f,40,12,3+2*E);sheet(b,{3*E,0,2*E},{0,0,-4*E},{0,1.78f,0},.055f,.10f,28,12,11+2*E);
+        b.id=PAPER;sheet(b,{3*E,.02f,(2-T)*E},{-6*E,0,0},{0,1.66f,0},.03f,.03f,20,6,23+2*E);sheet(b,{(3-T)*E,.02f,-2*E},{0,0,4*E},{0,1.66f,0},.03f,.03f,14,6,31+2*E);
+        b.quad({-3*E,1.66f,2*E},{3*E,1.66f,2*E},{(3-T)*E,1.66f,(2-T)*E},{-(3-T)*E,1.66f,(2-T)*E});b.quad({3*E,1.66f,2*E},{3*E,1.66f,-2*E},{(3-T)*E,1.66f,-(2-T)*E},{(3-T)*E,1.66f,(2-T)*E});
+    }
+    b.id=4*Flight::NAVY;b.quad({-3,0,-2},{-3,0,2},{3,0,2},{3,0,-2});
+    b.id=COVER;for(int i=0;i<5;i++){const float x=-2.4f+1.0f*i;sheet(b,{x,.5f,-1.5f+.2f*i},{1.3f,.15f,.5f*(i%2?1:-1)},{.2f*(i%3-1),1.35f+.12f*(i%2),.6f},.16f,.25f,12,10,41+7.f*i);}      // tissue, that what was in it lay in
     b.id=4*Flight::YELLOW;                                             // the ribbon, trailing in the water
-    b.tube({{-3.1f,.8f,2.1f},{0,.9f,2.15f},{3.1f,.8f,2.1f},{4.6f,.3f,2.8f},{6.0f,.2f,2.2f}},.22f,.10f);
-    b.tube({{0,1.8f,2.1f},{-.8f,2.4f,2.4f},{-2.0f,1.9f,3.0f},{-3.2f,.6f,3.8f}},.20f,.08f);
-    b.id=0;b.quad({3.8f,.35f,-1.4f},{3.8f,.35f,.2f},{6.2f,.35f,.4f},{6.2f,.35f,-1.2f});       // the card
+    ribbon(b,{{-3.16f,.78f,1.2f},{-3.10f,.80f,2.0f},{-2.6f,.82f,2.12f},{0,.88f,2.14f},{2.6f,.84f,2.12f},{3.3f,.74f,2.25f},{4.4f,.34f,2.8f},{5.3f,.22f,2.5f},{6.3f,.16f,1.9f},{7.0f,.12f,2.1f}},
+        {{0,.2f,0},{0,.2f,0},{0,.2f,0},{0,.2f,0},{0,.2f,0},{.02f,.2f,.03f},{.05f,.15f,.13f},{.02f,.04f,.2f},{.05f,.05f,.19f},{.1f,.02f,.17f}});
+    ribbon(b,{{.05f,.05f,2.13f},{.02f,1.0f,2.17f},{-.05f,1.72f,2.14f},{-.35f,2.25f,2.25f},{-1.0f,2.42f,2.55f},{-1.55f,2.0f,2.85f},{-1.45f,1.5f,2.95f},{-1.9f,1.05f,3.1f},{-2.7f,.55f,3.5f},{-3.4f,.15f,3.9f}},
+        {{.2f,0,0},{.2f,0,0},{.2f,0,0},{.18f,.06f,.05f},{.05f,.12f,.16f},{.02f,.05f,.2f},{.08f,.02f,.18f},{.06f,.1f,.16f},{.05f,.06f,.18f},{.08f,.02f,.18f}});
+    b.id=COVER;b.tube({{2.5f,.84f,2.16f},{3.2f,.62f,1.6f},{3.75f,.42f,-.3f},{3.95f,.38f,-.6f}},.022f,.022f,5);      // the card on its string
+    sheet(b,{3.8f,.35f,-1.4f},{2.4f,0,.15f},{0,.02f,1.6f},.05f,.01f,10,8,77);
 }
 inline void pistol(Builder& b){                                        // 22 cm long
     b.mat=IRON;
@@ -127,8 +156,8 @@ inline void title(Plate& p,const Storm& storm,const vector<unsigned char>& front
     const auto row=[&](float x){                          // where the sea stands at that distance
         return LEVEL+bob-1120*(storm.height((x-960)/1120*G::AWAY,-G::AWAY,8)-10)/G::AWAY;
     };
-    vector<float> line(p.w);for(int i=0;i<p.w;i++)line[i]=row((i+.5f)*p.px);
-    p.air.build(p.img,p.w,p.h,p.s,8,p.oy);
+    vector<float> line(p.w);for(int i=0;i<p.w;i++)line[i]=row((i+.5f)*p.px-p.ox);
+    p.stack(p.air,p.img,8);
     const Cut kept=p.c;
     p.c.sun=storm.night.c.sun;p.c.cover=.75f;p.c.city=0;p.c.horizon=LEVEL+bob;p.c.lens=1120;p.c.lamp=storm.night.c.lamp;
     p.hoist(G::OPENS+t,LEVEL+bob+11200/G::AWAY,line,         // it hangs over still water, however the swell runs under it
@@ -172,8 +201,10 @@ inline void draw(Plate& p,float t){
             // What is wet mirrors the sky and the flames, most of all at its edges.
             const V back=d-face*(2*dot(d,face));const float fres=.04f+.96f*powf(1-fabsf(dot(n,d)),5);
             const auto wet=[&]{
-                const V mirror=norm(back+(V{dice(),dice(),dice()}-V{.5f,.5f,.5f})*.06f);Hit s;s.t=200;if(m.cast<true>(q+face*.4f,mirror,s))return V{};
-                const V fire=night.fires.flames(here,storm.out(mirror));return (night.haze*clamp(.6f+mirror.y)+fire*min(1.f,2/(luma(fire)+1e-4f)))*fres;};
+                V sum;constexpr int LOOKS=4;
+                for(int i=0;i<LOOKS;i++){const V mirror=norm(back+(V{dice(),dice(),dice()}-V{.5f,.5f,.5f})*.06f);Hit s;s.t=200;if(m.cast<true>(q+face*.4f,mirror,s))continue;
+                    const V fire=night.fires.flames(here,storm.out(mirror));sum+=night.haze*clamp(.6f+mirror.y)+fire*min(1.f,2/(luma(fire)+1e-4f));}
+                return sum*(fres/LOOKS);};
             if(k.id==SWIMMER){
                 // The storm from above, the burning fuel, the lamp before him; and what is wet shines at its edges.
                 const V paint=Jack::Rig::dress(k,h.u,h.v,apart(q,o)/1700).ink;const float fire=.7f*luma(burns),lamp=max(0.f,dot(n,norm(V{.30f,.30f,-.90f})));

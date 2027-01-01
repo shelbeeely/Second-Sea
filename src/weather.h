@@ -12,22 +12,22 @@ void Plate::rain(){
         float alpha=c.rain*(.105f+.045f*near)*clamp(.34f+r);
         float l=bell((x-c.lamp.x)/156)*bell((y-c.lamp.y)/182);
         V tint=mix(rgb(0x9dcce2),rgb(0xffcf8f)*2,clamp(l*c.power*2));
-        if(d.pos.z<0||x< -72||x>WIDTH+120||y< -5-oy||y>HEIGHT+106+oy)continue;          // what has struck the sea is in patter()
+        if(d.pos.z<0||x< -72||x>WIDTH+120||y< -5-over||y>HEIGHT+106+over)continue;          // what has struck the sea is in patter()
         P movement={d.vel.x*mag-(x-960)*d.vel.y/z,-d.vel.z*mag-(y-horizon)*d.vel.y/z};
         P a={x,y},b=a-movement*(.0191f*shutterScale);
-        line(a,b,.34f+r*.62f+near*.85f,tint,alpha*(1-.62f*near),true,.55f);
+        streak(a,b,(.34f+r*.62f+near*.85f)*.8f,tint*(alpha*(1-.62f*near)),40*d.radius+x);
     }
 }
 // The rain of the painting, driven by the wind, from drops at the lens to a veil far off. Down to `floor`, the water line.
 void Plate::driven(float t,float flash,P lamp,float floor){
-    const float seen=1+2.2f*flash,tall=1+2*oy/HEIGHT;RNG r{901};if(floor==HEIGHT)floor+=oy;
+    const float seen=1+2.2f*flash,tall=1+2*over/HEIGHT;RNG r{901};if(floor==HEIGHT)floor+=over;
     for(int i=0;i<2600*tall;i++){
-        const float z=1/mix(1.f,.09f,sqrtf(r())),fall=fract(r()+t*(1.9f+.5f*r())/z*1.6f/tall),x=r(-100,WIDTH+500*tall)-fall*430*tall,y=-90-oy+fall*(HEIGHT*tall+180);
+        const float z=1/mix(1.f,.09f,sqrtf(r())),fall=fract(r()+t*(1.9f+.5f*r())/z*1.6f/tall),x=r(-100,WIDTH+500*tall)-fall*430*tall,y=-90-over+fall*(HEIGHT*tall+180);
         const float length=115/z,light=.016f+.022f*bell((x-lamp.x+80)/420),lit=.10f*bell((x-lamp.x)/330)*bell((y-lamp.y)/330);
         if(y>=floor)continue;
         // A drop streaks over as much of the picture as it is near: this one is some two metres away for each z.
         const V d=cam.ray(x-.23f*length,y+.5f*length);
-        line({x,y},{x-.46f*length,y+length},.7f+.9f/z,(V{.80f,.84f,.88f}*light+V{.95f,.82f,.62f}*lit)*seen+sparkles(cam.eye+d*(18.5f*z),d)*.075f,1,true,.6f);
+        streak({x,y},{x-.46f*length,y+length},(.7f+.9f/z)*.8f,(V{.80f,.84f,.88f}*light+V{.95f,.82f,.62f}*lit)*seen+sparkles(cam.eye+d*(18.5f*z),d)*.075f,2.4f*i);
     }
 }
 // Where the drops strike the sea near the lens: a crown of water, then a stalk with a drop on it. The rings are in water().
@@ -41,7 +41,7 @@ void Plate::patter(){
             const P mid=rot({(i+.5f)*q.cell,(j+.5f)*q.cell},-turn);const float z=(mid.x-eye.x)*cam.fwd.x+(mid.y-eye.y)*cam.fwd.z;if(z<7||z>FAR)continue;
             const auto d=Patter::drop(0,m,i,j,c.now,c.rain*Patter::gust(mid,Chop::WIND,c.now));if(!d.id||d.age>.19f)continue;
             const P at=rot(P{i*q.cell,j*q.cell}+d.at,-turn);const V p={at.x,SEA+ocean.height(at,3),at.y};const float far=dot(p-cam.eye,cam.fwd),unit=cam.F/far;
-            const P b=cam.project(p);if(b.x<-20||b.x>WIDTH+20||b.y>HEIGHT+20+oy||b.y<-oy||deep.empty()||deep[spot(b.x,b.y)]<.93f*far-2)continue;
+            const P b=cam.project(p);if(b.x<-20||b.x>WIDTH+20||b.y>HEIGHT+20+over||b.y<-over||deep.empty()||deep[spot(b.x,b.y)]<.93f*far-2)continue;
             const float size=mix(.35f,1.f,sq(rnd(d.id+9))),burst=d.age/.06f,stalk=(d.age-.05f)/.14f,faint=ss(FAR,.4f*FAR,far);
             const V light=(sky+fires.on(p+V{0,.4f,0},norm(cam.eye-p))*.5f+V{1,.62f,.28f}*(c.power*.10f*230000/(dot(p,p)+130000)))*(.9f*faint);
             // Thinner than a pixel is fainter.

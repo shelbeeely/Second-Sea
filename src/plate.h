@@ -179,9 +179,10 @@ struct Ocean {
 // Box-filtered copies of an image, for glossy reflection and water blur.
 struct Pyramid {
     struct Level {int w,h;vector<V> p;};
-    vector<Level> level;float s=1,oy=0;            // oy: how much more there is above the film's own picture
-    void build(const vector<V>& img,int w,int h,float scale,int count=8,float above=0){
-        s=scale;oy=above;level.assign(1,{w,h,{}});
+    vector<Level> level;float s=1,ox=0,oy=0;       // as in Canvas
+    const Pyramid* whole=nullptr;                  // the same for the whole picture, if this is only a part of it
+    void build(const vector<V>& img,int w,int h,float scale,int count=8,float above=0,float left=0){
+        s=scale;oy=above;ox=left;whole=nullptr;level.assign(1,{w,h,{}});
         level[0].p.reserve(img.size()+1);level[0].p=img;level[0].p.push_back({});   // room for a four-lane read
         while(int(level.size())<count&&level.back().w>4&&level.back().h>4){
             const Level& a=level.back();Level b{(a.w+1)/2,(a.h+1)/2,{}};b.p.resize(b.w*b.h+1);
@@ -192,20 +193,30 @@ struct Pyramid {
             level.push_back(std::move(b));
         }
     }
+    // Whether it knows a place itself, and the blur there. What it does not, the whole does.
+    bool knows(float l,float x,float y)const{
+        if(l>level.size()-2.f)return false;
+        const float rim=exp2f(l+1),i=(x+ox)*s,j=(y+oy)*s;return i>rim&&j>rim&&i<level[0].w-rim&&j<level[0].h-rim;}
     V tap(int l,float x,float y)const{
+        if(whole&&!knows(l,x,y))return whole->blend(x,y,clamp(l+log2f(whole->s/s),0,whole->level.size()-1.01f));
         // Small previews have fewer levels than a master, so stop at the last.
         l=min(l,int(level.size())-1);
         const Level& a=level[l];float k=s/(1<<l);
-        x=clamp(x*k-.5f,0,a.w-1.01f);y=clamp((y+oy)*k-.5f,0,a.h-1.01f);
+        x=clamp((x+ox)*k-.5f,0,a.w-1.01f);y=clamp((y+oy)*k-.5f,0,a.h-1.01f);
         int i=int(x),j=int(y);float u=x-i,v=y-j;const V* p=&a.p[j*a.w+i];
         F4 q,r,t,o;memcpy(&q,p,16);memcpy(&r,p+1,16);memcpy(&t,p+a.w,16);memcpy(&o,p+a.w+1,16);
         const F4 m=q+(r-q)*u,n=t+(o-t)*u,c=m+(n-m)*v;
         return {c[0],c[1],c[2]};
     }
-    float depth(float blur)const{return clamp(log2f(max(1.f,blur*s)),0,level.size()-1.01f);}
+    float depth(float blur)const{return clamp(log2f(max(1.f,blur*s)),0,whole?20.f:level.size()-1.01f);}
     V at(float x,float y,float blur)const{return blend(x,y,depth(blur));}
-    V blend(float x,float y,float l)const{int i=int(l);return mix(tap(i,x,y),tap(i+1,x,y),l-i);}
+    V blend(float x,float y,float l)const{
+        if(whole&&!knows(l,x,y))return whole->blend(x,y,clamp(l+log2f(whole->s/s),0,whole->level.size()-1.01f));
+        int i=int(l);return mix(tap(i,x,y),tap(i+1,x,y),l-i);}
 };
+
+// What the whole picture leaves for a part of it, in the order in which it was made: blurred copies, and light that is the mean of some of it.
+struct Tape {bool made=false;vector<Pyramid> copies;vector<V> lights;size_t copy=0,light=0;vector<V> img;int w=0,h=0;float s=1,oy=0;};
 
 // Light focused by a rippled surface. Each point is traced back through the
 // refraction map p' = p + f grad h; brightness is the reciprocal of its
@@ -306,7 +317,7 @@ struct Plate : Canvas {
     V calm;P struck;float struckBy=0;  // see tempest: the sky low over the horizon but for the bolt, where that comes down, and how brightly it burns
     float squall;                 // how much light the storm throws on everything just now
     Pyramid arc,halo;             // the channel of the strike that burns now, alone, and its glow in the cloud
-    Plate(float sample,int width,const std::string& dir,float shape=0,int as=-1,bool caustics=true,float passed=-1):Canvas(width,shape),c(sample,as,passed),cache(dir),dive(c.t){
+    Plate(float sample,int width,const std::string& dir,Look look=0.f,int as=-1,bool caustics=true,float passed=-1):Canvas(width,look),c(sample,as,passed),cache(dir),dive(c.t){
         const float phase=c.part;
         char buf[64];
         if(!c.under()){
@@ -345,6 +356,11 @@ struct Plate : Canvas {
         return surface;
     }
     // How many looks a pixel gets of something so wide in the picture: more where it is small, which costs nothing there.
+    // A blurred copy of the picture, or of a layer of it. Where only a part is drawn, the copy of the whole stands behind it.
+    void stack(Pyramid& p,const vector<V>& of,int count){
+        p.build(of,w,h,s,count,oy,ox);Tape* t=look.tape;if(!t)return;
+        if(t->made)p.whole=&t->copies.at(t->copy++);else t->copies.push_back(p);}
+    V agreed(V light){Tape* t=look.tape;if(!t)return light;if(t->made)return t->lights.at(t->light++);t->lights.push_back(light);return light;}
     int looks(float wide)const{return std::clamp(int(4*sq(120/max(1.f,wide*s))),4,16);}
     template<class Keep> void trace(const Scene& scene,const View& view,const Rig& g,float x0,float y0,float x1,float y1,int spp,Keep keep,float most=22);
     // How high the sea runs. The lens stays above it.
@@ -352,10 +368,10 @@ struct Plate : Canvas {
     vector<float> deep;            // how far ahead the sea is in each pixel, or 1e9
     // What else water() leaves behind for what is seen through it, dip.h: how clear it is there, and the light of the water itself.
     struct Below {
-        vector<V> body;vector<float> clear;int w=0,h=0;float s=1,level=0;View cam;
+        vector<V> body;vector<float> clear;int w=0,h=0;float s=1,ox=0,level=0;View cam;
         int at(V d)const{                // the pixel that looks that way, or -1
             const V l=cam.local(d);if(l.z<.05f)return -1;
-            const int i=int(floorf((960+cam.F*l.x/l.z)*s)),j=int(floorf((level-cam.F*l.y/l.z)*s));return i<0||j<0||i>=w||j>=h?-1:j*w+i;
+            const int i=int(floorf((960+cam.F*l.x/l.z+ox)*s)),j=int(floorf((level-cam.F*l.y/l.z)*s));return i<0||j<0||i>=w||j>=h?-1:j*w+i;
         }
     } below;
     Skirt skirt;                   // his outline on the water
@@ -383,6 +399,7 @@ struct Plate : Canvas {
     float afar(P top)const;
     void strikes(P top,P foot,float power,float lift=0);
     void span(int k,P& top,P& foot)const;
+    template<class On> void spark(const struct Bolt& bolt,P top,P d,float wide,vector<float>& lit,On on);      // a channel of lightning: bolt.h
     void channel(int k);          // see bolt.h
     void hits();
     void fork(const Fork& f,float t,float level,float x0=0);

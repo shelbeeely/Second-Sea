@@ -41,6 +41,9 @@ struct Bolt {
         return when[n];
     }
     static P unit(P p){return p/(len(p)+1e-9f);}
+    // How broad and how bright it is where step `i` begins: between that step and the one before, if they hang together.
+    Step begins(size_t i)const{Step z=step[i];if(i&&step[i-1].b.x==z.a.x&&step[i-1].b.y==z.a.y){z.wide=.5f*(z.wide+step[i-1].wide);z.hot=.5f*(z.hot+step[i-1].hot);}return z;}
+    Step ends(size_t i)const{Step z=step[i];if(i+1<step.size()&&step[i+1].a.x==z.b.x&&step[i+1].a.y==z.b.y){z.wide=.5f*(z.wide+step[i+1].wide);z.hot=.5f*(z.hot+step[i+1].hot);}return z;}
 };
 // Where each strike stands: the cloud it comes from and its foot. x lies on the clouds, y
 // is counted up from the horizon. The nearest is counted from the lamp instead, in the statue's own measure: it
@@ -71,6 +74,27 @@ void Plate::span(int k,P& top,P& foot)const{
 inline V Plate::aloft()const{return V{cam.eye.x,cam.eye.y-SEA,cam.eye.z}*.1f;}
 // A bolt leaves the cloud where that hangs, some 640 metres up, so how high it looks tells how far off it is.
 inline float Plate::afar(P top)const{return clamp(640/max(.02f,cam.ray(top.x,top.y).y),500.f,9000.f);}
+// Lays a channel on `lit`, from `top` along `d`. `on` says of a step how bright it is and how much of it is there. It is one line of
+// light and not a row of pieces: where two meet the brighter counts, and from near it has its kinks as well.
+template<class On> void Plate::spark(const Bolt& bolt,P top,P d,float wide,vector<float>& lit,On on){
+    lit.assign(img.size(),0);const P side={d.y,-d.x},o={ox,oy};vector<P> way;
+    for(size_t k=0;k<bolt.step.size();k++){
+        const Bolt::Step& z=bolt.step[k];const P how=on(z);if(how.x<=0||how.y<=0)continue;
+        const P a=(top+side*z.a.x+d*z.a.y+o)*s,b=(top+side*z.b.x+d*z.b.y+o)*s;
+        const Bolt::Step one=bolt.begins(k),two=bolt.ends(k);const float most=max(one.wide,two.wide)*wide*s*.5f,far=2.2f*max(most,.5f)+1;
+        if(max(a.x,b.x)<-far-9||min(a.x,b.x)>w+far+9||max(a.y,b.y)<-far-9||min(a.y,b.y)>h+far+9)continue;
+        way.assign(1,a);RNG r{uint32_t(k)*977u+5};Bolt::kink(way,a,b,std::clamp(int(ceilf(log2f(len(b-a)/5))),0,5),r);
+        const int n=int(way.size())-1;
+        for(int q=0;q<n;q++){
+            const float f=(q+.5f)/n;if(f>how.y)break;
+            const float R=max(.5f,mix(one.wide,two.wide,f)*wide*s*.5f),light=how.x*mix(one.hot,two.hot,f)*min(1.f,2*mix(one.wide,two.wide,f)*wide*s*.5f);
+            const P u=way[q],e=way[q+1]-u;const float inv=1/(dot(e,e)+1e-9f),m=2.2f*R+1;
+            for(int j=max(0,int(min(u.y,u.y+e.y)-m)),J=min(h,int(max(u.y,u.y+e.y)+m)+1);j<J;j++)
+                for(int i=max(0,int(min(u.x,u.x+e.x)-m)),I=min(w,int(max(u.x,u.x+e.x)+m)+1);i<I;i++){
+                    const P v=P{i+.5f,j+.5f}-u;const P off=v-e*clamp(dot(v,e)*inv);float& l=lit[size_t(j)*w+i];l=max(l,light*expf(-.785f*dot(off,off)/(R*R)));}
+        }
+    }
+}
 // The channel of strike k and nothing else, for cloud, lens and air to do as they will with.
 // It is never drawn thinner than a pixel, but dimmer instead, so it is as bright at any size.
 void Plate::channel(int k){
@@ -78,21 +102,15 @@ void Plate::channel(int k){
     // While it comes down it is faint, but for its tips. Then all of it flashes at once, the
     // forks go out before the trunk does, and it is dark before the light it threw has faded.
     const float x=c.beat-STORM[k].at,f=flare(k,c.beat),come=x<0?1+x/FALL:1e9f,trunk=x<0?f:powf(f,1.6f),twig=trunk*mix(.2f,1.f,ss(.11f,.05f,x));
-    vector<V> lit(img.size());const V eye=aloft();const float far=afar(top);
-    for(const Bolt::Step& z:bolt(k).step){
-        const float part=min(1.f,(come-z.from)/(z.to-z.from+1e-9f));if(part<=0)continue;    // not there yet
+    vector<V> lit(img.size());vector<float> line;const V eye=aloft();const float far=afar(top);
+    spark(bolt(k),top,d,q.wide*(k==3?c.size/8.85f:1),line,[&](const Bolt::Step& z)->P{
+        const float part=min(1.f,(come-z.from)/(z.to-z.from+1e-9f));if(part<=0)return {};    // not there yet
         float on=x<0?max(f,.14f+.5f*ss(come-.12f,come,z.to)):z.trunk?trunk:twig;
-        if(k!=3){const P m=top+side*(.5f*(z.a.x+z.b.x))+d*(.5f*(z.a.y+z.b.y));on*=cloud.clear(eye,cam.ray(m.x,min(m.y,c.horizon-1)),far,c.now);if(on<.002f)continue;}      // the cloud hides where it comes from
-        const float r=.5f*q.wide*z.wide*s*(k==3?c.size/8.85f:1),m=max(r,.5f),hot=q.hot*z.hot*on*min(1.f,2*r);
-        const P up={0,oy},a=(top+side*z.a.x+d*z.a.y+up)*s,b=(top+side*z.b.x+d*z.b.y+up)*s,e=(b-a)*part;
-        const float inv=1/(dot(e,e)+1e-9f),n=m+1;
-        for(int j=max(0,int(min(a.y,a.y+e.y)-n)),J=min(h,int(max(a.y,a.y+e.y)+n)+1);j<J;j++)
-            for(int i=max(0,int(min(a.x,a.x+e.x)-n)),I=min(w,int(max(a.x,a.x+e.x)+n)+1);i<I;i++){
-                const P v=P{i+.5f,j+.5f}-a;const float g=hot*clamp(m+.5f-len(v-e*clamp(dot(v,e)*inv)));
-                V& o=lit[size_t(j)*w+i];if(g>o.x)o={g,g,g};
-            }
-    }
-    arc.build(lit,w,h,s,9,oy);
+        if(k!=3){const P m=top+side*(.5f*(z.a.x+z.b.x))+d*(.5f*(z.a.y+z.b.y));on*=cloud.clear(eye,cam.ray(m.x,min(m.y,c.horizon-1)),far,c.now);if(on<.002f)return {};}      // the cloud hides where it comes from
+        return{q.hot*on,part};
+    });
+    for(size_t n=0;n<lit.size();n++)lit[n]=V{1,1,1}*line[n];
+    stack(arc,lit,9);
     // What cloud and rain make of it: a glow in three widths, worked out on a coarse grid,
     // the same for every size of picture.
     constexpr int W=WIDTH/8,H=HEIGHT/8,N=28;vector<V> soft(W*H);
@@ -122,14 +140,16 @@ void Plate::fork(const Fork& f,float t,float level,float x0){
     #pragma omp critical(forks)
     path=&made.try_emplace(&f,f.seed,f.forks,f.bow,atan2f(f.top.x-f.foot.x,f.top.y-f.foot.y)).first->second;
     const float come=1+(t-f.at)/.04f,far=afar(top);const V eye=aloft();
-    for(const Bolt::Step& z:path->step){
-        if(z.from>come)continue;
+    vector<float> lit;
+    spark(*path,top,d,f.wide*1.5f,lit,[&](const Bolt::Step& z)->P{
+        if(z.from>come)return {};
         const P a=top+side*z.a.x+d*z.a.y,b=top+side*z.b.x+d*z.b.y,m=mix(a,b,.5f);
         const float along=dot(m-top,d)/dot(d,d);                               // it comes out of the cloud, and is a glow in there before it is a line
-        const float seen=on*mix(.015f,1.f,ss(-.02f,.24f,along))*cloud.clear(eye,cam.ray(m.x,min(m.y,level-1)),far,c.now);if(seen<.002f)continue;
-        line(a,b,f.wide*z.wide*1.5f,V{1.f,.78f,1.f}*(6*seen*z.hot),1,true);
+        const float seen=on*mix(.015f,1.f,ss(-.02f,.24f,along))*cloud.clear(eye,cam.ray(m.x,min(m.y,level-1)),far,c.now);if(seen<.002f)return {};
         if(z.trunk)glow(m,34,34,V{.62f,.36f,.72f}*(.075f*max(seen,.45f*on*ss(-.02f,.10f,along))));
-    }
+        return{6*seen,1};
+    });
+    for(size_t n=0;n<lit.size();n++)img[n]+=V{1.f,.78f,1.f}*lit[n];
     glow(mix(top,foot,.55f),260,.62f*len(d),V{.60f,.42f,.70f}*(.07f*on*f.power));
 }
 // The wide shot stands under the same storm.
@@ -138,8 +158,9 @@ void Plate::tempest(){
     for(const Fork& f:WILD)if(const float on=f.power*burns(f,c.now);on>.004f){
         struckBy=on;struck={c.lamp.x+f.foot.x,c.horizon-f.foot.y};
         V sum;int n=0;
-        for(int j=max(0,int((c.horizon-104+oy)*s));j<min(h,int((c.horizon+oy)*s));j++)for(int i=int(870*s);i<min(w,int(1050*s));i++){sum+=img[size_t(j)*w+i];n++;}
+        for(int j=max(0,int((c.horizon-104+oy)*s));j<min(h,int((c.horizon+oy)*s));j++)for(int i=max(0,column(870));i<min(w,column(1050));i++){sum+=img[size_t(j)*w+i];n++;}
         if(n)calm=sum/float(n);
+        calm=agreed(calm);
         fork(f,c.now,c.horizon,c.lamp.x);
     }
 }

@@ -119,6 +119,7 @@ python3 -m director.trailer   # again after every change of shots/arrival.json, 
 make -j4 test                 # everything in tests/
 make test-director-film       # and director/check_world.py, check_one_world.py, check_berth.py, check_arrival.py, check_follow.py, check_district.py, check_station.py
 build/director build/trailer.json raw FIRST END WIDTH > frames.rgb
+build/renderer build/cache WIDTH --crash-pov jack --part X:Y:N FRAME > part.rgb    # only what lies round that place, N times as close
 ```
 
 - Run the tests with `SECOND_SEA_LIGHTHOUSE` set and `SECOND_SEA_NEON` unset, as CI does. Without the imported tower Jack climbs steps that are not there.

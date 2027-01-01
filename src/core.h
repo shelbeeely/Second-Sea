@@ -214,20 +214,33 @@ struct Noise {
 };
 inline const Noise field;
 
+// Which part of the picture is drawn. `shape` is the height for a width of one, or 0 for that of the film. With `near` over one it is
+// only what lies round (x,y), that much closer, and as finely as if the whole were that large.
+struct Tape;
+struct Look {
+    float shape=0,x=960,y=HEIGHT*.5f,near=1;Tape* tape=nullptr;
+    Look(float shape=0):shape(shape){}
+};
 struct Canvas {
     int w,h;
-    float s,px,oy=0;
+    float s,px,over,ox=0,oy=0;     // a place in the picture is a pixel times px, less ox and oy. `over`: how much more there is above the film's own
+    Look look;
     vector<V> img;
-    // `shape` is the height for a width of one, or 0 for that of the film. A taller picture shows more above and below, in the same place.
+    // A taller picture shows more above and below, in the same place.
     static int tall(int width,float shape){return shape>0?int(roundf(width*shape)):width*HEIGHT/WIDTH;}
-    explicit Canvas(int width,float shape=0):w(width),h(tall(width,shape)),
-        s(width/float(WIDTH)),px(1/s),oy((h*px-HEIGHT)*.5f),img(size_t(w)*h){}
+    explicit Canvas(int width,Look look=0.f):w(width),h(tall(width,look.shape)),
+        s(width/float(WIDTH)*look.near),px(1/s),over((h*px*look.near-HEIGHT)*.5f),oy(over),look(look),img(size_t(w)*h){
+        if(close()){ox=.5f*w*px-look.x;oy=.5f*h*px-look.y;}
+    }
+    bool close()const{return look.near!=1;}
+    float bottom()const{return close()?h*px-oy:HEIGHT+oy;}
+    int column(float x)const{return int((x+ox)*s);}
     V& pix(int x,int y){return img[y*w+x];}
-    float shape()const{return oy!=0?h/float(w):0;}
+    Look shape()const{Look l=look;l.shape=over!=0?h/float(w):0;return l;}
     int row(float y)const{return std::clamp(int((y+oy)*s),0,h-1);}                       // the row of pixels at a height in units
-    size_t spot(float x,float y)const{return size_t(row(y))*w+std::clamp(int(x*s),0,w-1);}
+    size_t spot(float x,float y)const{return size_t(row(y))*w+std::clamp(column(x),0,w-1);}
     V sample(float x,float y)const{
-        x=clamp(x*s-.5f,0,w-1.01f); y=clamp((y+oy)*s-.5f,0,h-1.01f);
+        x=clamp((x+ox)*s-.5f,0,w-1.01f); y=clamp((y+oy)*s-.5f,0,h-1.01f);
         int i=int(x),j=int(y); float u=x-i,v=y-j;
         const V* a=&img[j*w+i];
         return mix(mix(a[0],a[1],u),mix(a[w],a[w+1],u),v);
@@ -236,12 +249,12 @@ struct Canvas {
         // Extend edge-touching scenery into the taller Pixel viewport. Objects
         // beyond the old 816-unit frame are now visible instead of black bars.
         if(y0==0)y0=-oy;
-        if(y1==HEIGHT)y1=HEIGHT+oy;
-        int a=max(0,int(x0*s)),b=min(w,int(x1*s+1)),c=max(0,int((y0+oy)*s)),d=min(h,int((y1+oy)*s+1));
-        for(int j=c;j<d;j++) for(int i=a;i<b;i++)fn(pix(i,j),(i+.5f)*px,(j+.5f)*px-oy);
+        if(y1==HEIGHT)y1=bottom();
+        int a=max(0,column(x0)),b=min(w,int((x1+ox)*s+1)),c=max(0,int((y0+oy)*s)),d=min(h,int((y1+oy)*s+1));
+        for(int j=c;j<d;j++) for(int i=a;i<b;i++)fn(pix(i,j),(i+.5f)*px-ox,(j+.5f)*px-oy);
     }
     void line(P a,P b,float stroke,V ink,float alpha=1,bool add=false,float taper=1){
-        a=a*s; b=b*s; a.y+=oy*s; b.y+=oy*s; P d=b-a; float inv=1/(dot(d,d)+1e-9f);
+        a=a*s; b=b*s; a.x+=ox*s; b.x+=ox*s; a.y+=oy*s; b.y+=oy*s; P d=b-a; float inv=1/(dot(d,d)+1e-9f);
         float r=stroke*s*.5f, x0=min(a.x,b.x),x1=max(a.x,b.x);
         int c=max(0,int(min(a.y,b.y)-r-1)),e=min(h,int(max(a.y,b.y)+r+2));
         for(int j=c;j<e;j++){
@@ -257,6 +270,20 @@ struct Canvas {
                 float q=alpha*min(clamp(m+.55f-dist),min(1.f,2*m));
                 V& p=pix(i,j);
                 if(add)p+=ink*q;else p=mix(p,ink,q);
+            }
+        }
+    }
+    // What falls or flies by while the shutter is open. The shutter of a film camera turns, so a trail begins and ends softly, and a drop
+    // quivers as it falls, so its light swells and sinks along the way (Garg and Nayar, 2006).
+    void streak(P a,P b,float stroke,V ink,float turn){
+        a=(a+P{ox,oy})*s;b=(b+P{ox,oy})*s;const P d=b-a;const float long_=len(d)+1e-6f,r=max(.5f,stroke*s*.5f),thin=min(1.f,stroke*s),inv=1/(long_*long_),far=2.2f*r+1;
+        const int c=max(0,int(min(a.y,b.y)-far)),e=min(h,int(max(a.y,b.y)+far)+1);
+        for(int j=c;j<e;j++){
+            float lo=min(a.x,b.x),hi=max(a.x,b.x);
+            if(abs(d.y)>1){const float k=d.x/d.y,u=a.x+k*(j+.5f-a.y),m=(abs(k)+1)*far;lo=max(lo,u-m);hi=min(hi,u+m);}
+            for(int i=max(0,int(lo-far)),end=min(w,int(hi+far)+1);i<end;i++){
+                const P v=P{i+.5f,j+.5f}-a;const float t=dot(d,v)*inv,off=(v.x*d.y-v.y*d.x)/long_;if(t<0||t>1)continue;
+                pix(i,j)+=ink*(thin*1.25f*min({1.f,t*5,(1-t)*5})*(1+.30f*sinf(19*t+turn))*expf(-.785f*sq(off/r)));
             }
         }
     }
@@ -295,7 +322,7 @@ struct Canvas {
         for(int j=max(0,int(top)); j<min(h,int(bot+1));j++){
             xs.clear();float y=(j+.5f)*px-oy;P a=pts.back();
             for(P b:pts){
-                if((a.y>y)!=(b.y>y))xs.push_back((a.x+(b.x-a.x)*(y-a.y)/(b.y-a.y))*s);
+                if((a.y>y)!=(b.y>y))xs.push_back((a.x+(b.x-a.x)*(y-a.y)/(b.y-a.y)+ox)*s);
                 a=b;
             }
             std::sort(xs.begin(),xs.end());

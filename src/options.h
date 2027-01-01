@@ -6,6 +6,7 @@ struct Options {
     int pov=0;                    // --crash-pov: whose picture of the wreck and the swim, as in Plate::Pov
     float shape=0;                 // --shape: how high the picture is for a width of one. 0 is the film's own
     float left=0,right=1;          // and which part of its width is kept: `phone` stands upright, round the words over the wreck
+    Look part;                     // --part X:Y:N: only what lies round that place of the picture, N times as close, drawn that finely
     int rate=FPS;                  // --rate 24, 60 or 120: frames are then counted at this rate
     int shutter=1;                 // --shutter N: moments averaged over a 180 degree shutter
     std::string grade;             // --grade tv, pixel or archive: 16-bit PQ instead of eight bits
@@ -25,6 +26,7 @@ struct Options {
                 else if(value=="desktop")shape=1080.f/1920;
                 else if(value=="phone"){left=822/1920.f;right=1822/1920.f;shape=(right-left)*2424/1080;}
                 else return false;}
+            else if(key=="--part"){char more;if(sscanf(value.c_str(),"%f:%f:%f%c",&part.x,&part.y,&part.near,&more)!=3||part.near<1.01f||part.near>64)return false;}
             else if(key=="--rate"){rate=whole(value);if(rate!=24&&rate!=60&&rate!=120)return false;}
             else if(key=="--shutter"){shutter=whole(value);if(shutter<1||shutter>64)return false;}
             else if(key=="--grade"){if(value!="tv"&&value!="pixel"&&value!="archive")return false;grade=value;}

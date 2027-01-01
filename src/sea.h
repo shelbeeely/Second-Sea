@@ -7,8 +7,8 @@
 void Plate::water(){
     if(!ocean.ready()||c.size<=0)return;
     const float level=c.horizon,F=cam.F,H=c.height();
-    const float bottom=c.shot==6?min(HEIGHT+oy,c.line+44):HEIGHT+oy;
-    if(level>=bottom)return;
+    const float bottom=c.shot==6?min(Canvas::bottom(),c.line+44):Canvas::bottom();
+    if(level>=bottom&&!close())return;                  // a part of the picture may have no sea in it, but it has its haze
     V top=air.at(960,20,400)*.75f;
     // The haze has the light of the sky low in the middle. A bolt that comes down just there does not light it from end to end.
     haze=mix(air.at(960,level-14,90),calm,min(1.f,struckBy*25));
@@ -19,14 +19,14 @@ void Plate::water(){
     const float crest=max(15.f,ocean.crest),high=max(H,6.f);const bool low=H<crest;
     // How near the water may be before the lens: Jack has it at his chin.
     const float first=clamp(.35f*(cam.eye.y-SEA-ocean.height({cam.eye.x,cam.eye.z},3)),.4f,5.f);const int finer=int(7.9f*logf(5/first));
-    deep.assign(img.size(),1e9f);below.body.assign(img.size(),V{});below.clear.assign(img.size(),0);below.w=w;below.h=h;below.s=s;below.level=level+oy;below.cam=cam;
+    deep.assign(img.size(),1e9f);below.body.assign(img.size(),V{});below.clear.assign(img.size(),0);below.w=w;below.h=h;below.s=s;below.ox=ox;below.level=level+oy;below.cam=cam;
     int j0=std::clamp(int(((low?level-(crest-H)*F/120:level)+oy)*s),0,h),j1=min(h,int((bottom+oy)*s)+1);
     const float facing=.22f+.78f*sq(clamp(cosf(c.turn)*.5f+.5f)),lit=.26f+.10f*rig.key.y+.35f*c.clear*sunlight;
     froth=(air.at(960,level*.6f,500)*1.15f+rig.key*.30f)*(.8f+.4f*lit);
     // Three samples a pixel: crests are grazing-angle edges and shimmer at one.
     const int spp=3;
     vector<V> far(w);
-    for(int i=0;i<w;i++)far[i]=mix(air.at((i+.5f)*px,level-9,46),haze,.25f);
+    for(int i=0;i<w;i++)far[i]=mix(air.at((i+.5f)*px-ox,level-9,46),haze,.25f);
     // With Scatter: light that has gone into the back of a wave and comes out of its face, or
     // out of the thin top of it. Along the eye's way into the water, at three depths, what the sea there
     // turns towards the eye. `to` points at the light, `light` is how much of it there is.
@@ -55,7 +55,7 @@ void Plate::water(){
     V inner;bool lit_=false;
     // `under` is the light that comes out of the water, `clear` how much of what lies in it gets out with it.
     auto sample=[&](int i,int j,int pass,float& at_,V& under,float& clear)->V{
-        float x=(i+fract(.7548777f*(pass+.5f)))*px,y=(j+(pass+.5f)/spp)*px-oy,v=low?y-level:max(.30f,y-level);
+        float x=(i+fract(.7548777f*(pass+.5f)))*px-ox,y=(j+(pass+.5f)/spp)*px-oy,v=low?y-level:max(.30f,y-level);
         V ray=cam.right*((x-960)/F)+V{0,-v/F,0}+cam.fwd;
         float depth=v>0?H*F/v:26000;
         if(depth>26000||depth<=0)depth=26000;

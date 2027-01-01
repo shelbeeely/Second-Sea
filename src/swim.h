@@ -103,7 +103,7 @@ struct Own {
         steep=ss(.22f,.42f,-lens.fwd.y);
         cast(p);
     }
-    void size(int width,int height){p.w=width;p.h=height?height:int(width*float(h)/w+.5f);p.s=width/float(WIDTH);p.px=1/p.s;p.oy=(p.h*p.px-HEIGHT)*.5f;p.img.assign(size_t(p.w)*p.h,V{});}
+    void size(int width,int height){p.w=width;p.h=height?height:int(width*float(h)/w+.5f);p.s=width/float(WIDTH);p.px=1/p.s;p.oy=p.over=(p.h*p.px-HEIGHT)*.5f;p.img.assign(size_t(p.w)*p.h,V{});}
     // The level picture, turned: over the old one, or added to it.
     void turn(const vector<V>& level,int lw,int lh,float ls,float loy,bool add){
         auto at=[&](V d)->V{
@@ -132,7 +132,7 @@ struct Own {
         p.him(view);
         // The rain is only light, so it can be laid over the rest.
         vector<V> dry;dry.swap(p.img);size(lw,lh);p.rain();p.driven(p.c.now,min(1.f,p.squall),p.c.lamp,HEIGHT);
-        level.swap(p.img);p.w=w;p.h=h;p.s=s;p.px=px;p.oy=oy;p.img.swap(dry);turn(level,lw,lh,ls,loy,true);
+        level.swap(p.img);p.w=w;p.h=h;p.s=s;p.px=px;p.oy=p.over=oy;p.img.swap(dry);turn(level,lw,lh,ls,loy,true);
     }
 };
 }
