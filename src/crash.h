@@ -60,7 +60,9 @@ inline void pistol(Builder& b){                                        // 22 cm 
     b.mat=BRASS;b.tube({{-.68f,-.02f,0},{-.86f,-.45f,0},{-1.02f,-.92f,0}},.12f,.15f,10);
 }
 constexpr float TAIL=Slick::TAIL.y,ROUND_HIM=400;  // how far off it is, in decimetres, and how far what floats is drawn here
-template<class Sea> void surfaceDebris(Mesh& m,Sea sea,float t){          // `sea` is how high the water stands there, seen from the lens
+struct Lies {V x,y,z,at;float k;V in(V p)const{p=p-at;return V{dot(p,x),dot(p,y),dot(p,z)}/k;}V out(V d)const{return x*d.x+y*d.y+z*d.z;}};      // how a near piece lies before the lens
+constexpr float OWN=-7;                            // in uv[0].y: uv[0].x is which of them it is
+template<class Sea> vector<Lies> surfaceDebris(Mesh& m,Sea sea,float t){          // `sea` is how high the water stands there, seen from the lens
     // The tail of a 707 to scale: flight.h. Broken end down, its fin in profile, its number still above the water.
     Builder tail(m);
     const V right{1,0,0},ahead{0,0,-1};
@@ -72,8 +74,12 @@ template<class Sea> void surfaceDebris(Mesh& m,Sea sea,float t){          // `se
     const auto lies=Wreck::wing(t,right,ahead);wing.X=lies.x;wing.Y=lies.y;wing.Z=lies.z;
     wing.O={Slick::WING.x,-2+1.2f*sinf(t*3)+sea(Slick::WING.x,-Slick::WING.y,50),-Slick::WING.y};Wreck::wing(wing);
     // What floats round him: flotsam.h. What is farther off is drawn with the lighthouse.
-    const Afloat& all=floating();
-    for(int i=0;i<Afloat::N;i++)if(len(all.at(i,t).at)<ROUND_HIM){Builder b(m);all.lies(b,i,t,[&](P p,float foot){return sea(p.x,p.y,foot);});Afloat::shape(b,all.things[i].kind,all.things[i].one%Afloat::VARIANTS);}
+    const Afloat& all=floating();vector<Lies> lie;
+    for(int i=0;i<Afloat::N;i++)if(len(all.at(i,t).at)<ROUND_HIM){
+        Builder b(m);all.lies(b,i,t,[&](P p,float foot){return sea(p.x,p.y,foot);});const size_t first=m.skin.size();Afloat::shape(b,all.things[i].kind,all.things[i].one%Afloat::VARIANTS);
+        for(size_t j=first;j<m.skin.size();j++)m.skin[j].uv[0]={float(lie.size()),OWN};
+        lie.push_back({b.X,b.Y,b.Z,b.O,b.k});}
+    return lie;
 }
 // With his own eyes: the lens is on his head, and all of him but his head is there to be seen.
 // In the swell he treads water half turned from the tower, looks over his left shoulder at it and lifts that hand to it.
@@ -174,7 +180,7 @@ inline void words(Plate& p,float bob,float t){
 inline void draw(Plate& p,float t){
     Mesh m;
     const float bob=7*sinf(2.2f*t)+3*sinf(4.7f*t);
-    const Storm storm(p,t,LEVEL+bob);surfaceDebris(m,[&](float x,float z,float foot){return storm.height(x,z,foot);},t);
+    const Storm storm(p,t,LEVEL+bob);const auto lie=surfaceDebris(m,[&](float x,float z,float foot){return storm.height(x,z,foot);},t);
     {                                                          // adrift between the tail and the tower
         Builder b(m);const float a=.5f+.10f*t+.08f*sinf(1.7f*t),x=Afloat::box(t).x,z=Afloat::box(t).y;
         b.X={cosf(a),.10f*sinf(2.1f*t),-sinf(a)};b.X=norm(b.X);b.Z=norm(cross(b.X,{0,1,0}));b.Y=cross(b.Z,b.X);b.O={x,storm.height(x,z,5)+.2f,z};b.X=b.X*.6f;b.Y=b.Y*.6f;b.Z=b.Z*.6f;gift(b);
@@ -193,6 +199,8 @@ inline void draw(Plate& p,float t){
         const auto light=[&](V from,V d,const Hit& h){
             auto& k=m.skin[h.tri];V col;
             V n=norm(k.n[0]*(1-h.u-h.v)+k.n[1]*h.u+k.n[2]*h.v);const V q=from+d*h.t;
+            Patina made;const bool own=k.uv[0].y==OWN&&k.id>=BARE&&k.id<PAINTS;
+            if(own){const Lies& l=lie[size_t(k.uv[0].x)];const V e=dot(n,d)>0?n*-1:n;made=patina(k.id,k.mat,l.in(q),{dot(e,l.x),dot(e,l.y),dot(e,l.z)},.6f*apart(q,o)*p.px/1120/l.k);n=norm(e+l.out(made.tilt));}
             float rim=sq(1-fabsf(dot(n,d)));
             float albedo=k.mat==STONE?1.f:k.mat==IRON?.22f:.55f;
             const V face=dot(n,d)>0?n*-1:n,here=world(q);V burns=night.fires.on(here,storm.out(face));
@@ -201,10 +209,10 @@ inline void draw(Plate& p,float t){
             // What is wet mirrors the sky and the flames, most of all at its edges.
             const V back=d-face*(2*dot(d,face));const float fres=.04f+.96f*powf(1-fabsf(dot(n,d)),5);
             const auto wet=[&]{
-                V sum;constexpr int LOOKS=4;
+                V sum;const int LOOKS=p.close()?12:4;
                 for(int i=0;i<LOOKS;i++){const V mirror=norm(back+(V{dice(),dice(),dice()}-V{.5f,.5f,.5f})*.06f);Hit s;s.t=200;if(m.cast<true>(q+face*.4f,mirror,s))continue;
                     const V fire=night.fires.flames(here,storm.out(mirror));sum+=night.haze*clamp(.6f+mirror.y)+fire*min(1.f,2/(luma(fire)+1e-4f));}
-                return sum*(fres/LOOKS);};
+                return sum*(fres/float(LOOKS));};
             if(k.id==SWIMMER){
                 // The storm from above, the burning fuel, the lamp before him; and what is wet shines at its edges.
                 const V paint=Jack::Rig::dress(k,h.u,h.v,apart(q,o)/1700).ink;const float fire=.7f*luma(burns),lamp=max(0.f,dot(n,norm(V{.30f,.30f,-.90f})));
@@ -217,7 +225,7 @@ inline void draw(Plate& p,float t){
             else if(k.mat==BEACON)col+=V{9,.035f,.006f}*(.34f+.66f*sq(cosf(t*3.5f)));
             else if(k.mat==PILOT)col+=V{.04f,3,.95f};
             else if(k.id>=BARE&&k.id<PAINTS){
-                const V tint=ink(k.id,k.mat)*(.74f*soaked(k.id)*(1+.4f*field.f(q.x*1.7f+3*q.y,q.z*1.7f)));col=tint*(night.haze*(.30f+.30f*face.y)+V{.30f,.31f,.36f}*storm.flash)+burns*tint+wet();
+                const V tint=own?made.ink:ink(k.id,k.mat)*(.74f*soaked(k.id)*(1+.4f*field.f(q.x*1.7f+3*q.y,q.z*1.7f)));col=tint*(night.haze*(.30f+.30f*face.y)+V{.30f,.31f,.36f}*storm.flash)+burns*tint+wet();
             }
             else if(k.mat==PLATE || k.mat==DOOR){
                 float seam=ss(.46f,.497f,fabsf(fract(q.y*.115f)-.5f));
@@ -287,7 +295,9 @@ inline void draw(Plate& p,float t){
         });
         RNG r{77};                                                        // what runs and flies off it
         const float up=ss(.25f,1.25f,t);
-        for(int i=0;i<70;i++){const float life=r(.35f,.8f),k=fract(t/life+r()),x=r(330,800)+k*r(-60,60),y=LEVEL+bob+r(-150,170)+230*k*k;const float w=r(1.2f,4.2f);p.disc({x,y},w,w*1.15f,r()>.6f?V{.55f,.30f,.18f}:V{.26f,.27f,.32f},.50f*up*ss(0,.15f,k)*ss(1,.6f,k),true);}
+        for(int i=0;i<70;i++){
+            const float life=r(.35f,.8f),k=fract(t/life+r()),from=r(330,800),side=r(-60,60),top=r(-150,170),w=r(1.2f,4.2f);const auto at=[&](float k){return P{from+k*side,LEVEL+bob+top+230*k*k};};
+            const V ink=r()>.6f?V{.55f,.30f,.18f}:V{.26f,.27f,.32f};p.streak(at(k),at(k+1/(48*life)),1.5f*w,ink*(.45f*up*ss(0,.15f,k)*ss(1,.6f,k)),9.f*i);}      // each falls while the shutter is open
     }
     {
         p.box(0,0,WIDTH,HEIGHT,[&](V& c,float,float){

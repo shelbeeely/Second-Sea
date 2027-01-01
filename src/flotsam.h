@@ -99,23 +99,62 @@ struct Afloat {
         b.X=norm(x+V{0,(h(x)-h(x*-1))/(2*f)+loose*sinf(3*t+i),0});b.Z=z+V{0,(h(z)-h(z*-1))/(2*f)+loose*sinf(2.3f*t+2*i),0};b.Y=norm(cross(b.Z,b.X));b.Z=cross(b.X,b.Y);
         b.O={q.at.x,height(q.at,foot),q.at.y};b.k=g.k;
     }
+    // A flat layer of a panel. Two of its sides are whole, the other two tore, up to `rip` of the way in. Near `seed`, near shape: so layers of one panel tear alike.
+    static void layer(Builder& b,float x,float z,float y0,float y1,float seed,float rip){
+        constexpr int N=18;vector<P> p;const int whole=int(seed)%4;
+        for(int e=0;e<4;e++){const P a{e==0||e==3?-x:x,e<2?z:-z},c{e<2?x:-x,e==0||e==3?z:-z};const bool broke=e==whole||e==(whole+1)%4;
+            for(int i=0;i<N;i++){const float u=i/float(N),in=broke?ss(0,.08f,min(u,1-u))*(.5f+.5f*field.f(3.1f*u+7*e,seed)+.35f*field.f(11*u+e,3*seed)+.15f*field.f(37*u,seed)):0;p.push_back(mix(a,c,u)*(1-rip*clamp(in)));}}
+        const int n=int(p.size());const auto up=[](P q,float y){return V{q.x,y,q.y};};
+        for(int i=0;i<n;i++){const P a=p[i],c=p[(i+1)%n];b.quad(up(a,y0),up(c,y0),up(c,y1),up(a,y1));b.tri({0,y1,0},up(a,y1),up(c,y1));b.tri({0,y0,0},up(c,y0),up(a,y0));}
+    }
+    // A tube round an opening or an edge, x by z with round corners.
+    static void rim(Builder& b,float x,float z,float round,float y,float r){
+        vector<V> path;for(int i=0;i<=24;i++){const int k=i%24;const float a=TAU*(k/6*6+(k%6)*1.2f)/24,cx=k/6==0||k/6==3?x-round:round-x,cz=k/6<2?z-round:round-z;path.push_back({cx+round*cosf(a),y,cz+round*sinf(a)});}b.tube(path,r,r,6);
+    }
+    // 60 by 40 by 20 cm, of the fifties: two halves with a metal lip between them, caps on the corners, locks, hinges, a handle, and where it has been.
+    static void suitcase(Builder b,uint32_t dye,uint32_t one){
+        const uint32_t trim=dye==BROWN||dye==LEATHER||dye==DARK?FAIR:BROWN;Builder low=b;low.Y=b.Y*-1;low.Z=b.Z*-1;
+        for(Builder* h:{&b,&low}){
+            h->id=dye;h->box(-3,3,.035f,1,-2,2,.20f);h->id=STEEL;rim(*h,2.985f,1.985f,.06f,.06f,.035f);h->id=trim;rim(*h,3.0f,2.0f,.10f,.80f,.045f);
+            for(int i:{-1,1})for(int k:{-1,1})h->box(min(2.42f*i,3.045f*i),max(2.42f*i,3.045f*i),.56f,1.035f,min(1.42f*k,2.045f*k),max(1.42f*k,2.045f*k),.22f);
+        }
+        b.id=SOCKET;b.box(-2.94f,2.94f,-.04f,.04f,-1.94f,1.94f,.01f);
+        if(one&2){b.id=trim;for(float x:{-1.9f,1.9f}){b.box(x-.17f,x+.17f,-1.035f,1.04f,-2.04f,2.045f,.03f);}
+            b.id=STEEL;for(float x:{-1.9f,1.9f})b.tube({{x-.22f,.20f,2.07f},{x+.22f,.20f,2.07f},{x+.22f,.52f,2.07f},{x-.22f,.52f,2.07f},{x-.22f,.20f,2.07f}},.035f,.035f,6),b.tube({{x,.52f,2.09f},{x,.18f,2.10f}},.025f,.025f,5);}
+        b.id=STEEL;
+        for(float x:{-1.25f,1.25f}){b.box(x-.24f,x+.24f,-.24f,.20f,1.99f,2.045f,.02f);b.box(x-.10f,x+.10f,-.10f,.30f,2.03f,2.09f,.02f);b.ball({x+.17f,-.12f,2.05f},.045f,8);b.tube({{x,.10f,2.08f},{x,.10f,2.115f}},.06f,.05f,10);}
+        for(float x:{-1.8f,0.f,1.8f})b.box(x-.28f,x+.28f,-.14f,.14f,-2.035f,-1.99f,.02f),b.tube({{x-.28f,0,-2.05f},{x+.28f,0,-2.05f}},.045f,.045f,6);
+        for(float x:{-.62f,.62f})b.box(x-.10f,x+.10f,-.20f,-.02f,1.99f,2.06f,.02f),b.tube({{x,-.02f,2.05f},{x-.08f,-.10f,2.20f},{x,-.18f,2.05f}},.03f,.03f,5);
+        b.id=trim;vector<V> grip;for(int i=0;i<=12;i++){const float a=PI*i/12;grip.push_back({-.68f*cosf(a),-.10f,2.14f+.30f*powf(max(0.f,sinf(a)),.6f)});}b.tube(grip,.075f,.075f,8);
+        if(one%4!=3){                                      // the tag on its string, and the paper of two hotels
+            b.id=COVER;b.tube({{.60f,-.10f,2.2f},{.72f,-.30f,2.24f},{.80f,-.42f,2.20f}},.014f,.014f,4);b.id=PAPER;b.quad({.62f,-.42f,2.15f},{1.02f,-.48f,2.19f},{.94f,-1.08f,2.10f},{.54f,-1.02f,2.06f});
+            static constexpr Paint INKS[]={PAPER,ROSE,BLUE,GREEN};
+            for(int i=0;i<2;i++){const float a=.5f*one+1.9f*i,x=i?1.15f:-.9f,z=i?.55f:-.6f,w=i?.52f:.66f,d=i?.52f:.40f;const P u{cosf(a)*w,sinf(a)*w},v{-sinf(a)*d,cosf(a)*d};const auto at=[&](float e,float f,float y){return V{x+e*u.x+f*v.x,y,z+e*u.y+f*v.y};};
+                b.id=INKS[(one+i)%4];b.quad(at(-1,-1,1.005f),at(-1,1,1.005f),at(1,1,1.005f),at(1,-1,1.005f));b.id=i?PAPER:ROSE;b.quad(at(-.8f,-.35f,1.008f),at(-.8f,.35f,1.008f),at(.8f,.35f,1.008f),at(.8f,-.35f,1.008f));}
+        }
+    }
     // What it is. The water stands at y = 0.
     static void shape(Builder b,int kind,uint32_t one){
         RNG r{one*31+7};const size_t first=b.m.skin.size();const auto up=[&](float y){b.O=b.to({0,y,0});};
-        const auto torn=[&](float x,float z,int n){vector<P> p;for(int e=0;e<4;e++){const P a{e==0||e==3?-x:x,e<2?z:-z},c{e<2?x:-x,e==0||e==3?z:-z};const bool broke=e==int(one%4)||e==int(one/4%4);
-            for(int i=0;i<n;i++){const float u=(i+(i&&broke?r(-.3f,.3f):0.f))/n;p.push_back(mix(a,c,u)*(broke&&i?r(.72f,1.f):1.f));}}return p;};
         b.mat=PLATE;
         switch(kind){
-        case CASE:{static constexpr Paint DYES[]={BROWN,LEATHER,TWEED,NAVY,STRAP,FAIR,DARK,YELLOW};up(.45f);b.id=DYES[one%8];b.box(-3,3,-1,1,-2,2,.32f);b.id=DARK;b.box(-3.03f,3.03f,-.05f,.05f,-2.03f,2.03f,.02f);b.id=one%2?LEATHER:BROWN;for(float k:{-2.f,2.f})b.box(k-.18f,k+.18f,-1.04f,1.05f,-2.05f,2.05f,.02f);b.id=STEEL;for(float k:{-2.f,2.f})b.box(k-.14f,k+.14f,-.12f,.22f,2.0f,2.10f,.03f);b.id=DARK;b.tube({{-.65f,0,2},{-.65f,0,2.6f},{.65f,0,2.6f},{.65f,0,2}},.12f);break;}
-        case LINED:up(.08f);b.id=one%3?LINING:BARE;if(one%2)b.box(-1.4f,1.4f,-.09f,.09f,-.95f,.95f,.04f);                  // or with a window in it
-            else{for(int e:{-1,1}){b.box(min(.62f*e,1.5f*e),max(.62f*e,1.5f*e),-.07f,.07f,-1.0f,1.0f,.03f);b.box(-.62f,.62f,-.07f,.07f,min(.72f*e,1.0f*e),max(.72f*e,1.0f*e),.03f);}}break;
-        case SHEET:{const float w=2.6f,l=4.4f;const auto arch=[&](float z){return .5f-.5f*sq(z/w);};                     // bent as the cabin was, with its frames on it
-            for(int k=0;k<4;k++){const float z0=mix(-w,w,k/4.f),z1=mix(-w,w,(k+1)/4.f),e=.7f*r(),f=.7f*r();b.id=one%3==0?PALE:one%3==1&&k==1?LIVERY:one%3==1&&k==2?LINE:BARE;b.quad({-l+e,arch(z0),z0},{-l+e,arch(z1),z1},{l-f,arch(z1),z1},{l-f,arch(z0),z0});}
-            b.id=ASH;for(float x:{-3.f,-.4f,2.3f})b.tube({{x,arch(-w)-.1f,-w-.3f},{x,arch(0)-.1f,0},{x,arch(w)-.1f,w+.4f}},.16f);break;}
+        case CASE:{static constexpr Paint DYES[]={BROWN,LEATHER,TWEED,NAVY,STRAP,FAIR,DARK,YELLOW};up(.45f);suitcase(b,DYES[one%8],one);break;}
+        case LINED:{up(.08f);const Paint lining=one%3?LINING:BARE;b.id=lining;                                            // or with a window in it
+            if(one%2){layer(b,1.4f,.95f,.02f,.09f,one,.05f);b.id=ASH;layer(b,1.34f,.90f,-.09f,.02f,one+5,.16f);}
+            else{for(int e:{-1,1}){b.box(min(.62f*e,1.5f*e),max(.62f*e,1.5f*e),-.07f,.07f,-1.0f,1.0f,.03f);b.box(-.62f,.62f,-.07f,.07f,min(.72f*e,1.0f*e),max(.72f*e,1.0f*e),.03f);}
+                b.id=DARK;rim(b,.60f,.70f,.25f,.05f,.055f);b.id=lining;rim(b,.67f,.77f,.28f,.085f,.045f);}
+            b.id=STEEL;for(float x:{-1.28f,1.28f})for(float z:{-.82f,0.f,.82f})b.ball({x*.97f,.075f,z*.97f},.032f,8);break;}
+        case SHEET:{constexpr float W=2.6f,L=4.4f;const auto arch=[&](float z){return .5f-.5f*sq(z/W);};                     // bent as the cabin was, with its frames on it
+            constexpr int NZ=16,NX=14;const auto at=[&](int i,int k){const float z=mix(-W,W,k/float(NZ)),u=2.f*i/NX-1,jag=.35f+.35f*field.f(1.1f*z+3*one,u>0?7:2)+.16f*field.f(4.3f*z,one+(u>0?5.f:1.f));
+                return V{u*(L-jag),arch(z)-.30f*ss(.80f,1,fabsf(u))*field.f(.9f*z+one,u>0?3:8)+.05f*field.f(u*3,z+one),z};};                             // torn, and bent where it tore
+            const auto n=[&](int i,int k){return norm(cross(at(i,min(NZ,k+1))-at(i,max(0,k-1)),at(min(NX,i+1),k)-at(max(0,i-1),k)));};
+            for(int k=0;k<NZ;k++){const int band=k*4/NZ;b.id=one%3==0?PALE:one%3==1&&band==1?LIVERY:one%3==1&&band==2?LINE:BARE;
+                for(int i=0;i<NX;i++){const V p=at(i,k),q=at(i,k+1),d=at(i+1,k+1),e=at(i+1,k);b.smoothTri(p,q,d,n(i,k),n(i,k+1),n(i+1,k+1));b.smoothTri(p,d,e,n(i,k),n(i+1,k+1),n(i+1,k));}}
+            b.id=ASH;for(float x:{-3.f,-.4f,2.3f})b.tube({{x,arch(-W)-.1f,-W-.3f},{x,arch(0)-.1f,0},{x,arch(W)-.1f,W+.4f}},.16f);break;}
         case CUSHION:up(.15f);b.id=CLOTH;Hull::cushion(b,{},{2.3f,.75f,2.1f});if(one%2){b.id=COVER;Hull::cushion(b,{.7f,.03f,0},{1.4f,.80f,1.7f});}break;
         case SEATS:{Builder c=b;c.X=b.Y;c.Y=b.X*-1;c.O=b.to({5.5f,.3f,0});Hull::seats(c,{{},0,0,true});break;}           // three on their frame, on their backs
         case PILLOW:up(.22f);b.id=COVER;Hull::cushion(b,{},{1.6f,.62f,2.2f});break;
-        case FLOOR:b.id=one%2?LINING:FAIR;b.prism(torn(5.2f,7.5f,4),-.10f,.14f,.03f);break;                               // a comb between two skins
+        case FLOOR:b.id=one%2?LINING:FAIR;layer(b,5.2f,7.5f,.09f,.14f,one,.26f);b.id=ASH;layer(b,5.1f,7.4f,-.06f,.09f,one+.3f,.30f);b.id=LINING;layer(b,5.2f,7.5f,-.10f,-.06f,one+.7f,.28f);break;      // a comb between two skins
         case SKINNED:{constexpr float R=18.9f,CELL=2.55f;constexpr int NX=12,NQ=10;vector<V> p;vector<char> has(NX*NQ,1);up(1.9f);
             for(int i=0;i<=NX;i++)for(int k=0;k<=NQ;k++){const bool rim=i==0||k==0||i==NX||k==NQ;const float q=((k-.5f*NQ)*2.4f+(rim?r(-1,1):0))/R;p.push_back({(i-.5f*NX)*CELL+(rim?r(-1.1f,1.1f):0),R*cosf(q)-R+(rim?r(-.5f,.3f):0)+.35f*sinf(.21f*i*CELL+one)*sinf(.5f*k),R*sinf(q)});}
             const auto n=[&](V v){return norm(V{0,v.y+R,v.z});};

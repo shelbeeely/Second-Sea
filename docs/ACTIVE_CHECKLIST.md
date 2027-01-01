@@ -125,7 +125,8 @@ This is the live execution checklist. [Creative Direction V2](CREATIVE_DIRECTION
   - [x] Grain that only shows from near: clouds get four times the looks there, and soft shadows on stone and ice sixteen. A part stays within the picture, with no black beyond its edge.
   - [ ] The same under water and in the ride, and for a real lens.
   - [x] The box he was given to carry, by the lens at 0:09: creased paper with a torn rim, a board under it, tissue inside, a flat ribbon of satin, the card on its string.
-  - [ ] The rest of the wreckage near the lens: cases are plain boxes, panels flat plates. They need seams, locks, wear, torn edges.
+  - [x] The rest of the wreckage near the lens. One paint for near and far, for every camera (`src/patina.h`): within 40 m the seams, rivets and soot had been missing. From near, leather has its grain, cloth its weave, paint its scratches. Cases have two halves with a metal lip, caps, locks, hinges, a handle, a tag and the paper of hotels; torn skin is ragged and bent, and floor and lining are a comb between two skins (`src/flotsam.h`). Follow 200, wide 330 and Jack 222 and 400 beside the picture before: nothing else changed, and a frame takes no longer.
+  - [x] The drops that run off his hand were flat discs. Each falls while the shutter is open.
   - [x] The bolt was a row of round pieces, each with a light of its own, and looked like beads. It is one line of light now, with finer kinks from near. The streaks of rain begin and end softly and quiver, as a falling drop does.
   - [ ] Fine grain in the stone of the tower and of the rocks, from near.
   - [ ] Then the banner and the wallpapers again, larger.
