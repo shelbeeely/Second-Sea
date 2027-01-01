@@ -1,5 +1,6 @@
 #pragma once
 #include "shoal.h"
+#include "aura.h"
 // The searchlights of the city: some on its roofs, feeling about in the water, and some at the feet of its towers, washing them from
 // below. Each stands on something, and what stands in its light throws a shadow into the water behind it. One set for every camera.
 struct Searchlights {
@@ -49,10 +50,10 @@ struct Searchlights {
         const Lamp& q=lamp[k];const V m=p-q.at;a=dot(m,q.to);if(a<=0||a>=LONG)return 0;const float r=FOOT+a*OPENS,x=dot(m,q.u)/r,y=dot(m,q.v)/r,off=sqrtf(x*x+y*y);if(off>=RIM)return 0;
         const int cx=int(clamp((x/RIM+1)*.5f*ACROSS,0,ACROSS-1)),cy=int(clamp((y/RIM+1)*.5f*ACROSS,0,ACROSS-1));if(stops[(size_t(k)*ACROSS+cy)*ACROSS+cx]<a-spare)return 0;
         return ss(RIM,.25f,off)*ss(0,16,a)*expf(-a/330)/(r*r);}
-    static constexpr V INK={.30f,.86f,.78f};
+    static constexpr V INK={.30f,.86f,.78f};static constexpr float RED=Aura::TAKES.x-Aura::TAKES.y;      // the water takes the red out of it on the way
     // What the water in the beams throws to a lens at `o`, as far as `far`.
     V water(V o,V d,float far,float sigma,float jitter)const{
-        float sum=0;constexpr float T2=1+sq(OPENS*RIM),TIP=FOOT/OPENS;
+        float sum=0,red=0;constexpr float T2=1+sq(OPENS*RIM),TIP=FOOT/OPENS;
         for(int k=0;k<count;k++){const Lamp& q=lamp[k];
             // Where the look goes into the cone and where it comes out.
             const V w=o-(q.at-q.to*TIP);const float b=dot(d,q.to),e=dot(w,q.to),A=b*b*T2-1,B=b*e*T2-dot(d,w),C=e*e*T2-dot(w,w),D=B*B-A*C;if(D<=0||fabsf(A)<1e-6f)continue;
@@ -61,9 +62,9 @@ struct Searchlights {
             s0=max(s0,0.f);s1=min(s1,far);
             if(fabsf(b)>1e-4f){const float x=(TIP-e)/b,y=(TIP+LONG-e)/b;s0=max(s0,min(x,y));s1=min(s1,max(x,y));}if(s1<=s0)continue;
             constexpr int N=6;const float step=(s1-s0)/N;float a;
-            for(int n=0;n<N;n++){const float t=s0+(n+jitter)*step;sum+=in(k,o+d*t,a)*step*expf(-t*sigma*.8f);}
+            for(int n=0;n<N;n++){const float t=s0+(n+jitter)*step;const float c=in(k,o+d*t,a)*step*expf(-t*sigma*.8f);sum+=c;red+=c*expf(-(a+t)*RED);}
         }
-        return INK*(4.2f*sum);}
+        return INK*V{red,sum,sum}*4.2f;}
     // And what falls on a wall.
-    V falls(V p,V n)const{float sum=0,a;for(int k=0;k<count;k++){const float on=-dot(n,lamp[k].to);const float c=in(k,p,a,9);if(c>0)sum+=c*(.10f+max(0.f,on));}return INK*(400*sum);}
+    V falls(V p,V n)const{float sum=0,red=0,a=0;for(int k=0;k<count;k++){const float on=-dot(n,lamp[k].to);const float c=in(k,p,a,9);if(c>0){const float e=c*(.10f+max(0.f,on));sum+=e;red+=e*expf(-a*RED);}}return INK*V{red,sum,sum}*400;}
 };

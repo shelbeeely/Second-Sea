@@ -10,8 +10,8 @@
 // place of a grid it is asked from all sides what light gets there, once, into build/cache/aura.bin. It stands in the world, the same for
 // every camera. What is asked is the city as the lens sees it: what a wall shows is what it sends into the water.
 struct Aura {
-    static constexpr float CELL=28;static constexpr V LOW={-1600,-170,-1900};static constexpr int X=121,Y=31,Z=101,LOOKS=96;static constexpr uint32_t MADE=0x41550001;      // change it with anything that changes how bright the city is
-    static constexpr V TAKES={1/520.f,1/1250.f,1/1100.f};              // how much the water takes on the way, red first
+    static constexpr float CELL=28;static constexpr V LOW={-1600,-170,-1900};static constexpr int X=121,Y=31,Z=101,LOOKS=96;static constexpr uint32_t MADE=0x41550002;      // change it with anything that changes how bright the city is
+    static constexpr V TAKES={1/260.f,1/1250.f,1/1100.f};              // how much the water takes on the way: red first, as the sea does, five times as fast as green
     struct Cell {float v[12];};                                       // for each colour the mean from all sides, and where it comes from
     vector<Cell> own;const Cell* cell=nullptr;
     static size_t at(int x,int y,int z){return (size_t(y)*Z+z)*X+x;}
