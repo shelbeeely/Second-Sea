@@ -278,7 +278,7 @@ void Plate::glare(){
     const float a=c.power*(.45f+1.5f*on)*(1-close);
     glow(o,30*k,30*k,V{1,.72f,.38f}*(1.6f*a));
     if(Eye::on()){                                        // the rest is what a lens makes of it
-        glow(o,14*k,20*k,V{3.2f,2.7f,1.9f}*(c.gale*(1-close)));dazzle.push_back({o,V{1,.80f,.55f}*(Eye::LAMP*a*k*k)});return;}
+        const V core=V{3.2f,2.7f,1.9f}*(c.gale*(1-close));glow(o,14*k,20*k,core);dazzle.push_back({o,V{1,.80f,.55f}*(Eye::LAMP*a*k*k),luma(core+V{1,.72f,.38f}*(1.6f*a))});return;}
     // White in the rain, with a pale halo.
     const float w=c.gale*(1-close);
     glow(o,14*k,20*k,V{3.2f,2.7f,1.9f}*w);glow(o,78*k,72*k,V{.30f,.26f,.19f}*w);glow(o+P{-26*k,39*k},215*k,196*k,V{.060f,.055f,.044f}*w);

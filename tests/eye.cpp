@@ -31,6 +31,10 @@ int main(){
     {float last=0,most=0;for(int k=0;k<14;k++){const float top=30-5.f*k;vector<V> img(size_t(w)*h,V{.05f,.05f,.05f});const int y=int(.5f*top);for(int j=-4;j<=4;j++)for(int i=-4;i<=4;i++)if(y+j>=0&&y+j<h)img[(y+j)*w+480+i]={3,3,3};
         see(img,w,h,vector<float>(img.size(),0),F,1e5f,{{{961,top},V{1,1,1}*(.5f*Eye::LAMP)}});float here=0;for(int i=400;i<560;i++)here+=img[34*w+i].y/160;if(k)most=max(most,max(here/last,last/here));last=here;}
      printf("Lifted past the edge, from step to step the glare changes by %.2f at most.\n",most);assert(most<1.25f);}
+    // Smoke that lets a third of the lamp through lets a third of its glare through.
+    {float here[2];for(int k=0;k<2;k++){vector<V> img(size_t(w)*h);for(int j=-4;j<=4;j++)for(int i=-4;i<=4;i++)img[(204+j)*w+480+i]=V{3,3,3}*(k?1/3.f:1.f);
+        see(img,w,h,vector<float>(img.size(),0),F,1e5f,{{{961,409},V{1,1,1}*(.5f*Eye::LAMP)}});here[k]=0;for(int i=400;i<560;i++)here[k]+=img[234*w+i].y;}
+     printf("Behind smoke that takes two thirds of it the lamp dazzles %.2f as much.\n",here[1]/here[0]);assert(fabsf(here[1]/here[0]-1/3.f)<.06f);}
     // His hand before his face is soft while he looks at the tower, and its edge lies over what is behind it.
     {vector<V> img(size_t(w)*h);vector<float> u(img.size(),0);for(int j=0;j<h;j++)for(int i=0;i<w;i++){const bool hand=i<480;img[j*w+i]=hand?V{.02f,.02f,.02f}:V{.4f,.4f,.4f};u[j*w+i]=hand?2:0;}
      see(img,w,h,u,F,1e5f);int soft=0;for(int i=440;i<520;i++){const float q=img[204*w+i].y;soft+=q>.08f&&q<.3f;}printf("The edge of a hand half a metre away is %d pixels wide.\n",soft);assert(soft>=2&&soft<=14);}

@@ -26,7 +26,7 @@ struct Eye {
     // The smallest thing he can tell apart, in minutes of arc: twice as large 2.3 degrees beside what he looks at, and larger in the dark.
     static float least(float beside,float light){return (1+beside/2.3f)*(1+1.1f*sq(max(0.f,1-log10f(max(1e-4f,light)))/2));}
 };
-struct Dazzle {P at;V light;};                                      // a lamp too small and too bright for the picture: where, and how much, times a pixel at 960
+struct Dazzle {P at;V light;float clear=3;};                        // a lamp too small and too bright for the picture: where, how much, times a pixel at 960, and how bright it is drawn if nothing is before it
 namespace wave {
 using C=std::complex<float>;
 inline void turn(C* a,int n,bool back){                          // the fast Fourier transform, in place
@@ -78,12 +78,12 @@ inline void see(vector<V>& img,int w,int h,const vector<float>& u,float F,float 
     constexpr int SW=Stray::W,SH=Stray::H;const int TALL=min(560,(h*960+w-1)/w);vector<V> light(size_t(SW)*SH);
     const float step=960.f/w;for(int j=0;j<h;j++)for(int i=0;i<w;i++){const int x=min(959,int((i+.5f)*step)),y=min(TALL-1,int((j+.5f)*step));const V c=img[size_t(j)*w+i];light[size_t(y)*SW+x]+=c*(step*step);}
     constexpr int ROUND=96;
-    // The lamps, as much of them as he sees: they go behind his hand, the smoke and the waves. One just past the edge still dazzles him, and less the farther it is.
+    // The lamps, as much of them as he sees: his hand and the waves hide them, and smoke takes as much of them as it does of their picture. One just past the edge still dazzles him, and less the farther it is.
     vector<Dazzle> glares;for(Dazzle l:lamps){
         l.at={.5f*l.at.x-.5f,.5f*l.at.y-.5f};const float past=max(max(-l.at.x,l.at.x-959),max(-l.at.y,l.at.y-TALL+1));if(past>ROUND-2)continue;
         const int a=std::clamp(int(floorf(l.at.x)),1,957),b=std::clamp(int(floorf(l.at.y)),1,TALL-3);float seen=0;
         for(int j=-1;j<=2;j++)for(int i=-1;i<=2;i++)seen=max(seen,luma(light[size_t(b+j)*SW+a+i]));
-        l.light=l.light*(mix(ss(.6f,2.2f,seen),1.f,ss(-3,3,past))*ss(ROUND-2,0,past));glares.push_back(l);}
+        l.light=l.light*(mix(clamp(seen/l.clear),1.f,ss(-3,3,past))*ss(ROUND-2,0,past));glares.push_back(l);}
     // The world does not end where the picture does, and what is beyond its edge strays into it: taken for the mirror image of what is inside.
     for(int j=-ROUND;j<TALL+ROUND;j++)for(int i=-ROUND;i<960+ROUND;i++)if(i<0||j<0||i>=960||j>=TALL){
         const auto in=[](int a,int n){return a<0?-1-a:a>=n?2*n-1-a:a;};light[size_t(j&(SH-1))*SW+(i&(SW-1))]=light[size_t(in(j,TALL))*SW+in(i,960)];}
