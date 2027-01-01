@@ -6,6 +6,7 @@ int main(int argc,char** argv){
     if(argc==3&&!strcmp(argv[1],"--clouds")){cloud.bake(argv[2]);return 0;}
     if(argc==3&&!strcmp(argv[1],"--fuel")){fuel(argv[2]);return 0;}
     if(argc==3&&!strcmp(argv[1],"--shoal")){Fauna::shoal(argv[2]);return 0;}
+    if(argc==3&&!strcmp(argv[1],"--aura")){aura(argv[2]);return 0;}
     bool all=argc==2&&!strcmp(argv[1],"--timeline");
     if(all||(argc==3&&!strcmp(argv[1],"--inspect"))){
         int start=all?0:atoi(argv[2]);

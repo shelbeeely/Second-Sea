@@ -84,6 +84,7 @@ def bake():
             run(RENDERER, "--clouds", sky)
         run(RENDERER, "--fuel", CACHE)                # two minutes once; it sees by itself whether what is there will do
         run(RENDERER, "--shoal", CACHE)               # and the fish, half a minute
+        run(RENDERER, "--aura", CACHE)                # and the light in the city's water, seventeen seconds
 
     def score(buoy):
         buoy.result()

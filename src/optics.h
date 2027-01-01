@@ -1,4 +1,5 @@
 #pragma once
+#include "camera.h"
 #include "plate.h"
 // Shallow depth of field: everything away from the subject falls off softly.
 void Plate::focus(P at,float sharp,float soft,float blur){
@@ -14,9 +15,19 @@ void Plate::focus(P at,float sharp,float soft,float blur){
         p=mix(p,q/n,ss(.4f,1.5f,r));
     });
 }
+// How near what is seen in each pixel is, as 1/m; 0 is the sky.
+inline vector<float> Plate::nearness()const{
+    vector<float> u(img.size(),0);const bool sea=deep.size()==img.size(),solid=stands.size()==img.size(),town=away.size()==img.size();
+    for(size_t n=0;n<u.size();n++){float z=1e9f;if(sea)z=deep[n];if(solid)z=min(z,stands[n]);if(town&&away[n]>0)z=min(z,away[n]);if(z<1e8f)u[n]=min(4.f,10/max(1.f,z));}
+    return u;}
+inline void Plate::take(){
+    if(!Cine::on())return;
+    const vector<float> u=nearness();
+    expose(img,w,h,u,c.shot==6&&c.line>30?cam.F:c.town.F,focus_>0?focus_:subject(u,w,h),c.tick);}
 // Pyramid glare is computed before the sensor curve. Each octave gets a
 // progressively broader point-spread function with less energy in its tail.
 void Plate::print(unsigned char* buf,int x0,int wide){
+    if(!bare)take();
     if(!wide)wide=w;
     // Bloom. Every level is handed up to the next through a tent, so no wide
     // level is stretched straight over the plate, and levels are matched to the

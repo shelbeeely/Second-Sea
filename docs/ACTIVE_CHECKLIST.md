@@ -109,11 +109,20 @@ This is the live execution checklist. [Creative Direction V2](CREATIVE_DIRECTION
   - [ ] The herring at the window of the shaft (`director/boarding.hpp`) are still the drawn ones.
   - [ ] The owner's word on it in motion.
   - [x] The whole suite passed on `dee41bc`, with the fish and the cuts of 2026-12-31: 89 of 89 parts.
+- [~] **Light that stands in the water, and bounces** ("Vulumetric lighting and ray tracing", 2026-12-31). [aura.h](../src/aura.h), [searchlight.h](../src/searchlight.h).
+  - [x] The glow in the water was five painted pools. Now every lamp, sign and window lights the water round it, houses throw shadows into it, and walls take light from what is round them. The trench keeps its blue, which is no lamp's.
+  - [x] Searchlights shone through houses; 5 of 12 stood inside one and 4 of 5 "on the roofs" hung in open water. 23 now stand on roofs and at the feet of towers, and what is in a beam cuts it. `make check-beams`.
+  - [x] Looked at before and after: the wide film at 0:23, 0:42 and 1:03, the follow film at seven places from 1:36 to 2:36.
+  - [ ] Real reflections. The owner's word on it in motion.
+- [~] **Real cameras, if one asks for them** ("Can our POV optionally simulate actual cameras?", "Actual lens and such", "Depth of field", 2026-12-31). [glass.h](../src/glass.h), [camera.h](../src/camera.h); how to ask: [Delivery](DELIVERY.md).
+  - [x] The film camera on 65 mm of 1960, with three published lenses. `make check-lens` holds focal length, stop, colour and blur beside the books. Without it six frames were the same byte for byte as before.
+  - [x] Looked at with and without: Jack's film at 0:12, 0:23, 2:13 and 2:55, the follow film at 0:09, 0:14 and 2:01. His view is so wide that it takes the fisheye.
+  - [ ] Shutter and film grain; a modern cinema camera and an action camera; the shaft in the follow film.
 - [~] **Better level of detail** ("Better lod?", 2026-12-31). Far things are clean: no dark blocks on the waves, torn streaks on the crests or glitter of snow.
   - [x] The blocks were ice floes, drawn with too few faces and lit as the tower is, black against the sky. Now they have broken sides, drifts and a foot under water (`winter` in [model.h](../src/model.h)), and what floats has the light of its place (`Plate::pale`).
   - [x] The streaks were steps along the look that were longer than the waves. [sea.h](../src/sea.h) takes shorter ones before a low lens, asks where a look only grazes a crest, and finds the place of the hit more closely.
   - [x] Fine patterns fade by the real size of a pixel (`Rig::pixelAngle`), and a pixel gets as many looks as it needs: more for small things (`Plate::looks`) and where the first ones do not agree (`Plate::skyline`). Looked at before and after; a frame takes 4 to 11 per cent longer.
-  - [ ] The whole suite on this state. 31 of 89 parts are through, all passed; the rest is running.
+  - [ ] The whole suite on this state. 35 of 89 parts were through, all passed, when the run met its time limit. It runs again with the light and the camera above.
   - [ ] Signs and house fronts have their real detail only near by (`director/facades.hpp`).
 - [~] **Debris with real collision, under water too** (owner's clip 5feaa0e6, "We need to make sure debris actually has collision. We need all this debris underwater too", 2026-12-30). [debris.h](../src/debris.h), on the solver of the tunnel, now shared ([bodies.h](../src/bodies.h); the tunnel moves bit for bit as before).
   - [x] Over the city: 130 pieces that sink, turn and strike. Before, 85 chips followed a formula and went through him and the cabin. `make check-debris`: nothing goes into him in any of the three films, at most 9 cm into another piece; 13 meet the cabin section, 15 meet him.

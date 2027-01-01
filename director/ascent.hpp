@@ -32,6 +32,7 @@ struct Ascent {
         const Room::Light lights[] = {{V{-.42f, -1.02f, -1.0f} + up, V{.30f, .29f, .15f}}, {V{.42f, -1.02f, -1.0f} + up, V{.30f, .29f, .15f}},
                                       {V{.2f, 3.9f, -4.9f} + up, V{4.6f, 3.1f, 1.7f} * wet}, {V{0, 2.6f, -10.4f} + up, V{1.6f, 3.6f, 3.1f}},
                                       {V{-3.7f, 2.4f, -5.65f} + up, V{5.2f, 3.6f, 1.8f} * wet}, {V{3.7f, 2.4f, -5.65f} + up, V{5.2f, 3.6f, 1.8f} * wet}};
+        vector<float> close(Cine::on() ? size_t(w) * h : 0);
         #pragma omp parallel for schedule(dynamic, 2)
         for (int j = 0; j < h; j++) for (int i = 0; i < w; i++) {
             const size_t at = size_t(j) * w + i;
@@ -50,6 +51,7 @@ struct Ascent {
                 const V sea = V{.0045f, .024f, .024f} * mix(shafts, .10f, wet);
                 V c = sea;
                 if (hit.hit) {
+                    if (!close.empty()) close[at] = 1 / std::max(.25f, hit.t * -d.z);
                     if (hit.mat == Room::BULB) c = V{1.75f, 1.30f, .68f} * (.16f + .95f * powf(std::max(0.f, -dot(hit.n, d)), 1.4f));   // frosted glass, brightest where one looks straight in
                     else if (hit.mat == Room::SLIT) c = V{.085f, .27f, .24f} * (.75f + .35f * Room::fbm(hit.p.x * 5, (hit.p.y + eye) * 2)) * (fabsf(hit.p.y + eye - Room::EYE.y - 1.55f) < .05f ? .3f : 1.f);
                     else {
@@ -79,6 +81,7 @@ struct Ascent {
             for (int q = 0; q < 3; q++) rgb[3 * at + q] = Room::byte(v[q]);
         }
         Room::surround(rgb, w, h, .02f * light + .03f * wet * light);
+        Room::take(rgb, w, h, std::move(close), true, 9, time);
     }
 };
 }

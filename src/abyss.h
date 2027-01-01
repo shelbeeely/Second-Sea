@@ -1,6 +1,8 @@
 #pragma once
 #include "plate.h"
 #include "bubble.h"
+#include "lamplight.h"
+#include "searchlight.h"
 // Everything below the waterline.
 // Shafts of light below a broken surface, fanned from a source above frame.
 inline float shafts(float x,float y,P source,float t,float spread=1){
@@ -94,35 +96,14 @@ void Plate::abyss(){
 struct Murk {
     float sigma,glow,seconds,ceiling,song=0;
     float day=1;                                    // how much of the blue from above
-    // The city is an island of light in dark water. The light stands in pools
-    // between the towers, one bright and nearly white, the others green; at its
-    // right edge the shelf breaks off into a trench that glows blue from below, and in
-    // the south the vent smoulders that Hephaestus lives off. `tall` is how much further up it reaches.
+    const Aura* aura=nullptr;
+    // The city is an island of light in dark water: its lamps, signs and windows light the water round them (aura.h), and its
+    // searchlights stand in it. What is no lamp is here: at its right edge the shelf breaks off into a trench that glows blue from
+    // below, and in the south the vent smoulders that Hephaestus lives off. `tall` is how much further up it reaches.
     struct Well {V at;float wide,tall;V ink;};
-    static constexpr Well WELL[]={{{-190,40,-700},150,1.9f,{.035f,1.10f,.74f}},{{150,70,-860},185,2.2f,{.24f,1.45f,1.08f}},{{800,40,-640},150,1.7f,{.05f,.98f,.60f}},
-        {{-640,30,-330},150,1.3f,{.03f,.80f,.48f}},{{1300,-40,-560},235,2.3f,{.05f,.80f,2.10f}}};
+    static constexpr Well TRENCH={{1300,-40,-560},235,2.3f,{.05f,.80f,2.10f}};
     static constexpr V VENT={Rapture::at(Rapture::HEPHAESTUS).x,Rapture::CONE-22,Rapture::at(Rapture::HEPHAESTUS).y-34};
-    // Searchlights on the roofs, feeling about in the water above them.
-    struct Beam {V at,to;};
-    static constexpr int ROOFS=5,STREETS=12;
-    Beam beam[ROOFS+STREETS]={};
-    void lights(){
-        // And from the streets, standing between the houses.
-        for(int k=0;k<STREETS;k++){const float a=k*2.39996f,r=150+620*sqrtf((k+.5f)/STREETS),lean=.16f*sinf(seconds*.21f+k*1.9f);
-            const P o={-60+1.15f*r*sinf(a),-520+.62f*r*cosf(a)};beam[ROOFS+k]={{o.x,max(4.f,Rapture::ground(o)+4),o.y},norm(V{.20f*sinf(k*4.1f)+lean,1,.16f*cosf(k*2.7f)})};}
-        static constexpr float S[][6]={{-330,250,-560,-.30f,.13f,0},{60,330,-820,.24f,.10f,2.1f},{330,290,-780,-.16f,.12f,4.4f},{900,280,-560,.34f,.11f,1.2f},{-840,300,-420,.20f,.12f,3.3f}};
-        for(int k=0;k<5;k++){const float* q=S[k];beam[k]={{q[0],q[1],q[2]},norm(V{q[3]+.34f*sinf(seconds*q[4]*2.2f+q[5]),1,.10f+.20f*cosf(seconds*q[4]*1.7f+q[5]*2)})};}
-    }
-    V searching(V o,V d,float far)const{
-        V sum;if(glow<=.01f)return sum;
-        for(const Beam& q:beam){
-            const V w=o-q.at;const float b=dot(d,q.to),dw=dot(d,w),bw=dot(q.to,w),den=max(1e-4f,1-b*b),s=(b*bw-dw)/den,a=(bw-b*dw)/den;
-            if(s<=0||a<0||a>900)continue;
-            const V m=w+d*s-q.to*a;const float r=5+a*.060f,e=sqrtf(dot(m,m))/r;if(e>=1.2f)continue;
-            sum+=V{.30f,.86f,.78f}*(glow*.26f*ss(1.2f,.25f,e)*ss(0,16,a)*expf(-a/330)*(12/(12+a*.05f))*ss(-r,r,far-s)*expf(-s*sigma*.8f));
-        }
-        return sum;
-    }
+    Searchlights beams={};
     // The vent: a hot foot, the plume over it, and the amber water round about. They are too narrow for the steps
     // of `along`, so the light along the ray is summed up exactly.
     // So are the fires that are left in the old crater and where its channels come to the abyss.
@@ -152,25 +133,20 @@ struct Murk {
             const F8 reach=step*(F8{0,1,2,3,4,5,6,7}+float(o)+jitter);
             const F8 x=eye.x+d.x*reach,y=eye.y+d.y*reach,z=eye.z+d.z*reach,h=hi8(y,-.6f*y);        // and off the edge of the shelf the lamps fade again
             const F8 silt=.74f+.75f*field.f8<M>(x*.115f+z*.05f+seconds*1.3f,h*.21f-z*.07f)+.35f*field.f8<M>(x*.36f-seconds*2,h*.55f+z*.2f);
-            const F8 hx=x-World::HEART.x,hz=z-World::HEART.y,ix=x-170,near=exp8.of<M>(-(ix*ix+hz*hz)/sq(800)),mid=(.10f+.90f*near)*ss8(1100,-100,z);
-            const F8 lamps=glow*mid*exp8.of<M>(-h/110)*3.3f,wash=glow*mid*exp8.of<M>(-h/360)*.62f,rise=glow*mid*exp8.of<M>(-h/330)*.42f;
+            const F8 hx=x-World::HEART.x,hz=z-World::HEART.y;
             const F8 oy=y-150,bell=song8*exp8.of<M>(-(hx*hx+oy*oy+hz*hz)/sq(235));
             const F8 blue=(.40f+1.9f*ss8(260,ceiling,y))*(1-dim*ss8(620,240,y))*day;
             const F8 fade=exp8.of<M>(-step*sigma*(.8f+.4f*silt)),thick=hi8(all8(.12f),silt);
-            F8 r=(.006f+.10f*near)*lamps+.003f*wash+1.f*bell+.003f*rise+.0022f*blue;
-            F8 g=.570f*lamps+.125f*wash+.112f*rise+.60f*bell+.0175f*blue;
-            F8 b=(.250f+.05f*near)*lamps+.066f*wash+.064f*rise+.24f*bell+.0275f*blue;
-            for(const Well& q:WELL){
-                const F8 wx=x-q.at.x,wy=(y-q.at.y)*(1/q.tall),wz=z-q.at.z,on=(.95f*glow)*exp8.of<M>(-(wx*wx+wy*wy+wz*wz)*(1/sq(q.wide)));
-                r+=q.ink.x*on;g+=q.ink.y*on;b+=q.ink.z*on;
-            }
+            const F8 wx=x-TRENCH.at.x,wy=(y-TRENCH.at.y)*(1/TRENCH.tall),wz=z-TRENCH.at.z,deep=(.95f*glow)*exp8.of<M>(-(wx*wx+wy*wy+wz*wz)*(1/sq(TRENCH.wide)));
+            F8 r=1.f*bell+.0022f*blue+TRENCH.ink.x*deep,g=.60f*bell+.0175f*blue+TRENCH.ink.y*deep,b=.24f*bell+.0275f*blue+TRENCH.ink.z*deep;
             memcpy(R+o,&r,32);memcpy(G+o,&g,32);memcpy(B+o,&b,32);memcpy(T+o,&fade,32);memcpy(S+o,&thick,32);
         };
         steps(0,std::integral_constant<int,8>{});steps(8,std::integral_constant<int,n-8>{});
+        if(aura&&glow>0)for(int k=0;k<n;k++){const V a=(*aura)(eye+d*(step*(k+jitter)),d)*glow;R[k]+=a.x;G[k]+=a.y;B[k]+=a.z;}
         for(int k=0;k<n;k++){
             sum+=V{R[k],G[k],B[k]}*(through*(1-T[k])*S[k]);through*=T[k];
         }
-        return sum+searching(eye,d,dist)+ember(eye,d,dist);
+        return sum+(glow>.01f?beams.water(eye,d,dist,sigma,jitter)*glow:V{})+ember(eye,d,dist);
     }
 };
 
@@ -206,8 +182,8 @@ void Plate::skyline(const Scene* directed){
     const float lift=1.45f;                // the wide needs more light to read
     g.city*=lift;
     Murk murk{1/1250.f,c.city*lift*1.30f,c.now,1080.f,c.flash};
-    murk.day=day;murk.lights();
-    fore.assign(img.size(),0);hid.assign(img.size(),0);
+    murk.day=day;murk.beams.shine(streets,c.now);g.beams=&murk.beams;murk.aura=&::aura(cache);g.aura=murk.aura;g.bounce=g.city;
+    fore.assign(img.size(),0);hid.assign(img.size(),0);away.assign(img.size(),0);
     const float close=c.whales.empty()?0:c.whales[0].among,among=c.whales.size()>1?c.whales[1].among:0;
     const int least=citySamples,most=3*least;
     int first=max(0,int((c.line-24)*s));
@@ -258,7 +234,7 @@ void Plate::skyline(const Scene* directed){
             light+=col;reach+=hit.t;const float seen=sqrtf(min(1.f,luma(col)));low=min(low,seen);high=max(high,seen);
         }
         fore[n_]/=spp;hid[n_]/=spp;
-        const V d=c.town.ray((i+.5f)*px,(j+.5f)*px);
+        const V d=c.town.ray((i+.5f)*px,(j+.5f)*px);away[n_]=reach/spp*dot(d,c.town.fwd);
         if(bubbles)dockDepth[j*w+i]=shaftReach*dot(d,c.town.fwd)/spp;
         lamps[size_t(j)*w+i]=light/spp;pix(i,j)=light/spp+murk.along(c.town.eye,d,reach/spp,through,jitter);
         if(g.waterDepth>0){

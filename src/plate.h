@@ -421,6 +421,9 @@ struct Plate : Canvas {
     void tagline(const struct Tagline& words,float q,float left,P middle,float wide);     // the words under it, tagline.h
     void hoist(float t,float level,const vector<float>& shore,V fire);     // the sign, and the water coming off it
     void focus(P at,float sharp,float soft,float blur);
+    // A real camera, camera.h: what each pixel shows is so near, what is to be sharp is so many metres off, and the way through the glass.
+    vector<float> away;float focus_=0;bool bare=false;     // bare: something is still to come before the lens, and the camera takes both together
+    vector<float> nearness()const;void take();
     void print(unsigned char* buf,int x0=0,int wide=0);      // or only `wide` columns of it from `x0` on
     void draw();
 };

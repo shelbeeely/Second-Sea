@@ -233,6 +233,7 @@ struct Boarding {
         const float used = glance ? 1 + 8 * ss(.50f, .88f, -z.y) : 1;
         const V dim = V{.16f, .09f, .035f} * lamp + view * .03f;
 
+        vector<float> close(Cine::on() ? size_t(w) * h : 0);
         #pragma omp parallel for schedule(dynamic, 2)
         for (int j = 0; j < h; j++) for (int i = 0; i < w; i++) {
             const size_t at = size_t(j) * w + i;
@@ -257,6 +258,7 @@ struct Boarding {
                         hit.mat = Room::JACK + int(k.uv[0].x);
                     }
                     through = d.z < 0 && (!hit.hit || hit.p.z < -.35f);
+                    if (!close.empty() && hit.hit) close[at] = std::max(close[at], 1 / std::max(.25f, hit.t * dot(d, z)));
                     if (hit.hit && hit.mat == Room::LAMP) c = V{5.f, 3.1f, .8f} * lamp;
                     else if (hit.hit) {
                         V local = hit.p;
@@ -295,7 +297,9 @@ struct Boarding {
             put(rgb, at, sum, seconds);
         }
         if (settled) Room::surround(rgb, w, h, lamp);
-        Room::roll(rgb, w, h, 1.1f - 2.3f * ss(screen - .55f, screen + .25f, t));
+        const float hem = 1.1f - 2.3f * ss(screen - .55f, screen + .25f, t);
+        Room::roll(rgb, w, h, hem);
+        if (!behind) Room::take(rgb, w, h, std::move(close), settled, hem, t, settled ? 3 : 0);
     }
 
     // Sparks of life in the torchlight: motes, and red ones.

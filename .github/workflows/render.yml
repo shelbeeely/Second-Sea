@@ -1,5 +1,5 @@
 name: Render film
-run-name: The Second Sea · ${{ inputs.cut }}${{ inputs.title == 'sign' && ' with the sign' || '' }} · ${{ inputs.quality }}
+run-name: The Second Sea · ${{ inputs.cut }}${{ inputs.title == 'sign' && ' with the sign' || '' }}${{ inputs.camera == '65mm' && ' on 65 mm' || '' }} · ${{ inputs.quality }}
 # Only by hand, or started by release.yml. A push starts nothing, neither a film nor the tests.
 on:
   workflow_dispatch:
@@ -22,6 +22,12 @@ on:
         options: [words, sign]
         default: words
         required: true
+      camera:
+        description: How the picture is taken. none sees all sharp, 65mm is a film camera of 1960 with real lenses and depth of field
+        type: choice
+        options: [none, 65mm]
+        default: none
+        required: true
       full_tests:
         description: Run full tests
         type: boolean
@@ -31,7 +37,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: second-sea-${{ inputs.cut }}-${{ inputs.title }}-${{ inputs.quality }}-${{ github.ref }}
+  group: second-sea-${{ inputs.cut }}-${{ inputs.title }}-${{ inputs.camera }}-${{ inputs.quality }}-${{ github.ref }}
   cancel-in-progress: false
 
 env:
@@ -39,6 +45,7 @@ env:
   SECOND_SEA_NEON: local-assets/neon.bin
   SECOND_SEA_CUT: ${{ inputs.cut }}
   SECOND_SEA_TITLE: ${{ inputs.title }}
+  SECOND_SEA_CAMERA: ${{ inputs.camera }}
   DEBIAN_FRONTEND: noninteractive
   QUALITY: ${{ inputs.quality }}
   PYTHONUNBUFFERED: '1'
@@ -72,7 +79,7 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: build/cache
-          key: solved-debian13-${{ hashFiles('physics.py', 'buoy.py', 'splash.py') }}-${{ hashFiles('src/fuel.h', 'src/shoal.h', 'src/fauna.h') }}
+          key: solved-debian13-${{ hashFiles('physics.py', 'buoy.py', 'splash.py') }}-${{ hashFiles('src/fuel.h', 'src/shoal.h', 'src/fauna.h', 'src/aura.h', 'src/lamplight.h', 'src/rapture.h', 'src/sights.h') }}
           restore-keys: solved-debian13-${{ hashFiles('physics.py', 'buoy.py', 'splash.py') }}
       - name: Install Blender and Bullet runtime
         if: steps.solved.outputs.cache-hit != 'true'

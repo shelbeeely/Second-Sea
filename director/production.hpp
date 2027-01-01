@@ -738,9 +738,13 @@ struct Production {
         }
         crop.apply(plate);
         // Not before the whole sign is out of the water and hangs still. They go with the cut into the lift.
+        const bool port = riding() && !vehicle && !observer && req.value("port", ride.value("port", false));
+        plate.bare = port;
         plate.print(frame.image.data());
-        if (riding() && !vehicle && !observer && req.value("port", ride.value("port", false)))
+        if (port) {
             Room::window(frame.image, frame.w, frame.h, req.value("time", 0.f), shutter, ride.value("lock", 1e9f));
+            Room::take(frame.image, frame.w, frame.h, plate.nearness(), true, shutter < 1 ? 2.1f * shutter - 1.05f : 9, req.value("time", 0.));
+        }
         return {{"renderer", "production"},
                 {"mode", mode},
                 {"frame", index},

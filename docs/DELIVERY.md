@@ -19,6 +19,8 @@ A push starts nothing, neither a film nor the tests. Start a film by hand under 
 
 **Title** defaults to `words`: “Would you kindly” alone, from 0:06.8 to 0:08.7. `sign` raises SECOND SEA out of the sea and writes the words under it. On your own machine set `SECOND_SEA_TITLE=sign` for `film.py bake`, which makes the matching sound, and for every render after it.
 
+**Camera** defaults to `none`, which sees everything sharp. `65mm` takes the film with a camera of 1960 on 65 mm film and published lenses: lines bend a little, the corners are darker, and what is near or far of the subject is soft. On your own machine set `SECOND_SEA_CAMERA=65mm` for every render.
+
 **Run full tests** defaults to off for manual renders. Enable it to require the [regression workflow](../.github/workflows/test.yml) before packaging. A release runs them once, with the `extended` film.
 
 In a render the suite runs once alongside the frame workers and reuses their bake. It covers the delivery plans, C++ and Python checks, and native 60 fps motion. A failed requested suite blocks packaging. Every movie still goes through frame, timing, stream and duration checks, plus HDR metadata and variable timestamp checks where applicable.

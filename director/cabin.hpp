@@ -575,6 +575,21 @@ struct Room {
         return (unsigned char)std::clamp(255.f * mix(g, g * g * (3 - 2 * g), .62f) + .5f, 0.f, 255.f);
     }
 
+    // What a real camera makes of a finished picture, src/camera.h. `close` is how near each pixel is, in 1/m; what the frame of the
+    // window covers is as near as that. The print is undone first, for light adds up before the film and not after it.
+    static void take(vector<unsigned char> &rgb, int w, int h, vector<float> close, bool framed, float hem, double seconds, float metres = 0) {
+        if (!Cine::on()) return;
+        static const vector<float> light = [] { vector<float> l(256); float v = 0; for (int k = 0; k < 256; k++) { while (v < 6 && byte(v) < k) v += .0005f; l[k] = k ? v : 0; } return l; }();
+        const size_t n = size_t(w) * h;
+        close.resize(n, 0);
+        if (framed) { const Frame &f = frame(w, h); for (size_t k = 0; k < n; k++) if (f.cover[k] > .5f) close[k] = f.close[k]; }
+        const float at = metres > 0 ? metres : subject(close, w, h);
+        for (int j = 0; j < h; j++) if (1 - 2 * (j + .5f) / h > hem) for (int i = 0; i < w; i++) close[size_t(j) * w + i] = 1 / .62f;          // the canvas hangs there
+        vector<V> img(n);
+        for (size_t k = 0; k < n; k++) img[k] = {light[rgb[3 * k]], light[rgb[3 * k + 1]], light[rgb[3 * k + 2]]};
+        expose(img, w, h, close, HEIGHT / (2 * LENS), at, unsigned(seconds * 120));
+        for (size_t k = 0; k < n; k++) { rgb[3 * k] = byte(img[k].x); rgb[3 * k + 1] = byte(img[k].y); rgb[3 * k + 2] = byte(img[k].z); }
+    }
     // Rising air, on sheets that slide past one another as fast as such bubbles rise in the water they carry up with them:
     // a mist of small ones and few large, in gulps. One sees through a bubble. What shows is its rim, brighter above, and a
     // glint; the large ones are flat and wobble. `past` is how far the window has gone down beside them, all in metres.
@@ -600,12 +615,13 @@ struct Room {
     }
 
     // ---- The way out as the passenger sees it, made once for each size -------------------------------
-    struct Frame { int w = 0, h = 0; vector<float> cover; vector<V> warm, cool; };
+    struct Frame { int w = 0, h = 0; vector<float> cover, close; vector<V> warm, cool; };     // close: how near it is, in 1/m
     static const Frame &frame(int w, int h) {
         static Frame f;
         if (f.w == w && f.h == h) return f;
         f.w = w; f.h = h;
         f.cover.assign(size_t(w) * h, 0);
+        f.close = f.cover;
         f.warm.assign(size_t(w) * h, V{});
         f.cool = f.warm;
         auto map = [](V p) { return cabin(p, SILL, false); };
@@ -618,7 +634,7 @@ struct Room {
                 V d = norm(V{x * LENS, y * LENS, -1});
                 Hit hit = march(map, EYE, d, 6);
                 if (!hit.hit || hit.p.z < -.35f) continue;
-                f.cover[at] += .25f;
+                f.cover[at] += .25f; f.close[at] = 1 / std::max(.25f, hit.t * -d.z);
                 f.warm[at] += lit(map, hit, EYE, warm, 1, V{.16f, .09f, .035f}) * .25f;
                 f.cool[at] += lit(map, hit, EYE, cool, 2, V{.03f, .03f, .03f}) * .25f;
             }

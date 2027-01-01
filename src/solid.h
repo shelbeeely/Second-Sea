@@ -1,4 +1,6 @@
 #pragma once
+#include "aura.h"
+#include "searchlight.h"
 #include "neon.h"
 #include "scatter.h"
 #include "slick.h"
@@ -32,6 +34,7 @@ struct Rig {
     float floorPitch=0;
     bool under=false;
     bool dry=false;                                       // no rain on the lamp glass
+    const Aura* aura=nullptr;const Searchlights* beams=nullptr;float bounce=0;      // under water: the light that gets to a place, the beams that stand there, and how bright the city burns
     const Fires* fires=nullptr;                          // the fuel that burns on the water, where there is any
     float fire=0;                                         // how much of the burning fuel one sees overhead from under water
     const Mesh* him=nullptr;                              // Jack, when he is here, for the shadows of the floodlights
@@ -923,6 +926,8 @@ struct Shader {
         dome=g.under?dome:mix(g.ground,mix(g.skyline,g.zenith,.5f+.4f*n.y),.5f+.5f*n.y)
               +g.key*(.10f*clamp(.5f+.5f*dot(n,g.dir)));
         color+=dome*(.18f+.82f*open);
+        if(g.under&&g.beams)color+=g.beams->falls(p,n)*g.bounce;
+        if(g.under&&g.aura)color+=g.aura->falls(p+n*6,n)*(g.bounce*(.25f+.75f*open));
         if(leaf){
             // No glow painted on. The streets are below, and their light comes up between the
             // stems and reaches both sides; what the leaf does with it is its own affair.
