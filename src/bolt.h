@@ -88,10 +88,10 @@ template<class On> void Plate::spark(const Bolt& bolt,P top,P d,float wide,vecto
         for(int q=0;q<n;q++){
             const float f=(q+.5f)/n;if(f>how.y)break;
             const float R=max(.5f,mix(one.wide,two.wide,f)*wide*s*.5f),light=how.x*mix(one.hot,two.hot,f)*min(1.f,2*mix(one.wide,two.wide,f)*wide*s*.5f);
-            const P u=way[q],e=way[q+1]-u;const float inv=1/(dot(e,e)+1e-9f),m=2.2f*R+1;
+            const P u=way[q],e=way[q+1]-u;const float inv=1/(dot(e,e)+1e-9f),m=1.7f*R+1;      // white hot to its edge
             for(int j=max(0,int(min(u.y,u.y+e.y)-m)),J=min(h,int(max(u.y,u.y+e.y)+m)+1);j<J;j++)
                 for(int i=max(0,int(min(u.x,u.x+e.x)-m)),I=min(w,int(max(u.x,u.x+e.x)+m)+1);i<I;i++){
-                    const P v=P{i+.5f,j+.5f}-u;const P off=v-e*clamp(dot(v,e)*inv);float& l=lit[size_t(j)*w+i];l=max(l,light*expf(-.785f*dot(off,off)/(R*R)));}
+                    const P v=P{i+.5f,j+.5f}-u;const P off=v-e*clamp(dot(v,e)*inv);float& l=lit[size_t(j)*w+i];l=max(l,light*expf(-.69f*sq(dot(off,off)/(R*R))));}
         }
     }
 }

@@ -16,12 +16,14 @@ void Plate::sky(){
     }
     if(c.shot==6&&c.t>=36)for(const Fork& f:WILD)if(const float on=f.power*burns(f,c.now);on>.004f)strikes({c.lamp.x+f.top.x,c.horizon-f.top.y},{c.lamp.x+f.foot.x,c.horizon-f.foot.y},on);
     // Cloud is soft: a grid of three units will do, two looks to a point, the same for every size of picture.
-    const float G=3/look.near,floor=c.horizon-.3f;const V eye=aloft();                    // from near, finer
+    const float G=(close()?6:3)/look.near,floor=c.horizon-.3f;const V eye=aloft();                    // from near, finer
+    const int looks=close()?8:2;                        // fewer places and more looks there, or the grain shows
     const int W=close()?int(w*px/G)+4:WIDTH/3+4,H=close()?std::clamp(int((c.horizon+oy)/G),0,int(h*px/G))+4:int((c.horizon+oy)/G)+4;vector<V> light(W*H);vector<float> through(W*H);
     #pragma omp parallel for schedule(dynamic)
-    for(int j=0;j<H;j++)for(int i=0;i<W;i++)for(int k=0;k<2;k++){
-        const auto l=cloud.look(eye,cam.ray((i-1.25f+.5f*k)*G-ox,min(floor,(j-1.25f+.5f*k)*G-oy)),c.now,bolts,fract(rnd(hash32(i*7919+j*104729))+.5f*k));
-        light[j*W+i]+=l.light*.5f;through[j*W+i]+=l.through*.5f;
+    for(int j=0;j<H;j++)for(int i=0;i<W;i++)for(int k=0;k<looks;k++){
+        const float one=1.f/looks,off=(k+.5f)*one-1.5f;
+        const auto l=cloud.look(eye,cam.ray((i+off)*G-ox,min(floor,(j+off)*G-oy)),c.now,bolts,fract(rnd(hash32(i*7919+j*104729))+one*k));
+        light[j*W+i]+=l.light*one;through[j*W+i]+=l.through*one;
     }
     // The sea covers everything under the horizon, so stop just below it.
     const float end=ocean.ready()&&c.size>0?min(float(HEIGHT),c.horizon+4*px+4):HEIGHT;

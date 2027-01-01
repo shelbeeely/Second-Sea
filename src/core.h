@@ -230,7 +230,8 @@ struct Canvas {
     static int tall(int width,float shape){return shape>0?int(roundf(width*shape)):width*HEIGHT/WIDTH;}
     explicit Canvas(int width,Look look=0.f):w(width),h(tall(width,look.shape)),
         s(width/float(WIDTH)*look.near),px(1/s),over((h*px*look.near-HEIGHT)*.5f),oy(over),look(look),img(size_t(w)*h){
-        if(close()){ox=.5f*w*px-look.x;oy=.5f*h*px-look.y;}
+        // The part stays within the picture: past its edge nothing is drawn.
+        if(close()){const float a=.5f*w*px,b=.5f*h*px;ox=a-std::clamp(look.x,a,WIDTH-a);oy=b-std::clamp(look.y,b-over,HEIGHT+over-b);}
     }
     bool close()const{return look.near!=1;}
     float bottom()const{return close()?h*px-oy:HEIGHT+oy;}

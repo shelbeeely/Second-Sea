@@ -122,6 +122,7 @@ This is the live execution checklist. [Creative Direction V2](CREATIVE_DIRECTION
   - [ ] Shutter and film grain; a modern cinema camera and an action camera; the shaft in the follow film.
 - [~] **Detail that holds when one goes close** ("I want to be able to zoom in and keep it detailed", 2027-01-01). Looked at in the desktop wallpaper, eight times enlarged: the stone, the rings of the rain and the waves hold; what does not is below.
   - [x] The renderer draws a part of a picture as closely as one likes: `--part X:Y:N`, N times as close round that place, in units of 1920 by 816. The whole is drawn first, small, for the light and the mirrors outside the part. Without it every picture is the same to the byte; a test holds a part beside the whole (`test_a_part_is_cut_from_the_whole`). So far from 0:06 to 0:21, for Jack to 0:10.5, and not with a real lens, the sign or the phone's shape.
+  - [x] Grain that only shows from near: clouds get four times the looks there, and soft shadows on stone and ice sixteen. A part stays within the picture, with no black beyond its edge.
   - [ ] The same under water and in the ride, and for a real lens.
   - [x] The box he was given to carry, by the lens at 0:09: creased paper with a torn rim, a board under it, tissue inside, a flat ribbon of satin, the card on its string.
   - [ ] The rest of the wreckage near the lens: cases are plain boxes, panels flat plates. They need seams, locks, wear, torn edges.

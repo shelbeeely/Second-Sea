@@ -64,6 +64,7 @@ void Plate::stage(){
 template<class Keep> void Plate::trace(const Scene& scene,const View& view,const Rig& g,float x0,float y0,float x1,float y1,int spp,Keep keep,float most){
     int a=max(0,column(x0)),b=min(w,column(x1)+1),top=max(0,int((y0+oy)*s)),bot=min(h,int(((y1==HEIGHT?bottom():y1)+oy)*s)+1);
     if(stands.size()!=img.size())stands.assign(img.size(),1e9f);
+    if(close())spp=max(spp,16);                         // from near one sees the grain of a soft shadow
     for(int j=top;j<bot;j++)for(int i=a;i<b;i++){
         V sum;float cover=0,near=1e9f;
         for(int k=0;k<spp;k++){

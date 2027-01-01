@@ -17,8 +17,8 @@ namespace Crash {
 inline void sheet(Builder& b,V o,V u,V v,float loose,float torn,int nx,int ny,float seed){
     const V out=norm(cross(u,v));const float lu=sqrtf(dot(u,u)),lv=sqrtf(dot(v,v));
     const auto at=[&](float x,float y){
-        const float X=x*lu+seed,Y=y*lv,edge=1+torn*(.6f*field.f(X*1.7f,seed)+.4f*field.f(X*6,seed+4)),crease=1-2*fabsf(field.n(X*1.1f+.5f*Y,Y*1.3f+seed)),fine=field.f(X*5,Y*5+seed);
-        return o+u*x+v*(y*edge)+out*(loose*(.6f*sinf(PI*x)*sinf(PI*min(1.f,y))+.55f*crease+.16f*fine));};
+        const float X=x*lu+seed,Y=y*lv,edge=1+torn*(.6f*field.f(X*1.7f,seed)+.4f*field.f(X*6,seed+4)),crease=1-2*fabsf(field.n(X*1.1f+.5f*Y,Y*1.3f+seed)),fine=field.f(X*5,Y*5+seed),held=clamp(12*min(x,1-x));      // its sides stay where they are, so that two sheets meet
+        return o+u*x+v*(y*edge)+out*(loose*(.6f*sinf(PI*clamp(x))*sinf(PI*min(1.f,y))+held*(.55f*crease+.16f*fine)));};
     const auto n=[&](float x,float y){const float e=.25f/nx,g=.25f/ny;return norm(cross(at(x+e,y)-at(x-e,y),at(x,y+g)-at(x,y-g)));};
     for(int i=0;i<nx;i++)for(int j=0;j<ny;j++){const float x0=i/float(nx),x1=(i+1)/float(nx),y0=j/float(ny),y1=(j+1)/float(ny);const V p=at(x0,y0),q=at(x1,y0),r=at(x1,y1),t=at(x0,y1);
         b.smoothTri(p,q,r,n(x0,y0),n(x1,y0),n(x1,y1));b.smoothTri(p,r,t,n(x0,y0),n(x1,y1),n(x0,y1));}
