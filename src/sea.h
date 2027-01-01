@@ -64,17 +64,28 @@ void Plate::water(){
         if(depth<5200||low){
             float a=(H-crest)*F/v,b=(H+crest)*F/v;
             if(low){a=first;b=v>.3f?min(6000.f,b):v<-.3f?min(6000.f,(H-crest)*F/v):6000;}
-            float prev=a,gap=0;bool hit=false;int k=0;
-            const int n=low?56+finer:depth<1500?16:14;const float grow=low?powf(b/a,1.f/n):1;
-            auto step=[&](int k){return low?a*powf(grow,k):mix(a,b,float(k)/n);};
+            float prev=a,gap=0,z=a,before=a,wide=1e9f;bool hit=false,begun=false;
+            // Before a low lens the steps grow with the way, but never beyond what the shortest roller needs: longer ones strode over
+            // its crests, one row of the picture here and the next one there.
+            const int n=low?112+2*finer:depth<1500?16:14;const float each=(b-a)/n,grow=low?powf(b/a,1.f/n)-1:0;
+            const auto next=[&](float z){return low?z+min(z*grow,38+.010f*z):z+each;};
             const Ocean::Foot foot(low?max(2.f,b/n*.05f):max(side*2,(b-a)/n*.35f));
             // Nothing can be hit above the highest crest.
-            while(k<n&&cam.eye.y+ray.y*step(k+1)-SEA>ocean.crest)k++;
-            for(;k<=n;k++){
-                float z=step(k);V p=cam.eye+ray*z;
-                float over=p.y-SEA-ocean.height({p.x,p.z},foot);
-                if(over<0){depth=k?mix(prev,z,gap/(gap-over)):z;hit=true;break;}
-                prev=z;gap=over;
+            while(z<b&&cam.eye.y+ray.y*next(z)-SEA>ocean.crest)z=next(z);
+            const auto above=[&](float z){const V e=cam.eye+ray*z;return e.y-SEA-ocean.height({e.x,e.z},foot);};
+            for(;;z=min(b,next(z))){
+                float over=above(z);
+                // A look that only grazes a crest came down to it and went up again between two steps: ask at its lowest too.
+                if(low&&over>=0&&gap<wide&&gap<over&&gap<.06f*(z-before)){
+                    const float l=prev-before,r=z-prev,p0=(wide-gap)/l,p1=(over-gap)/r,m=prev+clamp(.5f*(p0*r-p1*l)/(p0+p1),-.9f*l,.9f*r),g=above(m);
+                    if(g<0){if(m<prev){prev=before;gap=wide;}z=m;over=g;}
+                }
+                if(over<0){
+                    // Where it goes in, to a tenth of a step. By the steps alone a far crest had edges like a stair.
+                    depth=z;
+                    if(begun){float from=prev,g0=gap,to=z,g1=over;for(int t=0;t<3;t++){const float m=mix(from,to,g0/(g0-g1)),g=above(m);depth=m;if(g<0){to=m;g1=g;}else{from=m;g0=g;}}}
+                    hit=true;break;}
+                before=prev;wide=begun?gap:1e9f;prev=z;gap=over;begun=true;if(z>=b*.9999f)break;
             }
             if(!hit){if(low&&v<=.3f){at_=1e9f;return{};}if(low)depth=max(b,min(26000.f,high*F/v));else depth=b;}
         }
@@ -140,10 +151,11 @@ void Plate::water(){
             float f=-(p.x*dx+p.z*dz)/q;
             float miss=len(P{p.x+dx*f,p.z+dz*f});
             if(rig.reflections||(f>0&&miss<150&&(c.gale<=0||f<9000))){
-                V sum;float got=0;const int rays=c.shot==6?3:1;
+                // Far off a pixel holds many small waves, and what they show of the tower is as rough as they are.
+                const float many=ss(1.5f,15,along);V sum;float got=0;const int rays=c.shot==6?3+int(5*many):1;
                 for(int k=0;k<rays;k++){
                     uint32_t seed=hash32(i*83492791u^j*73856093u^uint32_t(c.tick)*19349663u)+k*977+pass*7001;
-                    float a=TAU*rnd(seed),r=.30f*sigma*sqrtf(-2*logf(max(1e-4f,rnd(seed+1))));
+                    float a=TAU*rnd(seed),r=mix(.30f,1.f,many)*sigma*sqrtf(-2*logf(max(1e-4f,rnd(seed+1))));
                     V d=norm(mirrorRay+V{r*cosf(a),abs(r*sinf(a)),r*sinf(a)});
                     Hit hit;V o=p+V{0,1.5f,0};
                     if(!set.nearest(o,d,hit)||(o+d*hit.t).y<SEA)continue;

@@ -80,7 +80,7 @@ void Plate::wreck(bool front){
             sunk(cam,q.x-1.3f*r,q.y-r,q.x+1.3f*r,q.y+1.6f*r,3,[&](const Dip& w,V& col,V& p){
                 Hit hit;hit.t=160;if(!each.nearest(w.at,w.way,hit))return false;
                 p=w.at+w.way*hit.t;Shader sh{each,g,1};col=sh.shade(w.at,w.way,hit,1);return p.y<SEA+ocean.height({p.x,p.z},4);});
-            trace(each,cam,g,q.x-r,q.y-r,q.x+r,q.y+r,4,[&](V v,float x,float y){
+            trace(each,cam,g,q.x-r,q.y-r,q.x+r,q.y+r,looks(.5f*r),[&](V v,float x,float y){
                 const float z=dot(v-cam.eye,cam.fwd);if(drowned(z,x,y)||v.y<=SEA+ocean.height({v.x,v.z},4)-1)return false;
                 float& d=solid[spot(x,y)];d=min(d,z);return true;});
         }

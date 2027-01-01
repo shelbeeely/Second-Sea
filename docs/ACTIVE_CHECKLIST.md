@@ -108,6 +108,13 @@ This is the live execution checklist. [Creative Direction V2](CREATIVE_DIRECTION
   - [x] Looked at: Jack's film, 0:04.6 to 0:05.6 and 1:39 to 2:09; the follow film, 0:52 to 2:22; the wide one, 0:50 to 1:44.
   - [ ] The herring at the window of the shaft (`director/boarding.hpp`) are still the drawn ones.
   - [ ] The owner's word on it in motion.
+  - [x] The whole suite passed on `dee41bc`, with the fish and the cuts of 2026-12-31: 89 of 89 parts.
+- [~] **Better level of detail** ("Better lod?", 2026-12-31). Far things are clean: no dark blocks on the waves, torn streaks on the crests or glitter of snow.
+  - [x] The blocks were ice floes, drawn with too few faces and lit as the tower is, black against the sky. Now they have broken sides, drifts and a foot under water (`winter` in [model.h](../src/model.h)), and what floats has the light of its place (`Plate::pale`).
+  - [x] The streaks were steps along the look that were longer than the waves. [sea.h](../src/sea.h) takes shorter ones before a low lens, asks where a look only grazes a crest, and finds the place of the hit more closely.
+  - [x] Fine patterns fade by the real size of a pixel (`Rig::pixelAngle`), and a pixel gets as many looks as it needs: more for small things (`Plate::looks`) and where the first ones do not agree (`Plate::skyline`). Looked at before and after; a frame takes 4 to 11 per cent longer.
+  - [ ] The whole suite on this state. 31 of 89 parts are through, all passed; the rest is running.
+  - [ ] Signs and house fronts have their real detail only near by (`director/facades.hpp`).
 - [~] **Debris with real collision, under water too** (owner's clip 5feaa0e6, "We need to make sure debris actually has collision. We need all this debris underwater too", 2026-12-30). [debris.h](../src/debris.h), on the solver of the tunnel, now shared ([bodies.h](../src/bodies.h); the tunnel moves bit for bit as before).
   - [x] Over the city: 130 pieces that sink, turn and strike. Before, 85 chips followed a formula and went through him and the cabin. `make check-debris`: nothing goes into him in any of the three films, at most 9 cm into another piece; 13 meet the cabin section, 15 meet him.
   - [x] The wide film shows them too, from the water line, with the cabin section. It had shown Jack alone. Stills 15 to 140 of all three.

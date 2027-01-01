@@ -5,7 +5,7 @@
 #include "flotsam.h"
 // Set dressing and light rigs for the traced world, one per shot.
 void Plate::stage(){
-    rig.seconds=c.now;rig.story=c.t;rig.lamp=c.power;rig.gate=c.gate;rig.berth=c.berth;rig.city=c.city;
+    rig.seconds=c.now;rig.story=c.t;rig.lamp=c.power;rig.gate=c.gate;rig.berth=c.berth;rig.city=c.city;rig.pixelAngle=px/cam.F;
     if(c.size<=0)return;
     const World& w=world();
     auto put=[&](const Mesh& m,V at={},float yaw=0,float roll=0){set.all.push_back(Instance::turned(m,at,yaw,roll));};
@@ -48,14 +48,15 @@ void Plate::stage(){
         rig.ground=mix(V{.010f,.026f,.036f},V{.014f,.030f,.038f},g);rig.thin=1/mix(11000.f,7600.f,g);
         rig.key=mix(rig.key,V{.80f,.80f,.74f}*(1.35f+2.2f*squall),.75f*c.day);rig.zenith=mix(rig.zenith,V{.15f,.17f,.185f},.75f*c.day);rig.skyline=mix(rig.skyline,V{.21f,.235f,.25f},.75f*c.day);
         // In the storm the tower stands black against the light, as in the painting; not the lamp close up.
-        const float black=g*ss(5.f,1.8f,c.size);
+        pale=rig;const float black=g*ss(5.f,1.8f,c.size);
         rig.key*=mix(1.f,.07f,black);rig.skyline*=mix(1.f,.28f,black);rig.zenith*=mix(1.f,.25f,black);rig.thin*=mix(1.f,.25f,black);
         if(c.opens&&squall>0){
             // For a moment the strike is the key light: behind her on the left, behind her on
             // the right, then on her left wing. It changes places only while none burns.
             const V bolt=c.beat<7.3f?V{-.90f,.30f,.30f}:c.beat<8.5f?V{.92f,.30f,.25f}:V{-.68f,.48f,-.55f};
-            rig.dir=norm(mix(rig.dir,aim(bolt),squall/(squall+.12f)));rig.key+=V{.62f,.80f,1}*(4.5f*squall);
-            rig.zenith=rig.zenith*(1+2*squall);rig.skyline=rig.skyline*(1+2*squall);
+            for(Rig* r:{&rig,&pale}){
+                r->dir=norm(mix(r->dir,aim(bolt),squall/(squall+.12f)));r->key+=V{.62f,.80f,1}*(4.5f*squall);
+                r->zenith=r->zenith*(1+2*squall);r->skyline=r->skyline*(1+2*squall);}
         }
     }
 }
@@ -109,14 +110,15 @@ void Plate::lighthouse(){
         Ice q;q.one.all.push_back(f.i);q.at=cam.project(f.i.at);q.far=dot(f.i.at-o,cam.fwd);q.wide=f.r*cam.F/q.far;q.tall=.9f*q.wide;ice.push_back(q);
     }
     std::sort(ice.begin(),ice.end(),[](const Ice& a,const Ice& b){return a.far>b.far;});
-    auto float_=[&](bool behind){for(const Ice& q:ice)if((q.far>middle)==behind)trace(q.one,cam,rig,q.at.x-q.wide,q.at.y-q.tall-6,q.at.x+q.wide,q.at.y+min(q.tall,.5f*q.wide)+6,4,dry);};
+    Rig lies=rig;if(c.shot==6){lies.dir=pale.dir;lies.key=pale.key;lies.zenith=pale.zenith;lies.skyline=pale.skyline;}
+    auto float_=[&](bool behind){for(const Ice& q:ice)if((q.far>middle)==behind)trace(q.one,cam,lies,q.at.x-q.wide,q.at.y-q.tall-6,q.at.x+q.wide,q.at.y+min(q.tall,.5f*q.wide)+6,looks(q.wide),dry);};
     // And what of it all is under water: first, so that what stands out of it comes over that.
-    auto wet=[&](const Scene& one,float reach){return [&,reach](const Dip& w,V& col,V& p){
+    auto wet=[&](const Scene& one,float reach,const Rig& by){return [&,reach](const Dip& w,V& col,V& p){
         Hit hit;hit.t=reach;if(!one.nearest(w.at,w.way,hit))return false;
         p=w.at+w.way*hit.t;if(p.y>SEA+ocean.height({p.x,p.z},4))return false;
-        Shader sh{one,rig,hash32(uint32_t(p.x*50)*7919u+uint32_t(p.z*50))};col=sh.shade(w.at,w.way,hit,1);col=col*min(1.f,2.5f/(max({col.x,col.y,col.z})+1e-5f));return true;};};
-    for(const Ice& q:ice)if(q.wide>2.5f)sunk(cam,q.at.x-1.3f*q.wide,q.at.y-.3f*q.wide,q.at.x+1.3f*q.wide,q.at.y+q.wide,3,wet(q.one,260));
-    if(k>.12f)sunk(cam,0,c.lamp.y+300*k,WIDTH,HEIGHT,3,[&](const Dip& w,V& col,V& p){return len(P{w.at.x,w.at.z})<230&&wet(set,140)(w,col,p);});
+        Shader sh{one,by,hash32(uint32_t(p.x*50)*7919u+uint32_t(p.z*50))};col=sh.shade(w.at,w.way,hit,1);col=col*min(1.f,2.5f/(max({col.x,col.y,col.z})+1e-5f));return true;};};
+    for(const Ice& q:ice)if(q.wide>2.5f)sunk(cam,q.at.x-1.3f*q.wide,q.at.y-.3f*q.wide,q.at.x+1.3f*q.wide,q.at.y+q.wide,3,wet(q.one,260,lies));
+    if(k>.12f)sunk(cam,0,c.lamp.y+300*k,WIDTH,HEIGHT,3,[&](const Dip& w,V& col,V& p){return len(P{w.at.x,w.at.z})<230&&wet(set,140,rig)(w,col,p);});
     float_(true);
     trace(set,cam,rig,c.lamp.x-190*k,c.lamp.y-160*k,c.lamp.x+190*k,min(c.lamp.y+415*k,float(HEIGHT)),7,dry);
     float_(false);

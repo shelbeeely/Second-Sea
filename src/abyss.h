@@ -209,7 +209,7 @@ void Plate::skyline(const Scene* directed){
     murk.day=day;murk.lights();
     fore.assign(img.size(),0);hid.assign(img.size(),0);
     const float close=c.whales.empty()?0:c.whales[0].among,among=c.whales.size()>1?c.whales[1].among:0;
-    const int spp=citySamples;
+    const int least=citySamples,most=3*least;
     int first=max(0,int((c.line-24)*s));
     vector<int> surface(w,0);
     for(int i=0;i<w;i++)surface[i]=max(0,int(lap((i+.5f)*px)*s)-1);
@@ -226,7 +226,9 @@ void Plate::skyline(const Scene* directed){
         V light;
         uint32_t cell=hash32(i*73856093u^j*19349663u);
         float jitter=rnd(cell+c.tick*7717u),reach=0,shaftReach=0,through;
-        for(int k=0;k<spp;k++){
+        int spp=0;float low=1e9f,high=0;const size_t n_=size_t(j)*w+i;
+        // As many looks as it takes: three times as many where the first ones do not agree, on the edges of names, ribs and windows.
+        for(int k=0;k<least||(k<most&&high-low>.16f);k++){spp++;
             float jx=fract(rnd(cell)+.7548777f*(k+1)),jy=fract(rnd(cell+7)+.5698403f*(k+1));
             V d=c.town.ray((i+jx)*px,(j+jy)*px);Hit hit;
             if(!streets.nearest(c.town.eye,d,hit)){reach+=3600;shaftReach+=3600;light+=mist(d)*(.92f*dawn);continue;}
@@ -235,8 +237,8 @@ void Plate::skyline(const Scene* directed){
             // too, and behind every name in neon, so that they shine before its dark side. Its mother
             // swims close to the lens, in front of all that stands further off than she is.
             const Mesh* m=streets.all[hit.inst].mesh;const bool name=m>=sights().word&&m<sights().word+4;
-            if(c.town.eye.z+d.z*hit.t>close)fore[size_t(j)*w+i]+=1.f/spp;
-            if(name||c.town.eye.z+d.z*hit.t>among)hid[size_t(j)*w+i]+=1.f/spp;
+            if(c.town.eye.z+d.z*hit.t>close)fore[n_]+=1;
+            if(name||c.town.eye.z+d.z*hit.t>among)hid[n_]+=1;
             Shader sh{streets,g,cell+k*977u,0};
             V col;
             float opaque=hit.t;
@@ -253,8 +255,9 @@ void Plate::skyline(const Scene* directed){
             }
             if(!(abs(col.x+col.y+col.z)<1e9f))col={};              // one sample that is no number would black out all the glow round it
             float peak=max({col.x,col.y,col.z});col*=min(1.f,5/(peak+1e-5f));
-            light+=col;reach+=hit.t;
+            light+=col;reach+=hit.t;const float seen=sqrtf(min(1.f,luma(col)));low=min(low,seen);high=max(high,seen);
         }
+        fore[n_]/=spp;hid[n_]/=spp;
         const V d=c.town.ray((i+.5f)*px,(j+.5f)*px);
         if(bubbles)dockDepth[j*w+i]=shaftReach*dot(d,c.town.fwd)/spp;
         lamps[size_t(j)*w+i]=light/spp;pix(i,j)=light/spp+murk.along(c.town.eye,d,reach/spp,through,jitter);

@@ -26,7 +26,7 @@ struct Rig {
     float stationPower=1, sculptureLight=0;
     bool dockArt=false;
     const DockPrint* print=nullptr;
-    float dockTime=0,bubblePower=0,pixelAngle=.001f;
+    float dockTime=0,bubblePower=0,pixelAngle=1/1320.f;   // how wide a pixel is, one unit before the lens
     float galleryLight=1;
     float waterDepth=0,beamPower=1,dockLight=0;
     float floorPitch=0;
@@ -294,9 +294,12 @@ struct Shader {
     }
     static constexpr float TORN=-60;                               // Flight::BREAK, where the cabin of the plane tore off
     // The walls and roofs of the city close to the lens: blocks and slabs, run-off, silt and moss. From afar it changes nothing.
+    // What one look of a pixel covers so far away. A pattern goes over into its mean before it is finer than that, for every lens and
+    // at every size of the picture. It is less than the pixel, which has several looks.
+    float foot(float dist)const{return .6f*dist*g.pixelAngle;}
     void aged(V q,V flat,uint32_t id,float dist,float near_,V& base,V& emit,V& n)const{
         if(near_<=0)return;
-        const bool wall=abs(flat.y)<.5f;const float a=abs(flat.x)>abs(flat.z)?q.z:q.x,up=clamp(flat.y),px=dist/2200,row=floorf(q.y/5.4f),along=a/12.5f+.5f*(int(row)&1),fx=fract(along),fy=fract(q.y/5.4f);
+        const bool wall=abs(flat.y)<.5f;const float a=abs(flat.x)>abs(flat.z)?q.z:q.x,up=clamp(flat.y),px=foot(dist),row=floorf(q.y/5.4f),along=a/12.5f+.5f*(int(row)&1),fx=fract(along),fy=fract(q.y/5.4f);
         const Four wear=fbm3(q*.9f,q*V{.05f,.022f,.05f}+V{3,1,7},V{q.x*.42f,q.y*.017f,q.z*.42f},V{q.x*.31f+9,q.y*.013f,q.z*.31f});const float grain=wear.at[0],run=wear.at[2];
         const float edge=wall?min(min(fy,1-fy)*5.4f,min(fx,1-fx)*12.5f):min(abs(fract(q.x/14)-.5f),abs(fract(q.z/14)-.5f))*14,gap=ss((wall?.22f:.16f)+px,.05f,edge)*ss(2.2f,.4f,px);
         const float own=wall?.84f+.32f*rnd(hash32(uint32_t(int(row))*977u+uint32_t(int(floorf(along)))*131u+id*7u)):1.f,moss=near_*ss(.02f,.40f,wear.at[3]+.45f*grain+.30f*up);
@@ -327,7 +330,7 @@ struct Shader {
         switch(m){
         case STONE:case CONCRETE:{
             if(id==786){                                               // the floor of a tunnel: small tiles, a way of green down the middle between two lines of brass, and always wet
-                const float side=abs(uv.y),along=uv.x,px=dist/2200/1.6f,wear=fbm3(q*.23f,4),fine=fbm3(q*2.1f,3);
+                const float side=abs(uv.y),along=uv.x,px=foot(dist)/1.6f,wear=fbm3(q*.23f,4),fine=fbm3(q*2.1f,3);
                 const bool way=side<5.2f;const float t=way?1.30f:.92f,a=along/t+(way?.5f*(int(floorf(uv.y/t))&1):0),c=uv.y/t;
                 const uint32_t k=hash32(uint32_t(int(floorf(a))*7919+int(floorf(c))*104729));
                 const float gap=min(.5f-abs(fract(a)-.5f),.5f-abs(fract(c)-.5f))*t,line=ss(.045f+px,.015f,gap)*ss(.35f,.08f,px);
@@ -346,7 +349,7 @@ struct Shader {
             float block=floorf(a/12.5f+shift);
             uint32_t k=hash32(uint32_t(int(row))*977u+uint32_t(int(block))*131u+uint32_t(int(id))*7u);
             float fy=fract(y/course),fx=fract(a/12.5f+shift);
-            float px=dist/2200;                    // rough footprint of a pixel
+            float px=foot(dist);                    // rough footprint of a pixel
             float joint=wall?max(ss(.05f+px*.2f,0,min(fy,1-fy)),ss(.022f+px*.1f,0,min(fx,1-fx)))*ss(2.4f,.5f,px):0;
             const Four wear=fbm3(q*.9f,q*V{.05f,.022f,.05f}+V{3,1,7},V{q.x*.42f,q.y*.017f,q.z*.42f},V{q.x*.31f+9,q.y*.013f,q.z*.31f});
             float grain=wear.at[0],broad=wear.at[1],run=wear.at[2];
@@ -359,7 +362,7 @@ struct Shader {
             if(m==STONE&&id>=240&&id<=248)base*=id==248?1.5f:2.3f;
             if(m==STONE&&id>=240&&id<248)joint*=.4f;
             if(m==STONE&&(id==790||id==791)){                          // ice: blue at the broken edge, snow on top
-                const float snow=id==790?ss(1.f,4.6f,q.y+1.5f*broad):ss(.12f,.62f,n.y+.35f*broad+.25f*grain),deep_=.5f+.5f*fbm3(q*.035f,3);
+                const float snow=id==790?ss(1.6f,4.2f,q.y+1.2f*broad)*ss(.30f,.72f,n.y+.15f*grain):ss(.12f,.62f,n.y+.35f*broad+.25f*grain),deep_=.5f+.5f*fbm3(q*.035f,3);
                 base=id==790?mix(V{.13f,.27f,.32f},V{.74f,.79f,.82f},snow)*(.92f+.25f*grain):mix(mix(V{.24f,.47f,.55f},V{.58f,.70f,.75f},ss(.25f,.75f,deep_+.35f*run)),V{.86f,.90f,.93f},snow)*(.92f+.16f*grain);
                 if(id==791){base=mix(base,V{.05f,.13f,.15f},.7f*ss(14,2,q.y+5*broad));gloss=.30f*(1-snow);power=40;n=bump(n,q,.55f,.22f*(1-.6f*snow));}
             }
@@ -401,7 +404,7 @@ struct Shader {
             if(id>110&&id<118)base=mix(base,V{.17f,.34f,.31f}*(1+.5f*fine),.72f);   // the pale panels of the base
             power=mix(38.f,9.f,green);gloss=.4f;
             if(id==901){
-                const float see=dist/2200;float bare;const V look=I.out(Shell::out(q,see));if(dot(look,d)<.15f)n=look;
+                const float see=foot(dist);float bare;const V look=I.out(Shell::out(q,see));if(dot(look,d)<.15f)n=look;
                 base=Shell::colour(q,see,bare)*.80f;metal=.15f+.75f*bare;power=mix(14.f,44.f,bare);gloss=.35f;
                 break;
             }
@@ -419,14 +422,14 @@ struct Shader {
             if(id==797){base=V{.62f,.27f,.13f}*(.8f+.4f*fbm3(q*.7f,3));metal=.85f;power=50;gloss=.7f;emit=V{.20f,.075f,.028f}*(.3f+.7f*sq(clamp(.5f+.5f*n.z)));}
             if(id==77){base=V{.60f,.185f,.060f}*(.75f+.7f*fbm3(q*.16f,3));metal=.22f;power=18;}
             if(!id&&g.under){                                      // years under water: sheets with a seam and rivets, brown where nobody polishes, green where it runs
-                const float a=abs(flat.x)>abs(flat.z)?q.z:q.x,px=dist/2200,fy=fract(q.y/11)*11,seam=min(fy,11-fy),old=fbm3(q*.13f+V{2,6,1},4),run=fbm3(V{q.x*.8f,q.y*.05f,q.z*.8f},3),fine=fbm3(q*2.3f,3);
+                const float a=abs(flat.x)>abs(flat.z)?q.z:q.x,px=foot(dist),fy=fract(q.y/11)*11,seam=min(fy,11-fy),old=fbm3(q*.13f+V{2,6,1},4),run=fbm3(V{q.x*.8f,q.y*.05f,q.z*.8f},3),fine=fbm3(q*2.3f,3);
                 const float green=clamp(ss(.02f,.42f,old+.7f*run+.3f*ss(2.6f,.2f,seam))),stud=ss(.30f,.18f,len(P{(fract(a/2.2f)-.5f)*2.2f,seam-.75f}))*ss(.5f,.1f,px);
                 base=mix(base*mix(V{1,1,1},V{.42f,.36f,.34f},ss(-.15f,.35f,old+.4f*fine)),V{.070f,.155f,.125f}*(.8f+.5f*fine),.85f*green);
                 base=base*(1-.70f*ss(.16f+px,.05f,seam))*(1+.6f*stud);metal=mix(.85f,.15f,green);gloss=mix(.45f,.10f,green);power=mix(38.f,10.f,green);n=bump(n,q,.7f,.05f);
             }
             break;
         case IRON:case CAGE:
-            if(id>=Jack::Rig::WORN&&id<=Jack::Rig::WORN+Jack::Rig::BOOTS){const auto k=Jack::Rig::dress(uv,dist/2200);base=k.ink;gloss=k.shine;power=40;break;}
+            if(id>=Jack::Rig::WORN&&id<=Jack::Rig::WORN+Jack::Rig::BOOTS){const auto k=Jack::Rig::dress(uv,foot(dist));base=k.ink;gloss=k.shine;power=40;break;}
             base=V{.030f,.036f,.042f}*(1+.6f*fbm3(q*.8f,3));
             base=mix(base,V{.095f,.038f,.018f},ss(.18f,.5f,fbm3(q*.35f+V{1,9,4},3))*.65f);
             metal=.35f;power=34;gloss=.20f;
@@ -438,7 +441,7 @@ struct Shader {
             break;
         case BASALT:{
             if(!id&&g.under){                                      // the front of the Welcome Center: dressed blocks, stained, with weed in the joints and barnacles
-                const V top=Entrance::top(),side=Entrance::side(),ahead=Entrance::ahead();const float px=dist/2200;
+                const V top=Entrance::top(),side=Entrance::side(),ahead=Entrance::ahead();const float px=foot(dist);
                 const float a=abs(dot(flat,side))>.7f?dot(q,ahead):dot(q,side),y=abs(dot(flat,top))>.7f?dot(q,abs(dot(flat,side))>.7f?top:ahead):dot(q,top);
                 const float row=floorf(y/6.2f),along=a/11.f+.5f*(int(row)&1),fx=fract(along),fy=fract(y/6.2f);const uint32_t k=hash32(uint32_t(int(row))*977u+uint32_t(int(floorf(along)))*131u);
                 const float gap=min(min(fx,1-fx)*11,min(fy,1-fy)*6.2f),broad=fbm3(q*.07f,4),run=fbm3(V{a*.55f,y*.035f,3.f},4),grain=fbm3(q*1.9f,4),spot=fbm3(q*.8f+V{4,1,9},3);
@@ -483,7 +486,7 @@ struct Shader {
             }
             if(id==8)emit=V{.72f,1,.94f}*3.2f;                      // its searchlight
             if(id==1&&World::imported()&&!g.under){                 // the lamps of the lighthouse: opal glass in bronze, brightest where the tube in it is, and dark at the edge
-                const bool stands=fabsf(q.x-64)<13&&fabsf(q.z)<17&&q.y<-328;const float y=stands?q.y+333.6f:0,tube=expf(-sq(y*.27f)),core=powf(clamp(abs(dot(n,d))),1.5f),px=dist/2200;
+                const bool stands=fabsf(q.x-64)<13&&fabsf(q.z)<17&&q.y<-328;const float y=stands?q.y+333.6f:0,tube=expf(-sq(y*.27f)),core=powf(clamp(abs(dot(n,d))),1.5f),px=foot(dist);
                 const float bar=stands?ss(.16f+px,.07f,abs(fract(q.y/2.05f)-.5f)*2.05f):0,foot=stands?ss(-336.2f,-336.5f,q.y):0,metal_=max(foot,bar);
                 emit=mix(V{1,.44f,.12f}*.42f,V{1,.70f,.34f}*2.1f,core*(.22f+.78f*tube))*((.86f+.3f*shade)*(1-metal_)*(.35f+.65f*max(g.city,g.gate)));
                 base=mix(V{.10f,.08f,.05f},V{.16f,.105f,.045f}*(.7f+.8f*shade),metal_);metal=.7f*metal_;gloss=.5f;power=60;break;
@@ -500,7 +503,7 @@ struct Shader {
             base=V{.05f,.01f,.01f};gloss=.4f;power=60;
             break;}
         case FLAME:return flameColor(1)*(9*g.lamp+1);
-        case LENS:return glassPanel(norm(q),I.dir(d),dist/2200);
+        case LENS:return glassPanel(norm(q),I.dir(d),foot(dist));
         case TUNNEL:
             base=V{.17f,.16f,.135f}*(1+.5f*fbm3(q*.4f,3));gloss=.12f;power=20;
             if(g.under)emit=V{1,.54f,.19f}*(g.gate*g.berth*.55f*(.7f+.6f*fbm3(q*.3f,2)));
@@ -538,7 +541,7 @@ struct Shader {
             const float close=m==CITY?ss(430,120,dist):0.f;
             if(close>0){
                 aged(q,flat,id,dist,close*(1-glass),base,wall,n);
-                const P o=stepped?P{.345f,.33f}:P{.16f,.16f},room=stepped?P{.31f,.34f}:P{.72f,.78f};const float x=(fx-o.x)/room.x,y=(fy-o.y)/room.y,rim=min(min(x,1-x)*cw*room.x,min(y,1-y)*ch*room.y),px=dist/2200;
+                const P o=stepped?P{.345f,.33f}:P{.16f,.16f},room=stepped?P{.31f,.34f}:P{.72f,.78f};const float x=(fx-o.x)/room.x,y=(fy-o.y)/room.y,rim=min(min(x,1-x)*cw*room.x,min(y,1-y)*ch*room.y),px=foot(dist);
                 const float frame=max(ss(.20f+px,.10f,rim),max(ss(.10f+px,.04f,abs(x-.5f)*cw*room.x),ss(.09f+px,.03f,abs(y-.60f)*ch*room.y)));
                 const V t=norm(cross(V{0,1,0},n));const float c=.55f/max(.3f,abs(dot(n,d))),xx=x+dot(t,d)*c,yy=y+d.y*c;
                 const float lamp=.42f+1.25f*expf(-(sq(xx-.2f-.6f*rnd(w+21))+sq(yy-.35f-.3f*rnd(w+22)))*7),fold=.5f+.5f*sinf(x*46+5*rnd(w+23)),drawn=.16f+.22f*rnd(w+24),cloth=max(ss(drawn+.03f,drawn,x),ss(1-drawn-.03f,1-drawn,x));
@@ -698,7 +701,7 @@ struct Shader {
                     V in=emit*(.72f+.55f*haze+.35f*ss(.75f,1.f,up_));
                     in=mix(in,in*V{.38f,.50f,.42f},third);in=mix(in,in*V{.20f,.34f,.22f},second);in=mix(in,in*V{.07f,.15f,.07f},first);
                     // Panes a metre high in lead, green at the putty, streaked where the water ran down.
-                    const float px=dist/2200,fx=fract(uv.x/5.15f),fy=fract((uv.y-28)/10),rim=min(min(fx,1-fx)*5.15f,min(fy,1-fy)*10),lead=ss(.16f+px,.10f,rim),weed=ss(1.9f,.1f,rim+2.2f*grey);
+                    const float px=foot(dist),fx=fract(uv.x/5.15f),fy=fract((uv.y-28)/10),rim=min(min(fx,1-fx)*5.15f,min(fy,1-fy)*10),lead=ss(.16f+px,.10f,rim),weed=ss(1.9f,.1f,rim+2.2f*grey);
                     in=in*(1-.94f*lead)*(1-.55f*weed)*(.80f+.45f*run+.22f*fine)*(.86f+.28f*rnd(hash32(uint32_t(int(uv.x/5.15f)*31+int(uv.y/10)*977))));
                     emit=mix(emit,in,near_);if(lead<.5f)n=norm(n+V{fine,.6f*run,grey}*.05f);
                 }
@@ -834,7 +837,7 @@ struct Shader {
                 // It is wet, and dirty with oil and soot. The metal has its laps and rivets, and is black where it tore.
                 const float dirt=ss(-.15f,.45f,fbm3(q*.45f,4));const float dry=Crash::soaked(id);base=Crash::ink(id,m)*(.78f*dry*(1-.45f*dirt)*(1+.3f*fbm3(q*1.7f,3)));gloss=dry<1?.10f:.30f;power=dry<1?14:40;
                 if(id==Crash::BARE||id>=Crash::LIVERY){
-                    const float px=dist/2200,fx=(abs(fract(q.x/5.1f)-.5f))*5.1f,fz=(abs(fract(q.z/4.8f)-.5f))*4.8f,edge=min(2.55f-fx,2.4f-fz),along=2.4f-fz<2.55f-fx?q.x:q.z,near_=ss(.4f,.1f,px);
+                    const float px=foot(dist),fx=(abs(fract(q.x/5.1f)-.5f))*5.1f,fz=(abs(fract(q.z/4.8f)-.5f))*4.8f,edge=min(2.55f-fx,2.4f-fz),along=2.4f-fz<2.55f-fx?q.x:q.z,near_=ss(.4f,.1f,px);
                     const float line=ss(.10f+px,.02f,edge),stud=ss(.13f,.07f,len(P{(fract(along/.62f)-.5f)*.62f,edge-.34f}))*ss(.10f,.03f,px),burnt=ss(.05f,.5f,fbm3(q*.16f+V{3,1,9},4)+.030f*(abs(q.x)+abs(q.z))-.48f);
                     base=base*(1-.5f*near_*line)*(1-.25f*stud)*(1-.8f*burnt);
                 }
@@ -848,7 +851,7 @@ struct Shader {
                 if(id%4==1){base=flat;
                     // The skin near by: laps and butt joints with their rivets, the sheet a little hollow between the frames, old
                     // dirt drawn out by the wind, and soot and bare metal where it tore.
-                    const bool fin=q.y>22;const float px=dist/2200,x=fin?.93f*q.x-.36f*q.y:q.x,y=fin?q.y:atan2f(q.y,abs(q.z))*18.8f,near_=ss(.34f,.10f,px);
+                    const bool fin=q.y>22;const float px=foot(dist),x=fin?.93f*q.x-.36f*q.y:q.x,y=fin?q.y:atan2f(q.y,abs(q.z))*18.8f,near_=ss(.34f,.10f,px);
                     if(near_>0){
                         const float fx=(abs(fract(x/5.08f)-.5f))*5.08f,fy=(abs(fract(y/9.7f)-.5f))*9.7f,edge=min(2.54f-fx,4.85f-fy);
                         const bool butt=int(floorf(x/5.08f+.5f))%3==0;const float line=(butt||4.85f-fy<2.54f-fx?.62f:.16f)*ss(.09f+px,.02f,edge);
@@ -935,7 +938,11 @@ struct Shader {
         if(!g.under)color+=landing(from,n);
         if(!g.under&&g.fires&&!g.fires->all.empty()){
             const V lit=g.fires->on(from,n);
-            if(luma(lit)>.004f){const V to=g.fires->one(from,r(),r(),r())-from;const float far=sqrtf(dot(to,to));if(far>600||!scene.blocked(from,to/far,far)){color+=lit;if(gloss>0)spec+=g.fires->gleam(from,mirror,power);}}
+            if(luma(lit)>.004f){
+                // Far off a whole wing is a few pixels, and one look for its shadow made them black or bright by chance.
+                const int looks=depth?1:std::clamp(int(foot(dist)*9),1,6);float open_=0;
+                for(int k=0;k<looks;k++){const V to=g.fires->one(from,(k+r())/looks,r(),r())-from;const float far=sqrtf(dot(to,to));if(far>600||!scene.blocked(from,to/far,far))open_+=1.f/looks;}
+                color+=lit*open_;if(gloss>0&&open_>0)spec+=g.fires->gleam(from,mirror,power)*open_;}
         }
         if(g.key.x+g.key.y+g.key.z>1e-4f){
             V b,t;basis(g.dir,b,t);

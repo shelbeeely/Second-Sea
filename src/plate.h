@@ -298,7 +298,7 @@ struct Plate : Canvas {
     const Mesh* entranceOverride=nullptr;
     const Mesh* posterOverride=nullptr;
     Scene set;                    // lighthouse, optic, reef, buoy
-    Rig rig;
+    Rig rig,pale;                  // pale: the light on what floats round the tower, which does not stand black against the sky as that does
     Dive dive;                    // the bathysphere, on its way
     float day=1;                  // light under the farewell: next to none until the city shows
     vector<float> fore,hid;       // what stands nearer than a whale swims, for passing behind
@@ -344,6 +344,8 @@ struct Plate : Canvas {
         }
         return surface;
     }
+    // How many looks a pixel gets of something so wide in the picture: more where it is small, which costs nothing there.
+    int looks(float wide)const{return std::clamp(int(4*sq(120/max(1.f,wide*s))),4,16);}
     template<class Keep> void trace(const Scene& scene,const View& view,const Rig& g,float x0,float y0,float x1,float y1,int spp,Keep keep,float most=22);
     // How high the sea runs. The lens stays above it.
     void toss(float roll){ocean.roll=roll;ocean.lens={cam.eye.x,cam.eye.z};ocean.calm=clamp((c.height()-9)/(roll*Ocean::HIGH*(1-Ocean::FLAT*ocean.shoal(ocean.lens).z)));ocean.crest+=1.15f*roll*Ocean::HIGH;}

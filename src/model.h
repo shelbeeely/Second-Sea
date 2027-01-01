@@ -940,12 +940,32 @@ struct World {
     // ---- Ice and boats ---------------------------------------------------
     // Winter in the North Atlantic: floes some four to fourteen metres across, with snow on them,
     // broken edges, and a pressed-up ridge here and there. The water is at y = 0 of each.
+    static float crags(V q,int octaves){float s=0,a=1;for(int o=0;o<octaves;o++,a*=.5f,q=V{q.z*2.03f+7,q.x*2.03f,q.y*2.03f+3})s+=a*(1-2.6f*fabsf(noise3(q)));return s;}
     void winter(){
         for(int k=0;k<4;k++){
-            Builder b(floe[k]);b.mat=STONE;b.id=790;const uint32_t id=k*977+31;
-            auto plate=[&](P o,float r,float y0,float y1,int n,uint32_t q,float bevel){vector<P> p;for(int i=0;i<n;i++){const float a=TAU*(i+.55f*(rnd(hash32(q+i))-.5f))/n,l=r*(.74f+.34f*rnd(hash32(q+i+50)));p.push_back(o+P{l*sinf(a),l*cosf(a)});}b.prism(p,y0,y1,bevel);};
-            plate({},50,-22,4.4f,11,id,1.5f);plate({3.f-2*k,4},43,4,6.4f,10,id+7,1.8f);
-            for(int i=0;i<5;i++){const float a=TAU*rnd(hash32(id+i*3+90)),l=34*rnd(hash32(id+i*5+91));plate({l*sinf(a),l*cosf(a)},4+7*rnd(hash32(id+i+92)),5,7.5f+7*sq(rnd(hash32(id+i+93))),5,id+i*11+200,1.6f);}
+            Builder b(floe[k]);b.mat=STONE;b.id=790;const uint32_t id=k*977+31;const float own=37.f*k+11;
+            // It broke along straight lines, and has rubbed its corners off on others since.
+            constexpr int SIDES=9;P side[SIDES];float far[SIDES];
+            for(int i=0;i<SIDES;i++){const float a=TAU*(i+.8f*(rnd(hash32(id+i))-.5f))/SIDES;side[i]={sinf(a),cosf(a)};far[i]=38+11*rnd(hash32(id+i+50));}
+            const auto edge=[&](P w){float r=0;for(int i=0;i<SIDES;i++)r+=powf(max(0.f,dot(w,side[i]))/far[i],14.f);return powf(r,-1/14.f)+1.3f*crags({w.x*2.6f,own,w.y*2.6f},3)-.6f;};
+            // Snow in drifts, a rim pushed up where floes grind together, and a ridge of tilted blocks where it was pressed.
+            const float a=TAU*rnd(hash32(id+90)),off=22*(rnd(hash32(id+91))-.5f);const P go{sinf(a),cosf(a)},out{go.y,-go.x};
+            const auto high=[&](P p,float in){
+                const float l=dot(p,go),v=dot(p,out)-off-7*noise3({l*.045f,own,3}),long_=ss(.25f,-.10f,noise3({l*.05f,7,own}))*ss(2,10,in),bell=expf(-sq(v/5.5f))*long_;
+                float y=4.5f+1.3f*noise3({p.x*.045f,own,p.y*.045f})+.4f*noise3({p.x*.15f,own,p.y*.15f})+.9f*ss(4.5f,1,in)*(.5f+.5f*noise3({p.x*.2f,9,p.y*.2f}));
+                if(bell>.02f){const float x_=l/5.2f+.6f*noise3({p.x*.11f,1,p.y*.11f}),z_=v/4.1f+.6f*noise3({p.x*.11f,5,p.y*.11f});const uint32_t one=hash32(uint32_t(int(floorf(x_)))*7919u+uint32_t(int(floorf(z_)))*104729u+id);
+                    y+=bell*(1.5f+7*sq(rnd(one))+3.4f*(fract(x_)-.5f)*(rnd(one+1)-.5f)*2+3.4f*(fract(z_)-.5f)*(rnd(one+2)-.5f)*2);}
+                return y;};
+            constexpr int N=176,TOP=42,WALL=13,L=TOP+WALL;vector<V> p(size_t(N)*(L+1)),nm(p.size());
+            for(int i=0;i<N;i++){const float t=TAU*i/N;const P w{sinf(t),cosf(t)};const float r=edge(w),rim=high(w*r,0);
+                for(int j=0;j<=L;j++){V& o=p[size_t(j)*N+i];
+                    if(j<=TOP){const float u=1-powf(1-j/float(TOP),1.35f);const P q=w*(r*u);o={q.x,high(q,r*(1-u)),q.y};}
+                    // Down the side: broken above, a notch where the swell licks at it, and a foot under water before it draws in.
+                    else{const float d=(j-TOP)/float(WALL),y=mix(rim,-20.f,powf(d,1.5f)),x=r-1.9f*expf(-sq((y-.4f)/1.3f))+3.4f*ss(-.5f,-5,y)-13*ss(-8,-20,y)+.9f*crags({w.x*5,y*.16f+own,w.y*5},3)*ss(0,.15f,d);o={w.x*x,y,w.y*x};}
+                }}
+            const auto at=[&](int i,int j){return size_t(j)*N+(i+N)%N;};
+            for(int j=0;j<=L;j++)for(int i=0;i<N;i++){const V d=cross(p[at(i,min(L,j+1))]-p[at(i,max(0,j-1))],p[at(i+1,j)]-p[at(i-1,j)]);nm[at(i,j)]=dot(d,d)>1e-9f?norm(d):V{0,1,0};}
+            for(int j=0;j<L;j++)for(int i=0;i<N;i++){const auto a_=at(i,j),c=at(i+1,j),d=at(i+1,j+1),e=at(i,j+1);if(j)b.smoothTri(p[a_],p[c],p[d],nm[a_],nm[c],nm[d]);b.smoothTri(p[a_],p[d],p[e],nm[a_],nm[d],nm[e]);}
         }
     }
     // Snow and ice float wherever there is room: not at the steps, not at the buoy.
