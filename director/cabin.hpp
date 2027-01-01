@@ -575,10 +575,11 @@ struct Room {
         return (unsigned char)std::clamp(255.f * mix(g, g * g * (3 - 2 * g), .62f) + .5f, 0.f, 255.f);
     }
 
-    // What a real camera makes of a finished picture, src/camera.h. `close` is how near each pixel is, in 1/m; what the frame of the
+    // What a real camera makes of a finished picture, src/camera.h, or his eyes, src/eye.h. `close` is how near each pixel is, in 1/m; what the frame of the
     // window covers is as near as that. The print is undone first, for light adds up before the film and not after it.
+    static bool taken() { return Cine::on() || Eye::on(); }
     static void take(vector<unsigned char> &rgb, int w, int h, vector<float> close, bool framed, float hem, double seconds, float metres = 0) {
-        if (!Cine::on()) return;
+        if (!taken()) return;
         static const vector<float> light = [] { vector<float> l(256); float v = 0; for (int k = 0; k < 256; k++) { while (v < 6 && byte(v) < k) v += .0005f; l[k] = k ? v : 0; } return l; }();
         const size_t n = size_t(w) * h;
         close.resize(n, 0);
@@ -587,7 +588,8 @@ struct Room {
         for (int j = 0; j < h; j++) if (1 - 2 * (j + .5f) / h > hem) for (int i = 0; i < w; i++) close[size_t(j) * w + i] = 1 / .62f;          // the canvas hangs there
         vector<V> img(n);
         for (size_t k = 0; k < n; k++) img[k] = {light[rgb[3 * k]], light[rgb[3 * k + 1]], light[rgb[3 * k + 2]]};
-        expose(img, w, h, close, HEIGHT / (2 * LENS), at, unsigned(seconds * 120));
+        if (Eye::on()) see(img, w, h, close, HEIGHT / (2 * LENS), at);
+        else expose(img, w, h, close, HEIGHT / (2 * LENS), at, unsigned(seconds * 120));
         for (size_t k = 0; k < n; k++) { rgb[3 * k] = byte(img[k].x); rgb[3 * k + 1] = byte(img[k].y); rgb[3 * k + 2] = byte(img[k].z); }
     }
     // Rising air, on sheets that slide past one another as fast as such bubbles rise in the water they carry up with them:

@@ -34,7 +34,8 @@ int main(int argc,char** argv){
     if(!ask.grade.empty()||!ask.light.empty()){fprintf(stderr,"--grade is not built yet\n");return 2;}
     int w=atoi(argv[2]),h=Canvas::tall(w,ask.shape),x0=int(w*ask.left+.5f)&~1,wide=ask.right<1?int(w*(ask.right-ask.left))&~1:w,frames=int(wanted.size());
     if(w<160||w>7680||w%8)return 2;
-    const bool part=ask.part.near!=1;if(part&&(ask.right<1||Cine::on()||Opening::sign())){fprintf(stderr,"--part is not built yet for phones, real lenses or the sign\n");return 2;}
+    if(Eye::on()&&(ask.pov!=Plate::JACK||ask.right<1)){fprintf(stderr,"SECOND_SEA_CAMERA=eye is how Jack sees: only his film has it, and no picture for phones yet\n");return 2;}
+    const bool part=ask.part.near!=1;if(part&&(ask.right<1||Cine::on()||Eye::on()||Opening::sign())){fprintf(stderr,"--part is not built yet for phones, real lenses or the sign\n");return 2;}
     // Build what the shots need before the workers start, on every core.
     vector<int> order(frames);bool coast=false,city=false,title=false;
     for(int i=0;i<frames;i++){

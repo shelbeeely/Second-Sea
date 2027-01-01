@@ -23,9 +23,9 @@ on:
         default: words
         required: true
       camera:
-        description: How the picture is taken. none sees all sharp, 65mm is a film camera of 1960 with real lenses and depth of field
+        description: How the picture is taken. none sees all sharp, 65mm is a film camera of 1960 with real lenses and depth of field, eye is how Jack's own eyes see (cut jack only)
         type: choice
-        options: [none, 65mm]
+        options: [none, 65mm, eye]
         default: none
         required: true
       full_tests:
@@ -66,6 +66,9 @@ jobs:
       limit: ${{ steps.plan.outputs.limit }}
       solved: ${{ steps.solved.outputs.cache-primary-key }}
     steps:
+      - name: Only Jack has eyes
+        if: inputs.camera == 'eye' && inputs.cut != 'jack'
+        run: echo 'Camera eye goes with cut jack.'; exit 1
       - name: Install compiler and Python
         run: |
           apt-get -o Acquire::Retries=3 update

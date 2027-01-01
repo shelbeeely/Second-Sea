@@ -134,7 +134,7 @@ struct Storm {
         night.lent=ROUND_HIM;night.kindle(t);
         night.mirror();night.shaft(false);swims(p,t);night.water();night.patter();for(size_t i=night.blazes.size();i-->1;)night.burn(night.blazes[i]);night.lighthouse();      // the near one comes last, with the wreck in it
         foot(t,level);night.spray();night.aglow(true);night.shaft(true);night.glare();
-        p.img=night.img;
+        p.img=night.img;p.dazzle=night.dazzle;
     }
     // He floats a few metres before the lens of the follow film, and the same swell lifts him that lifts the lens: a crest of it runs under him.
     void swims(const Plate& p,float t){
@@ -305,6 +305,7 @@ inline void draw(Plate& p,float t){
             c=c*mix(V{1,1,1},V{.58f,1.16f,1.21f},cold);
         });
         p.cam=storm.night.cam;p.fires=storm.night.fires;p.driven(t,storm.flash,storm.night.c.lamp,HEIGHT);
+        if(p.eyes())p.take();                                                   // the words are not a thing that he looks at
         words(p,bob,t);
     }
 }

@@ -32,7 +32,7 @@ struct Ascent {
         const Room::Light lights[] = {{V{-.42f, -1.02f, -1.0f} + up, V{.30f, .29f, .15f}}, {V{.42f, -1.02f, -1.0f} + up, V{.30f, .29f, .15f}},
                                       {V{.2f, 3.9f, -4.9f} + up, V{4.6f, 3.1f, 1.7f} * wet}, {V{0, 2.6f, -10.4f} + up, V{1.6f, 3.6f, 3.1f}},
                                       {V{-3.7f, 2.4f, -5.65f} + up, V{5.2f, 3.6f, 1.8f} * wet}, {V{3.7f, 2.4f, -5.65f} + up, V{5.2f, 3.6f, 1.8f} * wet}};
-        vector<float> close(Cine::on() ? size_t(w) * h : 0);
+        vector<float> close(Room::taken() ? size_t(w) * h : 0);
         #pragma omp parallel for schedule(dynamic, 2)
         for (int j = 0; j < h; j++) for (int i = 0; i < w; i++) {
             const size_t at = size_t(j) * w + i;

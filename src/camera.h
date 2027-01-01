@@ -7,7 +7,7 @@ struct Cine {
     const char* name;float gate;int blades;float stop;                // the picture on the film is so wide, in mm; the f-number
     // Super Panavision 70, introduced in 1959: spherical lenses on 65 mm film, a negative 2.072 inches wide.
     static const Cine* on(){
-        static const Cine* const one=[]()->const Cine*{static const Cine all[]={{"65mm",52.63f,9,2.8f}};const char* e=getenv("SECOND_SEA_CAMERA");if(!e||!*e||!strcmp(e,"none"))return nullptr;
+        static const Cine* const one=[]()->const Cine*{static const Cine all[]={{"65mm",52.63f,9,2.8f}};const char* e=getenv("SECOND_SEA_CAMERA");if(!e||!*e||!strcmp(e,"none")||!strcmp(e,"eye"))return nullptr;            // eye: src/eye.h
             for(const Cine& c:all)if(!strcmp(c.name,e))return &c;
             fprintf(stderr,"No camera is called %s\n",e);exit(2);}();
         return one;}

@@ -677,6 +677,7 @@ int main(int argc, char **argv) {
                     require(ticks[i]>ticks[i-1] && ticks[i]<=end && ticks[i]-ticks[i-1]<=5,
                             "invalid VFR interval");
             }
+            require(!Eye::on() || !prod.filmRide(), "SECOND_SEA_CAMERA=eye is how Jack sees: only his film has it");
             for (int f=first, i=0; f<end; f=variable ? ticks[++i] : f+1) {
                 const float shutterScale = variable ? (ticks[i+1]-f)*FPS/120.f : 1.f;
                 const double authored = double(f)*FPS/rate;

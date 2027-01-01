@@ -133,6 +133,9 @@ struct Own {
         // The rain is only light, so it can be laid over the rest.
         vector<V> dry;dry.swap(p.img);size(lw,lh);p.rain();p.driven(p.c.now,min(1.f,p.squall),p.c.lamp,HEIGHT);
         level.swap(p.img);p.w=w;p.h=h;p.s=s;p.px=px;p.oy=p.over=oy;p.img.swap(dry);turn(level,lw,lh,ls,loy,true);
+        // The lamp, which is where the world begins, dazzles him from where he sees it.
+        p.looks_=LENS;vector<Dazzle> seen;for(Dazzle z:p.dazzle)if(dot(view.eye*-1,view.fwd)>1){z.at=view.project({});z.light=z.light*sq(LENS/sqrtf(dot(view.eye,view.eye))/p.c.size);seen.push_back(z);}
+        p.dazzle.swap(seen);
     }
 };
 }

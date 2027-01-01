@@ -278,6 +278,9 @@ class Edit(unittest.TestCase):
         for wrong in (("--shape", "square"), ("--rate", "25"), ("--grade", "cinema"), ("--shutter", "0"), ("--rate", "24junk"), ("--shutter", "1x"), ("--part", "960:408"), ("--part", "960:408:1"), ("--part", "960:408:4:4"), ("--part", "960:408:65"), ("--rate",)):
             done = sp.run([str(film.RENDERER), str(film.CACHE), "160", *wrong, "0"], capture_output=True)
             self.assertEqual((done.returncode, done.stdout), (2, b""), wrong)
+        # Only Jack sees with Jack's eyes.
+        done = sp.run([str(film.RENDERER), str(film.CACHE), "160", "--crash-pov", "follow", "0"], capture_output=True, env=os.environ | {"SECOND_SEA_CAMERA": "eye"})
+        self.assertEqual((done.returncode, done.stdout), (2, b""))
         # No part yet of his swim, which is one wide picture turned as he looks.
         done = sp.run([str(film.RENDERER), str(film.CACHE), "160", "--crash-pov", "jack", "--part", "960:408:4", "300"], capture_output=True)
         self.assertEqual((done.returncode, done.stdout), (2, b""))

@@ -1,5 +1,5 @@
 #pragma once
-#include "camera.h"
+#include "eye.h"
 #include "plate.h"
 // Shallow depth of field: everything away from the subject falls off softly.
 void Plate::focus(P at,float sharp,float soft,float blur){
@@ -20,7 +20,9 @@ inline vector<float> Plate::nearness()const{
     vector<float> u(img.size(),0);const bool sea=deep.size()==img.size(),solid=stands.size()==img.size(),town=away.size()==img.size();
     for(size_t n=0;n<u.size();n++){float z=1e9f;if(sea)z=deep[n];if(solid)z=min(z,stands[n]);if(town&&away[n]>0)z=min(z,away[n]);if(z<1e8f)u[n]=min(4.f,10/max(1.f,z));}
     return u;}
+inline bool Plate::eyes()const{return Eye::on()&&pov==JACK;}
 inline void Plate::take(){
+    if(eyes()){if(taken)return;taken=true;const vector<float> u=nearness();see(img,w,h,u,looks_>0?looks_:c.shot==2||(c.shot==6&&c.line>30)?cam.F:c.town.F,focus_>0?focus_:subject(u,w,h),dazzle);return;}
     if(!Cine::on())return;
     const vector<float> u=nearness();
     expose(img,w,h,u,c.shot==6&&c.line>30?cam.F:c.town.F,focus_>0?focus_:subject(u,w,h),c.tick);}
@@ -68,7 +70,9 @@ inline void blooms(const vector<V>& img,vector<V>& onto,int w,int h,float scale,
 void Plate::print(unsigned char* buf,int x0,int wide){
     if(!bare)take();
     if(!wide)wide=w;
-    if(!close())blooms(img,img,w,h,s);
+    const bool his=eyes();
+    if(his){}
+    else if(!close())blooms(img,img,w,h,s);
     else{                                              // the narrow rounds from what is drawn here, the wide ones from the whole
         const Tape& t=*look.tape;int own=0;while(own<7&&exp2f(own+1)*s*16<min(w,h))own++;
         vector<V> far(t.img.size());blooms(t.img,far,t.w,t.h,t.s,own,7);blooms(img,img,w,h,s,0,own);
@@ -81,10 +85,10 @@ void Plate::print(unsigned char* buf,int x0,int wide){
         float u=(i-x0+.5f)/wide-.5f,v=(j+.5f)/h-.5f;if(close())u=((i+.5f)*px-ox)/WIDTH-.5f,v=((j+.5f)*px-oy+over)/(HEIGHT+2*over)-.5f;      // the corners of the whole are dark, not those of a part
         float dist=2.6f*u*u+1.54f*v*v;
         int id=j*w+i;
-        V p=img[id]*(1.06f-.45f*dist);
+        V p=img[id]*(his?1.f:1.06f-.45f*dist);
         float y=luma(p);
         p=mix(p,white*y,.035f+.2f*ss(.65f,7,y));
-        float grain=(rnd(id+c.tick*187163u)+rnd(id+747399u+c.tick*467117u)-1)*(.009f+.009f*ss(0,.28f,y));
+        float grain=(rnd(id+c.tick*187163u)+rnd(id+747399u+c.tick*467117u)-1)*(his?.0035f:.009f+.009f*ss(0,.28f,y));
         auto byte=[&](float x){
             x=max(x,0.f);x=x*x/(x+.0050f);
             // Soft shoulder and raised toe. Keep the low end out of crushed black.

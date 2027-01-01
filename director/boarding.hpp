@@ -233,7 +233,7 @@ struct Boarding {
         const float used = glance ? 1 + 8 * ss(.50f, .88f, -z.y) : 1;
         const V dim = V{.16f, .09f, .035f} * lamp + view * .03f;
 
-        vector<float> close(Cine::on() ? size_t(w) * h : 0);
+        vector<float> close(Room::taken() ? size_t(w) * h : 0);
         #pragma omp parallel for schedule(dynamic, 2)
         for (int j = 0; j < h; j++) for (int i = 0; i < w; i++) {
             const size_t at = size_t(j) * w + i;
