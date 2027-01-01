@@ -40,7 +40,8 @@ int main(int argc,char** argv){
     for(int i=0;i<frames;i++){
         const int f=atoi(wanted[i].c_str());
         if(f<0||f>=FRAMES)return 2;
-        if(part&&(f<144||f>=(ask.pov==Plate::JACK?252:504))){fprintf(stderr,"--part is not built yet for frame %d\n",f);return 2;}
+        if(part&&ask.pov==Plate::JACK&&f>=252&&f<504){          // his swim is one wide picture, turned as he looks
+            fprintf(stderr,"--part is not built yet for frame %d\n",f);return 2;}
         Cut c(order[i]=onClock(f));coast|=c.size>0||c.shot==4;city|=c.shot==6||c.shot==4;title|=c.shot==2&&Opening::sign();
     }
     // Fail before rendering any bytes, never enter workers without the required rig.
@@ -62,7 +63,7 @@ int main(int argc,char** argv){
         if(!failed){
             Crop look=ask.shape;Tape tape;const auto draw=[&](int wide){Plate p(order[i],wide,argv[1],look);p.pov=Plate::Pov(ask.pov);p.draw();return p;};
             if(part){                                  // first all of it, small, for what shines and mirrors into the part from outside
-                look.tape=&tape;Plate all=draw(std::clamp(w,480,960));tape.img.swap(all.img);tape.w=all.w;tape.h=all.h;tape.s=all.s;tape.oy=all.oy;tape.made=true;
+                look.tape=&tape;Plate all=draw(std::clamp(w,480,960));tape.keep(all);
                 look=ask.part;look.shape=ask.shape;look.tape=&tape;}
             Plate plate=draw(w);plate.print(buf.data(),x0,wide);}
         #pragma omp ordered

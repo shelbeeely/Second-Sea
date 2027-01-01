@@ -53,6 +53,7 @@ struct Production {
     ::Mesh bridge, frontage, rooms[2], station, poster, mounted[4];
     vector<FacadeWall> districtWalls;
     int samples;
+    Crop part;                                 // only this part of each picture, as in Canvas
     bool riding() const { return !ride.is_null(); }
     // From outside, on the craft's own route: from afar, or close behind it for the part of the ride given to that lens.
     bool chase() const { return riding() && ride.value("view", "passenger") == "follow"; }
@@ -397,7 +398,7 @@ struct Production {
         }
         #pragma omp parallel for schedule(dynamic, 2)
         for (int y = 0; y < plate.h; y++) for (int x = 0; x < plate.w; x++) {
-            const V d = lens.ray((x + .5f) * plate.px, (y + .5f) * plate.px);
+            const V d = lens.ray((x + .5f) * plate.px - plate.ox, (y + .5f) * plate.px - plate.oy);
             float thick = 0;
             Hit hit;
             float far = -1;
@@ -419,7 +420,7 @@ struct Production {
         const auto &lens = plate.c.town;
         #pragma omp parallel for schedule(dynamic, 2)
         for (int y = 0; y < plate.h; y++) for (int x = 0; x < plate.w; x++) {
-            const V d = lens.ray((x + .5f) * plate.px, (y + .5f) * plate.px);
+            const V d = lens.ray((x + .5f) * plate.px - plate.ox, (y + .5f) * plate.px - plate.oy);
             Hit hit;
             const float far = all.nearest(lens.eye, d, hit) ? hit.t : 4000;
             V &out = plate.img[size_t(y) * plate.w + x];
@@ -432,7 +433,7 @@ struct Production {
                 float bare = 1;
                 if (skin.mat == BRONZE && skin.id == 901) {                                       // its plates
                     const V q = on.in(lens.eye + d * far);
-                    const float see = far * length(lens.ray((x + 1.5f) * plate.px, (y + .5f) * plate.px) - d);
+                    const float see = far * length(lens.ray((x + 1.5f) * plate.px - plate.ox, (y + .5f) * plate.px - plate.oy) - d);
                     metal = Shell::colour(q, see, bare) * 4.2f;
                     const V plates = on.out(Shell::out(q, see));
                     if (dot(plates, d) < .15f) n = plates;
@@ -466,7 +467,7 @@ struct Production {
             const auto &b = ride.at("boarding");
             passed = onClock(b.at("wideStart")) / double(FPS) + b.at("duration").get<double>() + req.value("time", 0.);
         }
-        Plate plate(sampleClock(index), frame.w, cache, false, -1, !geometryOnly, passed);
+        Plate plate(sampleClock(index), frame.w, cache, part, -1, !geometryOnly, passed);
         plate.shutterScale = req.value("shutterScale", 1.f);
         plate.out = out;
         plate.rig.dockArt = !station.face.empty();
@@ -618,7 +619,7 @@ struct Production {
             plate.draw();
         } else if (mode == "match") {
             require(req.at("op") != "pick", "match has no city depth buffer");
-            match(plate, lens(frame, plate.s));
+            match(plate, lens(frame, plate.s / plate.look.near));
         } else if (mode == "film" ||
                    (mode == "city" && (index >= 1188 || (composite && returnFrames && index == 1187)))) {
             require(req.at("op") != "pick", "film composites have no single depth buffer");
@@ -628,7 +629,7 @@ struct Production {
             // so foreground and skyline intersect the very same camera ray.
             auto &view = plate.c.town;
             const auto authored = view;
-            view = lens(frame, plate.s);
+            view = lens(frame, plate.s / plate.look.near);
             if (composite && returnFrames > 0)
                 view = dock(view, authored, ss(1187 - returnFrames, 1187, index));
             if (!composite)
@@ -740,6 +741,8 @@ struct Production {
         // Not before the whole sign is out of the water and hangs still. They go with the cut into the lift.
         const bool port = riding() && !vehicle && !observer && req.value("port", ride.value("port", false));
         plate.bare = port;
+        require(!port || !plate.close(), "no part of the view through the port yet");
+        if (part.tape && !part.tape->made) { part.tape->keep(plate); return nullptr; }
         plate.print(frame.image.data());
         if (port) {
             Room::window(frame.image, frame.w, frame.h, req.value("time", 0.f), shutter, ride.value("lock", 1e9f));

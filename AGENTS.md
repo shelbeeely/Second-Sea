@@ -118,8 +118,8 @@ python3 assets/unpack.py      # then the three exports in assets/README.md: this
 make bake director            # caches, score, build/renderer, build/director
 python3 -m director.trailer   # again after every change of shots/arrival.json, or the old route is drawn
 make -j4 test                 # everything in tests/
-make test-director-film       # and director/check_world.py, check_one_world.py, check_berth.py, check_arrival.py, check_follow.py, check_district.py, check_station.py
-build/director build/trailer.json raw FIRST END WIDTH > frames.rgb
+make test-director-film       # and director/check_world.py, check_one_world.py, check_berth.py, check_arrival.py, check_follow.py, check_district.py, check_station.py, check_part.py
+build/director build/trailer.json raw FIRST END WIDTH > frames.rgb      # X:Y:N after WIDTH: as --part below
 build/renderer build/cache WIDTH --crash-pov jack --part X:Y:N FRAME > part.rgb    # only what lies round that place, N times as close
 ```
 

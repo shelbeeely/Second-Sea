@@ -483,8 +483,10 @@ struct Rorqual {
         orbit=body(.231f,.158f).xy();
         seen=ss(.10f,.45f,turned({0,-.12f,.99f}).z);squash=max(.35f,turned({1,0,0}).x);
         float q=c.shot==4?1.35f:2;S=scale>0?scale:p.s*q;fp=1/(L*S);bands();
-        X0=max(0,int((lo.x-6)*S));Y0=max(0,int((lo.y-6)*S));
-        W=min(int(WIDTH*S),int((hi.x+6)*S))-X0;H=min(int(HEIGHT*S),int((hi.y+6)*S))-Y0;
+        // Of a part of the picture no more than what is in it, and a little beside that.
+        const P from=p.close()?P{max(0.f,-p.ox-6),max(0.f,-p.oy-6)}:P{},to=p.close()?P{p.w*p.px-p.ox+6,p.h*p.px-p.oy+6}:P{WIDTH,HEIGHT};
+        X0=max(int(from.x*S),int((lo.x-6)*S));Y0=max(int(from.y*S),int((lo.y-6)*S));
+        W=min(int(to.x*S),int((hi.x+6)*S))-X0;H=min(int(to.y*S),int((hi.y+6)*S))-Y0;
         if(W<=0||H<=0)return;
         depth.assign(size_t(W)*H,-1e6f);ink.assign(size_t(W)*H,V{});
         if(Scatter::on){lit.assign(size_t(W)*H,V{});root.assign(size_t(W)*H,V{});}
@@ -499,12 +501,12 @@ struct Rorqual {
     // Area-average the layer onto the plate. `keep` can clip at a waterline.
     template<class K> void lay(K keep){
         if(W<=0||H<=0)return;
-        float k=S/p.s;
-        int x0=max(0,int(X0/k)),x1=min(p.w,int((X0+W)/k)+1),y0=max(0,int(Y0/k)),y1=min(p.h,int((Y0+H)/k)+1);
+        const float k=S/p.s,X=X0+p.ox*S,Y=Y0+p.oy*S;
+        int x0=max(0,int(X/k)),x1=min(p.w,int((X+W)/k)+1),y0=max(0,int(Y/k)),y1=min(p.h,int((Y+H)/k)+1);
         for(int j=y0;j<y1;j++)for(int i=x0;i<x1;i++){
-            float m=keep((i+.5f)*p.px,(j+.5f)*p.px);if(m<=0)continue;
+            float m=keep((i+.5f)*p.px-p.ox,(j+.5f)*p.px-p.oy);if(m<=0)continue;
             V sum;float cover=0,total=0;
-            float ax=i*k-X0,bx=ax+k,ay=j*k-Y0,by=ay+k;
+            float ax=i*k-X,bx=ax+k,ay=j*k-Y,by=ay+k;
             for(int y=int(floorf(ay));y<by;y++)for(int x=int(floorf(ax));x<bx;x++){
                 float area=(min(bx,x+1.f)-max(ax,float(x)))*(min(by,y+1.f)-max(ay,float(y)));
                 if(area<=0)continue;
@@ -522,6 +524,6 @@ void Plate::whale(Whale a){
     Rorqual animal(*this,a);animal.run();
     // In the city she goes between the houses: what stands nearer than she swims hides her.
     if(c.shot==6){const vector<float>& off=a.among<-900?hid:fore;
-        animal.lay([&](float x,float y){const int i=int(x*s),j=int(y*s);return ss(-2,10,y-lap(x))*(off.empty()||i<0||j<0||i>=w||j>=h?1.f:1-off[size_t(j)*w+i])*(1-a.gone);});}
+        animal.lay([&](float x,float y){const int i=column(x),j=int((y+oy)*s);return ss(-2,10,y-lap(x))*(off.empty()||i<0||j<0||i>=w||j>=h?1.f:1-off[size_t(j)*w+i])*(1-a.gone);});}
     else animal.lay([](float,float){return 1.f;});
 }

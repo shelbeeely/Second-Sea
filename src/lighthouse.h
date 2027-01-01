@@ -201,22 +201,22 @@ void Plate::drowned(){
     vector<float> stop(img.size(),1e6f);                         // where the water ends, for the beam
     const float k=c.size;const int spp=6;
     // The rock dissolves into the water itself, never into the streets behind.
-    int a=max(0,int((c.lamp.x-640*k)*s)),b=min(w,int((c.lamp.x+760*k)*s)+1),top=max(0,int((c.line-30)*s));
+    int a=max(0,column(c.lamp.x-640*k)),b=min(w,column(c.lamp.x+760*k)+1),top=max(0,int((c.line-30+oy)*s));
     // The gameplay route can leave the old lighthouse crop. Include the whole hull.
     const V localPod=cam.local(dive.at-cam.eye);
     if(localPod.z>40){
         const float x=cam.project(dive.at).x;
         const float radius=40*(cam.F+abs(x-cam.center.x))/(localPod.z-40);
-        a=min(a,max(0,int((x-radius)*s)));
-        b=max(b,min(w,int((x+radius)*s)+1));
+        a=min(a,max(0,column(x-radius)));
+        b=max(b,min(w,column(x+radius)+1));
     }
     for(int j=top;j<h;j++)for(int i=a;i<b;i++){
-        if((j+.5f)*px-oy<lap((i+.5f)*px))continue;
-        V sum,mist=behind.tap(6,(i+.5f)*px,(j+.5f)*px-oy);float cover=0;
+        if((j+.5f)*px-oy<lap((i+.5f)*px-ox))continue;
+        V sum,mist=behind.blend((i+.5f)*px-ox,(j+.5f)*px-oy,max(0.f,6+log2f(s)));float cover=0;
         for(int q=0;q<spp;q++){
             uint32_t seed=hash32(i*73856093u^j*19349663u^uint32_t(c.tick)*83492791u)+q*4099u;
             float jx=fract(rnd(hash32(i+j*w))+.7548777f*(q+1)),jy=fract(rnd(hash32(i+j*w)+7)+.5698403f*(q+1));
-            V d=cam.ray((i+jx)*px,(j+jy)*px-oy);Hit hit;
+            V d=cam.ray((i+jx)*px-ox,(j+jy)*px-oy);Hit hit;
             if(!set.nearest(cam.eye,d,hit)){if(q==2&&cover==0)break;continue;}
             V p=cam.eye+d*hit.t;
             if(p.y>SEA)continue;

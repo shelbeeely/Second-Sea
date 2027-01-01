@@ -254,24 +254,33 @@ class Edit(unittest.TestCase):
 
     def test_a_part_is_cut_from_the_whole(self):
         # Three times as close: what is drawn is the same place in a picture three times as wide, with the light that comes from outside it.
-        def draw(width, *more):
-            raw = sp.check_output([str(film.RENDERER), str(film.CACHE), str(width), "--crash-pov", "jack", *more, "222"], stderr=sp.DEVNULL)
+        def draw(frame, width, *more):
+            raw = sp.check_output([str(film.RENDERER), str(film.CACHE), str(width), "--crash-pov", "jack", *more, str(frame)], stderr=sp.DEVNULL)
             return np.frombuffer(raw, np.uint8).reshape(-1, width, 3).astype(float)
-        places = (1280, 620), (720, 420)                    # water and tower; the tail, the fire and the sky, and no sea
-        with ThreadPoolExecutor(3) as pool:
-            whole = pool.submit(draw, 480); parts = [pool.submit(draw, 160, "--part", f"{x}:{y}:3") for x, y in places]
-            whole, parts = whole.result(), [p.result() for p in parts]
-        for (x, y), part in zip(places, parts):
-            left, top = x//4-80, y//4-34
-            same = whole[top:top+68, left:left+160]
-            self.assertLess(np.abs(part-same).mean(), 6); self.assertLess(np.abs((part-same).mean((0, 1))).max(), 3)
-            self.assertGreater(np.corrcoef(part.ravel(), same.ravel())[0, 1], .97)
+        # Water and tower; the tail, the fire and the sky, and no sea; the cabin he leaves; the city under him; the city from the water line.
+        places = (222, 1280, 620), (222, 720, 420), (60, 900, 400), (120, 900, 500), (700, 1100, 560)
+        with ThreadPoolExecutor(4) as pool:
+            whole = {f: pool.submit(draw, f, 480) for f in {p[0] for p in places}}
+            parts = [pool.submit(draw, f, 160, "--part", f"{x}:{y}:3") for f, x, y in places]
+            for (frame, x, y), part in zip(places, parts):
+                part, left, top = part.result(), x//4-80, y//4-34
+                same = whole[frame].result()[top:top+68, left:left+160]
+                with self.subTest(frame=frame, x=x):
+                    self.assertLess(np.abs(part-same).mean(), 6); self.assertLess(np.abs((part-same).mean((0, 1))).max(), 3)
+                    alike = lambda a, b: np.corrcoef(a.ravel(), b.ravel())[0, 1]
+                    halves = [a.reshape(34, 2, 80, 2, 3).mean((1, 3)) for a in (part, same)]
+                    self.assertGreater(alike(*halves), .98)
+                    # The wide city has four looks a pixel, and each picture its own grain of them.
+                    if frame != 700: self.assertGreater(alike(part, same), .97)
 
     def test_renderer_options(self):
         # An option that is misspelt or has no value draws nothing.
-        for wrong in (("--shape", "square"), ("--rate", "25"), ("--grade", "cinema"), ("--shutter", "0"), ("--rate", "24junk"), ("--shutter", "1x"), ("--part", "960:408"), ("--part", "960:408:1"), ("--part", "960:408:4:4"), ("--part", "960:408:4"), ("--rate",)):
+        for wrong in (("--shape", "square"), ("--rate", "25"), ("--grade", "cinema"), ("--shutter", "0"), ("--rate", "24junk"), ("--shutter", "1x"), ("--part", "960:408"), ("--part", "960:408:1"), ("--part", "960:408:4:4"), ("--part", "960:408:65"), ("--rate",)):
             done = sp.run([str(film.RENDERER), str(film.CACHE), "160", *wrong, "0"], capture_output=True)
             self.assertEqual((done.returncode, done.stdout), (2, b""), wrong)
+        # No part yet of his swim, which is one wide picture turned as he looks.
+        done = sp.run([str(film.RENDERER), str(film.CACHE), "160", "--crash-pov", "jack", "--part", "960:408:4", "300"], capture_output=True)
+        self.assertEqual((done.returncode, done.stdout), (2, b""))
 
     def test_timeline(self):
         states = [json.loads(row) for row in sp.check_output(

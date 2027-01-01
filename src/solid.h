@@ -419,7 +419,7 @@ struct Shader {
                 break;
             }
             n=bump(n,q,.55f,.09f);
-            if(!g.under){const auto cut=Stone{Stone::CRUST,foot(dist)}.face(q,norm(I.dir(flat)));base*=cut.ink;metal*=clamp(cut.ink);n=norm(n+I.out(cut.tilt));}
+            {const auto cut=Stone{Stone::CRUST,foot(dist)}.face(q,norm(I.dir(flat)));base*=cut.ink;emit*=cut.ink;metal*=clamp(cut.ink);n=norm(n+I.out(cut.tilt));}
             if(m==DOOR){base=mix(base,V{.055f,.075f,.080f},.6f);metal*=.7f;}
             break;}
         case BRASS:
@@ -437,6 +437,7 @@ struct Shader {
                 const float green=clamp(ss(.02f,.42f,old+.7f*run+.3f*ss(2.6f,.2f,seam))),stud=ss(.30f,.18f,len(P{(fract(a/2.2f)-.5f)*2.2f,seam-.75f}))*ss(.5f,.1f,px);
                 base=mix(base*mix(V{1,1,1},V{.42f,.36f,.34f},ss(-.15f,.35f,old+.4f*fine)),V{.070f,.155f,.125f}*(.8f+.5f*fine),.85f*green);
                 base=base*(1-.70f*ss(.16f+px,.05f,seam))*(1+.6f*stud);metal=mix(.85f,.15f,green);gloss=mix(.45f,.10f,green);power=mix(38.f,10.f,green);n=bump(n,q,.7f,.05f);
+                const auto cut=Stone{Stone::CRUST,px}.face(q,norm(I.dir(flat)));base*=cut.ink;metal*=clamp(cut.ink);n=norm(n+I.out(cut.tilt));
             }
             break;
         case IRON:case CAGE:
@@ -444,7 +445,7 @@ struct Shader {
             base=V{.030f,.036f,.042f}*(1+.6f*fbm3(q*.8f,3));
             base=mix(base,V{.095f,.038f,.018f},ss(.18f,.5f,fbm3(q*.35f+V{1,9,4},3))*.65f);
             metal=.35f;power=34;gloss=.20f;
-            if(!g.under){const auto cut=Stone{Stone::CRUST,foot(dist)}.face(q,norm(I.dir(flat)));base*=cut.ink;n=norm(n+I.out(cut.tilt));}
+            {const auto cut=Stone{Stone::CRUST,foot(dist)}.face(q,norm(I.dir(flat)));base*=cut.ink;n=norm(n+I.out(cut.tilt));}
             break;
         case HULLRED:
             base=mix(V{.30f,.030f,.022f},V{.085f,.040f,.022f},ss(-.05f,.35f,fbm3(q*.13f,4)));
@@ -888,6 +889,7 @@ struct Shader {
             const float steep=ss(.88f,.60f,abs(flat.y));
             if(steep>0){const float a=atan2f(q.z-Rapture::CRATER.y,q.x-Rapture::CRATER.x)*30,rib=fbm3(V{a,q.y*.012f,q.x*.01f},4),bed=fbm3(V{q.x*.006f,q.y*.055f,q.z*.006f},3);
                 base=mix(base,V{.040f,.044f,.048f}*(1+1.1f*rib+.6f*bed),steep);n=bump(n,V{q.x,q.y*.22f,q.z},.075f,.30f*steep);}
+            const auto cut=Stone{steep>.5f?Stone::ROCK:Stone::SAND,foot(dist)}.face(q,flat);base*=cut.ink;n=norm(n+cut.tilt);
             // The young cone has cracks in it, and there is fire in them.
             const P hot=P{q.x,q.z}-Rapture::at(Rapture::HEPHAESTUS);const float far=len(hot);
             if(far<230){
@@ -910,7 +912,7 @@ struct Shader {
                 emit+=ink*(g.city*town*(1-steep)*(.22f+.95f*near)*(.80f*road+.30f*pool));
             }
             // Lamplight along the avenue.
-            emit+=V{.62f,.42f,.17f}*(g.city*.30f*expf(-sq((q.x-World::HEART.x)/46))*ss(-330,-130,q.z)*(1-steep)*(.55f+.45f*bell((fract((q.z-World::HEART.y-258)/58+.5f)-.5f)*4)));
+            emit*=cut.ink;emit+=V{.62f,.42f,.17f}*(cut.ink*g.city*.30f*expf(-sq((q.x-World::HEART.x)/46))*ss(-330,-130,q.z)*(1-steep)*(.55f+.45f*bell((fract((q.z-World::HEART.y-258)/58+.5f)-.5f)*4)));
             break;}
         case ARCADE_GLASS:case PANE:case JELLY:base=V{.02f,.03f,.03f};gloss=.5f;power=90;break;
         }

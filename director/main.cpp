@@ -559,6 +559,7 @@ struct Shot {
             double t = req.value("time", 0.);
             if (lift && !outside) {
                 require(op!="pick","station insert has no depth buffer");
+                require(!production.part.tape,"no part of the lift yet");
                 ascent.draw(t,frame.w,frame.h,frame.image);
                 stats={{"renderer","ascent"}};
             } else if (lift) {
@@ -599,6 +600,7 @@ struct Shot {
             stats = frame.stats();
         }
         if (op == "raw") {
+            if (stats.is_null()) return stats;                  // the whole, small, for the light beside a part of it
             std::cout.write(reinterpret_cast<const char *>(frame.image.data()), frame.image.size());
             require(bool(std::cout), "encoder closed");
             return stats;
@@ -618,7 +620,7 @@ int main(int argc, char **argv) {
     using namespace city;
     try {
         if (argc < 3 || string(argv[1]) == "--help") {
-            std::cout << "director SHOT.json list|inspect ID|near RADIUS [T]|compose ID DX DY DZ|sample "
+            std::cout << "director SHOT.json raw FIRST END WIDTH [X:Y:N]|list|inspect ID|near RADIUS [T]|compose ID DX DY DZ|sample "
                          "T|pick X Y [T]|preview OUT.ppm [T]|sequence DIR|session|live|rawvfr FIRST END WIDTH TICKS\n";
             return argc == 2 ? 0 : 1;
         }
@@ -651,6 +653,13 @@ int main(int argc, char **argv) {
             require(first >= (prod.riding() ? earliest*rate/FPS : boundary(begin)) && first < end && end <= boundary(limit) && w >= 160 &&
                         w <= 7680 && w % 8 == 0,
                     "invalid frame range or width");
+            // Only the part round X:Y, N times as close, as with --part of the renderer.
+            Crop look;
+            if (cmd == "raw" && argc > 6) {
+                char more;
+                require(sscanf(argv[6], "%f:%f:%f%c", &look.x, &look.y, &look.near, &more) == 3 && look.near >= 1.01f && look.near <= 64, "a part is X:Y:N");
+            }
+            const auto size = [&](int wide) { shot.scene["render"]["width"] = wide; shot.scene["render"]["height"] = int(roundf(wide * float(HEIGHT) / WIDTH)); };
             shot.scene["render"]["width"] = w;
             int h = int(roundf(w * float(HEIGHT) / WIDTH));
             shot.scene["render"]["height"] = h;
@@ -673,6 +682,7 @@ int main(int argc, char **argv) {
                 const double authored = double(f)*FPS/rate;
                 if ((shot.lead && authored<boards) || (!shot.lead && prod.riding() && authored<begin)) {
                     // The story itself, before the ride has begun.
+                    require(look.near == 1, "a part of the opening: build/renderer --part");
                     Plate plate(sampleClock(shot.lead ? authored-earliest : authored), w, "build/cache");
                     plate.shutterScale = shutterScale;
                     plate.pov = !shot.lead ? Plate::WIDE : prod.chase() ? Plate::FOLLOW : prod.filmRide() ? Plate::WIDE : Plate::JACK;
@@ -683,6 +693,7 @@ int main(int argc, char **argv) {
                     std::cout.write(reinterpret_cast<const char *>(pixels.data()), pixels.size());
                     require(bool(std::cout),"encoder closed");
                 } else if (shot.lead && !prod.filmRide() && authored<begin) {
+                    require(look.near == 1, "no part of the cabin yet");
                     vector<unsigned char> pixels;
                     shot.cabin.draw((authored-boards)/FPS,w,h,pixels);
                     std::cout.write(reinterpret_cast<const char*>(pixels.data()),pixels.size());
@@ -693,7 +704,14 @@ int main(int argc, char **argv) {
                     // until the edit boundary without extending the ride.
                     if (native && prod.riding() && !shot.ascent.active(time))
                         time = std::min(time, shot.scene.at("keys").back().at("time").get<double>());
-                    shot.execute({{"op", "raw"}, {"native60", native}, {"shutterScale", shutterScale}, {"time", time}});
+                    const auto draw = [&] { shot.execute({{"op", "raw"}, {"native60", native}, {"shutterScale", shutterScale}, {"time", time}}); };
+                    Tape tape;
+                    if (look.near != 1) {                     // first all of it, small
+                        shot.production.part = Crop(); shot.production.part.tape = &tape;
+                        size(std::clamp(w, 480, 960) / 8 * 8); draw(); size(w);
+                        shot.production.part = look; shot.production.part.tape = &tape;
+                    }
+                    draw();
                 }
             }
             return 0;

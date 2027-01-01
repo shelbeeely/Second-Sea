@@ -216,7 +216,8 @@ struct Pyramid {
 };
 
 // What the whole picture leaves for a part of it, in the order in which it was made: blurred copies, and light that is the mean of some of it.
-struct Tape {bool made=false;vector<Pyramid> copies;vector<V> lights;size_t copy=0,light=0;vector<V> img;int w=0,h=0;float s=1,oy=0;};
+struct Tape {bool made=false;vector<Pyramid> copies;vector<V> lights;size_t copy=0,light=0;vector<V> img;int w=0,h=0;float s=1,oy=0;
+    void keep(Canvas& all){img.swap(all.img);w=all.w;h=all.h;s=all.s;oy=all.oy;made=true;}};
 
 // Light focused by a rippled surface. Each point is traced back through the
 // refraction map p' = p + f grad h; brightness is the reciprocal of its

@@ -186,9 +186,9 @@ void Plate::skyline(const Scene* directed){
     fore.assign(img.size(),0);hid.assign(img.size(),0);away.assign(img.size(),0);
     const float close=c.whales.empty()?0:c.whales[0].among,among=c.whales.size()>1?c.whales[1].among:0;
     const int least=citySamples,most=3*least;
-    int first=max(0,int((c.line-24)*s));
+    int first=max(0,int((c.line-24+oy)*s));
     vector<int> surface(w,0);
-    for(int i=0;i<w;i++)surface[i]=max(0,int(lap((i+.5f)*px)*s)-1);
+    for(int i=0;i<w;i++)surface[i]=max(0,int((lap((i+.5f)*px-ox)+oy)*s)-1);
     g.pixelAngle=px/c.town.F;
     const bool bubbles=g.bubblePower>0 && g.dockTime>62 && g.arrival>.1f;
     vector<float> dockDepth(bubbles?img.size():0);
@@ -206,7 +206,7 @@ void Plate::skyline(const Scene* directed){
         // As many looks as it takes: three times as many where the first ones do not agree, on the edges of names, ribs and windows.
         for(int k=0;k<least||(k<most&&high-low>.16f);k++){spp++;
             float jx=fract(rnd(cell)+.7548777f*(k+1)),jy=fract(rnd(cell+7)+.5698403f*(k+1));
-            V d=c.town.ray((i+jx)*px,(j+jy)*px);Hit hit;
+            V d=c.town.ray((i+jx)*px-ox,(j+jy)*px-oy);Hit hit;
             if(!streets.nearest(c.town.eye,d,hit)){reach+=3600;shaftReach+=3600;light+=mist(d)*(.92f*dawn);continue;}
             // The mountain is drawn after the city, as part of the coast. What stands well
             // south of it, Hephaestus most of all, is in front of it. The calf goes behind that
@@ -234,7 +234,7 @@ void Plate::skyline(const Scene* directed){
             light+=col;reach+=hit.t;const float seen=sqrtf(min(1.f,luma(col)));low=min(low,seen);high=max(high,seen);
         }
         fore[n_]/=spp;hid[n_]/=spp;
-        const V d=c.town.ray((i+.5f)*px,(j+.5f)*px);away[n_]=reach/spp*dot(d,c.town.fwd);
+        const V d=c.town.ray((i+.5f)*px-ox,(j+.5f)*px-oy);away[n_]=reach/spp*dot(d,c.town.fwd);
         if(bubbles)dockDepth[j*w+i]=shaftReach*dot(d,c.town.fwd)/spp;
         lamps[size_t(j)*w+i]=light/spp;pix(i,j)=light/spp+murk.along(c.town.eye,d,reach/spp,through,jitter);
         if(g.waterDepth>0){
@@ -270,7 +270,7 @@ void Plate::skyline(const Scene* directed){
             V point=Dive::CITY+Entrance::place(x,y,z);
             V local=c.town.local(point-c.town.eye);
             if(local.z<4)continue;
-            P center=c.town.project(point)*s;
+            P center=(c.town.project(point)+P{ox,oy})*s;
             float r=c.town.F*s*radius/local.z, bound=1.25f*r+1;
             const float flat=1+.75f*ss(.14f,.45f,radius),tilt=.35f*ss(.14f,.4f,radius)*sinf(7*t+6*rnd(seed+8));
             float fade=strength*ss(0,.09f,phase)*ss(1,.85f,phase)*ss(4,15,local.z);
@@ -290,7 +290,7 @@ void Plate::skyline(const Scene* directed){
         }
     }
     // Forward scattering: each lamp blooms into the water around it.
-    Pyramid soft;soft.build(lamps,w,h,s,8);
+    Pyramid soft;stack(soft,lamps,8);
     // Keep short-range highlights from filling in shadow detail.
     float scatter = 1-.7f*g.arrival;
     if(g.sculptureLight>0){
@@ -299,14 +299,15 @@ void Plate::skyline(const Scene* directed){
     }
     for(int j=first;j<h;j++)for(int i=0;i<w;i++){
         if(j<surface[i])continue;
-        float x=(i+.5f)*px,y=(j+.5f)*px;
-        V halo=soft.tap(3,x,y)*.26f+soft.tap(4,x,y)*.28f+soft.tap(5,x,y)*.30f+soft.tap(6,x,y)*.34f+soft.tap(7,x,y)*.28f;
+        float x=(i+.5f)*px-ox,y=(j+.5f)*px-oy;
+        const auto wide=[&](int l){return soft.blend(x,y,max(0.f,l+log2f(s)));};      // as wide in every size of the picture as at 1920
+        V halo=wide(3)*.26f+wide(4)*.28f+wide(5)*.30f+wide(6)*.34f+wide(7)*.28f;
         pix(i,j)+=halo*scatter;
     }
     // Last light from the surface.
     const P source={c.lamp.x+140,c.line-760};const float y0=c.line;
     box(0,y0-20,WIDTH,HEIGHT,[&](V& p,float x,float y){
-        if(y*s<surface[std::clamp(int(x*s),0,w-1)])return;
+        if((y+oy)*s<surface[std::clamp(column(x),0,w-1)])return;
         float fall=ss(330,10,y-y0);
         float r=shafts(x,y,source,c.now,1.5f);
         p+=V{.010f,.058f,.072f}*(r*fall*.95f*day);
@@ -345,9 +346,9 @@ float Plate::lap(float x)const{
 void Plate::meniscus(){
     if(c.shot!=6||c.line>HEIGHT+60)return;
     vector<float> edge(w);
-    for(int i=0;i<w;i++)edge[i]=lap((i+.5f)*px);
+    for(int i=0;i<w;i++)edge[i]=lap((i+.5f)*px-ox);
     box(0,c.line-60,WIDTH,c.line+150,[&](V& p,float x,float y){
-        float e=edge[std::clamp(int(x*s),0,w-1)],d=y-e;
+        float e=edge[std::clamp(column(x),0,w-1)],d=y-e;
         if(d>=0){
             // Underside of the surface, foreshortened to a glowing band.
             float n=field.f(x*1.2f+c.now*16,d*9+c.now*5)+.6f*field.f(x*3.4f-c.now*22,d*23);

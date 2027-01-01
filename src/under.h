@@ -144,7 +144,7 @@ inline void bubble(Plate& p,const Sight& l,float F,const vector<float>& depth,V 
     if(at.y>-.3f)return;
     const V e=at-l.eye;const float z=dot(e,l.ahead);if(z<2.5f)return;
     const P q{960+F*dot(e,l.right)/z,408-F*dot(e,l.up)/z};if(q.x<0||q.y<0||q.x>=WIDTH||q.y>=HEIGHT)return;
-    if(depth[size_t(clamp((q.y+p.oy)*p.s,0,p.h-1))*p.w+size_t(clamp(q.x*p.s,0,p.w-1))]<z)return;
+    if(depth[p.spot(q.x,q.y)]<z)return;
     const float R=max(.9f,.5f*F*wide/z),far=part*expf(-z/120),near=ss(2.5f,9,z);
     // In a crowd of them each is a clear round skin with the light in a thin arc at its top.
     if(fire<1){
@@ -187,7 +187,7 @@ inline void dive(Plate& p,float t){
     const float veil=1/mix(1.f,3.f,ss(.1f,-.35f,l.ahead.y));const V night{.0022f,.0068f,.0074f};vector<float> depth(p.img.size(),700);
     p.box(0,0,WIDTH,HEIGHT,[&](V& out,float x,float y){
         const V d=ray(x,y);Hit h;const bool solid=m.cast<false>(l.eye,d,h)&&l.eye.y+d.y*h.t<0;const float up=d.y>.015f?-l.eye.y/d.y:1e9f;
-        V behind=deep.empty()?night:mix(deep[size_t(clamp((y+p.oy)*p.s,0,p.h-1))*p.w+size_t(clamp(x*p.s,0,p.w-1))],night,ss(-.10f,.12f,d.y));
+        V behind=deep.empty()?night:mix(deep[p.spot(x,y)],night,ss(-.10f,.12f,d.y));
         float far=700;
         if(solid){far=h.t;const float thin=expf(-far/230);behind=water.shade(h,l.eye,d)*thin+mix(night,behind,.25f)*(1-thin);}
         else if(up<900){far=up;behind=mix(behind,water.surface(l.eye,d,p.px/LENS),expf(-up/210));}
@@ -196,17 +196,17 @@ inline void dive(Plate& p,float t){
     air(p,l,LENS,depth,t);
     // His eyes are on what lies some metres off, and what drifts close by is soft. It runs out over its own edge.
     vector<float> soft(size_t(Below::GX)*Below::GY);
-    for(int j=0;j<p.h;j++)for(int i=0;i<p.w;i++){const float blur=min(15.f,75*max(0.f,1/depth[size_t(j)*p.w+i]-.055f));float& c=soft[size_t(clamp((j/p.s-p.oy)/Below::CELL,0.f,Below::GY-1.f))*Below::GX+size_t(clamp(i/p.s/Below::CELL,0.f,Below::GX-1.f))];c=max(c,blur);}
+    for(int j=0;j<p.h;j++)for(int i=0;i<p.w;i++){const float blur=min(15.f,75*max(0.f,1/depth[size_t(j)*p.w+i]-.055f));float& c=soft[size_t(clamp((j/p.s-p.oy)/Below::CELL,0.f,Below::GY-1.f))*Below::GX+size_t(clamp((i/p.s-p.ox)/Below::CELL,0.f,Below::GX-1.f))];c=max(c,blur);}
     for(int pass=0;pass<2;pass++){const auto was=soft;for(int j=0;j<Below::GY;j++)for(int i=0;i<Below::GX;i++){float most=0,all=0,sum=0;for(int b=-1;b<=1;b++)for(int a=-1;a<=1;a++){const float c=was[size_t(std::clamp(j+b,0,Below::GY-1))*Below::GX+std::clamp(i+a,0,Below::GX-1)];most=max(most,c);sum+=c;all++;}soft[size_t(j)*Below::GX+i]=pass?sum/all:max(was[size_t(j)*Below::GX+i],most>10?most*.8f:0.f);}}
     // The light hangs in the water. The picture falls off into the dark on every side.
-    Pyramid scatter;scatter.build(p.img,p.w,p.h,p.s,6);
+    Pyramid scatter;p.stack(scatter,p.img,6);
     const float reveal=ss(-.05f,.36f,t),down=ss(.1f,-.35f,l.ahead.y);
     p.box(0,0,WIDTH,HEIGHT,[&](V& col,float x,float y){
         const float edge=mix(1.f,.16f,ss(.12f,1.15f,sq((x-960)/980)+sq((y-420)/520)));
         const float u=clamp(x/Below::CELL-.5f,0.f,Below::GX-1.01f),v=clamp(y/Below::CELL-.5f,0.f,Below::GY-1.01f);const size_t n=size_t(v)*Below::GX+size_t(u);
         const float blur=mix(mix(soft[n],soft[n+1],u-int(u)),mix(soft[n+Below::GX],soft[n+Below::GX+1],u-int(u)),v-int(v));
-        if(blur>.8f)col=mix(col,V(scatter.at(x,y+p.oy,blur)),ss(.8f,2.f,blur));
-        V c=col*.70f+scatter.at(x,y+p.oy,9)*.17f+scatter.at(x,y+p.oy,37)*.13f;
+        if(blur>.8f)col=mix(col,V(scatter.at(x,y,blur)),ss(.8f,2.f,blur));
+        V c=col*.70f+scatter.at(x,y,9)*.17f+scatter.at(x,y,37)*.13f;
         c=c*(powf(luma(c)/(luma(c)+mix(.05f,.16f,down)),.75f)*mix(1.25f,3.4f,down));
         col=V{.002f,.005f,.006f}+c*V{mix(1.f,.82f,down),1,mix(1.f,1.02f,down)}*(reveal*edge);
     });
