@@ -60,7 +60,7 @@ int main(int argc,char** argv){
     for(int i=0;i<frames;i++){
         vector<unsigned char> buf(size_t(wide)*h*3);
         if(!failed){
-            Look look=ask.shape;Tape tape;const auto draw=[&](int wide){Plate p(order[i],wide,argv[1],look);p.pov=Plate::Pov(ask.pov);p.draw();return p;};
+            Crop look=ask.shape;Tape tape;const auto draw=[&](int wide){Plate p(order[i],wide,argv[1],look);p.pov=Plate::Pov(ask.pov);p.draw();return p;};
             if(part){                                  // first all of it, small, for what shines and mirrors into the part from outside
                 look.tape=&tape;Plate all=draw(std::clamp(w,480,960));tape.img.swap(all.img);tape.w=all.w;tape.h=all.h;tape.s=all.s;tape.oy=all.oy;tape.made=true;
                 look=ask.part;look.shape=ask.shape;look.tape=&tape;}

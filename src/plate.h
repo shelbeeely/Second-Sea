@@ -317,7 +317,7 @@ struct Plate : Canvas {
     V calm;P struck;float struckBy=0;  // see tempest: the sky low over the horizon but for the bolt, where that comes down, and how brightly it burns
     float squall;                 // how much light the storm throws on everything just now
     Pyramid arc,halo;             // the channel of the strike that burns now, alone, and its glow in the cloud
-    Plate(float sample,int width,const std::string& dir,Look look=0.f,int as=-1,bool caustics=true,float passed=-1):Canvas(width,look),c(sample,as,passed),cache(dir),dive(c.t){
+    Plate(float sample,int width,const std::string& dir,Crop look=0.f,int as=-1,bool caustics=true,float passed=-1):Canvas(width,look),c(sample,as,passed),cache(dir),dive(c.t){
         const float phase=c.part;
         char buf[64];
         if(!c.under()){

@@ -217,18 +217,18 @@ inline const Noise field;
 // Which part of the picture is drawn. `shape` is the height for a width of one, or 0 for that of the film. With `near` over one it is
 // only what lies round (x,y), that much closer, and as finely as if the whole were that large.
 struct Tape;
-struct Look {
+struct Crop {
     float shape=0,x=960,y=HEIGHT*.5f,near=1;Tape* tape=nullptr;
-    Look(float shape=0):shape(shape){}
+    Crop(float shape=0):shape(shape){}
 };
 struct Canvas {
     int w,h;
     float s,px,over,ox=0,oy=0;     // a place in the picture is a pixel times px, less ox and oy. `over`: how much more there is above the film's own
-    Look look;
+    Crop look;
     vector<V> img;
     // A taller picture shows more above and below, in the same place.
     static int tall(int width,float shape){return shape>0?int(roundf(width*shape)):width*HEIGHT/WIDTH;}
-    explicit Canvas(int width,Look look=0.f):w(width),h(tall(width,look.shape)),
+    explicit Canvas(int width,Crop look=0.f):w(width),h(tall(width,look.shape)),
         s(width/float(WIDTH)*look.near),px(1/s),over((h*px*look.near-HEIGHT)*.5f),oy(over),look(look),img(size_t(w)*h){
         // The part stays within the picture: past its edge nothing is drawn.
         if(close()){const float a=.5f*w*px,b=.5f*h*px;ox=a-std::clamp(look.x,a,WIDTH-a);oy=b-std::clamp(look.y,b-over,HEIGHT+over-b);}
@@ -237,7 +237,7 @@ struct Canvas {
     float bottom()const{return close()?h*px-oy:HEIGHT+oy;}
     int column(float x)const{return int((x+ox)*s);}
     V& pix(int x,int y){return img[y*w+x];}
-    Look shape()const{Look l=look;l.shape=over!=0?h/float(w):0;return l;}
+    Crop shape()const{Crop l=look;l.shape=over!=0?h/float(w):0;return l;}
     int row(float y)const{return std::clamp(int((y+oy)*s),0,h-1);}                       // the row of pixels at a height in units
     size_t spot(float x,float y)const{return size_t(row(y))*w+std::clamp(column(x),0,w-1);}
     V sample(float x,float y)const{
