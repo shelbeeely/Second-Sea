@@ -27,6 +27,10 @@ int main(){
      float peak[3];for(int c=0;c<3;c+=2){float best=0;for(int l=20;l<42;l++){const float q=mean(round(l,c))-.5f*(mean(round(l-7,c))+mean(round(l+7,c)));if(q>best)best=q,peak[c]=l;}}
      printf("The ring stands at %.0f pixels in blue and %.0f in red.\n",peak[2],peak[0]);assert(peak[0]>peak[2]&&peak[2]>=22&&peak[0]<=36);
      float least=9;for(size_t i=0;i<img.size();i++)least=min(least,luma(img[i])/min(.01f,luma(was[i])));printf("Nowhere is it darker than %.2f of what it was, not at the edges either.\n",least);assert(least>.9f);}
+    // As a swell lifts him and the lamp goes out of the top of the picture, its glare fades and does not go out at a stroke.
+    {float last=0,most=0;for(int k=0;k<14;k++){const float top=30-5.f*k;vector<V> img(size_t(w)*h,V{.05f,.05f,.05f});const int y=int(.5f*top);for(int j=-4;j<=4;j++)for(int i=-4;i<=4;i++)if(y+j>=0&&y+j<h)img[(y+j)*w+480+i]={3,3,3};
+        see(img,w,h,vector<float>(img.size(),0),F,1e5f,{{{961,top},V{1,1,1}*(.5f*Eye::LAMP)}});float here=0;for(int i=400;i<560;i++)here+=img[34*w+i].y/160;if(k)most=max(most,max(here/last,last/here));last=here;}
+     printf("Lifted past the edge, from step to step the glare changes by %.2f at most.\n",most);assert(most<1.25f);}
     // His hand before his face is soft while he looks at the tower, and its edge lies over what is behind it.
     {vector<V> img(size_t(w)*h);vector<float> u(img.size(),0);for(int j=0;j<h;j++)for(int i=0;i<w;i++){const bool hand=i<480;img[j*w+i]=hand?V{.02f,.02f,.02f}:V{.4f,.4f,.4f};u[j*w+i]=hand?2:0;}
      see(img,w,h,u,F,1e5f);int soft=0;for(int i=440;i<520;i++){const float q=img[204*w+i].y;soft+=q>.08f&&q<.3f;}printf("The edge of a hand half a metre away is %d pixels wide.\n",soft);assert(soft>=2&&soft<=14);}
