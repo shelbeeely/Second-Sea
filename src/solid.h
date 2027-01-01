@@ -310,6 +310,7 @@ struct Shader {
         const float own=wall?.84f+.32f*rnd(hash32(uint32_t(int(row))*977u+uint32_t(int(floorf(along)))*131u+id*7u)):1.f,moss=near_*ss(.02f,.40f,wear.at[3]+.45f*grain+.30f*up);
         const float f=mix(1.f,1.28f*(1-.60f*gap)*(1-(wall?.55f:.25f)*ss(-.06f,.38f,run))*(1+.75f*grain)*own,near_);
         base*=f;emit*=f;emit=mix(emit,emit*V{.55f,.95f,.45f},.65f*moss);base=mix(base,V{.040f,.070f,.030f}*(1+grain),.6f*moss);n=bump(n,q,1.7f,.10f*near_);
+        const auto cut=Stone{Stone::BLOCK,px,1e3f,id}.face(q,flat);base*=cut.ink;emit*=cut.ink;n=norm(n+cut.tilt*near_);      // and from nearer still: stone.h
     }
     // Ferns and young palms against a window, seen as shadows on the glass: 1 where a frond is, softer the farther behind it
     // stands. Rows of plants, each with fronds that rise from one foot and hang over.
@@ -418,6 +419,7 @@ struct Shader {
                 break;
             }
             n=bump(n,q,.55f,.09f);
+            if(!g.under){const auto cut=Stone{Stone::CRUST,foot(dist)}.face(q,norm(I.dir(flat)));base*=cut.ink;metal*=clamp(cut.ink);n=norm(n+I.out(cut.tilt));}
             if(m==DOOR){base=mix(base,V{.055f,.075f,.080f},.6f);metal*=.7f;}
             break;}
         case BRASS:
@@ -442,6 +444,7 @@ struct Shader {
             base=V{.030f,.036f,.042f}*(1+.6f*fbm3(q*.8f,3));
             base=mix(base,V{.095f,.038f,.018f},ss(.18f,.5f,fbm3(q*.35f+V{1,9,4},3))*.65f);
             metal=.35f;power=34;gloss=.20f;
+            if(!g.under){const auto cut=Stone{Stone::CRUST,foot(dist)}.face(q,norm(I.dir(flat)));base*=cut.ink;n=norm(n+I.out(cut.tilt));}
             break;
         case HULLRED:
             base=mix(V{.30f,.030f,.022f},V{.085f,.040f,.022f},ss(-.05f,.35f,fbm3(q*.13f,4)));
@@ -462,6 +465,7 @@ struct Shader {
                 const float r=len(P{fract(c.x)-.35f-.3f*rnd(one),fract(c.y)-.35f-.3f*rnd(one+1)}),shell=ss(.34f,.16f,r)*(1-.45f*ss(.10f,.04f,r))*ss(.12f,.34f,spot+.5f*broad+.45f*rnd(one+2)-.22f)*ss(.6f,.1f,px);      // barnacles, each with its mouth
                 base=mix(base,V{.15f,.145f,.12f},.60f*shell);base=base*(1-.72f*joint);
                 n=bump(n,q,.95f,.16f);n=norm(n+(gap==min(fx,1-fx)*11?side*(fx<.5f?-1.f:1.f):top*(fy<.5f?-1.f:1.f))*(.30f*ss(.7f,.15f,gap)));gloss=.10f*g.wet;power=22;
+                const auto cut=Stone{Stone::ROCK,px}.face(q,flat);base*=cut.ink;n=norm(n+cut.tilt);
                 break;}
             const Four rock=fbm3(V{q.x*.05f+id%97,q.y*.30f,q.z*.05f},q*.8f,q*.35f,q);float layer=rock.at[0],fine=rock.at[1];
             base=V{.034f,.038f,.042f}*(1.05f+.9f*fine+.55f*(rnd(id)-.5f));

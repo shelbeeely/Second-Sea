@@ -56,7 +56,7 @@ static void round(){
 }
 // From nearer there is more to see in stone, but it is as bright as before, and no layer comes in at once.
 static void layers(){
-    for(auto kind:{Stone::BLOCK,Stone::ROCK,Stone::ICE}){
+    for(auto kind:{Stone::BLOCK,Stone::ROCK,Stone::ICE,Stone::CRUST}){
         float was=0;vector<float> before;
         for(float px=.6f;px>.0008f;px*=.84f){
             RNG r{5};const int n=20000;float mean=0,more=0,step=0;vector<float> now;
