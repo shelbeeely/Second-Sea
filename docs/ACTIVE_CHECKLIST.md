@@ -129,6 +129,7 @@ This is the live execution checklist. [Creative Direction V2](CREATIVE_DIRECTION
   - [x] The drops that run off his hand were flat discs. Each falls while the shutter is open.
   - [x] The bolt was a row of round pieces, each with a light of its own, and looked like beads. It is one line of light now, with finer kinks from near. The streaks of rain begin and end softly and quiver, as a falling drop does.
   - [x] Stone in layers, each four times as fine as the one before ("Maybe we just need more lod", 2027-01-01): broken edges, then cracks, pits and the marks of the chisel, then crystals, then the grain in those (`src/stone.h`). On the tower, the steps, the columns of the islet, the ice, the near walls of the city and the front of the Welcome Center; old bronze and iron over the water have a crust in the same layers. What decides is how much a pixel covers and no longer how far off the stone is, so it comes when one zooms in too. It stays as bright as before within one part in a hundred, and nothing comes in at once (`layers` in `tests/lighthouse.cpp`).
+  - [x] The whole suite on `11736f7`, with the zoom, the wreckage and the stone: 92 of 92 parts.
   - [ ] The same layers for the rest of what is near in the city: bronze, brass, glass, the sea bed.
   - [ ] Then the banner and the wallpapers again, larger.
 - [~] **Better level of detail** ("Better lod?", 2026-12-31). Far things are clean: no dark blocks on the waves, torn streaks on the crests or glitter of snow.
