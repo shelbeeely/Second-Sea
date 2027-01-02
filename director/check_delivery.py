@@ -7,7 +7,7 @@ import film
 
 first, last = -1596, 2683
 assert d.FRAMES == last-first
-assert len(d.costs()) == d.FRAMES
+assert len(d.work("fast")) == d.FRAMES
 assert d.AUDIO == film.BUILD / "film"
 assert d.CUT.raw(0, d.FRAMES, 1280)[3:5] == [first, last]
 assert d.CUT.raw(1740-first, 1741-first, 1280)[3:5] == [1740, 1741]

@@ -348,12 +348,22 @@ class Edit(unittest.TestCase):
             done = sp.run(["python3", "deliver.py", "fast", "--part", "5-5"], env={**os.environ, "PYTHONPATH": tmp}, capture_output=True, text=True)
         self.assertEqual(done.stderr.strip(), "Choose a part inside the film, such as 0-91")
 
+    def test_directors_take_turns(self):
+        """Several of them draw a part together, and it is what one of them draws alone."""
+        command, size = deliver.CUT.raw(300, 306, 160), 160*68*3
+        together = list(deliver.drawn(command, size))
+        alone = sp.check_output([str(v) for v in command])
+        self.assertEqual(len(together), 6)
+        self.assertEqual(b"".join(together), alone)
+        with self.assertRaises(RuntimeError):
+            list(deliver.drawn(["sh", "-c", "head -c 100 /dev/zero; exit 1"], size))
+
     def test_the_plan_goes_by_the_clock(self):
         """A dear stretch is cut into more parts, and every part has three times as long as it should need."""
         with tempfile.TemporaryDirectory() as tmp, mock.patch.object(deliver, "TIMES", Path(tmp)/"times.json"):
             even = deliver.plan("fast")
             seconds = [30 if 250 <= i < 600 else 3 for i in range(0, deliver.FRAMES, deliver.EVERY)]
-            deliver.TIMES.write_text(json.dumps({"cut": deliver.CUT.name, "camera": os.environ.get("SECOND_SEA_CAMERA", "none"), "width": 640, "seconds": seconds}))
+            deliver.TIMES.write_text(json.dumps({"width": 640, "seconds": seconds}))
             for quality in ("fast", "master", "uhd", "pixel60"):
                 spans, cost = [tuple(map(int, p.split("-"))) for p in deliver.plan(quality)], deliver.work(quality)
                 longest = max(sum(cost[a:b]) for a, b in spans)/60
@@ -362,8 +372,6 @@ class Edit(unittest.TestCase):
                     self.assertLess(longest, 20+2*max(cost)/60)
                 self.assertGreaterEqual(deliver.limit(quality), min(300, 3*longest))
             self.assertLess(len(even), len(deliver.plan("fast")))
-            deliver.TIMES.write_text(deliver.TIMES.read_text().replace('"camera": "', '"camera": "another '))
-            self.assertRaises(RuntimeError, deliver.plan, "fast")
 
     def test_a_frame_alone_is_the_frame_of_the_film(self):
         run = render_raw(range(1184, 1188), 2)

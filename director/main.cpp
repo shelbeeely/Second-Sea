@@ -699,11 +699,12 @@ int main(int argc, char **argv) {
                             "invalid VFR interval");
             }
             require(!Eye::on() || !prod.filmRide(), "SECOND_SEA_CAMERA=eye is how Jack sees: only his film has it");
-            // Every Nth frame only, for `deliver.py --plan`, which wants to know how long they take.
-            const char *skips = getenv("SECOND_SEA_EVERY");
-            const int every = skips && cmd == "raw" ? std::max(1, atoi(skips)) : 1;
-            for (int f=first, i=0; f<end; f=variable ? ticks[++i] : f+every) {
-                if (every > 1) std::cout.flush();                    // the moment it is done
+            // Only every Nth picture from the Kth on: most of a picture keeps one processor busy, so deliver.py lets several of these draw in turn.
+            const auto number = [](const char *name, int least) { const char *v = getenv(name); return std::max(least, v ? atoi(v) : least); };
+            const int every = number("SECOND_SEA_EVERY", 1), from = number("SECOND_SEA_FROM", 0), pictures = variable ? int(ticks.size()) - 1 : end - first;
+            for (int i = from; i < pictures; i += every) {
+                const int f = variable ? ticks[i] : first + i;
+                std::cout.flush();                                   // the one before, the moment it is done
                 const float shutterScale = variable ? (ticks[i+1]-f)*FPS/120.f : 1.f;
                 const int film = f - (shot.lead ? earliest : 0), side = !shot.lead ? Plate::WIDE : prod.chase() ? Plate::FOLLOW : prod.filmRide() ? Plate::WIDE : Plate::JACK;
                 if (Bolex::on()) {

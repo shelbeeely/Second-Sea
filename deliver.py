@@ -51,11 +51,35 @@ if film.BOLEX:                                   # 2048 x 1536, and there is no 
 PRESETS["reel"] = (1024, 1024)                   # the film in the projector of the bathysphere, and nothing else
 MACHINES, WORTHWHILE = 18, 60           # machines at a time, and seconds of drawing that justify one
 SINGLE = {"proofs": "stills", "reel": "reel"}
-EVERY, TIMES = 40, film.BUILD/"times.json"
+# What was timed of this film with this camera: the tests plan the plain one, whatever the bake they were handed was made for.
+EVERY, TIMES = 40, film.BUILD/f"times-{CUT.name}-{os.environ.get('SECOND_SEA_CAMERA') or 'none'}.json"
+HANDS = min(8, os.cpu_count() or 1)      # directors at a time, each with a gigabyte
 
 
 def schedule(quality):
     return vfr.load(FRAMES) if quality == "pixelvfr" else None
+
+
+def crew(command, step=1):
+    """Directors that take turns, each with every Nth picture, or every Nth of every `step`th: most of a picture keeps only one processor busy."""
+    return [subprocess.Popen([str(v) for v in command], stdout=subprocess.PIPE, env=os.environ | {
+        "SECOND_SEA_EVERY": str(step*HANDS), "SECOND_SEA_FROM": str(step*k), "OMP_NUM_THREADS": str(max(1, (os.cpu_count() or 1)//HANDS))}) for k in range(HANDS)]
+
+
+def drawn(command, size):
+    """The raw pictures of `command`, in their order."""
+    hands, n = crew(command), 0
+    try:
+        while len(picture := hands[n % HANDS].stdout.read(size)) == size:
+            yield picture
+            n += 1
+        if picture or any(hand.stdout.read(1) for hand in hands) or any(hand.wait() for hand in hands):
+            raise RuntimeError(f"The director broke off after {n} pictures")
+    finally:
+        for hand in hands:
+            hand.kill()
+            hand.stdout.close()
+            hand.wait()
 
 
 def measure(quality):
@@ -63,36 +87,34 @@ def measure(quality):
     it, and the camera that was asked for is in it. Tables of earlier renders were always older than the film, and then parts ran out of time."""
     width = min(PRESETS[quality][1]//2, 640)
     wide, high = film.picture(width, strip=film.STRIP)
-    raw = subprocess.Popen([str(v) for v in CUT.raw(0, FRAMES, width)], stdout=subprocess.PIPE, env=os.environ | {"SECOND_SEA_EVERY": str(EVERY)})
-    seconds, last = [], time.monotonic()
-    while len(raw.stdout.read(3*wide*high)) == 3*wide*high:
-        now = time.monotonic()
-        seconds.append(now-last)
-        last = now
-    if raw.wait() or len(seconds) != len(range(0, FRAMES, EVERY)):
-        raise RuntimeError("The film could not be timed")
-    seconds[0] = seconds[1]                      # the program had to start first
+
+    def clock(hand):
+        seconds, last = [], time.monotonic()
+        while len(hand.stdout.read(3*wide*high)) == 3*wide*high:
+            now = time.monotonic()
+            seconds.append(now-last)
+            last = now
+        if hand.wait():
+            raise RuntimeError("The film could not be timed")
+        seconds[0] = seconds[1]                  # the program had to start first
+        return seconds
+
+    with ThreadPoolExecutor(max_workers=HANDS) as pool:
+        each = list(pool.map(clock, crew(CUT.raw(0, FRAMES, width), EVERY)))
+    seconds = [each[k % HANDS][k//HANDS]/HANDS for k in range(len(range(0, FRAMES, EVERY)))]
     # What is only read from disk once, where the cabin or the city begins, is not the price of a picture.
     seconds = [sorted(seconds[max(0, k-1):k+2])[len(seconds[max(0, k-1):k+2])//2] for k in range(len(seconds))]
-    TIMES.write_text(json.dumps({"cut": CUT.name, "camera": os.environ.get("SECOND_SEA_CAMERA", "none"), "width": width, "seconds": seconds})+"\n")
-
-
-def costs():
-    """What each frame costs, in seconds of a machine at 1280 pixels. Where nothing was timed all cost the same."""
-    if not TIMES.exists():
-        return [10]*FRAMES
-    timed = json.loads(TIMES.read_text())
-    if (timed["cut"], timed["camera"]) != (CUT.name, os.environ.get("SECOND_SEA_CAMERA", "none")):
-        raise RuntimeError("Another film was timed: remove build/times.json")
-    return [(1280/timed["width"])**2*timed["seconds"][min(len(timed["seconds"])-1, round(i/EVERY))] for i in range(FRAMES)]
+    TIMES.write_text(json.dumps({"width": width, "seconds": seconds})+"\n")
 
 
 def work(quality):
-    """Seconds of a machine for each frame, in the size that is asked for."""
-    cost, timing = costs(), schedule(quality)
-    if timing:
-        cost = [each*(timing.index(i+1)-timing.index(i)) for i, each in enumerate(cost)]
-    return [each*(PRESETS[quality][1]/1280)**2*(60/film.FPS if quality == "pixel60" else 1) for each in cost]
+    """Seconds of a machine for each frame, in the size that is asked for. Where nothing was timed all cost the same."""
+    timed = json.loads(TIMES.read_text()) if TIMES.exists() else {"width": 1280, "seconds": [12]}
+    # A picture has its price however small it is: as much as one of 490 pixels costs more than that. Measured at 320, 640 and 1280.
+    scale = (PRESETS[quality][1]**2+490**2)/(timed["width"]**2+490**2)*(60/film.FPS if quality == "pixel60" else 1)
+    cost = [scale*timed["seconds"][min(len(timed["seconds"])-1, round(i/EVERY))] for i in range(FRAMES)]
+    timing = schedule(quality)
+    return [each*(timing.index(i+1)-timing.index(i)) for i, each in enumerate(cost)] if timing else cost
 
 
 def limit(quality):
@@ -148,7 +170,7 @@ def stills(folder, width, internal, pixel_shape=False):
         film.render(first, first+1, width, internal, folder/f"{index:04d}.png",
                     still=True, pixel=pixel_shape, shot=CUT.shot)
 
-    with ThreadPoolExecutor(max_workers=1) as pool:
+    with ThreadPoolExecutor(max_workers=HANDS) as pool:
         list(pool.map(draw, SAMPLES))
 
 
@@ -199,13 +221,11 @@ def part(quality, name):
               "-map", "[scene]", "-c:v", "utvideo", "-pix_fmt", "gbrp", out,
               "-map", "[checks]", "-c:v", "rawvideo", "-f", "framehash", "-hash", "sha256",
               out.with_suffix(".frames")]
-    with subprocess.Popen([str(v) for v in render], stdout=subprocess.PIPE) as renderer:
-        try:
-            film.run(*encode, stdin=renderer.stdout)
-        finally:
-            renderer.stdout.close()
-    if renderer.returncode:
-        raise RuntimeError(f"Renderer exited with {renderer.returncode}")
+    with subprocess.Popen([str(v) for v in encode], stdin=subprocess.PIPE) as encoder:
+        for each in drawn(render, 3*picture*internal_height):
+            encoder.stdin.write(each)
+    if encoder.returncode:
+        raise RuntimeError(f"The encoder exited with {encoder.returncode}")
 
 
 def part_manifest(expected):

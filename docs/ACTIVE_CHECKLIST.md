@@ -136,7 +136,10 @@ This is the live execution checklist. [Creative Direction V2](CREATIVE_DIRECTION
   - [x] The machines that draw have no NumPy, and `deliver.py` had asked for it since the Bolex: no render could have begun. `test_a_machine_that_draws_needs_no_numpy`.
   - [x] The film was divided by times measured on 2026-12-28, before the sea, the clouds and the smoke: in run 52835005785 six parts ran out of time, one of them twice. Now the bake times every 40th frame with the camera that was asked for and divides by that (`measure` in `deliver.py`).
   - [x] `reel` in the workflow makes Ryan's film alone, `camera` has the cameras of today, and the package has room for 16 mm film in its large size.
-  - [ ] Seen to work in a run.
+  - [x] `draft`: the whole film soon, 640 × 272 ("Can we do a lower quality render job to get a full video?", 2027-01-02).
+  - [x] Most of a picture keeps only one processor busy, so four directors now take turns on a machine (`drawn`). Compared for every camera: the same pictures to the byte. `test_directors_take_turns`.
+  - [x] Ryan's film came out of run 53234345306 whole, in 21 minutes with the bake.
+  - [ ] A whole film out of a run, plain and on 16 mm.
 - [~] **Jack sees with real eyes, if one asks for it** ("For jack's pov can we emulate real human vision?", 2027-01-01). [eye.h](../src/eye.h); how to ask: [Delivery](DELIVERY.md).
   - [x] Light strays in the eye as it was measured in people: fine rays and a faint ring of colour, blue inside and red outside, round the lamp of the lighthouse, which has its real strength for him. The streak of a film lens is gone there. A pupil of 5 to 7 mm, by how bright the night is; his hand before his face is soft. Dark things lose some of their colour and the fires keep theirs. No dark corners, hardly any grain.
   - [x] "Would you kindly" is painted over it and stays as it was. `make check-eye` holds the numbers beside the papers. The first try put dark seams into the flames, darkened the edges of the picture and was far too soft beside the gaze; all three are gone.
