@@ -84,6 +84,10 @@ void Plate::print(unsigned char* buf,int x0,int wide){
     }
     const float fade=c.fade()*out;
     if(!bare&&Gate::open){const float dim=powf(fade,2.2f);if(dim<1)for(V& p:img)p*=dim;Gate::open->add(img,nearness(),w,h,s,ox,oy,reach());return;}      // the film makes the picture
+    if(!bare&&Cine::on()){
+        const float dim=powf(fade,2.2f);if(dim<1)for(V& p:img)p*=dim;filmed(img,w,h,s,c.tick);
+        for(int j=0;j<h;j++)for(int i=x0;i<x0+wide;i++){const V& p=img[size_t(j)*w+i];unsigned char* o=buf+3*(size_t(j)*wide+i-x0);o[0]=(unsigned char)(255*p.x+.5f);o[1]=(unsigned char)(255*p.y+.5f);o[2]=(unsigned char)(255*p.z+.5f);}
+        return;}
     for(int j=0;j<h;j++)for(int i=x0;i<x0+wide;i++){
         float u=(i-x0+.5f)/wide-.5f,v=(j+.5f)/h-.5f;if(close())u=((i+.5f)*px-ox)/WIDTH-.5f,v=((j+.5f)*px-oy+over)/(HEIGHT+2*over)-.5f;      // the corners of the whole are dark, not those of a part
         float dist=2.6f*u*u+1.54f*v*v;

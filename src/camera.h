@@ -1,5 +1,6 @@
 #pragma once
 #include "glass.h"
+#include "film.h"
 #include <cstring>
 // The camera that may take the picture, if somebody asks for one: SECOND_SEA_CAMERA=65mm. It changes how the picture is taken and never
 // what is there. Without it the film is drawn as it always was, by a lens with no faults that sees everything sharp.
@@ -104,3 +105,6 @@ inline void through(const Setting& lens,vector<V>& img,int w,int h,const vector<
 }
 inline void expose(vector<V>& img,int w,int h,const vector<float>& u,float F,float metres,uint32_t tick){
     if(const Cine* camera=Cine::on())through(Setting(*camera,Glass::seeing(1043/F),F,metres),img,w,h,u,tick);}
+// Then the film in it: a negative, and the print that a cinema shows of it. `s` is how many pixels go to a unit of the picture. Out comes sRGB, 0 to 1.
+inline void filmed(vector<V>& img,int w,int h,float s,uint32_t tick){
+    film::develop(img,w,h,Cine::on()->gate*w/(s*WIDTH),tick);for(V& p:img)p={powf(clamp(p.x),1/2.2f),powf(clamp(p.y),1/2.2f),powf(clamp(p.z),1/2.2f)};}

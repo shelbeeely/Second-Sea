@@ -29,10 +29,11 @@ inline float density(int c,float e){return along(D[c],(e+4)*4);}
 inline float print(int c,float e){return along(PD[c],(e+1)*4);}
 inline float grain(int c,float e){return .001f*along(G[c],(e+4)*2);}
 inline float printed(int c,float d){return .001f*(d<1?along(PG[c],2*d):along(PG[c],1+d));}
-// The light of a red, a green and a blue thing; a grey thing is as bright to all three.
-inline float hue(int c,float nm){const float b=1-ss(480,505,nm),r=ss(575,625,nm);return c==0?r:c==1?1-b-r:b;}
+// How a red, a green and a blue thing look over the spectrum: the smoothest three that look like the three lamps of a screen and make white together
+// (after Mallett and Yuksel, 2019). Nothing in the world is as pure as one lamp, and a film that was told so would turn all that is warm to orange.
+constexpr Band THING[3]={{.019f,.021f,.019f,.027f,0,0,0,0,0,.072f,.681f,1,1,1,1,1,1},{0,0,0,0,.324f,.77f,1,1,1,.82f,.25f,0,0,0,0,0,0},{.981f,.979f,.981f,.973f,.676f,.23f,0,0,0,.108f,.069f,0,0,0,0,0,0}};
 inline void sights(const Band (&layer)[3],float (&sees)[3][3]){        // what each layer makes of them
-    for(int l=0;l<3;l++){float all=0;for(int c=0;c<3;c++){sees[l][c]=0;for(int k=0;k<N;k++)sees[l][c]+=layer[l][k]*hue(c,FROM+k*STEP);all+=sees[l][c];}for(float& v:sees[l])v/=all;}}
+    for(int l=0;l<3;l++){float all=0;for(int c=0;c<3;c++){sees[l][c]=0;for(int k=0;k<N;k++)sees[l][c]+=layer[l][k]*THING[c][k];all+=sees[l][c];}for(float& v:sees[l])v/=all;}}
 inline float lobe(float nm,float mid,float a,float b){const float t=(nm-mid)/(nm<mid?a:b);return expf(-.5f*t*t);}
 // What the lamp of a projector throws on the screen through so much of three dyes: sRGB, bare film is 1.
 inline V shown(const Band (&dye)[3],V d){
@@ -45,10 +46,12 @@ inline V shown(const Band (&dye)[3],V d){
 // What a laboratory and a cinema do to a negative, asked once. In: the dyes of the three layers. Out: what the print stock sees.
 struct Process {
     static constexpr int K=33;static constexpr float MOST=2.1f;
-    vector<V> through,screen;float sees[3][3],timing[3],gamma[3];    // timing: the lights of the printer, by the grey card
+    vector<V> through,screen;float sees[3][3],timing[3],gamma[3],level[3];    // timing: the lights of the printer, by the grey card
     static const Process& get(){static const Process p;return p;}
+    // The orange mask is made of couplers that have a colour and lose it where they become dye: cyan dye also takes green and blue light, magenta
+    // dye also blue, and there the mask gives back as much.
     V exposures(V dye)const{                                           // log exposure of the print stock through so much dye, before timing
-        float e[3]={};for(int k=0;k<N;k++){const float nm=FROM+k*STEP,lamp=powf(nm/560,2.6f),t=lamp*powf(10,-(dye.x*DYE[0][k]+dye.y*DYE[1][k]+dye.z*DYE[2][k]+MASK[k]));for(int c=0;c<3;c++)e[c]+=t*PSEES[c][k];}
+        float e[3]={};for(int k=0;k<N;k++){const float nm=FROM+k*STEP,lamp=powf(nm/560,2.6f),t=lamp*powf(10,-((nm<590?0:dye.x*DYE[0][k])+(nm<510?0:dye.y*DYE[1][k])+dye.z*DYE[2][k]+MASK[k]));for(int c=0;c<3;c++)e[c]+=t*PSEES[c][k];}
         return {log10f(e[0]),log10f(e[1]),log10f(e[2])};}
     V dyes(V e)const{return V{density(0,e.x)-D[0][0],density(1,e.y)-D[1][0],density(2,e.z)-D[2][0]};}
     static V shown(V d){return film::shown(PDYE,d);}                   // dye on the print, as multiples of a grey card's
@@ -58,12 +61,16 @@ struct Process {
         // densitometer calls red, green and blue is not quite what that stock sees, so each layer is brought to the mean of the three.
         for(float& g:gamma)g=1;
         for(int again=0;again<12;again++){const V a=exposures(dyes(V{1,1,1}*(CARD-.6f))*V{gamma[0],gamma[1],gamma[2]}),b=exposures(dyes(V{1,1,1}*(CARD+.6f))*V{gamma[0],gamma[1],gamma[2]}),s=(a-b);const float mean=(s.x+s.y+s.z)/3;gamma[0]*=mean/s.x;gamma[1]*=mean/s.y;gamma[2]*=mean/s.z;}
+        // And so much of each dye makes a grey that is grey on the screen; the sheet's own curves, read by hand, leave it a little blue.
+        V a{1,1,1};const float y=luma(shown(a));for(int again=0;again<40;again++){const V s=shown(a);a+=V{log10f(s.x/y),log10f(s.y/y),log10f(s.z/y)}*.6f;}level[0]=a.x;level[1]=a.y;level[2]=a.z;
         const V grey=exposures(dyes(V{1,1,1}*CARD)*V{gamma[0],gamma[1],gamma[2]});
         for(int c=0;c<3;c++){float a=-1,b=2.5f;for(int k=0;k<30;k++){const float m=.5f*(a+b);(print(c,m)<LAD[c]?a:b)=m;}timing[c]=a-(c==0?grey.x:c==1?grey.y:grey.z);}
         through.resize(K*K*K);screen.resize(K*K*K);
         for(int b=0;b<K;b++)for(int g=0;g<K;g++)for(int r=0;r<K;r++){const V at=V{float(r),float(g),float(b)}*(1.f/(K-1));V& t=through[(b*K+g)*K+r];
             t=exposures((at*MOST)*V{gamma[0],gamma[1],gamma[2]});t.x+=timing[0];t.y+=timing[1];t.z+=timing[2];screen[(b*K+g)*K+r]=shown(at*4.2f);}
     }
+    // What one layer makes of much light holds the others back; without that every colour is paler than in life. By a chart of eighteen colours.
+    static constexpr float BETWEEN=.5f;
     static constexpr float CARD=-1.49f;                               // log exposure of a grey card, as the sheet has it at stop 0
     static V look(const vector<V>& t,V p){                            // p from 0 to 1
         const float x=clamp(p.x)*(K-1.001f),y=clamp(p.y)*(K-1.001f),z=clamp(p.z)*(K-1.001f);const int i=int(x),j=int(y),k=int(z);const float a=x-i,b=y-j,c=z-k;const V* q=&t[(k*K+j)*K+i];
@@ -107,11 +114,13 @@ inline void develop(vector<V>& img,int w,int h,float gate,uint32_t tick,float ov
     vector<float> e[3],speck[3],second[3];soak(img,w,h,um,lab.sees,CRISP,e);
     #pragma omp parallel for
     for(int l=0;l<3;l++){specks(speck[l],&second[l],w,h,um,tick*3+l);
-        for(size_t n=0;n<img.size();n++){const float log=log10f(max(1e-5f,e[l][n]/.16f))+Process::CARD+over;e[l][n]=density(l,log)-D[l][0]+grain(l,log)*speck[l][n];}}
+        for(float& v:e[l])v=log10f(max(1e-5f,v/.16f))+Process::CARD+over;}
+    #pragma omp parallel for
+    for(size_t n=0;n<img.size();n++){const float mean=(e[0][n]+e[1][n]+e[2][n])/3;for(int l=0;l<3;l++){const float log=e[l][n]+Process::BETWEEN*(e[l][n]-mean);e[l][n]=density(l,log)-D[l][0]+grain(l,log)*speck[l][n];}}
     #pragma omp parallel for
     for(size_t n=0;n<img.size();n++){
         const V x=Process::look(lab.through,V{e[0][n],e[1][n],e[2][n]}*(1/Process::MOST));V p;const float to[3]={x.x,x.y,x.z};
-        for(int c=0;c<3;c++){const float d=print(c,to[c])-PD[c][0],v=(d+printed(c,d)*second[c][n])/(LAD[c]-PD[c][0]);(c==0?p.x:c==1?p.y:p.z)=v;}
+        for(int c=0;c<3;c++){const float d=print(c,to[c])-PD[c][0],v=lab.level[c]*(d+printed(c,d)*second[c][n])/(LAD[c]-PD[c][0]);(c==0?p.x:c==1?p.y:p.z)=v;}
         const V s=Process::look(lab.screen,p*(1/4.2f));img[n]={max(0.f,s.x),max(0.f,s.y),max(0.f,s.z)};}
 }
 }

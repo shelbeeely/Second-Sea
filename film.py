@@ -228,7 +228,7 @@ def render(first, end, width, internal, out, still=False, pixel=False, shot=None
                     *(timing.mux_args() + ["-fps_mode:v", "passthrough"] if timing else []),
                     "-c:v", "libx264", "-threads", "5", "-crf", "16", "-preset", "medium",
                     "-maxrate", f"{rate:.1f}M", "-bufsize", f"{rate*11/7:.1f}M", "-colorspace", "bt709",
-                    "-color_primaries", "bt709", "-color_trc", "bt709", "-c:a", "aac", "-ac", "2",
+                    "-color_primaries", "bt709", "-color_trc", "bt709", "-c:a", "aac",
                     "-b:a", "256k", "-movflags", "+faststart", "-metadata", "title=The Second Sea",
                     "-metadata", f"comment={DISCLAIMER} Not for sale or monetization. {CREDIT}",
                     str(out), "-map", "[checks]", "-c:v", "rawvideo", "-threads", "1",

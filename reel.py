@@ -68,8 +68,8 @@ def hear(path, out, leader=None):
     else:                                         # what stands beside the last of them belongs to what follows
         sound = sound[:len(sound)-AHEAD*RATE//film.FPS]
     with wave.open(str(out), "wb") as f:
-        f.setparams((1, 2, RATE, 0, "NONE", ""))
-        f.writeframes((np.clip(sound, -1, 1)*32767).astype("<i2").tobytes())
+        f.setparams((2, 2, RATE, 0, "NONE", ""))             # the same out of both loudspeakers
+        f.writeframes((np.repeat(np.clip(sound, -1, 1)[:, None], 2, 1)*32767).astype("<i2").tobytes())
     return sound
 
 
