@@ -325,14 +325,14 @@ class Edit(unittest.TestCase):
         self.assertGreater(np.abs(first-second).mean(), 2)
 
     def test_parts_cover_the_film_evenly(self):
-        cost = deliver.costs()
-        self.assertEqual(len(cost), deliver.FRAMES)
-        self.assertEqual(deliver.plan("proofs"), ["stills"])
+        self.assertEqual((deliver.plan("proofs"), deliver.plan("reel")), (["stills"], ["reel"]))
         for quality in ("fast", "master", "uhd", "all", "pixel24", "pixel60"):
+            cost = deliver.work(quality)
+            self.assertEqual(len(cost), deliver.FRAMES)
             parts = deliver.plan(quality)
             self.assertNotIn("stills", parts)
             spans = [tuple(map(int, p.split("-"))) for p in parts]
-            self.assertLessEqual(len(spans), deliver.most(quality))
+            self.assertLessEqual(len(spans), 250)
             self.assertEqual([a for a, _ in spans]+[deliver.FRAMES], [0]+[b for _, b in spans])
             work = [sum(cost[a:b]) for a, b in spans]
             if len(spans) <= deliver.MACHINES:
@@ -340,14 +340,30 @@ class Edit(unittest.TestCase):
             else:                                            # many small ones in a queue: only the largest counts
                 self.assertLess(max(work), 1.25*sum(work)/len(work))
 
-    def test_large_pictures_wait_in_one_queue(self):
-        """The machines take the next part as they get free. Every part has to fit the limit by the
-        measured times, with a fifth to spare and three minutes to set up."""
-        cost = deliver.costs()
-        for quality, rate in (("pixel24", 1), ("pixel60", 2.5)):
-            scale = rate*(deliver.PRESETS[quality][1]/960)**2/4/60
-            longest = max(sum(cost[slice(*map(int, p.split("-")))])*scale for p in deliver.plan(quality))
-            self.assertLess(3+1.2*longest, deliver.limit(quality), quality)
+    def test_a_machine_that_draws_needs_no_numpy(self):
+        """In render.yml only the bake and the package have it."""
+        with tempfile.TemporaryDirectory() as tmp:
+            for name in ("numpy", "scipy"):
+                (Path(tmp)/f"{name}.py").write_text("raise ImportError")
+            done = sp.run(["python3", "deliver.py", "fast", "--part", "5-5"], env={**os.environ, "PYTHONPATH": tmp}, capture_output=True, text=True)
+        self.assertEqual(done.stderr.strip(), "Choose a part inside the film, such as 0-91")
+
+    def test_the_plan_goes_by_the_clock(self):
+        """A dear stretch is cut into more parts, and every part has three times as long as it should need."""
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(deliver, "TIMES", Path(tmp)/"times.json"):
+            even = deliver.plan("fast")
+            seconds = [30 if 250 <= i < 600 else 3 for i in range(0, deliver.FRAMES, deliver.EVERY)]
+            deliver.TIMES.write_text(json.dumps({"cut": deliver.CUT.name, "camera": os.environ.get("SECOND_SEA_CAMERA", "none"), "width": 640, "seconds": seconds}))
+            for quality in ("fast", "master", "uhd", "pixel60"):
+                spans, cost = [tuple(map(int, p.split("-"))) for p in deliver.plan(quality)], deliver.work(quality)
+                longest = max(sum(cost[a:b]) for a, b in spans)/60
+                self.assertGreater(sum(250 <= a < 600 for a, _ in spans), 4 if quality == "fast" else 30)
+                if sum(cost) < 250*1200:                     # twenty minutes, and what one picture more or less makes
+                    self.assertLess(longest, 20+2*max(cost)/60)
+                self.assertGreaterEqual(deliver.limit(quality), min(300, 3*longest))
+            self.assertLess(len(even), len(deliver.plan("fast")))
+            deliver.TIMES.write_text(deliver.TIMES.read_text().replace('"camera": "', '"camera": "another '))
+            self.assertRaises(RuntimeError, deliver.plan, "fast")
 
     def test_a_frame_alone_is_the_frame_of_the_film(self):
         run = render_raw(range(1184, 1188), 2)

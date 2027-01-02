@@ -4,7 +4,7 @@
 // Nothing here is made up to look like a lens: softness, the shape of a highlight, darker corners, curved lines and colour at the
 // edges all come out of the radii, the glass and the brass. Sources: docs/ASSET_REGISTER.md.
 struct Glass {
-    struct Face {float r,gap,n,abbe,wide;};       // radius of the surface, way to the next, the glass behind it and its Abbe number, its width; n 0 is the stop. mm
+    struct Face {float r,gap,n,abbe,wide,bend[7]={};bool meets(V& p,V d,float at,V& n)const;};       // radius of the surface (0: flat), way to the next, the glass behind it and its Abbe number, its width; n 0 is the stop. mm. bend: if it is no ball, its cone and what is added with the 4th, 6th... power of the height
     const char* name;vector<Face> faces;float half;               // half: how far off its axis it was made to see, in degrees
     // Tronnier's double Gauss of six elements, f/2, 100 mm. US patent 2,673,491; Smith, Modern Lens Design, p. 312, as Kolb, Mitchell and
     // Hanrahan print it (SIGGRAPH 1995, figure 1).
@@ -43,6 +43,8 @@ struct Glass {
                 if(blades&&open<.98f){const float s=TAU/blades,a=atan2f(p.y,p.x)+.3f,k=a-s*floorf(a/s)-.5f*s;reach=mix(r*cosf(.5f*s)/cosf(k),r,.35f);}
                 if(sq(p.x)+sq(p.y)>reach*reach)free=0;
                 at+=f.gap;continue;}
+            if(f.r==0||f.bend[0]!=0||f.bend[1]!=0){V n;if(!f.meets(p,d,at,n))return -1;if(sq(p.x)+sq(p.y)>sq(.5f*f.wide))free=0;if(dot(n,d)>0)n=n*-1;
+                const float to=index(f,colour),k=from/to,c=-dot(n,d),s=1-k*k*(1-c*c);if(s<0)return -1;d=norm(d*k+n*(k*c-sqrtf(s)));from=to;at+=f.gap;continue;}
             const V o=p-V{0,0,at+f.r};const float b=dot(o,d),e=b*b-dot(o,o)+f.r*f.r;if(e<0)return -1;
             p+=d*(f.r>0?-b-sqrtf(e):-b+sqrtf(e));if(sq(p.x)+sq(p.y)>sq(.5f*f.wide))free=0;
             V n=(p-V{0,0,at+f.r})/f.r;if(dot(n,d)>0)n=n*-1;const float to=index(f,colour),k=from/to,c=-dot(n,d),s=1-k*k*(1-c*c);if(s<0)return -1;
@@ -57,3 +59,13 @@ struct Glass {
     struct Focus {float back,length;};
     Focus focus(int colour=1)const{V p{.5f,0,-10},d{0,0,1};through(p,d,colour,1);const float t=-p.x/d.x;return{p.z+d.z*t,-.5f/(d.x/d.z)};}
 };
+// Where a ray meets a face that is flat or no ball, and how the face stands there: from the plane at its top, by Newton.
+inline bool Glass::Face::meets(V& p,V d,float at,V& n)const{
+    p+=d*((at-p.z)/d.z);const float c=r?1/r:0;
+    for(int again=0;;again++){
+        const float q=sq(p.x)+sq(p.y),in=1-(1+bend[0])*c*c*q;if(in<=0)return false;const float root=sqrtf(in);
+        float more=0,slope=0;for(int k=6;k>0;k--){more=more*q+bend[k];slope=slope*q+(k+1)*bend[k];}                // the added powers, and how they grow with the square of the height
+        const float high=c*q/(1+root)+more*q*q,grows=c/(2*root)+slope*q;n=norm(V{-2*p.x*grows,-2*p.y*grows,1});
+        if(again==8)return true;
+        p+=d*((at+high-p.z)/(d.z-2*grows*(p.x*d.x+p.y*d.y)));}}
+

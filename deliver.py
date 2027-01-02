@@ -6,7 +6,7 @@ Many machines:  python3 deliver.py fast --plan          (after one bake; prints 
                 python3 deliver.py fast --join          (with every part in build/parts)
 
 `fast` is for every day. `master` is the film at 1920. `all` renders it once at 3840 and
-makes four sizes of that. Every film is an .mp4 with stereo sound and 5.1 to choose from,
+makes four sizes of that. `reel` is Ryan's film alone, as it hangs in the projector of the bathysphere. Every film is an .mp4 with stereo sound and 5.1 to choose from,
 and `all` has each as an .mkv for a home cinema too.
 
 All parts must share one bake. Blender's ocean differs in the last bit from run
@@ -22,9 +22,9 @@ import shlex
 import shutil
 import subprocess
 import tempfile
+import time
 
 import film
-import reel as reels
 import review
 from director.delivery import Cut
 from director import vfr
@@ -48,88 +48,70 @@ PARTS = film.BUILD/"parts"
 PLAN = film.BUILD/"plan.json"
 if film.BOLEX:                                   # 2048 x 1536, and there is no more in 16 mm film. Each picture once, as it is developed
     PRESETS = {"proofs": (1024, 1024), "fast": (1024, 1024), "master": (2048, 2048)}
-MACHINES, WORTHWHILE = 18, 240          # machines at a time, and core-seconds that justify one
-
-
-# Seconds a frame takes at 1280 pixels on the machines of GitHub Actions, up to each of these frames.
-# From 1030 on as measured in run 52205861770. Before that timed on another machine and scaled to it.
-# The wide view opens on the split of city and storm. From 144 on it stands in the storm sea with the lighthouse, timed on another machine.
-MEASURED = ((144, 13), (252, 18), (330, 9), (620, 15), (800, 11.8), (1030, 12),
-            (1362, 12), (1863, 12.3), (2075, 12), (2440, 12.7), (2652, 8.2), (2885, 13.9), (3278, 11.7), (3439, 8.6),
-            (3899, 14.8), (4030, 16), (4156, 14), (4279, 10))
+PRESETS["reel"] = (1024, 1024)                   # the film in the projector of the bathysphere, and nothing else
+MACHINES, WORTHWHILE = 18, 60           # machines at a time, and seconds of drawing that justify one
+SINGLE = {"proofs": "stills", "reel": "reel"}
+EVERY, TIMES = 40, film.BUILD/"times.json"
 
 
 def schedule(quality):
     return vfr.load(FRAMES) if quality == "pixelvfr" else None
 
 
-def most(quality):
-    """How many parts at most. The large pictures go out as many small parts that wait in one queue:
-    whichever machine is free takes the next, so a slow one holds up a few minutes and not the film."""
-    if PRESETS[quality][1] > 2000:
-        return 250  # A matrix holds 256 jobs. Many small parts, or the slow ones run out of time.
-    return 2*MACHINES          # two rounds of twenty minutes each for the fast film
-
-
-def limit(quality):
-    """Minutes a part may take before it is given to another machine. Most take under fifteen in the
-    large sizes. One machine in a hundred or so is several times slower than the others."""
-    if quality.startswith("pixel"):
-        # The longest parts of `pixel60` need 75 on a usual machine, and 88 from behind the bathysphere: 250 parts are all there can be.
-        return 120 if CUT.name == "follow" else 105 if quality == "pixel60" else 90
-    return 45 if PRESETS[quality][1] > 3000 else 60
+def measure(quality):
+    """How long a frame takes, by the clock: every 40th of them, half as wide or less, before the film is divided. This machine is one of those that draw
+    it, and the camera that was asked for is in it. Tables of earlier renders were always older than the film, and then parts ran out of time."""
+    width = min(PRESETS[quality][1]//2, 640)
+    wide, high = film.picture(width, strip=film.STRIP)
+    raw = subprocess.Popen([str(v) for v in CUT.raw(0, FRAMES, width)], stdout=subprocess.PIPE, env=os.environ | {"SECOND_SEA_EVERY": str(EVERY)})
+    seconds, last = [], time.monotonic()
+    while len(raw.stdout.read(3*wide*high)) == 3*wide*high:
+        now = time.monotonic()
+        seconds.append(now-last)
+        last = now
+    if raw.wait() or len(seconds) != len(range(0, FRAMES, EVERY)):
+        raise RuntimeError("The film could not be timed")
+    seconds[0] = seconds[1]                      # the program had to start first
+    # What is only read from disk once, where the cabin or the city begins, is not the price of a picture.
+    seconds = [sorted(seconds[max(0, k-1):k+2])[len(seconds[max(0, k-1):k+2])//2] for k in range(len(seconds))]
+    TIMES.write_text(json.dumps({"cut": CUT.name, "camera": os.environ.get("SECOND_SEA_CAMERA", "none"), "width": width, "seconds": seconds})+"\n")
 
 
 def costs():
-    """What each frame costs, in core-seconds at 960 pixels, by the measured times."""
-    at = [0, *(end for end, _ in MEASURED)]
-    assert at[-1] == FRAMES
-    seconds = [each for (end, each), first in zip(MEASURED, at) for _ in range(first, end)]
-    if CUT.name != "extended":
-        seconds[0:144] = [11]*144                        # Jack over the city itself, some .6 of a frame of the ride
-    if CUT.name == "jack":
-        # The cabin and the shaft, the slides, the city from close by, and the landing. Timed on another machine and scaled.
-        for first, end, each in ((252, CUT.opening, 15.5), (CUT.opening, 690, 6), (690, 1080, 1.6), (1080, CUT.departs, .3), (FRAMES-CUT.ascent, FRAMES, 3),
-                                 (FRAMES-209, FRAMES, 11)):                 # the tail on the tunnel, and at rest
-            seconds[first:end] = [each]*(end-first)
-        city = slice(CUT.departs, FRAMES-CUT.ascent)
-        seconds[city] = [1.3*each for each in seconds[city]]
-    if CUT.name == "follow":
-        # Behind Jack to the door and aboard, and behind the craft down the shaft.
-        for first, end, each in ((252, CUT.opening, 15.5), (CUT.opening, 594, 15), (594, CUT.joins, 22)):
-            seconds[first:end] = [each]*(end-first)
-        seconds[CUT.joins:CUT.departs] = [11]*(CUT.departs-CUT.joins)          # the city from close by, where the wide lens waits
-        # Behind the bathysphere, up to twice as dear as the wide lens. Timed in the whole render of 2026-12-28.
-        first = 2284
-        for end, each in ((2393, 13), (2536, 10), (2683, 19), (2782, 17), (2881, 23), (3116, 21), (3234, 15), (3379, 23),
-                          (3497, 26), (3590, 31), (3683, 15), (3776, 17), (4041, 9), (FRAMES, 11.5)):
-            seconds[first:end] = [each]*(end-first)
-            first = end
-    return [4*(960/1280)**2*each for each in seconds]
+    """What each frame costs, in seconds of a machine at 1280 pixels. Where nothing was timed all cost the same."""
+    if not TIMES.exists():
+        return [10]*FRAMES
+    timed = json.loads(TIMES.read_text())
+    if (timed["cut"], timed["camera"]) != (CUT.name, os.environ.get("SECOND_SEA_CAMERA", "none")):
+        raise RuntimeError("Another film was timed: remove build/times.json")
+    return [(1280/timed["width"])**2*timed["seconds"][min(len(timed["seconds"])-1, round(i/EVERY))] for i in range(FRAMES)]
+
+
+def work(quality):
+    """Seconds of a machine for each frame, in the size that is asked for."""
+    cost, timing = costs(), schedule(quality)
+    if timing:
+        cost = [each*(timing.index(i+1)-timing.index(i)) for i, each in enumerate(cost)]
+    return [each*(PRESETS[quality][1]/1280)**2*(60/film.FPS if quality == "pixel60" else 1) for each in cost]
+
+
+def limit(quality):
+    """Minutes a part may take before it is given to another machine. One machine in a hundred or so is several times slower than the others."""
+    if quality in SINGLE:
+        return 60
+    cost = work(quality)
+    longest = max(sum(cost[slice(*map(int, p.split("-")))]) for p in plan(quality))
+    return max(45, min(300, round(10+3*longest/60)))
 
 
 def plan(quality):
-    """Contiguous parts of equal work. Only `proofs`, which has no film, draws stills."""
-    if quality == "proofs":
-        return ["stills"]
-    cost = costs()
-    timing = schedule(quality)
-    if timing:
-        cost = [weight*(timing.index(i+1)-timing.index(i)) for i, weight in enumerate(cost)]
-    if film.BOLEX:
-        # It draws all of a picture small, and then closely what its lens sees of it. Of the rooms, of Jack's swim and of what he
-        # sees through the window there is only all of it, and that has to be drawn as closely (Gate::whole in src/bolex.h).
-        whole = {"jack": range(252, CUT.departs+1834), "follow": range(CUT.opening, CUT.joins)}.get(CUT.name, ())
-        width = PRESETS[quality][1]
-        cost = [c*((min(3840, 2.7*width)/width)**2 if i in whole else 1.35) for i, c in enumerate(cost)]
+    """Contiguous parts of equal work, of twenty minutes or less, as far as 250 of them can do it: a matrix holds 256 jobs. They wait in one queue, and
+    whichever machine is free takes the next. Only `proofs` and `reel`, which have no film, are one part."""
+    if quality in SINGLE:
+        return [SINGLE[quality]]
+    cost = work(quality)
     total = sum(cost)
-    work = total*(PRESETS[quality][1]/960)**2
-    if quality == "pixel60":
-        work *= 60 / film.FPS
-    count = max(1, min(most(quality), round(work/WORTHWHILE)))
-    if PRESETS[quality][1] > 2000:
-        # Half an hour of drawing each. A machine half as fast is still done before the limit.
-        count = max(1, min(most(quality), round(work/4/1800)))
+    count = max(1, min(250, max(min(2*MACHINES, round(total/WORTHWHILE)), round(total/1200))))
     # The smallest longest part that `count` parts can have.
     def cut(most_):
         edges, done = [0], 0
@@ -180,6 +162,11 @@ def part(quality, name):
     pixel_shape = quality.startswith("pixel")
     if name == "stills":
         stills(PARTS/"proofs", width, internal, pixel_shape)
+        return
+    if name == "reel":
+        import reel as reels                     # it needs NumPy, which the machines that draw the film do without
+        PARTS.mkdir(parents=True, exist_ok=True)
+        reels.ryan(PARTS/"Ryans-Film.mp4", width)
         return
     first, end = map(int, name.split("-"))
     if not 0 <= first < end <= FRAMES:
@@ -253,6 +240,7 @@ def join(movies, pixel_shape=False, rate=film.FPS, timing=None, on_film=None):
         for width, movie in movies.items():
             film.render(0, FRAMES, width, max(movies), movie, pixel=pixel_shape, input_fps=120 if timing else rate, timing=timing, score=AUDIO/"score.wav", projected=film.STRIP)
         if on_film:
+            import reel as reels
             leader = PARTS/"leader.nut"
             with leader.open("wb") as out:
                 black = subprocess.Popen(["build/renderer", "--leader", str(max(movies)), str(-reels.AHEAD), "0"], stdout=subprocess.PIPE)
@@ -507,6 +495,10 @@ def assemble_pixel(folder, quality, joined=False):
 
 
 def assemble(folder, quality, joined=False):
+    if quality == "reel":
+        for name in (PARTS/"Ryans-Film.mp4", "DISCLAIMER.md"):
+            shutil.copy(name, folder)
+        return
     if quality.startswith("pixel"):
         return assemble_pixel(folder, quality, joined)
     width, internal = PRESETS[quality]
@@ -584,10 +576,13 @@ def main():
     step.add_argument("--part", metavar="FIRST-END", help="Render one part, or `stills`")
     step.add_argument("--join", action="store_true", help="Package the parts in build/parts")
     args = parser.parse_args()
+    film.BUILD.mkdir(exist_ok=True)
     if args.limit:
         print(limit(args.quality))
         return
     if args.plan:
+        if args.quality not in SINGLE:
+            measure(args.quality)
         parts = plan(args.quality)
         PLAN.write_text(json.dumps({"revision": revision(), "blender": blender(), "parts": parts})+"\n")
         print(json.dumps(parts))
@@ -602,7 +597,7 @@ def main():
             PARTS.mkdir(exist_ok=True)
             if any(PARTS.iterdir()):
                 raise SystemExit("Move existing build/parts before a one-machine director render")
-            part(args.quality, f"0-{FRAMES}")
+            part(args.quality, SINGLE.get(args.quality, f"0-{FRAMES}"))
             PLAN.write_text(json.dumps({"revision": revision(), "blender": blender()}))
             args.join = True
     if args.quality != "proofs":

@@ -121,14 +121,22 @@ This is the live execution checklist. [Creative Direction V2](CREATIVE_DIRECTION
   - [x] Looked at with and without: Jack's film at 0:12, 0:23, 2:13 and 2:55, the follow film at 0:09, 0:14 and 2:01. His view is so wide that it takes the fisheye.
   - [x] The film in it, 2027-01-02: a negative and the print made of it, by Kodak's curves, in place of our own tone curve and grain. Grey stays grey; a chart of eighteen colours set how much the layers hold each other back. Looked at before and after at ten places in all three films.
   - [x] The slides and the shaft in the follow film go through lens and film too. They had been left out.
-  - [ ] Shutter; a modern cinema camera and an action camera.
+  - [x] Cameras of today ("Simulate some more modern cameras too", 2027-01-01): `alexa65`, `alexa35` and `action`, with nine lenses of published patents ([modern.h](../src/modern.h)) and a sensor that counts light ([sensor.h](../src/sensor.h)). `make check-sensor`: a grey card is the 40.1 % that ARRI gives, and the noise is as large as the signal where its white paper has it. Looked at: the wide film at 210 and 4100, Jack's at 560 and 1400.
+  - [ ] Shutter; the time that a sensor takes from its first line to its last.
 - [~] **The film on 16 mm Kodachrome, if one asks for it** ("a physically inspired vintage camera profile directly into the renderer", "emulate the actual film itself", "With everything around the picture?", 2027-01-01). [bolex.h](../src/bolex.h), [kodachrome.h](../src/kodachrome.h), [strip.h](../src/strip.h), [reel.py](../reel.py); how to ask: [Delivery](DELIVERY.md#the-film-on-16-mm-kodachrome).
   - [x] The Bolex H16 of 1951-52: three lenses as they were published in those years, a spring that runs for 720 pictures, a governor that hunts, a claw without a pin, a hand without a stand, iris and focus by hand. `make check-bolex`.
   - [x] Kodachrome from Kodak's own curves: grain that depends on the light and is new in each picture, edges, colours, a faint red halo round lamps. No scratches, no sepia.
   - [x] The whole piece of film: gate, frame line, perforations, edge print of 1951, and our score as a track of light, sizes from the standards. `tests/test_reel.py` writes three tones on the film and reads them back.
   - [x] Metered and aimed shot by shot in all three films, in small pictures of some fifty places.
-  - [ ] The owner sees it in motion. A render of a whole film.
+  - [x] Ryan's film in the cabin is a reel too ("This film", with the capture 37368, 2027-01-02): eight pictures, the white between them, his voice beside them on the track ([feature.hpp](../director/feature.hpp)). The projector of the film shows it, with the times of the capture: four of the eight pictures had come up to 1.2 s late. The glow that faded after each change is gone. Read back, the sound is alike by .98 between 200 and 800 Hz.
+  - [x] Pieces of it in motion, shown to the owner: Ryan's film, the cabin, the storm with a cut, the city.
+  - [ ] A render of a whole film.
   - [ ] The whole piece of film for a 35 or 70 mm print too, with its own track. A leader with all its numbers, cue marks.
+- [~] **Every film can be made on GitHub** ("Make sure I can produce these films with the GitHub action", 2027-01-02).
+  - [x] The machines that draw have no NumPy, and `deliver.py` had asked for it since the Bolex: no render could have begun. `test_a_machine_that_draws_needs_no_numpy`.
+  - [x] The film was divided by times measured on 2026-12-28, before the sea, the clouds and the smoke: in run 52835005785 six parts ran out of time, one of them twice. Now the bake times every 40th frame with the camera that was asked for and divides by that (`measure` in `deliver.py`).
+  - [x] `reel` in the workflow makes Ryan's film alone, `camera` has the cameras of today, and the package has room for 16 mm film in its large size.
+  - [ ] Seen to work in a run.
 - [~] **Jack sees with real eyes, if one asks for it** ("For jack's pov can we emulate real human vision?", 2027-01-01). [eye.h](../src/eye.h); how to ask: [Delivery](DELIVERY.md).
   - [x] Light strays in the eye as it was measured in people: fine rays and a faint ring of colour, blue inside and red outside, round the lamp of the lighthouse, which has its real strength for him. The streak of a film lens is gone there. A pupil of 5 to 7 mm, by how bright the night is; his hand before his face is soft. Dark things lose some of their colour and the fires keep theirs. No dark corners, hardly any grain.
   - [x] "Would you kindly" is painted over it and stays as it was. `make check-eye` holds the numbers beside the papers. The first try put dark seams into the flames, darkened the edges of the picture and was far too soft beside the gaze; all three are gone.

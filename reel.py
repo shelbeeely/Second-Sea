@@ -7,6 +7,7 @@ import argparse
 import json
 from pathlib import Path
 import subprocess as sp
+import tempfile
 import wave
 
 import numpy as np
@@ -14,6 +15,7 @@ import numpy as np
 import film
 
 WIDTH, PITCH, SHOWN = 15.95, 7.62, 9.65          # mm, as in src/strip.h: the film, from picture to picture, what is projected
+RYAN = 1100                                      # so many pictures has the film in the bathysphere
 TRACK, SCANNED, SLIT = 14.48, 1.80, .0127        # SMPTE 41: the middle of the track and how much of it is read. The slit is half a thousandth of an inch
 CLEAR = .842                                     # clear film lets so much of the light through, less what black film lets through
 AHEAD, RATE = 26, 48000                          # the sound runs so many pictures ahead of its own, SMPTE 233
@@ -73,6 +75,25 @@ def hear(path, out, leader=None):
     return sound
 
 
+def ryan(out, width=1024):
+    """The film that Ryan shows in the bathysphere, from the black before it to its last picture, with the sound that is on it (director/feature.hpp)."""
+    w, h = 2*int(width*WIDTH/SHOWN/2+.5), 2*int(width*PITCH/SHOWN/2+.5)
+    with tempfile.TemporaryDirectory(dir=film.BUILD) as tmp:
+        pieces, sound = Path(tmp)/"pieces.mkv", Path(tmp)/"sound.wav"
+        draw = sp.Popen(["build/director", "shots/arrival.json", "reel", str(-AHEAD), str(RYAN), str(width)], stdout=sp.PIPE)
+        sp.run(["ffmpeg", "-nostdin", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{w}x{h}", "-framerate", str(film.FPS), "-i", "-",
+                "-c:v", "utvideo", str(pieces)], stdin=draw.stdout, check=True)
+        if draw.wait():
+            raise RuntimeError("No film in the projector")
+        hear(pieces, sound)
+        sp.run(["ffmpeg", "-nostdin", "-v", "error", "-y", "-i", str(pieces), "-i", str(sound), "-vf", "scale=out_color_matrix=bt709,format=yuv420p", "-c:v", "libx264",
+                "-crf", "16", "-preset", "slow", "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709", "-c:a", "aac", "-b:a", "192k",
+                "-movflags", "+faststart", str(out)], check=True)
+    made = sp.check_output(["ffprobe", "-v", "error", "-count_packets", "-select_streams", "v", "-show_entries", "stream=nb_read_packets", "-of", "csv=p=0", str(out)])
+    if int(made) != AHEAD+RYAN:
+        raise RuntimeError("Pictures are missing")
+
+
 def lay(path, first, count, out, strips=1):
     """Pieces of the film under each other, as they hang together, and so many such strips side by side."""
     w, h = size(path)
@@ -95,8 +116,12 @@ if __name__ == "__main__":
     job = sub.add_parser("lay", help="Lay pieces of it out as a picture")
     job.add_argument("film"), job.add_argument("out")
     job.add_argument("--first", type=int, default=0), job.add_argument("--count", type=int, default=4), job.add_argument("--strips", type=int, default=1)
+    job = sub.add_parser("ryan", help="Draw the film that runs in the projector of the bathysphere")
+    job.add_argument("out"), job.add_argument("--width", type=int, default=1024)
     args = parser.parse_args()
-    if args.what == "hear":
+    if args.what == "ryan":
+        ryan(args.out, args.width)
+    elif args.what == "hear":
         hear(args.film, args.out, leader=args.leader)
     else:
         lay(args.film, args.first, args.count, args.out, args.strips)

@@ -30,12 +30,12 @@ struct Strip {
         float loud=0;for(int k=-24;k<=24;k++){const long n=long(t*RATE)+k*60;float top=0;for(int q=0;q<60;q+=3)top=max(top,fabsf(at(n+q)));loud=max(loud,top*ss(1.25f,.5f,abs(k)/24.f));}
         return std::clamp(.045f+.495f*max(1.04f*loud,fabsf(now))+.46f*now,0.f,1.f);}
     // Light on the film from what is not the picture. `far` is how far along the roll this piece begins, in mm.
-    static void print(vector<V>& light,int w,int h,float mm,int frame,double far){
+    static void print(vector<V>& light,int w,int h,float mm,int frame,double far,const char* words="KODACHROME SAFETY FILM"){
         vector<float> half(h);for(int j=0;j<h;j++)half[j]=HALF*clear((frame+AHEAD+(j+.5)/h)/FPS,1./(h*FPS));
         // The maker's lamp writes this every three inches, and for 1951 a disc and a cross.
-        static const char* const WORDS="KODACHROME SAFETY FILM";constexpr float CAP=.46f,GAP=.24f,EVERY=76.2f,BASE=.20f,PEN=.032f;
-        struct Line {P a,b;};static const vector<Line> lines=[]{vector<Line> v;float x=0;for(const char* c=WORDS;*c;c++){const auto g=Letters::glyph(*c);for(const auto& l:g.stroke)for(size_t k=1;k<l.size();k++)v.push_back({{x+l[k-1].x*CAP,l[k-1].y*CAP},{x+l[k].x*CAP,l[k].y*CAP}});x+=(g.wide+GAP)*CAP;}return v;}();
-        static const float end=Letters::width(WORDS,CAP,GAP)+.35f;
+        constexpr float CAP=.46f,GAP=.24f,EVERY=76.2f,BASE=.20f,PEN=.032f;
+        struct Line {P a,b;};const vector<Line> lines=[&]{vector<Line> v;float x=0;for(const char* c=words;*c;c++){const auto g=Letters::glyph(*c);for(const auto& l:g.stroke)for(size_t k=1;k<l.size();k++)v.push_back({{x+l[k-1].x*CAP,l[k-1].y*CAP},{x+l[k].x*CAP,l[k].y*CAP}});x+=(g.wide+GAP)*CAP;}return v;}();
+        const float end=Letters::width(words,CAP,GAP)+.35f;
         #pragma omp parallel for
         for(int j=0;j<h;j++)for(int i=0;i<w;i++){
             const P at{.5f*WIDTH_+(i+.5f-.5f*w)*mm,.5f*PITCH+(j+.5f-.5f*h)*mm};V& to=light[size_t(j)*w+i];

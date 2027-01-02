@@ -1,17 +1,28 @@
 #pragma once
-#include "glass.h"
-#include "film.h"
+#include "modern.h"
+#include "sensor.h"
 #include <cstring>
-// The camera that may take the picture, if somebody asks for one: SECOND_SEA_CAMERA=65mm. It changes how the picture is taken and never
-// what is there. Without it the film is drawn as it always was, by a lens with no faults that sees everything sharp.
+// The camera that may take the picture, if somebody asks for one: SECOND_SEA_CAMERA=65mm, alexa65, alexa35 or action. It changes how the picture is
+// taken and never what is there. Without it the film is drawn as it always was, by a lens with no faults that sees everything sharp.
 struct Cine {
-    const char* name;float gate;int blades;float stop;                // the picture on the film is so wide, in mm; the f-number
-    // Super Panavision 70, introduced in 1959: spherical lenses on 65 mm film, a negative 2.072 inches wide.
+    const char* name;float gate;int blades;float stop;                // the picture on the film or the sensor is so wide, in mm; the f-number
+    const Glass& (*glass)(float)=Glass::seeing;const sensor::Chip* chip=nullptr;       // no chip: there is film in it
+    float lens=0;                                                      // it has one lens and that stands still, so many mm: what is longer is a part of its picture
     static const Cine* on(){
-        static const Cine* const one=[]()->const Cine*{static const Cine all[]={{"65mm",52.63f,9,2.8f}};const char* e=getenv("SECOND_SEA_CAMERA");if(!e||!*e||!strcmp(e,"none")||!strcmp(e,"eye")||!strcmp(e,"bolex"))return nullptr;            // src/eye.h, src/bolex.h
+        static const Cine* const one=[]()->const Cine*{static const Cine all[]={
+                {"65mm",52.63f,9,2.8f},                                // Super Panavision 70, introduced in 1959: spherical lenses on 65 mm film, a negative 2.072 inches wide
+                {"alexa65",54.12f,9,2.8f,Modern::large,&sensor::ALEV3},    // ARRI ALEXA 65, 2014: a sensor as large as that film, 6560 x 3100
+                {"alexa35",27.99f,9,2,Modern::super,&sensor::ALEV4},       // ARRI ALEXA 35, 2022: Super 35, 4608 x 3164
+                {"action",6.27f,0,2.7f,Modern::action,&sensor::SMALL,2.68f}};       // one of those that are worn on a helmet
+            const char* e=getenv("SECOND_SEA_CAMERA");if(!e||!*e||!strcmp(e,"none")||!strcmp(e,"eye")||!strcmp(e,"bolex"))return nullptr;            // src/eye.h, src/bolex.h
             for(const Cine& c:all)if(!strcmp(c.name,e))return &c;
             fprintf(stderr,"No camera is called %s\n",e);exit(2);}();
         return one;}
+    // How wide what one sees is on the sensor, if the picture is made for a lens of `F`. The one of an action camera lays equal angles on equal lengths.
+    float across(float F)const{return lens>0?2*lens*atanf(.5f*WIDTH/F):gate;}
+    // The camera as a lens of `F` needs it, and how far away what it sees sharp is. The one that stands still is set so that the distance is sharp too.
+    Cine with(float F)const{Cine c=*this;if(lens>0)c.gate=lens*WIDTH/F;return c;}
+    float sharp(float metres)const{return lens>0?1.35f:metres;}
 };
 // One lens at one setting: where the light of a point lands on the film, by how far off the middle it is and how far away. All lengths on
 // the film are in units of the picture, 1920 across.
@@ -104,7 +115,10 @@ inline void through(const Setting& lens,vector<V>& img,int w,int h,const vector<
     for(int j=0;j<h;j++)for(int i=0;i<w;i++){V& p=img[size_t(j)*w+i];if(p.x>=0)continue;V sum;int got=0;for(int y=max(0,j-1);y<=min(h-1,j+1);y++)for(int x=max(0,i-1);x<=min(w-1,i+1);x++){const V& q=img[size_t(y)*w+x];if(q.x>=0){sum+=q;got++;}}p=got>2?sum/float(got):V{};}
 }
 inline void expose(vector<V>& img,int w,int h,const vector<float>& u,float F,float metres,uint32_t tick){
-    if(const Cine* camera=Cine::on())through(Setting(*camera,Glass::seeing(1043/F),F,metres),img,w,h,u,tick);}
-// Then the film in it: a negative, and the print that a cinema shows of it. `s` is how many pixels go to a unit of the picture. Out comes sRGB, 0 to 1.
-inline void filmed(vector<V>& img,int w,int h,float s,uint32_t tick){
-    film::develop(img,w,h,Cine::on()->gate*w/(s*WIDTH),tick);for(V& p:img)p={powf(clamp(p.x),1/2.2f),powf(clamp(p.y),1/2.2f),powf(clamp(p.z),1/2.2f)};}
+    if(const Cine* camera=Cine::on())through(Setting(camera->with(F),camera->glass(1043/F),F,camera->sharp(metres)),img,w,h,u,tick);}
+// Then the film in it, a negative and the print that a cinema shows of it, or the sensor. `s` is how many pixels go to a unit of the picture. Out comes
+// what the screen is told, 0 to 1.
+inline void filmed(vector<V>& img,int w,int h,float s,float F,uint32_t tick){
+    const Cine& camera=*Cine::on();const float gate=camera.across(F)*w/(s*WIDTH);
+    if(camera.chip){sensor::develop(img,w,h,gate,tick,*camera.chip);return;}
+    film::develop(img,w,h,gate,tick);for(V& p:img)p={powf(clamp(p.x),1/2.2f),powf(clamp(p.y),1/2.2f),powf(clamp(p.z),1/2.2f)};}

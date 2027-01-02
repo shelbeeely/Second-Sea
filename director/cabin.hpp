@@ -592,7 +592,7 @@ struct Room {
         if (Gate::open) { Gate::open->add(img, close, w, h, w / float(WIDTH), 0, 0, HEIGHT / (2 * LENS)); return; }
         if (Cine::on()) {
             expose(img, w, h, close, HEIGHT / (2 * LENS), at, unsigned(seconds * 120));
-            ::filmed(img, w, h, w / float(WIDTH), unsigned(seconds * 120));
+            ::filmed(img, w, h, w / float(WIDTH), HEIGHT / (2 * LENS), unsigned(seconds * 120));
             for (size_t k = 0; k < n; k++) { rgb[3 * k] = (unsigned char)(255 * img[k].x + .5f); rgb[3 * k + 1] = (unsigned char)(255 * img[k].y + .5f); rgb[3 * k + 2] = (unsigned char)(255 * img[k].z + .5f); }
             return;
         }

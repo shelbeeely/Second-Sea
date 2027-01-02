@@ -19,7 +19,15 @@ A push starts nothing, neither a film nor the tests. Start a film by hand under 
 
 **Title** defaults to `words`: “Would you kindly” alone, from 0:06.8 to 0:08.7. `sign` raises SECOND SEA out of the sea and writes the words under it. On your own machine set `SECOND_SEA_TITLE=sign` for `film.py bake`, which makes the matching sound, and for every render after it.
 
-**Camera** defaults to `none`, which sees everything sharp. `65mm` takes the film with a camera of 1960 on 65 mm film and published lenses: lines bend a little, the corners are darker, and what is near or far of the subject is soft. The picture is then developed as a negative and printed, by Kodak's sheets for 5219 and 2383, with their grain and the red halo of a strong lamp; for the film of 1960 no such sheet is known. `eye` is for the `jack` cut alone and shows what his own eyes would: fine rays and a faint ring of colour round the lamp, paler colours in the dark, soft things before his face, no dark corners and no grain. `bolex` is a Paillard-Bolex H16 of 1951-52 with its three lenses, loaded with 16 mm Kodachrome; see below. On your own machine set `SECOND_SEA_CAMERA=65mm`, `eye` or `bolex` for every render.
+**Camera** defaults to `none`, which sees everything sharp. `65mm` takes the film with a camera of 1960 on 65 mm film and published lenses: lines bend a little, the corners are darker, and what is near or far of the subject is soft. The picture is then developed as a negative and printed, by Kodak's sheets for 5219 and 2383, with their grain and the red halo of a strong lamp; for the film of 1960 no such sheet is known. `eye` is for the `jack` cut alone and shows what his own eyes would: fine rays and a faint ring of colour round the lamp, paler colours in the dark, soft things before his face, no dark corners and no grain. `bolex` is a Paillard-Bolex H16 of 1951-52 with its three lenses, loaded with 16 mm Kodachrome; see below. `alexa65`, `alexa35` and `action` are cameras of today. On your own machine set `SECOND_SEA_CAMERA` to one of these for every render.
+
+| Cameras of today | Sensor | Lenses |
+|---|---|---|
+| `alexa65`, large digital cinema | 54.12 mm wide, photosites of 8.25 µm | 150 mm f/3.2, 80 mm f/2.8, 50 and 35 mm f/3.5, 14 mm f/4, at f/2.8 or as far as they open |
+| `alexa35`, Super 35 digital cinema | 27.99 mm wide, 6.075 µm | 100 and 50 mm T1.3, 35 mm T1.3, 14 mm f/4, at f/2 |
+| `action`, small and worn on a helmet | 6.27 mm wide, 1.12 µm | One of 2.7 mm f/2.7, which stands still: what a longer lens would show is a part of its picture |
+
+They count light: the noise of a picture is that of the electrons it frees and of the reading, by ARRI's own figures for its two sensors, and lamps are only white where the sensor is full. The two ARRI cameras end in the curve that they send to a monitor. The action camera smooths and sharpens by itself. All of a picture is taken at once: the 6 to 8 ms from the first line to the last of a real sensor, which lean what goes by quickly, are not in it yet.
 
 ### The film on 16 mm Kodachrome
 
@@ -47,7 +55,7 @@ In a render the suite runs once alongside the frame workers and reuses their bak
 
 | Quality | Output | Internal render |
 |---|---|---|
-| `proofs` | Twelve PNGs, and no film | 1280 × 544 |
+| `proofs` | Thirteen PNGs, and no film | 1280 × 544 |
 | `fast` | The whole film at 1280 × 544. The usual choice | 1280 × 544 |
 | `master` | The whole film at 1920 × 816 | 2560 × 1088 |
 | `uhd` | The whole film at 3840 × 1632 | 3840 × 1632 |
@@ -55,6 +63,7 @@ In a render the suite runs once alongside the frame workers and reuses their bak
 | `pixel24` | Pixel 10 HDR at 2424 × 1080, 24 fps | 4848 × 2060 |
 | `pixel60` | Pixel 10 HDR at 2424 × 1080, native 60 fps | 3640 × 1547 |
 | `pixelvfr` | Native variable 24/60/120 fps HDR | 2560 × 1088 |
+| `reel` | Ryan's film alone, as it hangs in the projector of the bathysphere, on 16 mm with its track | 1692 × 808 |
 
 ### Passenger timing
 
@@ -76,7 +85,17 @@ For local delivery run `SECOND_SEA_CUT=jack python3 deliver.py fast`. Keep the s
 
 Edit `production.ride.ascent` in arrival.json. The lift occupies `seconds` whole seconds. `rise` and `settle` are seconds after the dark lock. The estimated `height` of 35 city units is 3.5 m, for the craft as the wide view sees it. The passenger's room rises by `climb` metres. The exterior camera travels between `wideFrom` and `wideTo` looking at `wideAim`. The passenger view rises past marble and twin lamps to a modelled landing, seen through the hatch.
 
-Run `python3 director/import_projector.py /path/to/36692.mp4` to extract the eight stills under ignored `local-assets/projector/`. Without them the director generates skyline graphics. No capture audio is imported. Edit the cues in `production.ride.boarding` in arrival.json. Duration is in whole seconds. If changing it, shift the exterior PixelVFR cues by the same amount. The director session clock uses −71 through 0 for boarding and projection. The wide camera samples the lighthouse shot from `wideStart` to frame 612. The vehicle leaves the lock at `shaft` and curves toward the first city position with the Z offset controlled by `arc` in city units. Raw delivery starts at frame −1596: 504 of the story, then −1092 for the wait, which ends at frame 612. For example, `build/director build/trailer.json raw -1092 612 480` streams the 71 seconds of the wait in RGB24 at 480×204.
+Run `python3 director/import_projector.py /path/to/37368.mp4` to take Ryan's film out of the owner's capture: its eight pictures, straightened and without the glow of the projector, and its sound, both under ignored `local-assets/projector/`. `assets/unpack.py` installs the same pictures. Without them the director uses the eight older stills, and without those it generates skyline graphics. The sound goes on the track of the reel below and nowhere else: it is not in the score. Edit the cues in `production.ride.boarding` in arrival.json.
+
+What hangs in the projector is a film ([feature.hpp](../director/feature.hpp)): 1,101 pictures, 24 a second, with five empty ones before each of the eight, as in the capture. To have the film itself, with its perforations and its sound:
+
+```
+python3 reel.py ryan Ryans-Film.mp4
+```
+
+The workflow makes it with **Quality** `reel`. The eight pictures are in the asset pack, the voice of the capture is not. Where that is missing, as in the workflow, the track holds what our own score plays during those 46 seconds.
+
+ Duration is in whole seconds. If changing it, shift the exterior PixelVFR cues by the same amount. The director session clock uses −71 through 0 for boarding and projection. The wide camera samples the lighthouse shot from `wideStart` to frame 612. The vehicle leaves the lock at `shaft` and curves toward the first city position with the Z offset controlled by `arc` in city units. Raw delivery starts at frame −1596: 504 of the story, then −1092 for the wait, which ends at frame 612. For example, `build/director build/trailer.json raw -1092 612 480` streams the 71 seconds of the wait in RGB24 at 480×204.
 
 ### PixelVFR
 

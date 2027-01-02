@@ -88,7 +88,7 @@ Nobody here has tried the files on the TV, the soundbar or the phone.
 - The sea is marched only from the height of its tallest wave down.
 - Each shot builds only the geometry it shows. The city has a million triangles and appears in three shots.
 - Each core takes the next frame as soon as it is free. Frames leave in order. `JOBS` limits the cores, and the renderer lowers the number itself if memory is short.
-- `deliver.py` can split the film into contiguous parts of equal work, using the times measured in it. Parts are kept lossless and encoded together in one pass, so a join leaves no mark in the picture. The checksum of every joined frame is compared with the one its part recorded.
+- `deliver.py` can split the film into contiguous parts of equal work of twenty minutes or less. `--plan` first times every 40th frame on the machine it runs on, with the camera that was asked for, and gives every part three times as long as it should need. Parts are kept lossless and encoded together in one pass, so a join leaves no mark in the picture. The checksum of every joined frame is compared with the one its part recorded.
 
 All parts of one film must come from the same bake. Blender's ocean differs in the last bit from run to run, so parts baked separately would not match where they meet.
 

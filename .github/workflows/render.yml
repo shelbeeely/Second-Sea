@@ -1,5 +1,5 @@
 name: Render film
-run-name: The Second Sea · ${{ inputs.cut }}${{ inputs.title == 'sign' && ' with the sign' || '' }}${{ inputs.camera == '65mm' && ' on 65 mm' || '' }}${{ inputs.camera == 'bolex' && ' on 16 mm Kodachrome' || '' }} · ${{ inputs.quality }}
+run-name: The Second Sea · ${{ inputs.cut }}${{ inputs.title == 'sign' && ' with the sign' || '' }}${{ inputs.camera == '65mm' && ' on 65 mm' || '' }}${{ inputs.camera == 'bolex' && ' on 16 mm Kodachrome' || '' }}${{ inputs.camera == 'alexa65' && ' by an ALEXA 65' || '' }}${{ inputs.camera == 'alexa35' && ' by an ALEXA 35' || '' }}${{ inputs.camera == 'action' && ' by an action camera' || '' }} · ${{ inputs.quality }}
 # Only by hand, or started by release.yml. A push starts nothing, neither a film nor the tests.
 on:
   workflow_dispatch:
@@ -11,9 +11,9 @@ on:
         default: extended
         required: true
       quality:
-        description: fast is 720p, master 1080p, uhd 4K; Pixel presets make native HDR phone editions
+        description: fast is 720p, master 1080p, uhd 4K; Pixel presets make native HDR phone editions. proofs is 13 stills, reel is Ryan's film alone on 16 mm
         type: choice
-        options: [fast, master, uhd, all, pixel24, pixel60, pixelvfr, proofs]
+        options: [fast, master, uhd, all, pixel24, pixel60, pixelvfr, proofs, reel]
         default: fast
         required: true
       title:
@@ -23,9 +23,9 @@ on:
         default: words
         required: true
       camera:
-        description: How the picture is taken. none sees all sharp, 65mm is a film camera of 1960 with real lenses and depth of field, eye is how Jack's own eyes see (cut jack only), bolex is a 16 mm camera of 1951 with Kodachrome, 4:3 (quality fast, master or proofs)
+        description: How the picture is taken. none sees all sharp, 65mm is a film camera of 1960 with real lenses and depth of field, eye is how Jack's own eyes see (cut jack only), bolex is a 16 mm camera of 1951 with Kodachrome, 4:3 (quality fast, master or proofs), alexa65 and alexa35 are digital cinema cameras of today, action is a small one worn on a helmet
         type: choice
-        options: [none, 65mm, eye, bolex]
+        options: [none, 65mm, eye, bolex, alexa65, alexa35, action]
         default: none
         required: true
       full_tests:
@@ -43,10 +43,10 @@ concurrency:
 env:
   SECOND_SEA_LIGHTHOUSE: local-assets/coast.tri
   SECOND_SEA_NEON: local-assets/neon.bin
-  SECOND_SEA_CUT: ${{ inputs.cut }}
+  SECOND_SEA_CUT: ${{ inputs.quality == 'reel' && 'jack' || inputs.cut }}        # he is the one who hears it
   SECOND_SEA_TITLE: ${{ inputs.title }}
-  SECOND_SEA_CAMERA: ${{ inputs.camera }}
-  SECOND_SEA_STRIP: ${{ inputs.camera == 'bolex' && '1' || '0' }}
+  SECOND_SEA_CAMERA: ${{ inputs.quality == 'reel' && 'none' || inputs.camera }}
+  SECOND_SEA_STRIP: ${{ inputs.camera == 'bolex' && inputs.quality != 'reel' && '1' || '0' }}
   DEBIAN_FRONTEND: noninteractive
   QUALITY: ${{ inputs.quality }}
   PYTHONUNBUFFERED: '1'
@@ -61,17 +61,17 @@ jobs:
   bake:
     runs-on: ubuntu-24.04
     container: debian:13-slim
-    timeout-minutes: 30
+    timeout-minutes: 90                 # the physics, if they are new, and some ten minutes to time the film
     outputs:
       parts: ${{ steps.plan.outputs.parts }}
       limit: ${{ steps.plan.outputs.limit }}
       solved: ${{ steps.solved.outputs.cache-primary-key }}
     steps:
       - name: Only Jack has eyes
-        if: inputs.camera == 'eye' && inputs.cut != 'jack'
+        if: inputs.camera == 'eye' && inputs.cut != 'jack' && inputs.quality != 'reel'
         run: echo 'Camera eye goes with cut jack.'; exit 1
       - name: 16 mm film holds no more than 2048 x 1536
-        if: inputs.camera == 'bolex' && !contains(fromJSON('["fast", "master", "proofs"]'), inputs.quality)
+        if: inputs.camera == 'bolex' && !contains(fromJSON('["fast", "master", "proofs", "reel"]'), inputs.quality)
         run: echo 'Camera bolex goes with quality fast, master or proofs.'; exit 1
       - name: Install compiler and Python
         run: |
@@ -100,7 +100,7 @@ jobs:
           python3 film.py bake
           python3 director/trailer.py
           echo "parts=$(python3 deliver.py "$QUALITY" --plan)" >> "$GITHUB_OUTPUT"
-          echo "limit=$(python3 deliver.py "$QUALITY" --limit 2>/dev/null || echo 60)" >> "$GITHUB_OUTPUT"
+          echo "limit=$(python3 deliver.py "$QUALITY" --limit)" >> "$GITHUB_OUTPUT"
       - name: Share solved physics
         if: steps.solved.outputs.cache-hit != 'true'
         uses: actions/cache/save@v6
@@ -147,7 +147,7 @@ jobs:
     name: render ${{ matrix.part }}
     runs-on: ubuntu-24.04
     container: debian:13-slim
-    timeout-minutes: 140
+    timeout-minutes: 330
     continue-on-error: true             # what is missing afterwards is drawn again below
     strategy:
       fail-fast: false                  # what is drawn is kept
@@ -157,7 +157,7 @@ jobs:
       - name: Install FFmpeg
         run: |
           apt-get -o Acquire::Retries=3 update
-          apt-get -o Acquire::Retries=3 install -y --no-install-recommends ffmpeg libgomp1 python3 zstd
+          apt-get -o Acquire::Retries=3 install -y --no-install-recommends ffmpeg libgomp1 python3 zstd ${{ env.QUALITY == 'reel' && 'python3-numpy' || '' }}
       - uses: actions/cache/restore@v6
         with:
           path: build/cache
@@ -212,7 +212,7 @@ jobs:
     name: again ${{ matrix.part }}
     runs-on: ubuntu-24.04
     container: debian:13-slim
-    timeout-minutes: 140
+    timeout-minutes: 330
     strategy:
       fail-fast: false                  # what is drawn is kept
       matrix:
@@ -221,7 +221,7 @@ jobs:
       - name: Install FFmpeg
         run: |
           apt-get -o Acquire::Retries=3 update
-          apt-get -o Acquire::Retries=3 install -y --no-install-recommends ffmpeg libgomp1 python3 zstd
+          apt-get -o Acquire::Retries=3 install -y --no-install-recommends ffmpeg libgomp1 python3 zstd ${{ env.QUALITY == 'reel' && 'python3-numpy' || '' }}
       - uses: actions/cache/restore@v6
         with:
           path: build/cache
@@ -232,7 +232,7 @@ jobs:
           name: ${{ env.QUALITY == 'pixelvfr' && 'work-vfr' || 'work-film' }}
       - run: tar -xf film.tar && rm film.tar
       - name: Render
-        timeout-minutes: 120                 # the most that `deliver.limit` gives a first try
+        timeout-minutes: 300                 # the most that `deliver.limit` gives a first try
         env:
           PART: ${{ matrix.part }}
         run: |
@@ -251,9 +251,14 @@ jobs:
     needs: [bake, test, missing, again]
     if: ${{ !cancelled() && (needs.test.result == 'success' || (!inputs.full_tests && needs.test.result == 'skipped')) && needs.missing.result == 'success' && (needs.again.result == 'success' || needs.again.result == 'skipped') }}
     runs-on: ubuntu-24.04
-    container: debian:13-slim
-    timeout-minutes: 90
+    container:
+      image: debian:13-slim
+      volumes: ['/usr/local/lib/android:/room/1', '/usr/share/dotnet:/room/2', '/opt/hostedtoolcache:/room/3']
+    timeout-minutes: 180
     steps:
+      # The parts of a large film are some 35 GB. What the machine brings along for other trades makes room for them.
+      - name: Make room
+        run: rm -rf /room/*/* || true; df -h .
       - name: Install FFmpeg
         run: |
           apt-get -o Acquire::Retries=3 update
@@ -272,7 +277,7 @@ jobs:
       # One line a frame, as it was before encoding. They are kept in the log
       # alone, to be compared with review/reference.frames or to replace it.
       - name: Print the fingerprint of every frame
-        if: env.QUALITY != 'proofs'
+        if: env.QUALITY != 'proofs' && env.QUALITY != 'reel'
         run: |
           for frames in build/delivery/*.frames; do
             echo "===== begin $frames ====="
@@ -283,7 +288,7 @@ jobs:
       # takes one file, so `all` has a step for each of its eight.
       - name: Save the film
         id: film
-        if: env.QUALITY != 'proofs' && env.QUALITY != 'all' && !startsWith(env.QUALITY, 'pixel')
+        if: env.QUALITY != 'proofs' && env.QUALITY != 'reel' && env.QUALITY != 'all' && !startsWith(env.QUALITY, 'pixel')
         uses: actions/upload-artifact@v7
         with:
           path: build/delivery/The-Second-Sea.mp4
@@ -293,10 +298,20 @@ jobs:
           retention-days: 30
       - name: Save the film on its film
         id: onfilm
-        if: inputs.camera == 'bolex' && env.QUALITY != 'proofs'
+        if: env.SECOND_SEA_STRIP == '1' && env.QUALITY != 'proofs'
         uses: actions/upload-artifact@v7
         with:
           path: build/delivery/The-Second-Sea-on-film.mp4
+          archive: false
+          overwrite: true
+          if-no-files-found: error
+          retention-days: 30
+      - name: Save Ryan's film
+        id: reel
+        if: env.QUALITY == 'reel'
+        uses: actions/upload-artifact@v7
+        with:
+          path: build/delivery/Ryans-Film.mp4
           archive: false
           overwrite: true
           if-no-files-found: error
@@ -417,7 +432,7 @@ jobs:
           retention-days: 30
       - name: Link to this render
         env:
-          ARTIFACT_URL: ${{ steps.film.outputs.artifact-url || steps.pixel24.outputs.artifact-url || steps.pixel60.outputs.artifact-url || steps.pixelvfr.outputs.artifact-url || steps.stills.outputs.artifact-url }}
+          ARTIFACT_URL: ${{ steps.film.outputs.artifact-url || steps.pixel24.outputs.artifact-url || steps.pixel60.outputs.artifact-url || steps.pixelvfr.outputs.artifact-url || steps.reel.outputs.artifact-url || steps.stills.outputs.artifact-url }}
         run: |
           if [ -n "$ARTIFACT_URL" ]; then echo "[Download it]($ARTIFACT_URL)"
           else echo "The files are under **Artifacts**, below."; fi >> "$GITHUB_STEP_SUMMARY"

@@ -85,7 +85,7 @@ void Plate::print(unsigned char* buf,int x0,int wide){
     const float fade=c.fade()*out;
     if(!bare&&Gate::open){const float dim=powf(fade,2.2f);if(dim<1)for(V& p:img)p*=dim;Gate::open->add(img,nearness(),w,h,s,ox,oy,reach());return;}      // the film makes the picture
     if(!bare&&Cine::on()){
-        const float dim=powf(fade,2.2f);if(dim<1)for(V& p:img)p*=dim;filmed(img,w,h,s,c.tick);
+        const float dim=powf(fade,2.2f);if(dim<1)for(V& p:img)p*=dim;filmed(img,w,h,s,reach(),c.tick);
         for(int j=0;j<h;j++)for(int i=x0;i<x0+wide;i++){const V& p=img[size_t(j)*w+i];unsigned char* o=buf+3*(size_t(j)*wide+i-x0);o[0]=(unsigned char)(255*p.x+.5f);o[1]=(unsigned char)(255*p.y+.5f);o[2]=(unsigned char)(255*p.z+.5f);}
         return;}
     for(int j=0;j<h;j++)for(int i=x0;i<x0+wide;i++){

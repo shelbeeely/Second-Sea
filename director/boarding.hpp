@@ -1,5 +1,6 @@
 #pragma once
 #include "cabin.hpp"
+#include "feature.hpp"
 // What the passenger sees before the city: in through the hatch, the lever, a turn to the window, down the shaft,
 // and the slides on the canvas. Evaluated at presentation time.
 namespace city {
@@ -26,19 +27,21 @@ struct Boarding {
         }
         return rgb;
     }
-    bool still = false;       // a private still shows the whole screen, the leader only itself
+    Feature reel;             // the film in the projector
+    bool still = false;       // an older private still shows the whole screen, the leader only itself
     float bright = .4f;       // how much light a slide throws back into the cabin
     void slide(int k) {
         if (k == current) return;
         load(k);
         double all = 0;
-        for (unsigned char v : plate) all += powf(v / 255.f, 2.2f);
-        bright = plate.empty() ? 0.f : float(all / plate.size());
+        const auto &seen = k && !reel.pictures.empty() ? reel.pictures[k - 1] : plate;
+        for (unsigned char v : seen) all += powf(v / 255.f, 2.2f);
+        bright = k && !seen.empty() ? float(all / seen.size()) : 0.f;
     }
     void load(int k) {
         current = k;
         plate.clear();
-        if (!k) return;
+        if (!k || !reel.pictures.empty()) return;
         std::ifstream file("local-assets/projector/" + std::to_string(k) + ".rgb", std::ios::binary);
         still = bool(file);
         if (!still) { plate = leader(k); return; }
@@ -359,48 +362,56 @@ struct Boarding {
     }
 
     void project(float t, int w, int h, vector<unsigned char> &rgb) {
-        const float screen = cues.at("screen"), finish = cues.at("duration");
+        const float finish = cues.at("duration");
         int k = 0;
-        float change = screen;
         for (auto &cue : cues.at("slides")) {
             if (t < cue.get<float>()) break;
-            change = cue.get<float>();
             k++;
         }
         // The last of them goes out before the canvas is drawn up again.
         const float off = finish - .4f, on = k ? ss(off + .12f, off, t) : 0;
+        reel.thread(cues.at("slides"), off + .12);
+        const int n = int(floor((t - cues.at("slides").at(0).get<double>()) * FPS + 1e-3));         // the picture of the film that is in the gate now
+        const bool clear = k && reel.empty(n), ours = !reel.pictures.empty();
+        const P off_ = Feature::weave(n);
         slide(k);
+        const float throws = clear ? 1 : bright;
         const int tall = still ? 540 : TALL;
-        const float flicker = .97f + .02f * sinf(t * 43) + .01f * cosf(t * 87), jog = .004f * expf(-9 * (t - change)) * sinf(60 * t);
+        const float flicker = .97f + .02f * sinf(t * 43) + .01f * cosf(t * 87), jog = 0;
         #pragma omp parallel for
         for (int j = 0; j < h; j++) for (int i = 0; i < w; i++) {
             const float x = (2 * (i + .5f) - w) / h, y = 1 - 2 * (j + .5f) / h + jog;
             V c = Room::canvas(x, y, 2.f / h);
-            if (on > 0 && !plate.empty()) {
+            if (on > 0) {
                 // The projector is over his head, so the folds of the canvas shade the picture and bend it.
                 const Room::Cloth cloth = Room::cloth(x, y, 2.f / h);
                 const float fold = Room::drape(x, y) - .012f, falls = std::max(0.f, dot(cloth.n, norm(V{-.10f, .62f, 1}))) / .85f, weave = cloth.thread * (.62f + .45f * cloth.stain);
                 const V dyed = V{1, .955f, .86f} * (falls * weave);
-                const float u = x + .012f * y + .06f * fold, v = y - .008f * x + .20f * fold;
+                const float u = x + .020f * y + .06f * fold + off_.x, v = y - .0142f * x + .0195f * x * y + .20f * fold + off_.y;     // it hangs a little askew, as in the capture
                 const float q = std::max(fabsf(u) - .975f, 0.f), s = std::max(fabsf(v) - .67f, 0.f), edge = hypotf(q, s) - .06f;
                 const float inside = ss(.030f, -.030f, edge);
-                const float fx = std::clamp(still ? 483 + 278 * u : (u / 1.04f + 1) * 480 - .5f, 0.f, 958.f),
-                            fy = std::clamp(still ? 273 - 276 * v : (1 - v / .73f) * tall / 2 - .5f, 0.f, tall - 2.f);
-                const int ix = fx, iy = fy;
-                V p{};
-                for (int b = 0; b < 2; b++) for (int a = 0; a < 2; a++) {
-                    auto s = &plate[3 * ((iy + b) * 960 + ix + a)];
-                    p += V{float(s[0]), float(s[1]), float(s[2])} * ((a ? fx - ix : 1 - fx + ix) * (b ? fy - iy : 1 - fy + iy));
+                V p{1, 1, 1};
+                if (clear);
+                else if (ours) { p = reel.light(k - 1, {u / Feature::REACH, -v / Feature::RISE}); p = {powf(p.x, 1 / 2.2f), powf(p.y, 1 / 2.2f), powf(p.z, 1 / 2.2f)}; }
+                else {
+                    const float fx = std::clamp(still ? 483 + 278 * u : (u / 1.04f + 1) * 480 - .5f, 0.f, 958.f),
+                                fy = std::clamp(still ? 273 - 276 * v : (1 - v / .73f) * tall / 2 - .5f, 0.f, tall - 2.f);
+                    const int ix = fx, iy = fy;
+                    p = V{};
+                    for (int b = 0; b < 2; b++) for (int a = 0; a < 2; a++) {
+                        auto s = &plate[3 * ((iy + b) * 960 + ix + a)];
+                        p += V{float(s[0]), float(s[1]), float(s[2])} * ((a ? fx - ix : 1 - fx + ix) * (b ? fy - iy : 1 - fy + iy));
+                    }
+                    p = p / 255.f;
                 }
-                p = p / 255.f;
+                p *= powf(Feature::dirt(n, {u / Feature::REACH, -v / Feature::RISE}), 1 / 2.2f);
                 V light{-logf(1 - .985f * powf(p.x, 2.2f)), -logf(1 - .985f * powf(p.y, 2.2f)), -logf(1 - .985f * powf(p.z, 2.2f))};
                 // Out of focus at the edge, where the gate of the projector burns white.
                 light += V{.75f, .72f, .70f} * expf(-sq((edge + .018f) / .026f));
-                const float flash = 1.6f * expf(-14 * (t - change));
                 light = light * (1 - .22f * sq(hypotf(u, v * 1.2f) / 1.15f));                                                   // the lamp of it burns brightest in the middle
-                c = mix(c, light * dyed * (flicker + flash) + c * .4f, inside * on);
+                c = mix(c, light * dyed * flicker + c * .4f, inside * on);
                 // What the picture throws back fills the cabin and comes to the canvas again, most of it close by.
-                c += V{.105f, .092f, .062f} * (on * (1 - inside) * weave * falls * bright * (flicker + flash) * (.55f * expf(-std::max(edge, 0.f) * 7) + .75f * expf(-std::max(edge, 0.f) * 1.3f)));
+                c += V{.105f, .092f, .062f} * (on * (1 - inside) * weave * falls * throws * flicker * (.55f * expf(-std::max(edge, 0.f) * 7) + .75f * expf(-std::max(edge, 0.f) * 1.3f)));
                 // Its beam over his head, and the dust in it.
                 const float down = std::clamp((1.30f - y) / .62f, 0.f, 1.f), wide = mix(.10f, 1.0f, down), cone = ss(wide + .10f, wide - .12f, fabsf(x)) * ss(-.75f, .75f, y);
                 float dust = .022f * (.35f + 1.1f * Room::fbm(x * 2.2f + t * .05f, y * 2.6f - t * .035f) * Room::fbm(x * 5 - t * .04f, y * 4 + t * .06f));
@@ -410,7 +421,7 @@ struct Boarding {
                     const float mx = (ci + .2f + .6f * Room::hash(ci, cj + 3)) * cell, my = (cj + .2f + .6f * Room::hash(cj, ci + 9)) * cell, r = hypotf(px - mx, py - my) / (.0022f + .0045f * a * a);
                     if (a > .35f) dust += .20f * expf(-r * r) * (.5f + .5f * sinf(t * (.8f + a) + 20 * a));
                 }
-                c += V{1, .93f, .78f} * (dust * cone * on * (.45f + bright) * (flicker + .4f * flash));
+                c += V{1, .93f, .78f} * (dust * cone * on * (.45f + throws) * flicker);
             }
             put(rgb, size_t(j) * w + i, c, t);
         }

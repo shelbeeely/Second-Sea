@@ -621,7 +621,7 @@ int main(int argc, char **argv) {
     try {
         if (argc < 3 || string(argv[1]) == "--help") {
             std::cout << "director SHOT.json raw FIRST END WIDTH [X:Y:N]|list|inspect ID|near RADIUS [T]|compose ID DX DY DZ|sample "
-                         "T|pick X Y [T]|preview OUT.ppm [T]|sequence DIR|session|live|rawvfr FIRST END WIDTH TICKS\n";
+                         "T|reel FIRST END WIDTH|pick X Y [T]|preview OUT.ppm [T]|sequence DIR|session|live|rawvfr FIRST END WIDTH TICKS\n";
             return argc == 2 ? 0 : 1;
         }
         string cmd = argv[2];
@@ -634,6 +634,27 @@ int main(int argc, char **argv) {
             auto n = J::parse(arg(i));
             return n.get<double>();
         };
+        if (cmd == "reel") {
+            // The film that runs in the projector of the bathysphere, as a film: every picture of it a piece of its own, with the sound beside it.
+            auto &cues = shot.cabin.cues;
+            require(!cues.is_null() && cues.contains("slides"), "there is no projector in this one");
+            auto &reel = shot.cabin.reel;
+            reel.thread(cues.at("slides"), cues.at("duration").get<double>() - .28);
+            require(!reel.pictures.empty(), "its pictures are not here: director/import_projector.py");
+            const int first = std::stoi(arg(3)), end = std::stoi(arg(4)), w = std::stoi(arg(5));
+            require(first >= -48 && first < end && end <= reel.length() + 48 && w >= 160 && w <= 7680 && w % 8 == 0, "invalid range or width");
+            // His voice if the capture was at hand, and else what the film of ours has there. Another sound has to begin when the film does.
+            const char *given = getenv("SECOND_SEA_SCORE"), *said = "local-assets/projector/said.wav";
+            const bool voice = !given && std::ifstream(said), ours = !given && !voice;
+            if (voice) setenv("SECOND_SEA_SCORE", said, 1);
+            const int sound = ours ? int(std::lround((cues.at("slides").at(0).get<double>()) * FPS)) + cues.at("wideStart").get<int>() : 0;
+            vector<unsigned char> out(size_t(3) * Strip::wide(w) * Strip::high(w));
+            for (int n = first; n < end; n++) {
+                reel.piece(n, w, sound, out.data());
+                if (!std::cout.write(reinterpret_cast<char *>(out.data()), out.size())) throw std::runtime_error("output error");
+            }
+            return 0;
+        }
         if (cmd == "raw" || cmd == "raw60" || cmd == "rawvfr") {
             Jack::rig();
             const bool variable = cmd == "rawvfr";
@@ -678,7 +699,11 @@ int main(int argc, char **argv) {
                             "invalid VFR interval");
             }
             require(!Eye::on() || !prod.filmRide(), "SECOND_SEA_CAMERA=eye is how Jack sees: only his film has it");
-            for (int f=first, i=0; f<end; f=variable ? ticks[++i] : f+1) {
+            // Every Nth frame only, for `deliver.py --plan`, which wants to know how long they take.
+            const char *skips = getenv("SECOND_SEA_EVERY");
+            const int every = skips && cmd == "raw" ? std::max(1, atoi(skips)) : 1;
+            for (int f=first, i=0; f<end; f=variable ? ticks[++i] : f+every) {
+                if (every > 1) std::cout.flush();                    // the moment it is done
                 const float shutterScale = variable ? (ticks[i+1]-f)*FPS/120.f : 1.f;
                 const int film = f - (shot.lead ? earliest : 0), side = !shot.lead ? Plate::WIDE : prod.chase() ? Plate::FOLLOW : prod.filmRide() ? Plate::WIDE : Plate::JACK;
                 if (Bolex::on()) {
