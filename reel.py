@@ -88,7 +88,7 @@ def ryan(out, width=1024):
         hear(pieces, sound)
         sp.run(["ffmpeg", "-nostdin", "-v", "error", "-y", "-i", str(pieces), "-i", str(sound), "-vf", "scale=out_color_matrix=bt709,format=yuv420p", "-c:v", "libx264",
                 "-crf", "16", "-preset", "slow", "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709", "-c:a", "aac", "-b:a", "192k",
-                "-movflags", "+faststart", str(out)], check=True)
+                "-metadata", f"comment={film.DISCLAIMER} Not for sale or monetization. {film.CREDIT}", "-movflags", "+faststart", str(out)], check=True)
     made = sp.check_output(["ffprobe", "-v", "error", "-count_packets", "-select_streams", "v", "-show_entries", "stream=nb_read_packets", "-of", "csv=p=0", str(out)])
     if int(made) != AHEAD+RYAN:
         raise RuntimeError("Pictures are missing")

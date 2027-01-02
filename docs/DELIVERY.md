@@ -56,6 +56,7 @@ In a render the suite runs once alongside the frame workers and reuses their bak
 | Quality | Output | Internal render |
 |---|---|---|
 | `proofs` | Thirteen PNGs, and no film | 1280 × 544 |
+| `draft` | The whole film at 640 × 272, to see it soon. 16 mm: 512 × 384 | 640 × 272 |
 | `fast` | The whole film at 1280 × 544. The usual choice | 1280 × 544 |
 | `master` | The whole film at 1920 × 816 | 2560 × 1088 |
 | `uhd` | The whole film at 3840 × 1632 | 3840 × 1632 |

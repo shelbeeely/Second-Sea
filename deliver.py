@@ -5,7 +5,7 @@ Many machines:  python3 deliver.py fast --plan          (after one bake; prints 
                 python3 deliver.py fast --part 0-91     (once for each part, anywhere)
                 python3 deliver.py fast --join          (with every part in build/parts)
 
-`fast` is for every day. `master` is the film at 1920. `all` renders it once at 3840 and
+`draft` shows the whole film soon, in a small picture. `fast` is for every day. `master` is the film at 1920. `all` renders it once at 3840 and
 makes four sizes of that. `reel` is Ryan's film alone, as it hangs in the projector of the bathysphere. Every film is an .mp4 with stereo sound and 5.1 to choose from,
 and `all` has each as an .mkv for a home cinema too.
 
@@ -33,7 +33,7 @@ CUT = Cut()
 FRAMES = CUT.frames
 AUDIO = CUT.audio
 
-PRESETS = {"proofs": (1280, 1280), "fast": (1280, 1280),
+PRESETS = {"proofs": (1280, 1280), "draft": (640, 640), "fast": (1280, 1280),
            "master": (1920, 2560), "uhd": (3840, 3840), "all": (3840, 3840),
            "pixel24": (2424, 4848), "pixel60": (2424, 3640), "pixelvfr": (2424, 2560)}
 
@@ -47,7 +47,7 @@ TRACKS = ("Stereo", "5.1 Surround")       # as the menu for sound shows them
 PARTS = film.BUILD/"parts"
 PLAN = film.BUILD/"plan.json"
 if film.BOLEX:                                   # 2048 x 1536, and there is no more in 16 mm film. Each picture once, as it is developed
-    PRESETS = {"proofs": (1024, 1024), "fast": (1024, 1024), "master": (2048, 2048)}
+    PRESETS = {"proofs": (1024, 1024), "draft": (512, 512), "fast": (1024, 1024), "master": (2048, 2048)}
 PRESETS["reel"] = (1024, 1024)                   # the film in the projector of the bathysphere, and nothing else
 MACHINES, WORTHWHILE = 18, 60           # machines at a time, and seconds of drawing that justify one
 SINGLE = {"proofs": "stills", "reel": "reel"}

@@ -326,7 +326,7 @@ class Edit(unittest.TestCase):
 
     def test_parts_cover_the_film_evenly(self):
         self.assertEqual((deliver.plan("proofs"), deliver.plan("reel")), (["stills"], ["reel"]))
-        for quality in ("fast", "master", "uhd", "all", "pixel24", "pixel60"):
+        for quality in ("draft", "fast", "master", "uhd", "all", "pixel24", "pixel60"):
             cost = deliver.work(quality)
             self.assertEqual(len(cost), deliver.FRAMES)
             parts = deliver.plan(quality)

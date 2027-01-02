@@ -11,9 +11,9 @@ on:
         default: extended
         required: true
       quality:
-        description: fast is 720p, master 1080p, uhd 4K; Pixel presets make native HDR phone editions. proofs is 13 stills, reel is Ryan's film alone on 16 mm
+        description: draft is the whole film soon, half as large as fast; fast is 720p, master 1080p, uhd 4K; Pixel presets make native HDR phone editions. proofs is 13 stills, reel is Ryan's film alone on 16 mm
         type: choice
-        options: [fast, master, uhd, all, pixel24, pixel60, pixelvfr, proofs, reel]
+        options: [draft, fast, master, uhd, all, pixel24, pixel60, pixelvfr, proofs, reel]
         default: fast
         required: true
       title:
@@ -23,7 +23,7 @@ on:
         default: words
         required: true
       camera:
-        description: How the picture is taken. none sees all sharp, 65mm is a film camera of 1960 with real lenses and depth of field, eye is how Jack's own eyes see (cut jack only), bolex is a 16 mm camera of 1951 with Kodachrome, 4:3 (quality fast, master or proofs), alexa65 and alexa35 are digital cinema cameras of today, action is a small one worn on a helmet
+        description: How the picture is taken. none sees all sharp, 65mm is a film camera of 1960 with real lenses and depth of field, eye is how Jack's own eyes see (cut jack only), bolex is a 16 mm camera of 1951 with Kodachrome, 4:3 (quality draft, fast, master or proofs), alexa65 and alexa35 are digital cinema cameras of today, action is a small one worn on a helmet
         type: choice
         options: [none, 65mm, eye, bolex, alexa65, alexa35, action]
         default: none
@@ -71,8 +71,8 @@ jobs:
         if: inputs.camera == 'eye' && inputs.cut != 'jack' && inputs.quality != 'reel'
         run: echo 'Camera eye goes with cut jack.'; exit 1
       - name: 16 mm film holds no more than 2048 x 1536
-        if: inputs.camera == 'bolex' && !contains(fromJSON('["fast", "master", "proofs", "reel"]'), inputs.quality)
-        run: echo 'Camera bolex goes with quality fast, master or proofs.'; exit 1
+        if: inputs.camera == 'bolex' && !contains(fromJSON('["draft", "fast", "master", "proofs", "reel"]'), inputs.quality)
+        run: echo 'Camera bolex goes with quality draft, fast, master or proofs.'; exit 1
       - name: Install compiler and Python
         run: |
           apt-get -o Acquire::Retries=3 update
