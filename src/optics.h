@@ -1,5 +1,6 @@
 #pragma once
 #include "eye.h"
+#include "bolex.h"
 #include "plate.h"
 // Shallow depth of field: everything away from the subject falls off softly.
 void Plate::focus(P at,float sharp,float soft,float blur){
@@ -21,8 +22,9 @@ inline vector<float> Plate::nearness()const{
     for(size_t n=0;n<u.size();n++){float z=1e9f;if(sea)z=deep[n];if(solid)z=min(z,stands[n]);if(town&&away[n]>0)z=min(z,away[n]);if(z<1e8f)u[n]=min(4.f,10/max(1.f,z));}
     return u;}
 inline bool Plate::eyes()const{return Eye::on()&&pov==JACK;}
+inline float Plate::reach()const{return looks_>0?looks_:c.shot==2||(c.shot==6&&c.line>30)?cam.F:c.town.F;}
 inline void Plate::take(){
-    if(eyes()){if(taken)return;taken=true;const vector<float> u=nearness();see(img,w,h,u,looks_>0?looks_:c.shot==2||(c.shot==6&&c.line>30)?cam.F:c.town.F,focus_>0?focus_:subject(u,w,h),dazzle);return;}
+    if(eyes()){if(taken)return;taken=true;const vector<float> u=nearness();see(img,w,h,u,reach(),focus_>0?focus_:subject(u,w,h),dazzle);return;}
     if(!Cine::on())return;
     const vector<float> u=nearness();
     expose(img,w,h,u,c.shot==6&&c.line>30?cam.F:c.town.F,focus_>0?focus_:subject(u,w,h),c.tick);}
@@ -81,6 +83,7 @@ void Plate::print(unsigned char* buf,int x0,int wide){
             img[size_t(j)*w+i]+=mix(mix(p[0],p[1],x-a),mix(p[t.w],p[t.w+1],x-a),y-b);}
     }
     const float fade=c.fade()*out;
+    if(!bare&&Gate::open){const float dim=powf(fade,2.2f);if(dim<1)for(V& p:img)p*=dim;Gate::open->add(img,nearness(),w,h,s,ox,oy,reach());return;}      // the film makes the picture
     for(int j=0;j<h;j++)for(int i=x0;i<x0+wide;i++){
         float u=(i-x0+.5f)/wide-.5f,v=(j+.5f)/h-.5f;if(close())u=((i+.5f)*px-ox)/WIDTH-.5f,v=((j+.5f)*px-oy+over)/(HEIGHT+2*over)-.5f;      // the corners of the whole are dark, not those of a part
         float dist=2.6f*u*u+1.54f*v*v;

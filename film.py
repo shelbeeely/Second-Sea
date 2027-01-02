@@ -165,10 +165,30 @@ def frame_hashes(path):
     return {int(row[2]): row[-1].strip() for row in rows}
 
 
+BOLEX = os.environ.get("SECOND_SEA_CAMERA") == "bolex"                    # a 16 mm camera: its pictures are 4:3 (src/bolex.h)
+STRIP = BOLEX and os.environ.get("SECOND_SEA_STRIP", "0") not in ("", "0")   # not the picture alone but the piece of film it is on (src/strip.h)
+
+
+def picture(width, pixel=False, strip=STRIP):
+    """How large the frames are that the renderers hand over."""
+    if pixel:
+        return width, round(width * 1080 / 2424)
+    if strip:
+        return 2*int(width*15.95/9.65/2+.5), 2*int(width*7.62/9.65/2+.5)
+    return width, width*3//4 if BOLEX else width * 816 // 1920
+
+
+def window(width):
+    """Where on a piece of film the part begins that a projector shows: the middle of the picture is 7.98 mm from the edge (src/strip.h)."""
+    wide, high = picture(width, strip=True)
+    return math.floor((7.98-15.95/2)*width/9.65+(wide-width)/2+.5), (high-width*3//4)//2
+
+
 def width_arg(value):
     w = int(value)
-    if w < 320 or w > 7680 or w % 160:
-        raise argparse.ArgumentTypeError("Use a multiple of 160 between 320 and 7680")
+    step = 128 if BOLEX else 160
+    if w < 320 or w > 7680 or w % step:
+        raise argparse.ArgumentTypeError(f"Use a multiple of {step} between 320 and 7680")
     return w
 
 
@@ -183,13 +203,14 @@ def ride_edit(config):
     return start, length
 
 
-def render(first, end, width, internal, out, still=False, pixel=False, shot=None, score=None, input_fps=FPS, timing=None, shot_offset=0):
-    """Write directly to the encoder. Never stage a sequence of input images."""
+def render(first, end, width, internal, out, still=False, pixel=False, shot=None, score=None, input_fps=FPS, timing=None, shot_offset=0, projected=False):
+    """Write directly to the encoder. Never stage a sequence of input images. `projected`: of pieces of film, what a projector shows."""
     out.parent.mkdir(parents=True, exist_ok=True)
-    height = round(width * 1080 / 2424) if pixel else width * 816 // 1920
-    internal_height = round(internal * 1080 / 2424) if pixel else internal * 816 // 1920
-    size = f"{internal}x{internal_height}"
-    resize = f"scale={width}:{height}:flags=lanczos+accurate_rnd,format=rgb24"
+    size = "x".join(map(str, picture(internal, pixel)))
+    wide, height = picture(width, pixel, STRIP and not projected)
+    resize = f"scale={wide}:{height}:flags=lanczos+accurate_rnd,format=rgb24"
+    if STRIP and projected:
+        resize = "crop={}:{}:{}:{},format=rgb24".format(wide, height, *window(width))
     command = ["ffmpeg", "-nostdin", "-v", "error", "-y", "-f", "rawvideo",
                "-pix_fmt", "rgb24", "-s", size, "-framerate", str(input_fps), "-i", "pipe:0"]
     if still:
@@ -198,7 +219,7 @@ def render(first, end, width, internal, out, still=False, pixel=False, shot=None
         # Keep sha256 checksums of the reviewed RGB frames *before* the lossy
         # codec. Trim audio on exact sample boundaries, including arbitrary clips.
         # The ceiling is 14 Mbit/s at 1920, and rises and falls with the size.
-        rate = 14*(width/1920)**1.7
+        rate = 14*(math.sqrt(wide*height/(1920*816)))**1.7
         graph = (f"[0:v]{resize},split=2[scene][checks];"
                  "[scene]scale=in_range=pc:out_range=tv:out_color_matrix=bt709,format=yuv420p[film];"
                  + f"[1:a]atrim=start_sample={first*2000}:end_sample={end*2000},asetpts=PTS-STARTPTS[a]")
@@ -207,7 +228,7 @@ def render(first, end, width, internal, out, still=False, pixel=False, shot=None
                     *(timing.mux_args() + ["-fps_mode:v", "passthrough"] if timing else []),
                     "-c:v", "libx264", "-threads", "5", "-crf", "16", "-preset", "medium",
                     "-maxrate", f"{rate:.1f}M", "-bufsize", f"{rate*11/7:.1f}M", "-colorspace", "bt709",
-                    "-color_primaries", "bt709", "-color_trc", "bt709", "-c:a", "aac",
+                    "-color_primaries", "bt709", "-color_trc", "bt709", "-c:a", "aac", "-ac", "2",
                     "-b:a", "256k", "-movflags", "+faststart", "-metadata", "title=The Second Sea",
                     "-metadata", f"comment={DISCLAIMER} Not for sale or monetization. {CREDIT}",
                     str(out), "-map", "[checks]", "-c:v", "rawvideo", "-threads", "1",
@@ -253,7 +274,9 @@ def cli():
     if args.command == "bake":
         bake()
         return
-    scale = args.internal or (2560 if args.width == 1920 else args.width)
+    scale = args.internal or (2560 if args.width == 1920 and not BOLEX else args.width)
+    if BOLEX and (scale != args.width or args.shape != "cinema"):
+        parser.error("The Bolex has one picture, 4:3, and its film has grain of its own size: no --internal, no --shape")
     still = args.command == "frame"
     config = json.loads(args.shot.read_text()) if args.shot else {}
     edit = ride_edit(config)

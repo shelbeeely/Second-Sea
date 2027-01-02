@@ -600,7 +600,7 @@ struct Shot {
             stats = frame.stats();
         }
         if (op == "raw") {
-            if (stats.is_null()) return stats;                  // the whole, small, for the light beside a part of it
+            if (stats.is_null() || Gate::open) return stats;    // the whole, small, for the light beside a part of it; or the film has it
             std::cout.write(reinterpret_cast<const char *>(frame.image.data()), frame.image.size());
             require(bool(std::cout), "encoder closed");
             return stats;
@@ -680,6 +680,52 @@ int main(int argc, char **argv) {
             require(!Eye::on() || !prod.filmRide(), "SECOND_SEA_CAMERA=eye is how Jack sees: only his film has it");
             for (int f=first, i=0; f<end; f=variable ? ticks[++i] : f+1) {
                 const float shutterScale = variable ? (ticks[i+1]-f)*FPS/120.f : 1.f;
+                const int film = f - (shot.lead ? earliest : 0), side = !shot.lead ? Plate::WIDE : prod.chase() ? Plate::FOLLOW : prod.filmRide() ? Plate::WIDE : Plate::JACK;
+                if (Bolex::on()) {
+                    // First small, to see how long the lens of the picture is and for the light from outside the part, then what the gate sees of it.
+                    require(cmd == "raw" && look.near == 1, "SECOND_SEA_CAMERA=bolex draws whole pictures, 24 a second");
+                    const char *moments = getenv("SECOND_SEA_MOMENTS");
+                    const int N = moments ? std::clamp(atoi(moments), 1, 64) : 1;
+                    Gate gate(side, film, w);
+                    Gate::open = &gate;
+                    for (int k = 0; k < N; k++) {
+                        gate.at = (k + .5f) / N - .5f; gate.part = 1.f / N;
+                        const double now = f + (gate.when() - film), time = (now - begin) / FPS;
+                        Tape tape;
+                        const auto draw = [&](int wide, Crop crop, Tape *from) {
+                            size(wide);
+                            crop.tape = from;
+                            if ((shot.lead && f < boards) || (!shot.lead && prod.riding() && f < begin)) {
+                                Plate plate(sampleClock(shot.lead ? now - earliest : now), wide, "build/cache", crop);
+                                plate.shutterScale = gate.part;
+                                plate.pov = Plate::Pov(side);
+                                if (prod.riding()) prod.bindOpening(plate);
+                                plate.draw();
+                                if (from && !from->made) { gate.F = plate.reach(); from->keep(plate); }
+                                else plate.print(nullptr);
+                            } else if (shot.lead && !prod.filmRide() && f < begin) {
+                                vector<unsigned char> pixels;
+                                shot.cabin.draw((now - boards) / FPS, wide, int(roundf(wide * float(HEIGHT) / WIDTH)), pixels);
+                            } else {
+                                shot.production.part = crop;
+                                shot.execute({{"op", "raw"}, {"native60", true}, {"shutterScale", gate.part}, {"time", time}});
+                                shot.production.part = Crop();
+                            }
+                        };
+                        // Of the rooms, and of his swim, there is only the whole.
+                        const bool early = (shot.lead && f < boards) || (!shot.lead && prod.riding() && f < begin);
+                        const string view = early ? "film" : shot.execute({{"op", "sample"}, {"time", time}}).value("view", "film");
+                        const bool parts = (view == "film" || view == "exterior") && !(side == Plate::JACK && early && film >= 252);
+                        if (parts) { draw(std::clamp(w / 2, 480, 960) / 8 * 8, Crop(), &tape); int wide; const Crop crop = gate.needs(gate.F, wide); draw(wide, crop, &tape); }
+                        else { gate.asks = true; draw(320, Crop(), nullptr); gate.asks = false; draw(gate.whole(gate.F), Crop(), nullptr); }
+                    }
+                    Gate::open = nullptr;
+                    vector<unsigned char> pixels(Gate::bytes(w));
+                    gate.finish(pixels.data());
+                    std::cout.write(reinterpret_cast<const char *>(pixels.data()), pixels.size());
+                    require(bool(std::cout), "encoder closed");
+                    continue;
+                }
                 const double authored = double(f)*FPS/rate;
                 if ((shot.lead && authored<boards) || (!shot.lead && prod.riding() && authored<begin)) {
                     // The story itself, before the ride has begun.

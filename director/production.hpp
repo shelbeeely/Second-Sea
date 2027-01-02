@@ -742,7 +742,7 @@ struct Production {
         const bool port = riding() && !vehicle && !observer && req.value("port", ride.value("port", false));
         plate.bare = port;
         require(!port || !plate.close(), "no part of the view through the port yet");
-        if (part.tape && !part.tape->made) { part.tape->keep(plate); return nullptr; }
+        if (part.tape && !part.tape->made) { if (Gate::open) Gate::open->F = plate.reach(); part.tape->keep(plate); return nullptr; }
         plate.print(frame.image.data());
         if (port) {
             Room::window(frame.image, frame.w, frame.h, req.value("time", 0.f), shutter, ride.value("lock", 1e9f));

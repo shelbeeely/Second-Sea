@@ -20,6 +20,13 @@ struct Glass {
     static const Glass& fish(){static const Glass g{"Mueller fisheye f/4",{{30.2249f,.8335f,1.62f,60.3f,30.34f},{11.3931f,7.4136f,1,0,20.68f},{75.2019f,1.0654f,1.639f,55.4f,17.8f},{8.3349f,11.1549f,1,0,13.42f},
         {9.5882f,2.0054f,1.654f,33.7f,9.02f},{43.8677f,5.3895f,1,0,8.14f},{0,1.4163f,0,0,6.08f},{29.4541f,2.1934f,1.517f,64.2f,5.96f},{-5.2265f,.9714f,1.805f,25.4f,5.84f},{-14.2884f,.0627f,1,0,5.96f},
         {-22.3726f,.94f,1.673f,47.2f,5.96f},{-15.0404f,0,1,0,6.52f}},78};return g;}
+    // Brendel's triplet for Agfa, f/2.8, sees 22.5 degrees off its axis; 100 mm. US patent 2,731,884, table 2, filed in Germany in April 1953. It
+    // gives neither the stop nor the brass: those are ours, the stop close behind the middle lens and the brass so that it is f/2.8 and no more.
+    static const Glass& triplet(){static const Glass g{"Brendel f/2.8",{{44.435f,6.221f,1.71300f,53.9f,37.f},{1549.477f,11.902f,1,0,36.f},{-56.553f,1.691f,1.69895f,30.1f,29.f},{45.444f,2.f,1,0,28.f},
+        {0,8.52f,0,0,26.9f},{323.175f,6.213f,1.74400f,44.7f,32.f},{-45.346f,0,1,0,32.f}},22.5f};return g;}
+    // Schneider's Cine-Xenon f/1.4 for 16 mm cameras, 25 mm. US patent 3,005,379, example 1, as the Optical Bench of photonstophotos.net has it.
+    static const Glass& cine(){static const Glass g{"Cine-Xenon f/1.4",{{18.498f,4.56f,1.6779f,55.5f,19.f},{-114.225f,.753f,1.6889f,31.2f,19.f},{74.188f,.08f,1,0,16.5f},{9.595f,2.735f,1.6770f,47.2f,15.82f},{15.13f,1.123f,1.6166f,36.6f,15.82f},
+        {6.333f,3.453f,1,0,10.74f},{0,2.35f,0,0,10.462f},{-8.673f,.903f,1.6727f,32.2f,10.38f},{31.553f,3.858f,1.6583f,57.3f,13.06f},{-12.385f,.08f,1,0,13.06f},{53.605f,2.375f,1.7440f,44.9f,13.09f},{-21.303f,0,1,0,13.09f}},14};return g;}
     // The one that is made for so wide a picture. Both of the first two see five degrees more than they were made for, darker.
     static const Glass& seeing(float tangent){for(const Glass* g:{&normal(),&wide()})if(tangent<=tanf((g->half+5.2f)*PI/180))return *g;return fish();}
     // The index for a colour: 0 red, 1 green, 2 blue, by Cauchy's two terms from the index at the d line and the Abbe number.

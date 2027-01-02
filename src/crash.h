@@ -6,6 +6,7 @@
 #include "bolt.h"
 #include "jack.h"
 #include "title.h"
+#include "bolex.h"
 #include "flotsam.h"
 
 namespace Crash {
@@ -174,7 +175,9 @@ inline void title(Plate& p,const Storm& storm,const vector<unsigned char>& front
 // The owner's words, painted on the glass of the lens. If there is a sign, once it is out of the water and still.
 inline void words(Plate& p,float bob,float t){
     typedef Hoist G;typedef Opening O;static const Tagline line(O::sign()?"shots/tagline.bin":"shots/stacked.bin");
-    if(!O::sign()){p.tagline(line,(t-O::BEGINS)*O::PACE,1,{O::TOWER.x+(O::PAGE.x/2-O::GAP.x)*O::SIZE,O::TOWER.y+bob},O::PAGE.x*O::SIZE);return;}
+    if(!O::sign()){
+        const float small=Gate::open?min(1.f,.90f*Gate::open->across(p.cam.F)/860):1,SIZE=O::SIZE*small;          // a 16 mm lens on 16 mm film sees less: there they are written closer about the tower
+        p.tagline(line,(t-O::BEGINS)*O::PACE,1,{O::TOWER.x+(O::PAGE.x/2-O::GAP.x)*SIZE,O::TOWER.y+bob},O::PAGE.x*SIZE);return;}
     p.tagline(line,(G::OPENS+t-G::STILL)*G::BRUSH,1,{G::X,G::WORDS+bob},G::WIDE);
 }
 inline void draw(Plate& p,float t){

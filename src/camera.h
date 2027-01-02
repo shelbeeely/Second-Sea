@@ -7,7 +7,7 @@ struct Cine {
     const char* name;float gate;int blades;float stop;                // the picture on the film is so wide, in mm; the f-number
     // Super Panavision 70, introduced in 1959: spherical lenses on 65 mm film, a negative 2.072 inches wide.
     static const Cine* on(){
-        static const Cine* const one=[]()->const Cine*{static const Cine all[]={{"65mm",52.63f,9,2.8f}};const char* e=getenv("SECOND_SEA_CAMERA");if(!e||!*e||!strcmp(e,"none")||!strcmp(e,"eye"))return nullptr;            // eye: src/eye.h
+        static const Cine* const one=[]()->const Cine*{static const Cine all[]={{"65mm",52.63f,9,2.8f}};const char* e=getenv("SECOND_SEA_CAMERA");if(!e||!*e||!strcmp(e,"none")||!strcmp(e,"eye")||!strcmp(e,"bolex"))return nullptr;            // src/eye.h, src/bolex.h
             for(const Cine& c:all)if(!strcmp(c.name,e))return &c;
             fprintf(stderr,"No camera is called %s\n",e);exit(2);}();
         return one;}
@@ -15,12 +15,12 @@ struct Cine {
 // One lens at one setting: where the light of a point lands on the film, by how far off the middle it is and how far away. All lengths on
 // the film are in units of the picture, 1920 across.
 struct Setting {
-    static constexpr int AWAY=18,RAYS=512;static constexpr float CORNER=1062;                // a little more than half the diagonal
+    static constexpr int AWAY=18,RAYS=512;const float CORNER;             // a little more than half the diagonal
     vector<float> near_;                                               // what distances are asked, as 1/m
     struct Ray {float x[3],y[3],free;};vector<Ray> all;vector<float> light,thin;   // light: how much of what the middle gets; thin: how far the lens draws the picture apart there
     float F,close,wide=0,grow=1;                                             // close: 1/m of what is sharp; wide: how far a point spreads for 1/m beside that
     const Glass& glass;
-    Setting(const Cine& c,float F_,float metres):F(F_),close(1/metres),glass(Glass::seeing(1043/F_)){
+    Setting(const Cine& c,const Glass& made,float F_,float metres,float corner=1062):CORNER(corner),F(F_),close(1/metres),glass(made){
         const float want=c.gate*F/WIDTH,k=glass.focus().length/want;                      // everything in the size of the published lens
         const float M=1000*k;const auto stop=[&](float y){V p{0,y,-1e4f},d{0,0,1},m;glass.through(p,d,1,1,&m);return m.y;};
         const float full=.5f*glass.stopWide(),r=1.f*.1f*full/stop(.1f)*stopped(c,k)/1;                  // the pupil from before
@@ -66,14 +66,13 @@ inline float subject(const vector<float>& u,int w,int h){
 // Every point of the picture sends its light through the lens, and it lands where the glass takes it. What is out of focus is kept in
 // two sheets of its own, before and behind what is sharp, so that a blurred background does not run over a sharp edge.
 // `u` is how near what each pixel shows is, in 1/m, 0 for the sky; `F` how long the lens is, in units of the picture; `metres` what is sharp.
-inline void expose(vector<V>& img,int w,int h,const vector<float>& u,float F,float metres,uint32_t tick){
-    const Cine* camera=Cine::on();if(!camera)return;
-    const Setting lens(*camera,F,metres);const float s=w/float(WIDTH),px=1/s;
+inline void through(const Setting& lens,vector<V>& img,int w,int h,const vector<float>& u,uint32_t tick){
+    const float s=w/float(WIDTH),px=1/s;
     struct Sheet {vector<V> c;vector<float> w;};Sheet sheet[3];for(Sheet& q:sheet){q.c.assign(img.size(),{});q.w.assign(img.size(),0);}
     using T=Setting;const float one=lens.wide*s;                     // how many pixels a point spreads for 1/m beside what is sharp
     for(int j=0;j<h;j++)for(int i=0;i<w;i++){
         const size_t n=size_t(j)*w+i;const V col=img[n];const P o{(i+.5f)*px-960,(j+.5f)*px-(.5f*h*px)};const float rho=len(o);const P out=rho>1e-3f?o*(1/rho):P{0,1},side{-out.y,out.x};
-        const float a=min(T::AWAY-1.001f,rho/T::CORNER*(T::AWAY-1));const int k=int(a);const float fa=a-k;
+        const float a=min(T::AWAY-1.001f,rho/lens.CORNER*(T::AWAY-1));const int k=int(a);const float fa=a-k;
         const int b=lens.at(u[n]);const float fb=clamp((u[n]-lens.near_[b])/(lens.near_[b+1]-lens.near_[b]));
         const float soft=one*fabsf(u[n]-lens.close),apart=ss(.6f,1.6f,soft),bright=max({col.x,col.y,col.z});
         const int m=std::clamp(int(16+2.2f*soft+(bright>1.5f?2.5f*soft*soft:0)),16,int(T::RAYS));
@@ -96,10 +95,12 @@ inline void expose(vector<V>& img,int w,int h,const vector<float>& u,float F,flo
     }
     const float* thin=&lens.thin[lens.at(lens.close)*T::AWAY];
     for(size_t n=0;n<img.size();n++){
-        const float a=min(T::AWAY-1.001f,len(P{(int(n%w)+.5f)*px-960,(int(n/w)+.5f-.5f*h)*px})/T::CORNER*(T::AWAY-1)),full=mix(thin[int(a)],thin[int(a)+1],a-int(a));V sum;float left=1;
+        const float a=min(T::AWAY-1.001f,len(P{(int(n%w)+.5f)*px-960,(int(n/w)+.5f-.5f*h)*px})/lens.CORNER*(T::AWAY-1)),full=mix(thin[int(a)],thin[int(a)+1],a-int(a));V sum;float left=1;
         for(int layer:{2,1,0}){const float w_=sheet[layer].w[n];if(w_<=1e-4f)continue;const float over=layer?min(1.f,1.06f*w_*full):1;sum+=sheet[layer].c[n]*(left*over/w_);left*=1-over;}
         img[n]=left<1?sum/(1-left):V{-1,0,0};
     }
     // Where the picture is stretched a pixel may have got nothing by chance: it is what is round it. Beyond what the lens sees it is dark.
     for(int j=0;j<h;j++)for(int i=0;i<w;i++){V& p=img[size_t(j)*w+i];if(p.x>=0)continue;V sum;int got=0;for(int y=max(0,j-1);y<=min(h-1,j+1);y++)for(int x=max(0,i-1);x<=min(w-1,i+1);x++){const V& q=img[size_t(y)*w+x];if(q.x>=0){sum+=q;got++;}}p=got>2?sum/float(got):V{};}
 }
+inline void expose(vector<V>& img,int w,int h,const vector<float>& u,float F,float metres,uint32_t tick){
+    if(const Cine* camera=Cine::on())through(Setting(*camera,Glass::seeing(1043/F),F,metres),img,w,h,u,tick);}

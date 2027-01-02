@@ -19,7 +19,27 @@ A push starts nothing, neither a film nor the tests. Start a film by hand under 
 
 **Title** defaults to `words`: “Would you kindly” alone, from 0:06.8 to 0:08.7. `sign` raises SECOND SEA out of the sea and writes the words under it. On your own machine set `SECOND_SEA_TITLE=sign` for `film.py bake`, which makes the matching sound, and for every render after it.
 
-**Camera** defaults to `none`, which sees everything sharp. `65mm` takes the film with a camera of 1960 on 65 mm film and published lenses: lines bend a little, the corners are darker, and what is near or far of the subject is soft. `eye` is for the `jack` cut alone and shows what his own eyes would: fine rays and a faint ring of colour round the lamp, paler colours in the dark, soft things before his face, no dark corners and no grain. On your own machine set `SECOND_SEA_CAMERA=65mm` or `eye` for every render.
+**Camera** defaults to `none`, which sees everything sharp. `65mm` takes the film with a camera of 1960 on 65 mm film and published lenses: lines bend a little, the corners are darker, and what is near or far of the subject is soft. `eye` is for the `jack` cut alone and shows what his own eyes would: fine rays and a faint ring of colour round the lamp, paler colours in the dark, soft things before his face, no dark corners and no grain. `bolex` is a Paillard-Bolex H16 of 1951-52 with its three lenses, loaded with 16 mm Kodachrome; see below. On your own machine set `SECOND_SEA_CAMERA=65mm`, `eye` or `bolex` for every render.
+
+### The film on 16 mm Kodachrome
+
+With `SECOND_SEA_CAMERA=bolex` the picture is 4:3: 2048 × 1536 with `master`, 1024 × 768 with `fast`. The same 4,279 frames, the same events and the same place for each lens. What is different is the one behind the camera and what is in it:
+
+| | |
+|---|---|
+| Lenses | 16 mm f/2.8, 25 mm f/1.4 at f/2, 75 mm f/2.8. They see less than our usual picture, the widest about half of its width, so each take has a place to aim at (`takes` in [bolex.h](../src/bolex.h)) |
+| Motor | A spring that runs for 720 pictures at most. The long shots are wound up again in between and the pieces cemented together, and no time is lost. The governor hunts a little, and the first picture of a take is lighter |
+| Rolls | Two, of 4,000 pictures each at most. The second begins at 3,943 |
+| Focus, iris | By hand: now and then one of them is wrong and is put right while the camera runs (`turns`) |
+| Film | Developed as it was exposed, each picture with its own grain, and no negative. Edges, colours and grain are those of Kodachrome 25 |
+| Exposure | 180 degrees of the shutter (the real one has 190), with three places of the hand in it. `build/renderer ... --shutter N`, or `SECOND_SEA_MOMENTS=N` for `build/director`, draws N moments of the world for each picture and takes N times as long |
+
+With `SECOND_SEA_STRIP=1` the programs hand over the whole piece of film and not only what a projector shows of it: 15.95 by 7.62 mm with the edge of the gate, the perforations, what the maker printed along the edge, and the sound of the film as a track of light. `deliver.py` then makes two movies of one render. `The-Second-Sea.mp4` is the projected picture with the score in stereo. `The-Second-Sea-on-film.mp4` is the film itself, and its sound is read off the track, picture for picture, as a projector does ([reel.py](../reel.py)). The workflow does this by itself. A Bolex H16 records no sound: the track is what a laboratory puts on the finished reel.
+
+```
+SECOND_SEA_CAMERA=bolex SECOND_SEA_STRIP=1 python3 deliver.py master
+python3 reel.py lay build/delivery/The-Second-Sea-on-film.mp4 strips.png --first 240 --count 12 --strips 3
+```
 
 **Run full tests** defaults to off for manual renders. Enable it to require the [regression workflow](../.github/workflows/test.yml) before packaging. A release runs them once, with the `extended` film.
 

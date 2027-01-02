@@ -442,6 +442,7 @@ struct Plate : Canvas {
     void focus(P at,float sharp,float soft,float blur);
     // A real camera, camera.h: what each pixel shows is so near, what is to be sharp is so many metres off, and the way through the glass.
     vector<float> away;float focus_=0;bool bare=false,taken=false;float looks_=0;vector<Dazzle> dazzle;     // looks_: F of his view if it is not that of cam. taken: his eyes have had it. bare: something is still to come before the lens, and the camera takes both together
+    float reach()const;                            // how long the lens of this picture is, in units of it
     vector<float> nearness()const;void take();bool eyes()const;             // eyes: his own, src/eye.h
     void print(unsigned char* buf,int x0=0,int wide=0);      // or only `wide` columns of it from `x0` on
     void draw();

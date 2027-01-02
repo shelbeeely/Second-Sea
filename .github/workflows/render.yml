@@ -1,5 +1,5 @@
 name: Render film
-run-name: The Second Sea · ${{ inputs.cut }}${{ inputs.title == 'sign' && ' with the sign' || '' }}${{ inputs.camera == '65mm' && ' on 65 mm' || '' }} · ${{ inputs.quality }}
+run-name: The Second Sea · ${{ inputs.cut }}${{ inputs.title == 'sign' && ' with the sign' || '' }}${{ inputs.camera == '65mm' && ' on 65 mm' || '' }}${{ inputs.camera == 'bolex' && ' on 16 mm Kodachrome' || '' }} · ${{ inputs.quality }}
 # Only by hand, or started by release.yml. A push starts nothing, neither a film nor the tests.
 on:
   workflow_dispatch:
@@ -23,9 +23,9 @@ on:
         default: words
         required: true
       camera:
-        description: How the picture is taken. none sees all sharp, 65mm is a film camera of 1960 with real lenses and depth of field, eye is how Jack's own eyes see (cut jack only)
+        description: How the picture is taken. none sees all sharp, 65mm is a film camera of 1960 with real lenses and depth of field, eye is how Jack's own eyes see (cut jack only), bolex is a 16 mm camera of 1951 with Kodachrome, 4:3 (quality fast, master or proofs)
         type: choice
-        options: [none, 65mm, eye]
+        options: [none, 65mm, eye, bolex]
         default: none
         required: true
       full_tests:
@@ -46,6 +46,7 @@ env:
   SECOND_SEA_CUT: ${{ inputs.cut }}
   SECOND_SEA_TITLE: ${{ inputs.title }}
   SECOND_SEA_CAMERA: ${{ inputs.camera }}
+  SECOND_SEA_STRIP: ${{ inputs.camera == 'bolex' && '1' || '0' }}
   DEBIAN_FRONTEND: noninteractive
   QUALITY: ${{ inputs.quality }}
   PYTHONUNBUFFERED: '1'
@@ -69,6 +70,9 @@ jobs:
       - name: Only Jack has eyes
         if: inputs.camera == 'eye' && inputs.cut != 'jack'
         run: echo 'Camera eye goes with cut jack.'; exit 1
+      - name: 16 mm film holds no more than 2048 x 1536
+        if: inputs.camera == 'bolex' && !contains(fromJSON('["fast", "master", "proofs"]'), inputs.quality)
+        run: echo 'Camera bolex goes with quality fast, master or proofs.'; exit 1
       - name: Install compiler and Python
         run: |
           apt-get -o Acquire::Retries=3 update
@@ -283,6 +287,16 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           path: build/delivery/The-Second-Sea.mp4
+          archive: false
+          overwrite: true
+          if-no-files-found: error
+          retention-days: 30
+      - name: Save the film on its film
+        id: onfilm
+        if: inputs.camera == 'bolex' && env.QUALITY != 'proofs'
+        uses: actions/upload-artifact@v7
+        with:
+          path: build/delivery/The-Second-Sea-on-film.mp4
           archive: false
           overwrite: true
           if-no-files-found: error

@@ -146,8 +146,8 @@ struct Boarding {
     void draw(double seconds, int w, int h, vector<unsigned char> &rgb) {
         const float t = seconds, gate = cues.at("gate"), shaft = cues.at("shaft"), screen = cues.at("screen");
         rgb.assign(size_t(w) * h * 3, 0);
-        if (behind && t >= SHUT) { follow(t, w, h, rgb); return; }
-        if (t >= screen + .3f) { project(t, w, h, rgb); return; }
+        if (behind && t >= SHUT) { follow(t, w, h, rgb); if (Gate::open) Room::take(rgb, w, h, vector<float>(size_t(w) * h, 1 / 7.f), false, 9, t); return; }      // the craft hangs seven metres before that lens
+        if (t >= screen + .3f) { project(t, w, h, rgb); if (Gate::open) Room::take(rgb, w, h, {}, false, -9, t); return; }
 
         // In through the hatch to the lever, then about and down on one knee at the window.
         const float deep = sunk(t), sill = mix(.12f, Room::SILL, ss(gate + .1f, gate + 1.2f, t));
@@ -299,7 +299,7 @@ struct Boarding {
         if (settled) Room::surround(rgb, w, h, lamp);
         const float hem = 1.1f - 2.3f * ss(screen - .55f, screen + .25f, t);
         Room::roll(rgb, w, h, hem);
-        if (!behind) Room::take(rgb, w, h, std::move(close), settled, hem, t, settled ? 3 : 0);
+        if (!behind || Gate::open) Room::take(rgb, w, h, std::move(close), settled, hem, t, settled ? 3 : 0);
     }
 
     // Sparks of life in the torchlight: motes, and red ones.
