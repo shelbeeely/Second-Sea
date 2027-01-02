@@ -132,7 +132,7 @@ This is the live execution checklist. [Creative Direction V2](CREATIVE_DIRECTION
   - [x] Pieces of it in motion, shown to the owner: Ryan's film, the cabin, the storm with a cut, the city.
   - [ ] A render of a whole film.
   - [ ] The whole piece of film for a 35 or 70 mm print too, with its own track. A leader with all its numbers, cue marks.
-- [~] **Every film can be made on GitHub** ("Make sure I can produce these films with the GitHub action", 2027-01-02).
+- [x] **Every film can be made on GitHub** ("Make sure I can produce these films with the GitHub action", 2027-01-02).
   - [x] The machines that draw have no NumPy, and `deliver.py` had asked for it since the Bolex: no render could have begun. `test_a_machine_that_draws_needs_no_numpy`.
   - [x] The film was divided by times measured on 2026-12-28, before the sea, the clouds and the smoke: in run 52835005785 six parts ran out of time, one of them twice. Now the bake times every 40th frame with the camera that was asked for and divides by that (`measure` in `deliver.py`).
   - [x] `reel` in the workflow makes Ryan's film alone, `camera` has the cameras of today, and the package has room for 16 mm film in its large size.
@@ -140,7 +140,9 @@ This is the live execution checklist. [Creative Direction V2](CREATIVE_DIRECTION
   - [x] Most of a picture keeps only one processor busy, so four directors now take turns on a machine (`drawn`). Compared for every camera: the same pictures to the byte. `test_directors_take_turns`.
   - [x] Ryan's film came out of run 53234345306 whole, in 21 minutes with the bake.
   - [x] A whole plain film out of run 53235760448: 4,279 pictures, 178.29 s, stereo and surround, looked at from end to end in stills.
-  - [ ] One on 16 mm out of run 53241775841.
+  - [x] One on 16 mm out of run 53241775841, as projected and as the piece of film with its track, 71 minutes with the bake.
+  - [x] Stills from `main` with Jack's eyes, the ALEXA 65 and the action camera: runs 53243298756, 53243300349, 53243302154. 65 mm and the ALEXA 35 go the same way and were drawn here only.
+  - [x] The whole suite on be4d78b less its last line of text: 104 of 104 parts. Six had to run again because my fresh copy lacked `score.json` and the wardrobe pack.
 - [~] **Jack sees with real eyes, if one asks for it** ("For jack's pov can we emulate real human vision?", 2027-01-01). [eye.h](../src/eye.h); how to ask: [Delivery](DELIVERY.md).
   - [x] Light strays in the eye as it was measured in people: fine rays and a faint ring of colour, blue inside and red outside, round the lamp of the lighthouse, which has its real strength for him. The streak of a film lens is gone there. A pupil of 5 to 7 mm, by how bright the night is; his hand before his face is soft. Dark things lose some of their colour and the fires keep theirs. No dark corners, hardly any grain.
   - [x] "Would you kindly" is painted over it and stays as it was. `make check-eye` holds the numbers beside the papers. The first try put dark seams into the flames, darkened the edges of the picture and was far too soft beside the gaze; all three are gone.

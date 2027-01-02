@@ -1,5 +1,5 @@
 name: Render film
-run-name: The Second Sea · ${{ inputs.cut }}${{ inputs.title == 'sign' && ' with the sign' || '' }}${{ inputs.camera == '65mm' && ' on 65 mm' || '' }}${{ inputs.camera == 'bolex' && ' on 16 mm Kodachrome' || '' }}${{ inputs.camera == 'alexa65' && ' by an ALEXA 65' || '' }}${{ inputs.camera == 'alexa35' && ' by an ALEXA 35' || '' }}${{ inputs.camera == 'action' && ' by an action camera' || '' }} · ${{ inputs.quality }}
+run-name: The Second Sea · ${{ inputs.cut }}${{ inputs.title == 'sign' && ' with the sign' || '' }}${{ inputs.camera == '65mm' && ' on 65 mm' || '' }}${{ inputs.camera == 'bolex' && ' on 16 mm Kodachrome' || '' }}${{ inputs.camera == 'eye' && ' with his own eyes' || '' }}${{ inputs.camera == 'alexa65' && ' by an ALEXA 65' || '' }}${{ inputs.camera == 'alexa35' && ' by an ALEXA 35' || '' }}${{ inputs.camera == 'action' && ' by an action camera' || '' }} · ${{ inputs.quality }}
 # Only by hand, or started by release.yml. A push starts nothing, neither a film nor the tests.
 on:
   workflow_dispatch:
